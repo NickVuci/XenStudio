@@ -9,8 +9,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as music from '../../../packages/xen-music/index.mjs';
 import * as rhythm from '../../../packages/xen-rhythm/index.mjs';
-import * as S from '../../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../../packages/xen-audio/xensound/index.mjs';
+import * as S from '../../../packages/xen-audio/instruments.mjs';
+import * as X from '../../../packages/xen-audio/synthesis.mjs';
 import {createPitchDocument,encodePitchDocument,decodePitchDocument} from '../pitch-document.mjs';
 import {createPitchWorkstationSession} from '../pitch-workstation-session.mjs';
 import * as SD from '../sound-document.mjs';
@@ -22,7 +22,7 @@ const tempo=bpm=>rhythm.createTempoMap({points:[{beat:0,bpm,interpolation:'step'
 function fixture(){
  return createPitchDocument({project:music.createPitchContourProject({tempoMap:tempo(90),events:['e0','e1','e2','e3'].map((id,i)=>ev(id,i*1.5,6000+i*200))})});
 }
-const PRESETS=['xs.fm-bell','xs.pm-keys','xs.additive-organ'].filter(id=>{try{X.getXensoundPreset(id);return true;}catch{return false;}});
+const PRESETS=['xs.fm-bell','xs.pm-keys','xs.additive-harmonic'].filter(id=>X.bankEntry(id));
 const musicPart=text=>{const w=JSON.parse(text);delete w.sound;return JSON.stringify(w);};
 const soundPart=doc=>doc.sound===null?null:JSON.stringify(doc.sound);
 
@@ -77,7 +77,7 @@ test('sound edits interleaved with musical edits: music bytes untouched, sound f
    }
   };
   if(kind==='add'){
-   const preset=pick(PRESETS),inst=S.instantiate(X.getXensoundPreset(preset),{instanceId:'i'+(newInst++)});
+   const preset=pick(PRESETS),inst=S.instantiate(X.bankEntry(preset).preset,{instanceId:'i'+(newInst++)});
    sound(s=>SD.addInstrument(s,inst),'Add instrument');
   }else if(kind==='assign'){
    const insts=model?Object.keys(model.instruments):[];

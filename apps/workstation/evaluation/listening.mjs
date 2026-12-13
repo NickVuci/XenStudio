@@ -1,7 +1,8 @@
 import {createXenAudioEngine} from '../../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../../packages/xen-audio/offline-context.mjs';
-import {instantiate} from '../../../packages/xen-audio/sound/index.mjs';
-import {getXensoundPreset} from '../../../packages/xen-audio/xensound/index.mjs';
+import {offlineAdapter} from '../../../packages/xen-audio/offline.mjs';
+import {instantiate} from '../../../packages/xen-audio/instruments.mjs';
+import {bankEntry} from '../../../packages/xen-audio/synthesis.mjs';
+const presetOf = id => bankEntry(id).preset;
 import {createEvent, createProject, toAudioEvents} from '../../../packages/xen-music/index.mjs';
 
 const seconds = 5;
@@ -39,12 +40,10 @@ function project(excerpt) {
 
 async function render(preset, music) {
   const context = new OfflineAudioContext(1, rate * seconds, rate);
-  // The stimuli are deliberately small enough for the native additive backend
-  // on all engines. This also permits offline rendering in portable browsers.
-  const spec = getXensoundPreset(preset);
-  const instrument = instantiate({...spec, values:{...spec.values,runtime:'native'}}, {instanceId:'listening'});
+  const instrument = instantiate(presetOf(preset), {instanceId:'listening'});
   const errorMessages = [];
-  const audio = createXenAudioEngine({createContext:() => offlineAdapter(context),
+  // Level-matched instrument comparisons: render the instrument itself, without the output limiter.
+  const audio = createXenAudioEngine({createContext:() => offlineAdapter(context), outputLimiter: false,
     onError: error => errorMessages.push(error.message)});
   try {
     await audio.prepare();
@@ -138,7 +137,7 @@ export function installListening({beforeListen, onRecord}) {
   }
   function reveal() {
     $('listen-reveal').textContent = trial.order.map((preset,index) =>
-      (index === 0 ? 'A' : 'B') + ' · ' + getXensoundPreset(preset).name).join(' / ');
+      (index === 0 ? 'A' : 'B') + ' · ' + presetOf(preset).name).join(' / ');
   }
   $('listen-prepare').addEventListener('click', async () => {
     clear();

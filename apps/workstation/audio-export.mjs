@@ -1,6 +1,6 @@
 import {takeEnd,playTakes} from './take-audio.mjs';
 import {createXenAudioEngine} from '../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../packages/xen-audio/offline-context.mjs';
+import {offlineAdapter} from '../../packages/xen-audio/offline.mjs';
 import {toAudioEvents,projectDuration} from '../../packages/xen-music/index.mjs';
 import {soundPlayback} from './sound-playback.mjs';
 
@@ -41,7 +41,9 @@ export async function renderSong(project,doc,volume,takes=[],trackMix){
   if(takes.length)playTakes(audio.getMixInput(),takes,run?.latencySeconds??0,0,trackMix);
   const pcm=await ctx.startRendering();
   if(errors.length)throw errors[0];
-  const start=Math.round((run?.latencySeconds??0)*rate),stop=start+Math.ceil((end+(run?.tailSeconds??0.06))*rate);
+  // Trim the mixer latency and the output stage's look-ahead so the file starts at audio time 0.
+  const outputStage=audio.getStatus().outputStageLatencyMs/1000;
+  const start=Math.round(((run?.latencySeconds??0)+outputStage)*rate),stop=start+Math.ceil((end+(run?.tailSeconds??0.06))*rate);
   if(stop>pcm.length)throw Error('Mixer latency exceeds the export buffer.');
   return stereoWav(pcm,start,stop);
  }finally{

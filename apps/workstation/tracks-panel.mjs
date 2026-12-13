@@ -8,9 +8,10 @@ import {tonalStyleKeys} from './guides-document.mjs';
 import {describeSystem} from './guide-editor.mjs';
 import {readLane,signatureLabel} from './rhythm-lanes-model.mjs';
 import {addInstrument,assignInstrument} from './sound-document.mjs';
-import {instantiate,BUILTIN_PRESETS} from '../../packages/xen-audio/sound/index.mjs';
-import {XENSOUND_PRESETS} from '../../packages/xen-audio/xensound/index.mjs';
-const presets=[...BUILTIN_PRESETS,...XENSOUND_PRESETS].filter(p=>p.definition.id!=='xs.sample');
+import {instantiate,BUILTIN_PRESETS} from '../../packages/xen-audio/instruments.mjs';
+import {HYBRID_BANK} from '../../packages/xen-audio/synthesis.mjs';
+// Quick picks: the reference sine and the Classic and Spectral hybrid patches (the full bank is in the Instrument panel).
+const presets=[...BUILTIN_PRESETS,...HYBRID_BANK.filter(e=>['Classic','Spectral'].includes(e.family)&&e.preset.values['a.mode']!=='sample').map(e=>e.preset)];
 import {RAIL_TUNING,RAIL_SCALE} from './tuning-rail-model.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};

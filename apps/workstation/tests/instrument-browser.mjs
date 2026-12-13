@@ -173,6 +173,51 @@ export async function verifyInstrumentPanel(browser, url) {
   }
 }
 
+/** A saved instrument of a retired definition (XenSound D-049) loads and saves unchanged, plays, and opens in the
+ * panel as its hybrid patch; applying stores the conversion under the same ID in one undo step. */
+export async function verifyClassicInstrument(browser, url) {
+  const {instantiate} = await import('../../../packages/xen-audio/instruments.mjs');
+  const {harmonicSpectrum} = await import('../../../packages/xen-audio/synthesis.mjs');
+  const organ = instantiate({definition: {id: 'xs.additive', version: 1}, values: {spectrum: harmonicSpectrum(6)}}, {instanceId: 'organ', name: 'Old organ'});
+  const sound = {version: 1, defaultInstrument: 'organ', instruments: {organ: JSON.parse(JSON.stringify(organ))}, events: {}, routing: {}, mix: null, assets: {}};
+  const text = encodePitchDocument(createPitchDocument({project: createPitchContourProject({events}), sound}));
+  const page = await browser.newPage({viewport: {width: 1280, height: 860}, acceptDownloads: true});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  try {
+    await page.goto(url);
+    await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
+    await page.locator('#file').setInputFiles({name: 'classic.json', mimeType: 'application/json', buffer: Buffer.from(text)});
+    await page.locator('#status').filter({hasText: 'Project loaded.'}).waitFor();
+    const save = async () => {
+      const open = await page.locator('#sound-picker').evaluate(node => node.open);
+      if (open) await page.locator('#sound-picker').evaluate(node => { node.open = false; });
+      const download = page.waitForEvent('download');
+      await page.locator('#save').click();
+      const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+      if (open) await page.locator('#sound-picker').evaluate(node => { node.open = true; });
+      return saved;
+    };
+    assert.deepEqual((await save()).sound, JSON.parse(text).sound, 'the classic instrument saves unchanged');
+    await page.locator('#play').click();
+    await page.locator('#playback-status').filter({hasText: 'Playback finished.'}).waitFor();
+    await page.locator('#sound-picker > summary').click();
+    await page.locator('#sound-choice').selectOption('instance:organ');
+    await page.locator('#instrument-dirty').filter({hasText: 'Converted to hybrid'}).waitFor();
+    await page.locator('#sound-apply').click();
+    const converted = (await save()).sound;
+    assert.deepEqual(converted.instruments.organ.definition, {id: 'xs.hybrid', version: 1});
+    assert.equal(converted.instruments.organ.name, 'Old organ');
+    assert.equal(converted.defaultInstrument, 'organ');
+    assert.equal(converted.instruments.organ.values['a.mode'], 'additive');
+    await page.locator('#sound-picker').evaluate(node => { node.open = false; });
+    await page.locator('#undo').click();
+    assert.deepEqual((await save()).sound, JSON.parse(text).sound, 'one undo restores the classic instrument');
+    assert.deepEqual(errors, []);
+    console.log('Classic instrument verified: saves unchanged, plays, converts on apply');
+  } finally { await page.close(); }
+}
+
 /** The four composition projects load, keep their sound bytes on save and play from a seek point without errors. */
 export async function verifyStudioProjects(browser, url) {
   const page = await browser.newPage({viewport: {width: 1100, height: 800}, acceptDownloads: true});
@@ -211,7 +256,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     const url = await new Promise((done, fail) => { let data = ''; server.stdout.on('data', c => { data += c; if (data.includes('\n')) done(data.trim()); }); server.once('exit', code => fail(Error('server exited ' + code))); });
     for (const name of (process.env.XEN_BROWSERS ? engines() : ['chromium'])) {
       const browser = await playwright[name].launch({headless: true, args: name === 'chromium' ? ['--autoplay-policy=no-user-gesture-required'] : []});
-      try { await verifySoundUI(browser, url); await verifyInstrumentPanel(browser, url); await verifyStudioProjects(browser, url); console.log('PASS instrument panel and sound UI: ' + name); }
+      try { await verifySoundUI(browser, url); await verifyInstrumentPanel(browser, url); await verifyClassicInstrument(browser, url); await verifyStudioProjects(browser, url); console.log('PASS instrument panel and sound UI: ' + name); }
       finally { await browser.close(); }
     }
   } finally { const exited = once(server, 'exit'); server.kill(); await exited; }

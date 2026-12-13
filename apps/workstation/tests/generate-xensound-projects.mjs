@@ -6,10 +6,11 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as math from '../../../packages/xen-math/index.mjs';
 import * as music from '../../../packages/xen-music/index.mjs';
-import {instantiate, getPreset} from '../../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../../packages/xen-audio/xensound/index.mjs';
+import {instantiate} from '../../../packages/xen-audio/instruments.mjs';
+import * as X from '../../../packages/xen-audio/synthesis.mjs';
 import * as D from '../sound-document.mjs';
 import {createPitchDocument, decodePitchDocument, encodePitchDocument, projectEventIds} from '../pitch-document.mjs';
+const getPreset = id => X.bankEntry(id).preset;
 
 const output = resolve(process.argv[2] ?? 'dist/xensound-test-projects');
 const source = resolve(process.argv[3] ?? 'dist/mvp-test-projects');
@@ -17,10 +18,10 @@ const generator = fileURLToPath(new URL('./generate-mvp-projects.mjs', import.me
 execFileSync(process.execPath, [generator, source], {stdio: 'inherit'});
 await mkdir(output, {recursive: true});
 
-const harmonic = instantiate(X.getXensoundPreset('xs.additive-harmonic'), {instanceId: 'harmonic'});
-const bar = instantiate(X.getXensoundPreset('xs.additive-bar'), {instanceId: 'bar'});
-const odd = instantiate(X.getXensoundPreset('xs.additive-odd'), {instanceId: 'odd'});
-const keys = instantiate(X.getXensoundPreset('xs.pm-keys'), {instanceId: 'keys'});
+const harmonic = instantiate(getPreset('xs.additive-harmonic'), {instanceId: 'harmonic'});
+const bar = instantiate(getPreset('xs.additive-bar'), {instanceId: 'bar'});
+const odd = instantiate(getPreset('xs.additive-odd'), {instanceId: 'odd'});
+const keys = instantiate(getPreset('xs.pm-keys'), {instanceId: 'keys'});
 const reed = instantiate(getPreset('xs.reed'), {instanceId: 'reed'});
 const soft = instantiate(getPreset('xs.soft-sine'), {instanceId: 'soft'});
 const cases = [];

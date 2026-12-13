@@ -1,5 +1,5 @@
-import * as S from '../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../packages/xen-audio/xensound/index.mjs';
+import * as S from '../../packages/xen-audio/instruments.mjs';
+import * as X from '../../packages/xen-audio/synthesis.mjs';
 import * as D from './sound-document.mjs';
 import {projectEventIds} from './pitch-document.mjs';
 import {hasProjectAsset, playableInstrument, projectSoundReport} from './sound-playback.mjs';
@@ -7,7 +7,7 @@ import {createSoundEditor} from './sound-editor.mjs';
 import {createInstrumentPanel} from './instrument-panel.mjs';
 
 const $ = id => globalThis.document.getElementById(id);
-const presets = new Map([...S.BUILTIN_PRESETS, ...X.XENSOUND_PRESETS, ...X.HYBRID_PRESETS].map(preset => [preset.presetId, preset]));
+const presets = new Map([...S.BUILTIN_PRESETS, ...X.HYBRID_PRESETS].map(preset => [preset.presetId, preset]));
 
 function uniqueId(sound) {
   let index = 1;
@@ -181,7 +181,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
       await audio.prepare({retryResume: true});
       if (!isCurrent()) return;
       if (instrument) {
-        if (instrument.definition.id === 'xs.sample' && instrument.values.zones.some(zone => !hasProjectAsset(sound, zone.assetId)))
+        if (D.sampleZones(instrument).some(zone => !hasProjectAsset(sound, zone.assetId)))
           throw new Error('Locate the sample asset before auditioning.');
         await audio.prepareInstruments([instrument]);
       }
