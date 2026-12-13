@@ -1,0 +1,127 @@
+import {createTrackMix} from '../track-mix.mjs';
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {createXenTransport} from '../../../packages/xen-transport/index.mjs';
+import {createConstantTempoMap} from '../../../packages/xen-rhythm/index.mjs';
+import {createNote, createProject, toAudioEvents} from '../../../packages/xen-music/index.mjs';
+import {instantiate, getPreset} from '../../../packages/xen-audio/sound/index.mjs';
+import {getXensoundPreset, generateReferenceTone, generatedManifest} from '../../../packages/xen-audio/xensound/index.mjs';
+import {emptySound} from '../sound-document.mjs';
+import {resolveSound, soundPlayback} from '../sound-playback.mjs';
+
+const project = createProject([
+  createNote({id: 'plain', start: 0, duration: 0.2, pitch: 9300}),
+  createNote({id: 'assigned', start: 0, duration: 0.3, pitch: 9600, amplitude: 0.2})
+]);
+const pad = instantiate(getPreset('xs.soft-pad'), {instanceId: 'pad'});
+const future = {instanceId: 'future', name: 'Future', definition: {id: 'xs.future', version: 2}, values: {}};
+const sound = {...emptySound(), instruments: {pad, future}, events: {assigned: {instrument: 'pad'}}};
+const tempoMap = createConstantTempoMap(60, {beat: -1, seconds: 0});
+
+test('decorate using immutable musical events, realised expression, and a visible unknown-definition fallback', () => {
+  const input = toAudioEvents(project, {fromSeconds: 0.1}), untouched = structuredClone(input);
+  const selected = {...sound, defaultInstrument: 'pad', events: {assigned: {instrument: 'future', expression: {
+    automation: {
+      'pitch.offset': {timeBase: 'rhythmic', knots: [{t: -1, v: 0}, {t: 0, v: 100}]},
+      'amp.level': {timeBase: 'absolute', knots: [{t: 0, v: 0}, {t: 0.25, v: -4}]},
+      'fm.index': {timeBase: 'event', knots: [{t: 0, v: 2}]}
+    }
+  }}}};
+  const {events, report} = resolveSound(input, selected, {project, fromSeconds: 0.1, tempoMap});
+  assert.deepEqual(input, untouched);
+  assert.equal(events[0].voiceId, 'assigned');
+  assert.equal(events[0].instrument, pad);
+  assert.equal(events[0].dynamic, 0.2);
+  assert.equal(events[0].expressionElapsed, 0.1);
+  assert.deepEqual(events[0].expression.automation['pitch.offset'].knots, [{t: 0, v: 0}, {t: 1, v: 100}]);
+  assert.deepEqual(events[0].expression.automation['amp.level'].knots, [{t: 0, v: 0}, {t: 0.25, v: -4}]);
+  assert.ok(!Object.hasOwn(events[0].expression.automation, 'fm.index'));
+  assert.deepEqual(report.unavailableInstruments[0].eventIds, ['assigned']);
+  assert.equal(resolveSound(input, null).events, input);
+});
+
+function fixture(getSound, prepareInstruments = async () => {}) {
+  let clock = 0, tick, revision = 0;
+  const windows = [], changes = [];
+  const audio = {
+    prepare: async () => {}, prepareInstruments, cancelGroup() { revision++; },
+    getInstrumentInfo: () => ({tailSeconds: 1.4}),
+    scheduleVoiceWindow(frequency, instruments) { windows.push({frequency, instruments}); return [...frequency, ...instruments]; },
+    groupRevision: () => revision, currentTime: () => clock, audibleTime: () => clock,
+    getStatus: () => ({state: 'running', clockRevision: 1}), scheduleFrequencyVoices: assert.fail
+  };
+  const transport = createXenTransport({audio, prepareRun: soundPlayback(audio, () => ({sound: getSound(), project: {tempoMap}})),
+    onChange: change => changes.push(change), setTimer: fn => { tick = fn; return 1; }, clearTimer: () => { tick = null; }});
+  return {transport, windows, changes, advance(time) { clock = time; tick?.(); }};
+}
+
+test('one mixed scheduling window, playhead stops at musical end while the release rings', async () => {
+  const {transport, windows, advance} = fixture(() => sound);
+  assert.equal(await transport.play(project), true);
+  assert.equal(windows.length, 1);
+  assert.deepEqual(windows[0].frequency.map(event => event.voiceId), ['plain']);
+  assert.deepEqual(windows[0].instruments.map(event => event.voiceId), ['assigned']);
+  advance(0.5);
+  assert.equal(transport.snapshot().position, 0.3);
+  assert.equal(transport.snapshot().state, 'playing');
+  advance(1.74);
+  assert.equal(transport.snapshot().state, 'playing');
+  advance(1.76);
+  assert.equal(transport.snapshot().state, 'finished');
+});
+
+test('an unresolved asset refuses playback before the anchor and Stop invalidates pending preparation', async () => {
+  const tone = generateReferenceTone();
+  const manifest = await generatedManifest('xs.reference-tone', tone, 'Reference');
+  const sampler = instantiate(getXensoundPreset('xs.sample-reference'), {instanceId: 'sample'});
+  const missing = {...emptySound(), defaultInstrument: 'sample', instruments: {sample: sampler}, assets: {[manifest.assetId]: manifest}};
+  const broken = fixture(() => missing, assert.fail);
+  assert.equal(await broken.transport.play(project), false);
+  assert.equal(broken.transport.snapshot().state, 'idle');
+  assert.match(broken.changes.at(-1).error.message, /xs\.reference-tone/);
+  assert.equal(broken.windows.length, 0);
+
+  let release;
+  const pending = fixture(() => sound, () => new Promise(resolve => { release = resolve; }));
+  const play = pending.transport.play(project);
+  await Promise.resolve();
+  pending.transport.stop();
+  release();
+  assert.equal(await play, false);
+  assert.equal(pending.transport.snapshot().state, 'idle');
+  assert.equal(pending.windows.length, 0);
+});
+
+test('track faders follow live notes and keep metronome, bus inputs and export independent', async () => {
+  const mix = createTrackMix();
+  const context = {currentTime: 1, createGain() {
+    return {context, connect() {}, gain: {setTargetAtTime(value) { this.value = value; }}};
+  }};
+  const output = {context}, bus = {context};
+  const audio = {
+    prepareInstruments() {},
+    getInstrumentInfo: () => ({tailSeconds: 0}),
+    scheduleVoiceWindow: (plain, assigned, options) => options.voiceInput
+  };
+  const tracks = [{id: 'a'}, {id: 'b', events: ['assigned']}];
+  const run = await soundPlayback(audio, () => ({project, sound, tracks}), undefined, mix)(
+    toAudioEvents(project), {project, fromSeconds: 0, musicalEnd: .3, isCurrent: () => true});
+  const input = run.schedule(run.events, {});
+  const a = input('plain', output), b = input('assigned', output), wet = input('assigned', bus);
+  assert.equal(input('click', output), output);
+  assert.notEqual(b, wet);
+  mix.set('b', {volume: 35});
+  const snapshot = mix.snapshot();
+  mix.set('b', {muted: true});
+  assert.equal(snapshot.level('b'), .35);
+  assert.equal(a.gain.value, 1);
+  assert.equal(b.gain.value, 0);
+  assert.equal(wet.gain.value, 0);
+  mix.set('b', {muted: false});
+  assert.equal(b.gain.value, .35);
+  run.dispose({fade: true});
+  mix.set('b', {volume: 70});
+  assert.equal(b.gain.value, .35);
+  mix.retain(new Set(['a']));
+  assert.equal(mix.level('b'), 1);
+});
