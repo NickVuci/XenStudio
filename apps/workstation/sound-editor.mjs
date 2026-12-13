@@ -8,7 +8,7 @@ const SR = 48000;
 import * as D from './sound-document.mjs';
 
 const $ = id => document.getElementById(id);
-const presets = new Map([...S.BUILTIN_PRESETS, ...X.XENSOUND_PRESETS, ...X.HYBRID_PRESETS].map(preset => [preset.presetId, preset]));
+const presets = new Map([...S.BUILTIN_PRESETS, ...X.HYBRID_PRESETS].map(preset => [preset.presetId, preset]));
 const effectDefaults = {
   eq: {bands: [{kind: 'peaking', hz: 1000, gainDb: 3}]}, delay: {time: .25},
   chorus: {}, reverb: {}, compressor: {}
@@ -107,7 +107,8 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     if (lastCost !== text) { output.textContent = text; lastCost = text; }
   }
 
-  function spectrumEditor(instance, spectrum, references) {
+  // key: 'spectrum' (a classic additive instrument) or a hybrid additive source's 'a.spectrum' / 'b.spectrum'.
+  function spectrumEditor(instance, spectrum, references, key = 'spectrum') {
     const box = element('section'), table = element('table'), head = element('tr');
     for (const heading of ['Ratio', 'Amplitude', 'Phase (rad)', 'Decay (s)', 'Source']) head.append(element('th', heading));
     table.append(head);
@@ -126,7 +127,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
       };
     });
     const scroll = element('div'); scroll.className = 'sound-table'; scroll.append(table);
-    box.append(form('Apply partial edits', () => edit(instance, {spectrum: {...spectrum, partials: read.map(readRow => readRow())}}), scroll));
+    box.append(form('Apply partial edits', () => edit(instance, {[key]: {...spectrum, partials: read.map(readRow => readRow())}}), scroll));
     const sources = [['harmonic', 'S1 Harmonic series'], ['odd', 'S2 Odd harmonics'], ['stretched', 'S3 Stretched series'],
       ['mapped', 'S4 Map to tonal reference'], ['tempered', 'S5 Tempered harmonics'], ['optimise', 'S6 Optimise for target intervals'],
       ['bar', 'S7 Free bar'], ['stiff', 'S7 Stiff string']];
@@ -181,7 +182,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
       const next = derived(), amplitudes = next.partials.map(partial => partial.amplitude);
       const rms = Math.sqrt(amplitudes.reduce((sum, amplitude) => sum + amplitude ** 2, 0));
       const peak = amplitudes.reduce((sum, amplitude) => sum + amplitude, 0);
-      edit(instance, {spectrum: next, 'output.level': Math.min(1 / rms, 2 / peak, 8)});
+      edit(instance, key === 'spectrum' ? {spectrum: next, 'output.level': Math.min(1 / rms, 2 / peak, 8)} : {[key]: next});
     }, label('Spectrum source', source), label('Partials', count), ...conditional.values(),
     element('p', 'Constructed levels use the sum-of-partials formula.')));
     if (spectrum.derivation) {
@@ -194,7 +195,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
             sameTuning(spectrum, tuning()) ? 'Frozen derivation matches the selected reference.' : 'Derived from a different tuning.';
         };
         reference.addEventListener('change', describe); describe();
-        box.append(state, button('Re-derive from selected reference', action(() => edit(instance, {spectrum: X.rederive(spectrum, tuning())}))));
+        box.append(state, button('Re-derive from selected reference', action(() => edit(instance, {[key]: X.rederive(spectrum, tuning())}))));
       } else {
         source.value = 'tempered'; showSource(); temperament.value = JSON.stringify(derivation.source, null, 2);
         const describe = () => {
@@ -203,7 +204,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
           catch { state.textContent = 'Frozen derivation. Enter a valid temperament to compare.'; }
         };
         temperament.addEventListener('change', describe); describe();
-        box.append(state, button('Re-derive from entered temperament', action(() => edit(instance, {spectrum: X.rederive(spectrum, JSON.parse(temperament.value))}))));
+        box.append(state, button('Re-derive from entered temperament', action(() => edit(instance, {[key]: X.rederive(spectrum, JSON.parse(temperament.value))}))));
       }
     }
     box.append(chart('Theory · partials (Hz at 220 Hz nominal)', spectrum.partials.map(p => ({x: 220 * p.ratio, y: p.amplitude})), {stems: true}));
@@ -233,6 +234,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     // XenSound Studio data (cycles, spectra, macros, routes) is edited in the Instrument panel, not as JSON here.
     const hybrid = def.engine === 'xs-hybrid';
     if (hybrid) root.append(element('p', 'Sources, spectra, cycles, macros and modulation routes: Instrument › Edit.'));
+    else if (X.isLegacyDefinition(def.id)) root.append(element('p', 'Classic instrument: it plays as its hybrid patch. Instrument › Edit converts it.'));
     const fields = def.parameters.filter(parameter => parameter.path !== 'spectrum' && !(hybrid && !parameter.range && !parameter.enumValues)).map(parameter => {
       const value = instance.values[parameter.path];
       const field = parameter.enumValues ? select(options(parameter.enumValues), value)
@@ -243,7 +245,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     root.append(details('Instrument parameters', form('Apply parameters', () =>
       edit(instance, Object.fromEntries(fields.map(([path,, read]) => [path, read()])), name.value.trim()),
     label('Name', name), ...fields.map(([, field]) => field))));
-    if (preset) {
+    if (preset && preset.definition.id === def.id && preset.definition.version === def.version) {
       const changed = S.differences(instance, preset);
       root.append(element('p', changed.length ? changed.length + ' parameters changed from ' + preset.name + '.' : 'Preset: ' + preset.name));
       if (changed.length) root.append(button('Revert to preset', action(() => edit(instance, preset.values))));
@@ -252,13 +254,10 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
       const next = uniqueId(sound);
       commit(value => D.makeUnique(value, selected, id, next), 'Make unique: ' + instance.name);
     })));
-    if (def.engine === 'xs-fm') {
-      const {alg, ops} = X.operatorTable(instance.values);
-      if (alg.edges.some(([a, b]) => Number.isInteger(ops[a].ratio / ops[b].ratio)))
-        root.append(element('p', 'Integer-ratio FM can vary in level by browser.'));
-    }
     const references = doc.project.context?.collection.references ?? [];
-    if (instance.values.spectrum) root.append(spectrumEditor(instance, instance.values.spectrum, references));
+    const spectral = instance.values.spectrum ? 'spectrum'
+      : hybrid ? ['a', 'b'].map(slot => slot + '.spectrum').find(path => instance.values[path.replace('spectrum', 'mode')] === 'additive') : null;
+    if (spectral) root.append(spectrumEditor(instance, instance.values[spectral], references, spectral));
     const measured = element('div');
     root.append(button('Measure spectrum', action(async () => {
       const ctx = new OfflineAudioContext(1, SR, SR);
@@ -323,9 +322,9 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     if (panel.hidden || !panel.open) return;
     const [id] = selected, sound = doc.sound, inst = D.instrumentFor(sound, id);
     const stored = sound?.events[id]?.expression;
-    const engine = inst && D.definitionAvailable(inst.definition) ? S.getDefinition(inst.definition.id, inst.definition.version).engine : null;
-    const target = select(Object.entries(X.TARGETS).map(([key, spec]) =>
-      [key, textForTarget(key) + (spec.engines.includes(engine) ? '' : ' (inactive)')]), laneTarget);
+    const accepted = inst && D.definitionAvailable(inst.definition) ? X.expressionTargets(S.getDefinition(inst.definition.id, inst.definition.version)) : [];
+    const target = select(Object.keys(X.TARGETS).map(key =>
+      [key, textForTarget(key) + (accepted.includes(key) ? '' : ' (inactive)')]), laneTarget);
     target.addEventListener('change', () => { laneTarget = target.value; expressionEditor(doc, selected); });
     const lane = stored?.automation?.[laneTarget];
     const bases = select([['event', 'Event seconds'], ['absolute', 'Project seconds'], ['rhythmic', 'Project beats']], lane?.timeBase ?? 'event');

@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 import {createPitchDocument, encodePitchDocument} from '../pitch-document.mjs';
 import {createPitchContourProject, createSecondsEvent} from '../../../packages/xen-music/index.mjs';
 import {instantiate} from '../../../packages/xen-audio/instruments.mjs';
-import {getXensoundPreset, generateReferenceTone, generatedManifest, pcmBytes} from '../../../packages/xen-audio/synthesis.mjs';
+import {bankEntry, generateReferenceTone, generatedManifest, pcmBytes} from '../../../packages/xen-audio/synthesis.mjs';
 import {emptySound} from '../sound-document.mjs';
 
 const source = createPitchContourProject({events: [
@@ -75,8 +75,9 @@ export async function verifySoundUI(browser, url) {
 
     const tone = generateReferenceTone({seconds: 1});
     const manifest = await generatedManifest('xs.locate-test', tone, 'Missing sample fixture');
-    const sample = instantiate({definition: getXensoundPreset('xs.sample-reference').definition, values: {
-      zones: [{assetId: manifest.assetId, referenceHz: 220, loHz: 15, hiHz: 16000}]
+    const reference = bankEntry('xs.sample-reference').preset;
+    const sample = instantiate({definition: reference.definition, values: {...reference.values,
+      'sample.zones': [{assetId: manifest.assetId, referenceHz: 220, loHz: 15, hiHz: 16000, loDynamic: 0, hiDynamic: 1, gainDb: 0, loop: null}]
     }}, {instanceId: 'sample'});
     const missing = {...emptySound(), instruments: {sample}, assets: {[manifest.assetId]: manifest}, events: {note: {instrument: 'sample'}}};
     await load(encodePitchDocument(createPitchDocument({project: source, sound: missing})));
@@ -102,13 +103,14 @@ export async function verifySoundPCM(browser, url) {
         return {engine: r.engine, async render() { return (await r.render()).channels[0]; }};
       };
       const {instantiate, getPreset} = await import('/packages/xen-audio/instruments.mjs');
+      const {bankEntry} = await import('/packages/xen-audio/synthesis.mjs');
       const {createXenTransport} = await import('/packages/xen-transport/index.mjs');
       const {createNote, createProject, toAudioEvents} = await import('/packages/xen-music/index.mjs');
       const {soundPlayback} = await import('/apps/workstation/sound-playback.mjs');
       const {emptySound} = await import('/apps/workstation/sound-document.mjs');
       const {validateMix} = await import('/packages/xen-audio/synthesis.mjs');
       const sine = instantiate(getPreset('xs.reference-sine'), {instanceId: 'sine'});
-      const pad = instantiate(getPreset('xs.soft-sine'), {instanceId: 'pad'});
+      const pad = instantiate(bankEntry('xs.soft-sine').preset, {instanceId: 'pad'});
       const note = (id, start = 0) => createNote({id, start, duration: .18, pitch: 1200 * Math.log2(220), amplitude: .12});
       const project = createProject([note('pad'), note('plain', .01)]);
       const sound = {...emptySound(), instruments: {pad}, events: {pad: {instrument: 'pad'}}};
@@ -120,6 +122,7 @@ export async function verifySoundPCM(browser, url) {
       const direct = await offline(createXenAudioEngine, .8);
       const directEvents = toAudioEvents(project, {audioStartSeconds: .05});
       const [voice, plain] = directEvents;
+      await direct.engine.prepareInstruments([pad]);   // a hybrid patch: worklets load before scheduling
       direct.engine.scheduleFrequencyVoices([plain], {groupId: 'plain'});
       direct.engine.scheduleInstrumentVoices([{...voice, instrument: pad, dynamic: voice.gain}], {groupId: 'pad'});
       const mixedPCM = await mixed.render(), directPCM = await direct.render();

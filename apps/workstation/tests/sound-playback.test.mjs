@@ -4,8 +4,8 @@ import {test} from 'node:test';
 import {createXenTransport} from '../../../packages/xen-transport/index.mjs';
 import {createConstantTempoMap} from '../../../packages/xen-rhythm/index.mjs';
 import {createNote, createProject, toAudioEvents} from '../../../packages/xen-music/index.mjs';
-import {instantiate, getPreset} from '../../../packages/xen-audio/instruments.mjs';
-import {getXensoundPreset, generateReferenceTone, generatedManifest} from '../../../packages/xen-audio/synthesis.mjs';
+import {getPreset, instantiate} from '../../../packages/xen-audio/instruments.mjs';
+import {bankEntry, generateReferenceTone, generatedManifest} from '../../../packages/xen-audio/synthesis.mjs';
 import {emptySound} from '../sound-document.mjs';
 import {resolveSound, soundPlayback} from '../sound-playback.mjs';
 
@@ -13,7 +13,7 @@ const project = createProject([
   createNote({id: 'plain', start: 0, duration: 0.2, pitch: 9300}),
   createNote({id: 'assigned', start: 0, duration: 0.3, pitch: 9600, amplitude: 0.2})
 ]);
-const pad = instantiate(getPreset('xs.soft-pad'), {instanceId: 'pad'});
+const pad = instantiate(bankEntry('xs.soft-pad').preset, {instanceId: 'pad'});
 const future = {instanceId: 'future', name: 'Future', definition: {id: 'xs.future', version: 2}, values: {}};
 const sound = {...emptySound(), instruments: {pad, future}, events: {assigned: {instrument: 'pad'}}};
 const tempoMap = createConstantTempoMap(60, {beat: -1, seconds: 0});
@@ -35,8 +35,13 @@ test('decorate using immutable musical events, realised expression, and a visibl
   assert.equal(events[0].expressionElapsed, 0.1);
   assert.deepEqual(events[0].expression.automation['pitch.offset'].knots, [{t: 0, v: 0}, {t: 1, v: 100}]);
   assert.deepEqual(events[0].expression.automation['amp.level'].knots, [{t: 0, v: 0}, {t: 0.25, v: -4}]);
-  assert.ok(!Object.hasOwn(events[0].expression.automation, 'fm.index'));
+  assert.deepEqual(events[0].expression.automation['fm.index'].knots, [{t: 0, v: 2}]);   // a hybrid target
   assert.deepEqual(report.unavailableInstruments[0].eventIds, ['assigned']);
+  // The plain oscillator takes no expression: every lane is dropped (and listed by the loss report).
+  const sine = instantiate(getPreset('xs.reference-sine'), {instanceId: 'sine'});
+  const plainSine = resolveSound(input, {...selected, instruments: {...selected.instruments, sine}, defaultInstrument: 'sine'}, {project, fromSeconds: 0.1, tempoMap});
+  assert.equal(plainSine.events[0].instrument, sine);
+  assert.equal(plainSine.events[0].expression, undefined);
   assert.equal(resolveSound(input, null).events, input);
 });
 
@@ -73,7 +78,7 @@ test('one mixed scheduling window, playhead stops at musical end while the relea
 test('an unresolved asset refuses playback before the anchor and Stop invalidates pending preparation', async () => {
   const tone = generateReferenceTone();
   const manifest = await generatedManifest('xs.reference-tone', tone, 'Reference');
-  const sampler = instantiate(getXensoundPreset('xs.sample-reference'), {instanceId: 'sample'});
+  const sampler = instantiate(bankEntry('xs.sample-reference').preset, {instanceId: 'sample'});
   const missing = {...emptySound(), defaultInstrument: 'sample', instruments: {sample: sampler}, assets: {[manifest.assetId]: manifest}};
   const broken = fixture(() => missing, assert.fail);
   assert.equal(await broken.transport.play(project), false);

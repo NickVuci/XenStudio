@@ -26,6 +26,9 @@ export function definitionAvailable(definition){
  try{S.getDefinition(definition.id,definition.version);return true;}catch{return false;}
 }
 const engineOf=instance=>definitionAvailable(instance.definition)?S.getDefinition(instance.definition.id,instance.definition.version).engine:null;
+// Sample zones an instrument plays: a retired xs.sample instrument's, or a hybrid instrument's when a source is of type sample.
+export const sampleZones=instance=>instance.definition.id==='xs.sample'?instance.values.zones??[]
+ :engineOf(instance)==='xs-hybrid'&&(instance.values['a.mode']==='sample'||instance.values['b.mode']==='sample')?instance.values['sample.zones']:[];
 
 function checkInstance(raw,id,path){
  record(raw,['instanceId','name','definition','values','presetOrigin'],[],path);
@@ -103,8 +106,8 @@ export function validateSound(raw,eventIds,path='$.sound'){
   assets[id]=m;
  }
  // Every sample zone names an asset whose manifest (hash, licence) travels with the project.
- for(const inst of Object.values(instruments))if(engineOf(inst)==='xs-sample')
-  for(const z of inst.values.zones)if(!own(assets,z.assetId))reject('REFERENCE',path+'.instruments.'+inst.instanceId,'sample asset '+z.assetId+' has no manifest in sound.assets.');
+ for(const inst of Object.values(instruments))
+  for(const z of sampleZones(inst))if(!own(assets,z.assetId))reject('REFERENCE',path+'.instruments.'+inst.instanceId,'sample asset '+z.assetId+' has no manifest in sound.assets.');
  return freeze({version:SOUND_VERSION,defaultInstrument:raw.defaultInstrument,instruments:freeze(instruments),events:freeze(events),
   routing:freeze(routing),mix,assets:freeze(assets)});
 }
@@ -133,7 +136,7 @@ export function soundReport(sound,eventIds,{assetAvailable=id=>X.getSampleAsset(
  for(const inst of Object.values(sound.instruments)){
   const events=users.get(inst.instanceId)??[];
   if(!definitionAvailable(inst.definition)){unavailable.push(freeze({instanceId:inst.instanceId,name:inst.name,definition:inst.definition.id+'@'+inst.definition.version,eventIds:freeze(events)}));continue;}
-  if(engineOf(inst)==='xs-sample')for(const z of inst.values.zones)if(!assetAvailable(z.assetId)){
+  for(const z of sampleZones(inst))if(!assetAvailable(z.assetId)){
    const m=missing.get(z.assetId)??{assetId:z.assetId,instanceIds:[],eventIds:[]};
    if(!m.instanceIds.includes(inst.instanceId)){m.instanceIds.push(inst.instanceId);m.eventIds.push(...events);}
    missing.set(z.assetId,m);
@@ -141,9 +144,10 @@ export function soundReport(sound,eventIds,{assetAvailable=id=>X.getSampleAsset(
  }
  for(const id of eventIds){
   const expression=sound.events[id]?.expression;if(!expression)continue;
-  const inst=instrumentFor(sound,id),engine=inst?engineOf(inst):'basic-oscillator';
+  const inst=instrumentFor(sound,id);
   const targets=[...Object.keys(expression.automation??{}),...(expression.modulators??[]).map(m=>m.target)];
-  for(const target of new Set(targets))if(!X.TARGETS[target].engines.includes(engine))
+  const accepted=inst&&definitionAvailable(inst.definition)?X.expressionTargets(S.getDefinition(inst.definition.id,inst.definition.version)):[];
+  for(const target of new Set(targets))if(!accepted.includes(target))
    inactive.push(freeze({eventId:id,target,instanceId:inst?.instanceId??null}));
  }
  const report={unavailableInstruments:freeze(unavailable),missingAssets:freeze([...missing.values()].map(m=>freeze({...m,instanceIds:freeze(m.instanceIds),eventIds:freeze(m.eventIds)}))),
@@ -188,6 +192,17 @@ export function editInstrument(sound,instanceId,changes,{name}={}){
  if(!definitionAvailable(inst.definition))throw new RangeError('Instrument '+instanceId+' uses a definition this build does not have; it cannot be edited here.');
  const edited=S.editInstance(inst,changes,{name});
  return {...s,instruments:{...s.instruments,[instanceId]:{...inst,name:edited.name,values:edited.values}}};
+}
+/** Replace an instrument of a retired definition (XenSound D-049) with its hybrid conversion, keeping its ID,
+ * name, assignments and routing. values (optional) are hybrid values edited after the conversion. */
+export function convertInstrument(sound,instanceId,values=null){
+ const s=base(sound),inst=s.instruments[instanceId];
+ if(!inst)throw new RangeError('Unknown instrument '+instanceId+'.');
+ if(!X.isLegacyDefinition(inst.definition.id))throw new RangeError('Instrument '+instanceId+' is not of a retired definition.');
+ const converted=X.toHybrid(inst).instance,origin=inst.presetOrigin?.presetId,preset=origin&&X.bankEntry(origin)?.preset;
+ const source=preset&&preset.definition.id===converted.definition.id?{...preset,values:values??converted.values}:{definition:converted.definition,values:values??converted.values};
+ const next=S.instantiate(source,{instanceId,name:inst.name});
+ return {...s,instruments:{...s.instruments,[instanceId]:next}};
 }
 /** Balance control (basic workflow): change the output level by deltaDb (the definition's output.level range applies). */
 export function trimInstrument(sound,instanceId,deltaDb){

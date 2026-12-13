@@ -10,7 +10,9 @@ import {planRail} from '../tuning-rail-model.mjs';
 import {presetGrid} from '../rhythm-rail-model.mjs';
 import {parseTonalInterval} from '../tonal-reference.mjs';
 import * as D from '../sound-document.mjs';
-import {instantiate,getPreset} from '../../../packages/xen-audio/instruments.mjs';
+import {instantiate} from '../../../packages/xen-audio/instruments.mjs';
+import {bankEntry} from '../../../packages/xen-audio/synthesis.mjs';
+const getPreset=id=>bankEntry(id).preset;
 import {exportMidi,midiAvailability,describeReport,PPQ} from '../midi-export.mjs';
 
 import {readSmf,notesOf,rpns,secondsAt,readZip} from './midi-reader.mjs';

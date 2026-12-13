@@ -7,13 +7,14 @@ import {createPitchContourProject,createSecondsEvent} from '../../../packages/xe
 import * as S from '../../../packages/xen-audio/instruments.mjs';
 import * as X from '../../../packages/xen-audio/synthesis.mjs';
 import {createPitchDocument,encodePitchDocument,decodePitchDocument,projectEventIds} from '../pitch-document.mjs';
-import {emptySound,instrumentFor,soundReport,SOUND_VERSION} from '../sound-document.mjs';
+import {convertInstrument,emptySound,instrumentFor,soundReport,SOUND_VERSION} from '../sound-document.mjs';
 import {createTransactionalRecovery} from '../transactional-recovery.mjs';
 
 const ev=(id,start,pitch=10000)=>createSecondsEvent({id,start,duration:1,amplitude:.2,pitchCurve:[{offsetSeconds:0,pitch}]});
 const project=()=>createPitchContourProject({events:[ev('a',0),ev('b',1,10700),ev('c',2,10400)]});
 const plain=v=>JSON.parse(JSON.stringify(v));
-const bell=S.instantiate(X.getXensoundPreset('xs.fm-bell'),{instanceId:'bell'});
+// bell is a hybrid bank patch; ten and smp are saved instruments of retired definitions (XenSound D-049).
+const bell=S.instantiate(X.bankEntry('xs.fm-bell').preset,{instanceId:'bell'});
 const mapped=S.instantiate({definition:{id:'xs.additive',version:1},values:{spectrum:X.mappedSpectrum({kind:'ed',divisions:10,period:'2/1'},8)}},{instanceId:'ten'});
 const tone=X.generateReferenceTone({referenceHz:220,seconds:1,count:4});
 const manifest=await X.generatedManifest('xs.test-tone',tone,'generated test tone');
@@ -69,8 +70,8 @@ test('strict rejection: version, fields, references, identities, corrupt instanc
  bad(s=>{s.events.a={};},/empty sound entry/);
  bad(s=>{s.defaultInstrument='nope';},/defaultInstrument/);
  bad(s=>{s.instruments.bell.instanceId='other';},/must equal its key/);
- bad(s=>{s.instruments.bell.values['op2.index']=-1;},/instruments\.bell/);
- bad(s=>{delete s.instruments.bell.values['op2.index'];},/incomplete parameter snapshot/);
+ bad(s=>{s.instruments.bell.values['a.level']=-1;},/instruments\.bell/);
+ bad(s=>{delete s.instruments.bell.values['a.level'];},/incomplete parameter snapshot/);
  bad(s=>{s.assets={};},/has no manifest/);
  bad(s=>{s.routing.ten='nowhere';},/unknown bus/);
  bad(s=>{s.events.b.expression.automation['amp.level'].knots[1].t=0;},/increase strictly/);
@@ -99,11 +100,12 @@ test('an instrument whose definition this build lacks is kept verbatim, plays as
 
 test('loss report: missing sample assets and inactive lanes are listed; nothing is lost silently', () => {
  const sound=richSound();
- sound.events.a={instrument:'bell',expression:{automation:{'filter.cutoff':{knots:[{t:0,v:100}]}}}};   // FM has no filter
+ sound.instruments.sine=plain(S.instantiate(S.getPreset('xs.reference-sine'),{instanceId:'sine'}));
+ sound.events.a={instrument:'sine',expression:{automation:{'filter.cutoff':{knots:[{t:0,v:100}]}}}};   // the plain oscillator takes no expression
  const s=withSound(sound).sound;
  const report=soundReport(s,['a','b','c'],{assetAvailable:()=>false});
  assert.deepEqual(plain(report.missingAssets),[{assetId:'xs.test-tone',instanceIds:['smp'],eventIds:['c']}]);
- assert.deepEqual(plain(report.inactiveLanes),[{eventId:'a',target:'filter.cutoff',instanceId:'bell'}]);
+ assert.deepEqual(plain(report.inactiveLanes),[{eventId:'a',target:'filter.cutoff',instanceId:'sine'}]);
  assert.equal(soundReport(s,['a','b','c'],{assetAvailable:()=>true}).missingAssets.length,0);
  const ok=withSound({...richSound(),events:{}}).sound;
  assert.equal(soundReport(ok,['a','b','c'],{assetAvailable:()=>true}).ok,true);
@@ -126,4 +128,25 @@ test('recovery stores and restores a sound-carrying document exactly', async () 
  const reopened=await createTransactionalRecovery({store,nonce:()=>'m',now:()=>2});
  const ticket=await reopened.read('current');
  assert.equal(encodePitchDocument(ticket.value),encodePitchDocument(doc));
+});
+
+test('retired definitions (XenSound D-049): saved instruments round-trip unchanged; converting one is an explicit edit', () => {
+ const doc=withSound(richSound()),text=encodePitchDocument(doc);
+ assert.equal(reencode(text),text);
+ assert.equal(decodePitchDocument(text).sound.instruments.ten.definition.id,'xs.additive');
+ const converted=convertInstrument(doc.sound,'ten');
+ const ten=converted.instruments.ten;
+ assert.deepEqual(plain(ten.definition),{id:'xs.hybrid',version:1});
+ assert.equal(ten.instanceId,'ten');
+ assert.equal(ten.name,doc.sound.instruments.ten.name);
+ assert.deepEqual(plain(converted.events),plain(doc.sound.events));
+ assert.deepEqual(plain(converted.routing),plain(doc.sound.routing));
+ assert.equal(converted.instruments.bell,doc.sound.instruments.bell);
+ const reopened=decodePitchDocument(encodePitchDocument(withSound(converted))).sound;
+ assert.deepEqual(plain(reopened.instruments.ten),plain(ten));
+ // Edited hybrid values replace the converted ones; a hybrid instrument is not converted again.
+ const edited=convertInstrument(doc.sound,'ten',{...ten.values,'output.level':ten.values['output.level']/2});
+ assert.equal(edited.instruments.ten.values['output.level'],ten.values['output.level']/2);
+ assert.throws(()=>convertInstrument(converted,'ten'),/not of a retired definition/);
+ assert.throws(()=>convertInstrument(doc.sound,'nope'),/Unknown instrument/);
 });

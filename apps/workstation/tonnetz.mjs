@@ -2,7 +2,8 @@
 // project here so the sender never has to reproduce our project file format.
 import {degreePitchIdentity,hzToPitch} from '../../packages/xen-math/index.mjs';
 import {createBeatEvent,createPitchContourProject,reconstructPitchContour} from '../../packages/xen-music/index.mjs';
-import {getPreset,instantiate} from '../../packages/xen-audio/instruments.mjs';
+import {instantiate} from '../../packages/xen-audio/instruments.mjs';
+import {bankEntry} from '../../packages/xen-audio/synthesis.mjs';
 import {createPitchDocument} from './pitch-document.mjs';
 import {emptySound} from './sound-document.mjs';
 import {planMetre} from './rhythm-rail-model.mjs';
@@ -80,8 +81,8 @@ function unpack(hash){
 export function tonnetzDocument(hash){
  const {context,ref,bpm,chords,rootHz}=unpack(hash);
  const {rhythm,tempoMap}=planMetre({project:{tempoMap:null},rhythm:null},'4/4','2',String(bpm)).command;
- const instruments={bass:instantiate(getPreset('xs.bass'),{instanceId:'bass'}),
-  chords:instantiate(getPreset('xs.triangle'),{instanceId:'chords'})};
+ const instruments={bass:instantiate(bankEntry('xs.bass').preset,{instanceId:'bass'}),
+  chords:instantiate(bankEntry('xs.triangle').preset,{instanceId:'chords'})};
  const events=[],chordIds=[],assignments={};
  let cursor=0;
  for(const [index,{ticks,bass,upper}] of chords.entries()){

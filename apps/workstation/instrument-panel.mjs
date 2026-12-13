@@ -22,7 +22,6 @@ const $ = id => globalThis.document.getElementById(id);
 const HY = 'xs.hybrid';
 const WIDTH_KEY = 'xen-workstation-instrument-width';
 const BASIC = 'Built-in oscillator';
-const LEGACY_FAMILY = {'Reference tones': 'Classic: simple', Mallets: 'Classic: bells and bars', Strings: 'Classic: pads'};
 const PREVIEW_MODES = [['note', 'Single note'], ['chord', 'Chord'], ['glissando', 'Glissando (one period)'], ['phrase', 'Phrase'], ['selection', 'Selected events']];
 const PREVIEW_LIMITS = {events: 64, seconds: 12};
 
@@ -198,9 +197,10 @@ function routeText(route, values) {
 
 // ---- Factory catalogue -----------------------------------------------------------------------------------
 const hybridEntries = X.HYBRID_BANK.map(entry => Object.freeze({preset: entry.preset, family: entry.family, factory: true, bank: entry}));
-const legacyEntries = [...S.BUILTIN_PRESETS, ...X.XENSOUND_PRESETS].map(preset => Object.freeze({preset,
-  family: LEGACY_FAMILY[preset.category] ?? 'Classic: ' + preset.category.toLowerCase(), factory: true, bank: null}));
-export const FACTORY_ENTRIES = Object.freeze([...hybridEntries, ...legacyEntries]);
+// The reference sine (plain oscillator) beside the hybrid bank, whose Classic and Spectral families
+// hold the retired engines' presets under their old IDs (XenSound D-049).
+const referenceEntries = S.BUILTIN_PRESETS.map(preset => Object.freeze({preset, family: 'Reference', factory: true, bank: null}));
+export const FACTORY_ENTRIES = Object.freeze([...referenceEntries, ...hybridEntries]);
 
 function storage() { try { return globalThis.localStorage ?? null; } catch { return null; } }
 
@@ -239,7 +239,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
   }
   function load(value, {quiet = false} = {}) {
     if (dirty() && !quiet) notice('Unsaved edits to ' + working.name + ' are kept as a draft (Library › Restore draft).');
-    const r = resolveChoice(value);
+    const r = convertRetired(resolveChoice(value), quiet);
     const available = r.definition && D.definitionAvailable(r.definition);
     working = available ? {...r, baseValues: r.values} : r.values ? {...r, unavailable: true, values: null, baseValues: null} : {...r, values: null, baseValues: null};
     if (working.values === null) working.definition = available ? r.definition : working.definition;
@@ -247,6 +247,14 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     if (r.kind === 'preset' && !quiet) { library = L.touchRecent(library, r.id); saveLibrary(); }
     describe();
     render();
+  }
+  // An instrument of a retired definition (XenSound D-049) opens as its hybrid patch: the working copy is
+  // converted, so applying it stores the hybrid instrument; the project keeps the original until then.
+  function convertRetired(r, quiet) {
+    if (!r.definition || !X.isLegacyDefinition(r.definition.id) || !r.values) return r;
+    const c = X.toHybrid(S.instantiate({definition: r.definition, values: r.values}, {instanceId: 'working'}));
+    if (!quiet) notice(r.name + ' is a classic instrument; it opens as its hybrid patch' + (c.losses.length ? '. ' + c.losses.join(' ') : '.'), c.losses.length > 0);
+    return {...r, definition: c.instance.definition, values: c.instance.values, converted: true};
   }
   function describe() {
     const text = !working ? '' : working.unavailable ? working.name + ' uses an instrument definition this build does not have.'
@@ -321,7 +329,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       return {selected, reuse: null, label: selected.length ? 'project default' : BASIC};
     }
     if (working.kind === 'instance') {
-      if (!dirty()) return {selected, reuse: working.id, label: working.name};
+      if (!dirty() && !working.converted) return {selected, reuse: working.id, label: working.name};
       const users = usersOf(sound, working.id), others = users.filter(id => !selected.includes(id));
       if (sharedMode === 'update' || !selected.length) return {selected, update: working.id, label: working.name, others: others.length};
     }
@@ -335,7 +343,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     const values = working?.values, definition = working?.definition, base = working?.preset ?? presetById(working?.presetId);
     commit(sound => {
       let next = sound, assigned = plan.reuse ?? plan.update ?? null;
-      if (plan.update) next = D.editInstrument(next, plan.update, values);
+      if (plan.update) next = working.converted ? D.convertInstrument(next, plan.update, values) : D.editInstrument(next, plan.update, values);
       if (plan.add) {
         assigned = uniqueId(sound);
         if (sample) next = D.addAssetManifest(next, sample.manifest);
@@ -352,6 +360,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       // entered immediately after Apply.
       clearTimeout(draftTimer);
       working.baseValues = working.values;
+      working.converted = false;
       if (library.draft) { library = L.setDraft(library, null); saveLibrary(); }
     }
   }
@@ -440,7 +449,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     apply.title = selected.length ? 'Assign to the ' + selected.length + ' selected events' : 'Use for the ' + without + ' events without their own instrument';
     asDefault.hidden = !selected.length;
     asDefault.textContent = 'Set project default (' + without + ' events)';
-    const edited = working?.kind === 'instance' && dirty();
+    const edited = working?.kind === 'instance' && (dirty() || working.converted);
     sharedBox.hidden = !edited;
     if (edited) {
       const users = usersOf(sound, working.id), others = users.filter(id => !selected.includes(id)).length;
@@ -453,7 +462,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
             return h('div', {class: 'ip-radio'}, input, h('label', {for: id, text}));
           }));
     }
-    $('instrument-dirty').textContent = dirty() ? 'Edited · not applied' : '';
+    $('instrument-dirty').textContent = dirty() ? 'Edited · not applied' : working?.converted ? 'Converted to hybrid · not applied' : '';
   }
 
   // ---- Browse -------------------------------------------------------------------------------------------

@@ -15,6 +15,6 @@
   "devDependencies": {
     "esbuild": "0.21.5",
     "xen-tune-core": "git+https://github.com/NickVuci/XenCore.git#fd693ed5260cdcd7e234dca5b1e921ba3cf848a1",
-    "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#c658975de45a85b05ed8f3f93124cec707d6d2d0"
+    "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#38306bc78ae9c8446b78fd86070088badb6d45e7"
   }
 }

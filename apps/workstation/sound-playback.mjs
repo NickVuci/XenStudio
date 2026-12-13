@@ -1,7 +1,7 @@
 import {beatToSeconds, createConstantTempoMap, secondsToBeat} from '../../packages/xen-rhythm/index.mjs';
 import {getDefinition} from '../../packages/xen-audio/instruments.mjs';
-import {createMixer, getSampleAsset, mixReport, realiseLane, TARGETS} from '../../packages/xen-audio/synthesis.mjs';
-import {definitionAvailable, instrumentFor, soundReport} from './sound-document.mjs';
+import {createMixer, expressionTargets, getSampleAsset, isLegacyDefinition, mixReport, realiseLane} from '../../packages/xen-audio/synthesis.mjs';
+import {definitionAvailable, instrumentFor, sampleZones, soundReport} from './sound-document.mjs';
 
 const defaultTempoMap = createConstantTempoMap(120);
 const MAX_TAIL_SECONDS = 30;
@@ -38,11 +38,13 @@ const TIMING_HORIZON = 30;   // beat-clock coverage after the release (the longe
 function instrumentEvent(event, sound, {start, duration, fromSeconds, tempoMap}) {
   const instrument = playableInstrument(sound, event.voiceId);
   if (!instrument) return event;
-  const engine = getDefinition(instrument.definition.id, instrument.definition.version).engine;
+  const definition = getDefinition(instrument.definition.id, instrument.definition.version);
+  // A retired definition (XenSound D-049) plays on the hybrid engine through XenSound's conversion.
+  const hybrid = definition.engine === 'xs-hybrid' || isLegacyDefinition(definition.id);
   const source = sound.events[event.voiceId]?.expression;
   const expression = {};
   if (source) {
-    const supports = target => TARGETS[target].engines.includes(engine);
+    const accepted = expressionTargets(definition), supports = target => accepted.includes(target);
     const automation = Object.entries(source.automation ?? {}).filter(([target]) => supports(target));
     const modulators = source.modulators?.filter(modulator => supports(modulator.target));
     if (automation.length) expression.automation = Object.fromEntries(automation.map(([target, lane]) =>
@@ -51,7 +53,7 @@ function instrumentEvent(event, sound, {start, duration, fromSeconds, tempoMap})
     if (modulators?.length) expression.modulators = modulators;
   }
   // Engines that restore state on a seek receive the voice's age, project onset and beat clock.
-  const timing = engine === 'xs-hybrid' && Number.isFinite(start)
+  const timing = hybrid && Number.isFinite(start)
     ? {timing: {age: Math.max(0, fromSeconds - start), projectSeconds: start, beats: beatClock(tempoMap, start, start + (duration ?? 0) + TIMING_HORIZON)}}
     : {};
   return {...event, instrument, dynamic: event.gain, seed: event.voiceId, ...timing,
@@ -80,9 +82,7 @@ export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix)
     const full = repeatEvents ? resolveSound(repeatEvents, sound, {project, tempoMap}).events : events;
     onReport(report);
     const instruments = [...new Set(full.flatMap(event => event.instrument ? [event.instrument] : []))];
-    const requiredAssets = new Set(instruments.flatMap(instrument =>
-      getDefinition(instrument.definition.id, instrument.definition.version).engine === 'xs-sample'
-        ? instrument.values.zones.map(zone => zone.assetId) : []));
+    const requiredAssets = new Set(instruments.flatMap(instrument => sampleZones(instrument).map(zone => zone.assetId)));
     const missing = [...requiredAssets].filter(id => !hasProjectAsset(sound, id));
     if (missing.length) throw new Error('Locate the missing sample assets or use the built-in oscillator for the affected events: ' + missing.join(', '));
     if (!instruments.length && !sound?.mix && !trackMix) return null;
