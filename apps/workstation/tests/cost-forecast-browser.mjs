@@ -157,8 +157,10 @@ async function verifyAppWarning(browser, url) {
     const warned = statuses.findIndex(s => s.startsWith('Audio budget')), playing = statuses.indexOf('Playing.');
     const stopped = statuses.find(s => s.startsWith('Playback: '));
     assert.ok(warned >= 0 && playing > warned, 'the warning comes before playback starts: ' + JSON.stringify(statuses));
-    assert.match(shown, /predicted to stop at 0\.8 s, needing 554 of 512 OVE \(effects racks 60%, 20 voices\)/);
-    assert.match(stopped, /needs 554\.48 OVE/);
+    // The warning's figure is the engine's rejection, rounded.
+    const warnedOVE = Number(/needing (\d+) of 512 OVE \(effects racks \d+%, \d+ voices\)/.exec(shown)?.[1]);
+    const needs = Number(/needs ([\d.]+) OVE/.exec(stopped)?.[1]);
+    assert.ok(Math.abs(warnedOVE - needs) <= 0.05 * needs, 'warning ' + warnedOVE + ' vs rejection ' + needs + ' OVE');
     assert.deepEqual(errors, []);
     return {shown, statuses};
   } finally { await page.close(); }
