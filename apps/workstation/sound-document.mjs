@@ -2,8 +2,8 @@
 // A sidecar keyed by event ID: musical identity (pitchContext, music, rhythm) is never touched.
 // Pure (no Web Audio). Validation rejects, never repairs; the only tolerated unknowns are instrument
 // definitions this build does not have (kept verbatim and reported as unavailable, proposal §9.2).
-import * as S from '../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../packages/xen-audio/xensound/index.mjs';
+import * as S from '../../packages/xen-audio/instruments.mjs';
+import * as X from '../../packages/xen-audio/synthesis.mjs';
 import {record,reject,at} from '../../packages/xen-music/strict-json.mjs';
 
 export const SOUND_VERSION=1;

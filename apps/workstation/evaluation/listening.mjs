@@ -1,7 +1,7 @@
 import {createXenAudioEngine} from '../../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../../packages/xen-audio/offline-context.mjs';
-import {instantiate} from '../../../packages/xen-audio/sound/index.mjs';
-import {getXensoundPreset} from '../../../packages/xen-audio/xensound/index.mjs';
+import {offlineAdapter} from '../../../packages/xen-audio/offline.mjs';
+import {instantiate} from '../../../packages/xen-audio/instruments.mjs';
+import {getXensoundPreset} from '../../../packages/xen-audio/synthesis.mjs';
 import {createEvent, createProject, toAudioEvents} from '../../../packages/xen-music/index.mjs';
 
 const seconds = 5;
@@ -44,7 +44,8 @@ async function render(preset, music) {
   const spec = getXensoundPreset(preset);
   const instrument = instantiate({...spec, values:{...spec.values,runtime:'native'}}, {instanceId:'listening'});
   const errorMessages = [];
-  const audio = createXenAudioEngine({createContext:() => offlineAdapter(context),
+  // Level-matched instrument comparisons: render the instrument itself, without the output limiter.
+  const audio = createXenAudioEngine({createContext:() => offlineAdapter(context), outputLimiter: false,
     onError: error => errorMessages.push(error.message)});
   try {
     await audio.prepare();

@@ -1,6 +1,6 @@
 import {beatToSeconds, createConstantTempoMap, secondsToBeat} from '../../packages/xen-rhythm/index.mjs';
-import {getDefinition} from '../../packages/xen-audio/sound/index.mjs';
-import {createMixer, getSampleAsset, mixReport, realiseLane, TARGETS} from '../../packages/xen-audio/xensound/index.mjs';
+import {getDefinition} from '../../packages/xen-audio/instruments.mjs';
+import {createMixer, getSampleAsset, mixReport, realiseLane, TARGETS} from '../../packages/xen-audio/synthesis.mjs';
 import {definitionAvailable, instrumentFor, soundReport} from './sound-document.mjs';
 
 const defaultTempoMap = createConstantTempoMap(120);

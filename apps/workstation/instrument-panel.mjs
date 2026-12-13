@@ -6,11 +6,11 @@
 // instance (every event using it changes) or to give the selection a new instance. Previews use their
 // own cancellation group ("sound-preview") and the same engines as playback; closing the panel, loading
 // a project or Stop cancels them.
-import * as S from '../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../packages/xen-audio/xensound/index.mjs';
-import {powerSpectrum} from '../../packages/xen-audio/xensound/hybrid/analysis.mjs';
+import * as S from '../../packages/xen-audio/instruments.mjs';
+import * as X from '../../packages/xen-audio/synthesis.mjs';
+import {powerSpectrum} from '../../packages/xen-audio/analysis.mjs';
 import {createXenAudioEngine} from '../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../packages/xen-audio/offline-context.mjs';
+import {offlineAdapter} from '../../packages/xen-audio/offline.mjs';
 import * as M from '../../packages/xen-math/index.mjs';
 import {toAudioEvents} from '../../packages/xen-music/index.mjs';
 import * as D from './sound-document.mjs';
@@ -768,7 +768,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       'fx.chorus.mix': 0, 'fx.delay.mix': 0, 'fx.reverb.mix': 0, routes: [], [X0 + '.cents']: 0, [X0 + '.unison']: '1', [X0 + '.pan']: 0, 'amp.attack': 0.005, 'amp.sustain': 1};
     const inst = S.instantiate({definition: working.definition, values}, {instanceId: 'measure'});
     const SR = 48000, ctx = new OfflineAudioContext(2, SR, SR);
-    const engine = createXenAudioEngine({createContext: () => offlineAdapter(ctx), maxVoices: 4});
+    const engine = createXenAudioEngine({createContext: () => offlineAdapter(ctx), maxVoices: 4, outputLimiter: false});
     await engine.prepare(); await engine.prepareInstruments([inst]);
     engine.scheduleInstrumentVoices([{voiceId: 'm', instrument: inst, frequencyHz: 220, onsetAudioSeconds: 0.01, releaseAudioSeconds: 0.98, dynamic: 0.28}], {groupId: 'measure'});
     const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1);

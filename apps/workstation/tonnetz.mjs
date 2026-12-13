@@ -2,7 +2,7 @@
 // project here so the sender never has to reproduce our project file format.
 import {degreePitchIdentity,hzToPitch} from '../../packages/xen-math/index.mjs';
 import {createBeatEvent,createPitchContourProject,reconstructPitchContour} from '../../packages/xen-music/index.mjs';
-import {getPreset,instantiate} from '../../packages/xen-audio/sound/index.mjs';
+import {getPreset,instantiate} from '../../packages/xen-audio/instruments.mjs';
 import {createPitchDocument} from './pitch-document.mjs';
 import {emptySound} from './sound-document.mjs';
 import {planMetre} from './rhythm-rail-model.mjs';

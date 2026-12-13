@@ -4,8 +4,8 @@ import {test} from 'node:test';
 import {createXenTransport} from '../../../packages/xen-transport/index.mjs';
 import {createConstantTempoMap} from '../../../packages/xen-rhythm/index.mjs';
 import {createNote, createProject, toAudioEvents} from '../../../packages/xen-music/index.mjs';
-import {instantiate, getPreset} from '../../../packages/xen-audio/sound/index.mjs';
-import {getXensoundPreset, generateReferenceTone, generatedManifest} from '../../../packages/xen-audio/xensound/index.mjs';
+import {instantiate, getPreset} from '../../../packages/xen-audio/instruments.mjs';
+import {getXensoundPreset, generateReferenceTone, generatedManifest} from '../../../packages/xen-audio/synthesis.mjs';
 import {emptySound} from '../sound-document.mjs';
 import {resolveSound, soundPlayback} from '../sound-playback.mjs';
 

@@ -4,8 +4,8 @@ import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {createPitchDocument, encodePitchDocument} from '../pitch-document.mjs';
 import {createPitchContourProject, createSecondsEvent} from '../../../packages/xen-music/index.mjs';
-import {instantiate} from '../../../packages/xen-audio/sound/index.mjs';
-import {getXensoundPreset, generateReferenceTone, generatedManifest, pcmBytes} from '../../../packages/xen-audio/xensound/index.mjs';
+import {instantiate} from '../../../packages/xen-audio/instruments.mjs';
+import {getXensoundPreset, generateReferenceTone, generatedManifest, pcmBytes} from '../../../packages/xen-audio/synthesis.mjs';
 import {emptySound} from '../sound-document.mjs';
 
 const source = createPitchContourProject({events: [
@@ -96,13 +96,17 @@ export async function verifySoundPCM(browser, url) {
     await page.goto(url);
     const result = await page.evaluate(async () => {
       const {createXenAudioEngine} = await import('/packages/xen-audio/index.mjs');
-      const {offline} = await import('/packages/xen-audio/tests/pcm-helpers.mjs');
-      const {instantiate, getPreset} = await import('/packages/xen-audio/sound/index.mjs');
+      const {createOfflineRender} = await import('/packages/xen-audio/offline.mjs');
+      const offline = async (_, seconds, {clock, ...engineOptions} = {}) => {
+        const r = await createOfflineRender({seconds, channels: 1, clock, engineOptions});
+        return {engine: r.engine, async render() { return (await r.render()).channels[0]; }};
+      };
+      const {instantiate, getPreset} = await import('/packages/xen-audio/instruments.mjs');
       const {createXenTransport} = await import('/packages/xen-transport/index.mjs');
       const {createNote, createProject, toAudioEvents} = await import('/packages/xen-music/index.mjs');
       const {soundPlayback} = await import('/apps/workstation/sound-playback.mjs');
       const {emptySound} = await import('/apps/workstation/sound-document.mjs');
-      const {validateMix} = await import('/packages/xen-audio/xensound/index.mjs');
+      const {validateMix} = await import('/packages/xen-audio/synthesis.mjs');
       const sine = instantiate(getPreset('xs.reference-sine'), {instanceId: 'sine'});
       const pad = instantiate(getPreset('xs.soft-sine'), {instanceId: 'pad'});
       const note = (id, start = 0) => createNote({id, start, duration: .18, pitch: 1200 * Math.log2(220), amplitude: .12});
@@ -175,7 +179,16 @@ export async function verifySoundProjectSet(browser, url, directory = 'dist/xens
     await page.goto(url);
     const checks = await page.evaluate(async projects => {
       const {createXenAudioEngine} = await import('/packages/xen-audio/index.mjs');
-      const {offline, peak} = await import('/packages/xen-audio/tests/pcm-helpers.mjs');
+      const {createOfflineRender} = await import('/packages/xen-audio/offline.mjs');
+      const offline = async (_, seconds, {clock, ...engineOptions} = {}) => {
+        const r = await createOfflineRender({seconds, channels: 1, clock, engineOptions});
+        return {engine: r.engine, async render() { return (await r.render()).channels[0]; }};
+      };
+      const peak = (pcm, a = 0, b = pcm.length / 48000) => {
+        let p = 0;
+        for (let i = Math.floor(a * 48000); i < Math.min(pcm.length, Math.floor(b * 48000)); i++) p = Math.max(p, Math.abs(pcm[i]));
+        return p;
+      };
       const {createXenTransport} = await import('/packages/xen-transport/index.mjs');
       const {realizePitchContourProject} = await import('/packages/xen-music/index.mjs');
       const {soundPlayback} = await import('/apps/workstation/sound-playback.mjs');

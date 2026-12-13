@@ -1,9 +1,10 @@
-import * as S from '../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../packages/xen-audio/xensound/index.mjs';
+import * as S from '../../packages/xen-audio/instruments.mjs';
+import * as X from '../../packages/xen-audio/synthesis.mjs';
 import {intervalValueKey} from '../../packages/xen-math/index.mjs';
 import {createXenAudioEngine} from '../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../packages/xen-audio/offline-context.mjs';
-import {spectrum as powerSpectrum, SR} from '../../packages/xen-audio/tests/pcm-helpers.mjs';
+import {offlineAdapter} from '../../packages/xen-audio/offline.mjs';
+import {powerSpectrum} from '../../packages/xen-audio/analysis.mjs';
+const SR = 48000;
 import * as D from './sound-document.mjs';
 
 const $ = id => document.getElementById(id);
@@ -261,7 +262,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     const measured = element('div');
     root.append(button('Measure spectrum', action(async () => {
       const ctx = new OfflineAudioContext(1, SR, SR);
-      const engine = createXenAudioEngine({createContext: () => offlineAdapter(ctx)});
+      const engine = createXenAudioEngine({createContext: () => offlineAdapter(ctx), outputLimiter: false});
       await engine.prepare(); await engine.prepareInstruments([instance]);
       engine.scheduleInstrumentVoices([{voiceId: 'measure', instrument: instance, dynamic: .14, frequencyHz: 220,
         onsetAudioSeconds: .01, releaseAudioSeconds: .95}], {groupId: 'measure'});

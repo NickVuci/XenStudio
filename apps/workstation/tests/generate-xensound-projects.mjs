@@ -6,8 +6,8 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as math from '../../../packages/xen-math/index.mjs';
 import * as music from '../../../packages/xen-music/index.mjs';
-import {instantiate, getPreset} from '../../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../../packages/xen-audio/xensound/index.mjs';
+import {instantiate, getPreset} from '../../../packages/xen-audio/instruments.mjs';
+import * as X from '../../../packages/xen-audio/synthesis.mjs';
 import * as D from '../sound-document.mjs';
 import {createPitchDocument, decodePitchDocument, encodePitchDocument, projectEventIds} from '../pitch-document.mjs';
 

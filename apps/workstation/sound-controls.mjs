@@ -1,5 +1,5 @@
-import * as S from '../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../packages/xen-audio/xensound/index.mjs';
+import * as S from '../../packages/xen-audio/instruments.mjs';
+import * as X from '../../packages/xen-audio/synthesis.mjs';
 import * as D from './sound-document.mjs';
 import {projectEventIds} from './pitch-document.mjs';
 import {hasProjectAsset, playableInstrument, projectSoundReport} from './sound-playback.mjs';

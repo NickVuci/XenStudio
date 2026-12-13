@@ -12,6 +12,8 @@ The [established workstation URL](https://nickvuci.github.io/XenCore/workstation
 
 ## Updating dependencies
 
-The lockfile pins both repositories by commit and archive integrity. Installation stages their shared ES modules under ignored paths in `packages/` and `public/` for source browser imports. Edit those modules in their owning repositories. To upgrade, change the relevant commit URL in package.json, run `npm install` and commit both manifests. The editor and sound engine always use one copy of the XenCore math library.
+package.json pins both repositories by Git commit (`git+https://github.com/NickVuci/<repo>.git#<commit>`). Installation stages their shared ES modules under ignored paths in `packages/` and `public/` for source browser imports. Edit those modules in their owning repositories. To upgrade, change the commit in package.json, run `npm install` and commit both manifests. The editor and sound engine always use one copy of the XenCore math library.
+
+XenSound is used only through its five public entry points in `packages/xen-audio/`: `index.mjs`, `instruments.mjs`, `synthesis.mjs`, `offline.mjs` and `analysis.mjs` (`apps/workstation/tests/xensound-api.test.mjs` enforces this). Measurement and A/B listening renders pass `outputLimiter: false`; the WAV export keeps XenSound's output stage, so it sounds like playback, and trims its delay.
 
 [Earlier history in XenCore](https://github.com/NickVuci/XenCore/tree/c73a77e0e0b786eff26a3fd29f3074281a7e2214/apps/workstation)

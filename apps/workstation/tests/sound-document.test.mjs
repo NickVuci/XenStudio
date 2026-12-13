@@ -4,8 +4,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createPitchContourProject,createSecondsEvent} from '../../../packages/xen-music/index.mjs';
-import * as S from '../../../packages/xen-audio/sound/index.mjs';
-import * as X from '../../../packages/xen-audio/xensound/index.mjs';
+import * as S from '../../../packages/xen-audio/instruments.mjs';
+import * as X from '../../../packages/xen-audio/synthesis.mjs';
 import {createPitchDocument,encodePitchDocument,decodePitchDocument,projectEventIds} from '../pitch-document.mjs';
 import {emptySound,instrumentFor,soundReport,SOUND_VERSION} from '../sound-document.mjs';
 import {createTransactionalRecovery} from '../transactional-recovery.mjs';

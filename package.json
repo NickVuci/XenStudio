@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "esbuild": "0.21.5",
-    "xen-tune-core": "https://codeload.github.com/NickVuci/XenCore/tar.gz/fd693ed5260cdcd7e234dca5b1e921ba3cf848a1",
-    "@nickvuci/xensound": "https://codeload.github.com/NickVuci/XenSound/tar.gz/21a8db81c83a02fe78d1c2f3a8953897c6a79eef"
+    "xen-tune-core": "git+https://github.com/NickVuci/XenCore.git#fd693ed5260cdcd7e234dca5b1e921ba3cf848a1",
+    "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#c658975de45a85b05ed8f3f93124cec707d6d2d0"
   }
 }
