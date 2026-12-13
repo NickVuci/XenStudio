@@ -15,7 +15,7 @@ import {createPitchDocument,decodePitchDocument,encodePitchDocument,projectEvent
 import {createPitchWorkstationSession} from './pitch-workstation-session.mjs';
 import {nativeEventId} from './native-canvas-edit.mjs';
 import {createTrackMix} from './track-mix.mjs';
-import {soundPlayback} from './sound-playback.mjs';
+import {soundPlayback,forecastWarning} from './sound-playback.mjs';
 import {createSoundControls} from './sound-controls.mjs';
 import {createTonalEditor} from './tonal-editor.mjs';
 import {createTuningRail} from './tuning-rail.mjs';
@@ -207,7 +207,7 @@ function setLoop(enabled){
 }
 $('loop').onclick=()=>setLoop(!looping);
 const transport=createXenTransport({audio,getLoop:()=>looping&&!mic?.recording(),getMediaEnd:()=>mic?.end()??0,startMedia:(at,from)=>mic?.start(at,from,trackMix),
-  prepareRun:soundPlayback(audio,canonical,()=>soundControls?.sync(),trackMix),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
+  prepareRun:soundPlayback(audio,canonical,()=>soundControls?.sync(),trackMix,{onForecast:(f,{fromSeconds})=>{const w=forecastWarning(f,fromSeconds);if(w)playbackStatus(w,true);}}),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
   onNotice:()=>status('Playback timing warning: late note resumed at its current pitch.',true)});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ns='http://www.w3.org/2000/svg';

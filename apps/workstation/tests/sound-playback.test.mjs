@@ -7,7 +7,7 @@ import {createNote, createProject, toAudioEvents} from '../../../packages/xen-mu
 import {getPreset, instantiate} from '../../../packages/xen-audio/instruments.mjs';
 import {bankEntry, generateReferenceTone, generatedManifest} from '../../../packages/xen-audio/synthesis.mjs';
 import {emptySound} from '../sound-document.mjs';
-import {resolveSound, soundPlayback} from '../sound-playback.mjs';
+import {forecastWarning, resolveSound, soundPlayback} from '../sound-playback.mjs';
 
 const project = createProject([
   createNote({id: 'plain', start: 0, duration: 0.2, pitch: 9300}),
@@ -129,4 +129,37 @@ test('track faders follow live notes and keep metronome, bus inputs and export i
   assert.equal(b.gain.value, .35);
   mix.retain(new Set(['a']));
   assert.equal(mix.level('b'), 1);
+});
+
+test('the cost forecast is made before any voice is scheduled, and warns when it exceeds the budget (G-0.3)', async () => {
+  const notes = Array.from({length: 12}, (_, i) => createNote({id: 'n' + i, start: 0.1 * i, duration: 1, pitch: 9000 + 50 * i}));
+  const dense = createProject(notes);
+  const padSound = {...emptySound(), defaultInstrument: 'pad', instruments: {pad}};
+  const order = [];
+  let budget = 1e6;
+  const audio = {
+    prepareInstruments: async () => {}, getInstrumentInfo: () => ({tailSeconds: 1}),
+    getStatus: () => ({state: 'running', budget, budgetBreakdown: {voices: 0, racks: 0, mixer: 3}}),
+    scheduleVoiceWindow(frequency, instruments) { order.push('schedule'); return [...frequency, ...instruments]; }
+  };
+  const forecasts = [];
+  const prepare = soundPlayback(audio, () => ({project: dense, sound: padSound}), undefined, undefined,
+    {onForecast: (forecast, context) => { order.push('forecast'); forecasts.push({forecast, context}); }});
+  const run = await prepare(toAudioEvents(dense), {project: dense, fromSeconds: 0, musicalEnd: 2.1, isCurrent: () => true});
+  run.schedule(run.events, {});
+  assert.deepEqual(order, ['forecast', 'schedule']);
+  const {forecast} = forecasts[0];
+  assert.equal(run.forecast, forecast);
+  assert.equal(forecast.mixer, 3);
+  assert.equal(forecast.exceeds, false);
+  assert.equal(forecast.peak.activeVoices, 12);
+  assert.equal(forecastWarning(forecast), null);
+  // The same run against a budget below its peak: a warning that names where and how much.
+  budget = Math.floor(forecast.peak.ove) - 1;
+  const tight = await prepare(toAudioEvents(dense), {project: dense, fromSeconds: 0.5, musicalEnd: 2.1, isCurrent: () => true});
+  assert.equal(tight.forecast.exceeds, true);
+  assert.ok(tight.forecast.over.ove > budget);
+  const warning = forecastWarning(tight.forecast, 0.5);
+  assert.match(warning, new RegExp('predicted to stop at ' + Number((0.5 + tight.forecast.over.at).toFixed(1)) + ' s, needing ' +
+    Math.round(tight.forecast.over.ove) + ' of ' + budget + ' OVE \\(effects racks \\d+%, \\d+ voices\\)'));
 });

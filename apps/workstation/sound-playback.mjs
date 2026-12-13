@@ -1,6 +1,6 @@
 import {beatToSeconds, createConstantTempoMap, secondsToBeat} from '../../packages/xen-rhythm/index.mjs';
 import {getDefinition} from '../../packages/xen-audio/instruments.mjs';
-import {createMixer, expressionTargets, getSampleAsset, isLegacyDefinition, mixReport, realiseLane} from '../../packages/xen-audio/synthesis.mjs';
+import {createMixer, expressionTargets, getSampleAsset, isLegacyDefinition, mixReport, projectCostTimeline, realiseLane} from '../../packages/xen-audio/synthesis.mjs';
 import {definitionAvailable, instrumentFor, sampleZones, soundReport} from './sound-document.mjs';
 
 const defaultTempoMap = createConstantTempoMap(120);
@@ -71,7 +71,28 @@ export function resolveSound(audioEvents, sound, {project, fromSeconds = 0, temp
   return {events, report};
 }
 
-export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix) {
+/**
+ * Predicted OVE for a run before any voice is scheduled (XenSound audit 2026-12-13, G-0.3): XenSound's
+ * projectCostTimeline over the resolved events, with the engine's budget and what its mixer reserves.
+ * `exceeds` means the engine is predicted to reject a scheduling window; `over` says when and why.
+ */
+export function costForecast(audio, events, {lookahead = 0.25} = {}) {
+  const {budget = null, budgetBreakdown} = audio.getStatus?.() ?? {};
+  const forecast = projectCostTimeline(events, null, {lookahead, budget, mixer: budgetBreakdown?.mixer ?? 0});
+  return {...forecast, exceeds: forecast.over !== null};
+}
+
+const seconds = t => Number(t.toFixed(1)) + ' s';
+/** The warning XenStudio shows before Play when a forecast exceeds the budget, or null. */
+export function forecastWarning(forecast, fromSeconds = 0) {
+  if (!forecast?.exceeds) return null;
+  const {over, peak, budget} = forecast, racks = Math.round(100 * over.rackShare);
+  return 'Audio budget: playback is predicted to stop at ' + seconds(fromSeconds + over.at) + ', needing ' + Math.round(over.ove) +
+    ' of ' + budget + ' OVE (effects racks ' + racks + '%, ' + over.activeVoices + ' voices). Peak ' + Math.round(peak.ove) +
+    ' OVE at ' + seconds(fromSeconds + peak.at) + '. Turn off effects or thin the notes there.';
+}
+
+export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix, {onForecast = () => {}, lookahead = 0.25} = {}) {
   return async (audioEvents, {project, fromSeconds, musicalEnd, isCurrent, repeatEvents}) => {
     const doc = getDocument();
     const sound = doc.sound;
@@ -100,6 +121,9 @@ export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix)
         tailSeconds = Math.max(tailSeconds, event.releaseAudioSeconds + fromSeconds - musicalEnd +
           tail + (mixer?.tailFor(event.busId) ?? 0));
       }
+      // Before Play starts any audio: the run's predicted peak against the budget (G-0.3).
+      const forecast = costForecast(audio, events, {lookahead});
+      onForecast(forecast, {fromSeconds});
       const route = trackMix?.open();
       const owners = new Map();
       if (route) {
@@ -111,7 +135,7 @@ export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix)
       }
       const voiceInput = route && ((id, node) => route.input(owners.get(id), node));
       return {
-        events, repeatEvents: full, tailSeconds: Math.min(tailSeconds, MAX_TAIL_SECONDS), latencySeconds: mixer?.latencySeconds() ?? 0,
+        events, repeatEvents: full, forecast, tailSeconds: Math.min(tailSeconds, MAX_TAIL_SECONDS), latencySeconds: mixer?.latencySeconds() ?? 0,
         schedule(batch, options) {
           const frequency = [], instrument = [];
           for (const event of batch) (event.instrument ? instrument : frequency).push(event);
