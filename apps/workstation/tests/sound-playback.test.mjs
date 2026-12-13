@@ -163,3 +163,31 @@ test('the cost forecast is made before any voice is scheduled, and warns when it
   assert.match(warning, new RegExp('predicted to stop at ' + Number((0.5 + tight.forecast.over.at).toFixed(1)) + ' s, needing ' +
     Math.round(tight.forecast.over.ove) + ' of ' + budget + ' OVE \\(effects racks \\d+%, \\d+ voices\\)'));
 });
+
+test('a muted track schedules no voices and adds nothing to the forecast; voices share one tempo table (XenSound G-2.2, G-2.3)', async () => {
+  const mix = createTrackMix();
+  const scheduled = [], tables = [];
+  const audio = {
+    prepareInstruments: async () => {}, getInstrumentInfo: () => ({tailSeconds: 0}),
+    async prepareTempoTable(clock) { const handle = {tempoTable: 'tempo-1', ...clock}; tables.push(handle); return handle; },
+    getStatus: () => ({state: 'running', budget: 512, budgetBreakdown: {voices: 0, racks: 0, mixer: 0}}),
+    scheduleVoiceWindow(frequency, instruments) { scheduled.push(...frequency, ...instruments); return [...frequency, ...instruments]; }
+  };
+  const padSound = {...emptySound(), defaultInstrument: 'pad', instruments: {pad}};
+  const tracks = [{id: 'a', events: ['plain']}, {id: 'b', events: ['assigned']}];
+  mix.set('b', {muted: true});
+  const run = await soundPlayback(audio, () => ({project, sound: padSound, tracks}), undefined, mix)(
+    toAudioEvents(project), {project, fromSeconds: 0, musicalEnd: .3, isCurrent: () => true});
+  const tokens = run.schedule(run.events, {});
+  assert.deepEqual(scheduled.map(event => event.voiceId), ['plain']);
+  assert.deepEqual(tokens.filter(token => token.culled).map(token => token.voiceId), ['assigned']);
+  assert.equal(tokens.length, 2, 'one token per event, so the transport keeps going');
+  assert.equal(run.forecast.peak.activeVoices, 1, 'the muted note is not in the forecast');
+  // One tempo table for the run, referenced by every hybrid voice with the span its clock must cover.
+  assert.equal(tables.length, 1);
+  assert.ok(tables[0].t.at(-1) >= 0.3 + 30 - 1e-9);
+  for (const event of run.events) {
+    assert.equal(event.timing.beats, tables[0]);
+    assert.equal(event.timing.until, event.timing.projectSeconds + (event.voiceId === 'plain' ? 0.2 : 0.3) + 30);
+  }
+});
