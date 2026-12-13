@@ -12,6 +12,7 @@ import {projectCollectionGuides,snapCollectionTime,secondsToBeat} from '../../pa
 import {createPitchContourProject,isPitchAnchoredContour} from '../../packages/xen-music/index.mjs';
 import {formatTempoEditor,parseTempoEditor} from './tempo-editor.mjs';
 import {createPitchDocument,decodePitchDocument,encodePitchDocument,projectEventIds} from './pitch-document.mjs';
+import {asXenProject,convertXenProject} from './import-xen-project.mjs';
 import {createPitchWorkstationSession} from './pitch-workstation-session.mjs';
 import {nativeEventId} from './native-canvas-edit.mjs';
 import {createTrackMix} from './track-mix.mjs';
@@ -1436,11 +1437,12 @@ $('file').addEventListener('change',async()=>{
     const bytes=new Uint8Array(await file.arrayBuffer());
     if(request!==loadingRevision)return;
     if(host.snapshot().revision!==baseVersion){host.cancelLoad(token);status('Load cancelled; document changed while reading.');return;}
+    const older=asXenProject(bytes),converted=older&&convertXenProject(older);
     // Preserve original bytes: File.text() silently replaces malformed UTF-8.
-    const candidate=host.prepareLoad(token,bytes);
+    const candidate=host.prepareLoad(token,converted?new TextEncoder().encode(converted.text):bytes);
     if(!allowReplacement()){host.cancelLoad(candidate);status('Load cancelled; current project unchanged.');return;}
     try{host.commitLoad(candidate,{discardDirty:true});}catch(e){host.cancelLoad(candidate);throw e;}
-    afterReplacement();restoreGuideDisplay();void flushRecovery();status('Project loaded.');
+    afterReplacement();restoreGuideDisplay();void flushRecovery();status(converted?'Older lesson project converted. Save to keep it in the new format.'+(converted.muted.length?' Muted in the original: '+converted.muted.join(', ')+'.':''):'Project loaded.');
   }catch(e){host.cancelLoad(token);if(request===loadingRevision)status('Load: '+e.message,true);}
 });
 window.addEventListener('blur',()=>{endNavigator(true);abortGesture();clearPan();});
