@@ -107,7 +107,7 @@ export function parseReport(source) {
   let parsed;
   try { parsed = JSON.parse(source); }
   catch { throw Error('The file does not contain valid JSON.'); }
-  if (!object(parsed)) throw Error('Expected a XenCore evaluation report or retest manifest.');
+  if (!object(parsed)) throw Error('Expected a XenStudio evaluation report or retest manifest.');
   if (parsed.format === 'xencore-defect' && validDefect(parsed))
     return {kind:'defect', defects:[parsed]};
   if (parsed.format === 'xencore-evaluation-report' && parsed.version === REPORT_VERSION
@@ -143,7 +143,7 @@ export function reportCSV(report) {
   ].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 export function reportSummary(report) {
-  return ['XenCore evaluation', 'Build ' + report.build, '',
+  return ['XenStudio evaluation', 'Build ' + report.build, '',
     ...report.attempts.map(a => `${a.test} · ${a.disposition} · objective ${a.objective.status} · manual ${a.manual.status}`
       + (a.retestOf ? ' · retest of ' + a.retestOf : '') + (a.reason ? '\n' + a.reason : '') + (a.manual.notes ? '\n' + a.manual.notes : '')),
     '', ...report.defects.map(d => `${d.severity} · ${d.type} · ${d.evidence.case ?? 'Ordinary composition'} · ${d.id}\n${d.actual}`)
@@ -158,7 +158,7 @@ export function issueDraft(defect) {
     '## Musical impact', defect.impact, '## Suggested improvement', defect.suggestion
   ].map(line => line.slice(0, 320)).join('\n\n');
   while (encodeURIComponent(body.toWellFormed()).length > 3400) body = body.slice(0,-100);
-  const url = new URL('https://github.com/NickVuci/XenCore/issues/new');
+  const url = new URL('https://github.com/NickVuci/XenStudio/issues/new');
   url.searchParams.set('title', defect.type + ' · ' + (defect.evidence.case ?? 'Workstation feedback'));
   url.searchParams.set('body', body);
   return url.href;

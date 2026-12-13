@@ -7,6 +7,12 @@ import {describeSystem} from './guide-editor.mjs';
 import {detector,analyse,maxTakeSeconds,corrections,retune,pitchFollower,refineTrace,stableTarget} from './take-pitch.mjs';
 import {capture,playTakes,takeEnd,monoWav} from './take-audio.mjs';
 
+// Both brands encode the take offset in seconds in the same position.
+export function recordingStart(name) {
+  const match=/^Xen(?:Studio|Roll)-[0-9]+-(?:original|tuned)-([0-9]+[.][0-9]+)s[.]wav$/.exec(name);
+  return match && Number(match[1]) <= 86400 ? Number(match[1]) : null;
+}
+
 export function createMicrophone({audio,host,panelTracks,track,transport,position,play,pause,clickOnly,
   render,download,status,plot,x,y,node}) {
   const $=id=>document.getElementById(id);
@@ -349,7 +355,7 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
     if (!selected) return;
     const t=selected;
     download(monoWav(kind==='raw'?t.raw:t.samples,t.rate),
-      'XenRoll-'+t.id+'-'+(kind==='raw'?'original':'tuned')+'-'+t.start.toFixed(3)+'s.wav','audio/wav');
+      'XenStudio-'+t.id+'-'+(kind==='raw'?'original':'tuned')+'-'+t.start.toFixed(3)+'s.wav','audio/wav');
   };
   $('mic-import').onclick=()=>$('mic-file').click();
   $('mic-file').onchange=async e=>{
@@ -365,8 +371,7 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       if (token!==request||draft||takes.length>=8) return;
       if (buffer.duration>maxTakeSeconds) throw Error('Choose a recording up to 2 minutes.');
       const t=makeTake(buffer.sampleRate);
-      const saved=/^XenRoll-\d+-(original|tuned)-(\d+\.\d+)s\.wav$/.exec(file.name);
-      if (saved&&Number(saved[2])<=86400) t.start=Number(saved[2]);
+      t.start=recordingStart(file.name) ?? t.start;
       t.raw=buffer.getChannelData(0).slice();
       keep(t);
     } catch(e) {note('Load audio: '+e.message,true);}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Xen Workstation — Freeform</title>
+  <title>XenStudio — Freeform</title>
   <meta name="xencore-build" content="source-unidentified">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -712,7 +712,7 @@ fifth 3/2</textarea></label>
         status.dataset.error = 'false';
         status.textContent = 'Ready.';
       }).catch(function (error) {
-        console.error('Xen Workstation startup:', error);
+        console.error('XenStudio startup:', error);
         fail(error.message || String(error));
       });
     }());

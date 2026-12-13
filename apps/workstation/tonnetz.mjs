@@ -1,4 +1,4 @@
-// A Tonnetz link carries bounded pitch and rhythm data. Build an ordinary XenRoll
+// A Tonnetz link carries bounded pitch and rhythm data. Build an ordinary XenStudio
 // project here so the sender never has to reproduce our project file format.
 import {degreePitchIdentity,hzToPitch} from '../../packages/xen-math/index.mjs';
 import {createBeatEvent,createPitchContourProject,reconstructPitchContour} from '../../packages/xen-music/index.mjs';

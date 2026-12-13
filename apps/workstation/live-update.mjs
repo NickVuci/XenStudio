@@ -9,7 +9,7 @@ export function watchDeployment(build, capture, restore) {
   document.querySelector('#shortcuts .shortcut-panel').append(badge);
   const label = build.slice(0, 7);
   badge.textContent = label;
-  badge.title = 'Running XenCore ' + build;
+  badge.title = 'Running XenStudio ' + build;
   const url = new URL(location.href);
   const key = 'xencore:deployment-view';
   try {

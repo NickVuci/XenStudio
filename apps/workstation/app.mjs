@@ -1746,7 +1746,7 @@ $('export-audio').onclick=async()=>{
  try{
   const exported=canonical();
   const wav=await renderSong(project,canonical(),$('master-volume').valueAsNumber,mic.active(),trackMix.snapshot());
-  downloadBytes(wav,'XenCore.wav','audio/wav');status('Exported stereo WAV · 48 kHz');
+  downloadBytes(wav,'XenStudio.wav','audio/wav');status('Exported stereo WAV · 48 kHz');
   if(exported===canonical())lesson?.wav();
  }catch(e){status('Export: '+e.message,true);}
  finally{button.disabled=false;button.textContent='Download WAV';}
@@ -1802,7 +1802,7 @@ refreshSystems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.
 if(lessonId){
- window.openXenRollLesson=(json,ui)=>{
+ window.openXenStudioLesson=window.openXenRollLesson=(json,ui)=>{
   if(lesson)throw Error('This exercise is already open.');
   const config=JSON.parse(json),doc=lessonDocument(lessonId,config);
   const token=host.beginLoad();

@@ -175,14 +175,14 @@ export function railTuning(context){
 }
 const fmt=c=>c.toFixed(6);
 export function sclText(tuning,name){
- const lines=['! '+name+'.scl','!',tuning.label+' (exported from Xen Workstation)',' '+tuning.degrees.length,'!'];
+ const lines=['! '+name+'.scl','!',tuning.label+' (exported from XenStudio)',' '+tuning.degrees.length,'!'];
  for(const c of tuning.degrees.slice(1))lines.push(' '+fmt(c));
  lines.push(' '+(tuning.periodText&&/^\d+\/\d+$/.test(tuning.periodText)?tuning.periodText:fmt(tuning.period)));
  return lines.join('\n')+'\n';
 }
 export function kbmText(tuning,refKey){
  const n=tuning.degrees.length;
- return ['! Keyboard mapping exported from Xen Workstation','! Map size',String(n),'! First and last MIDI note','0','127',
+ return ['! Keyboard mapping exported from XenStudio','! Map size',String(n),'! First and last MIDI note','0','127',
   '! Middle note (degree 0)',String(refKey),'! Reference note and frequency',String(refKey),tuning.rootHz.toFixed(6),
   '! Formal octave degree',String(n),'! Mapping',...Array.from({length:n},(_,i)=>String(i))].join('\n')+'\n';
 }
@@ -192,7 +192,7 @@ export function keyCents(tuning,refKey,key){ // cents above the root
 }
 export function tunText(tuning,refKey,name){
  const base=1200*Math.log2(tuning.rootHz/MIDI0_HZ);
- const lines=['; AnaMark tuning file exported from Xen Workstation: '+name,'[Tuning]'];
+ const lines=['; AnaMark tuning file exported from XenStudio: '+name,'[Tuning]'];
  const exact=['[Exact Tuning]','basefreq = '+MIDI0_HZ.toFixed(10)];
  for(let k=0;k<128;k++){const c=base+keyCents(tuning,refKey,k);lines.push('note '+k+' = '+Math.round(c));exact.push('note '+k+' = '+c.toFixed(6));}
  return [...lines,'',...exact].join('\n')+'\n';
@@ -336,7 +336,7 @@ export function exportMidi(doc,{mode='mpe',bendRange,name='xen-workstation'}={})
  return freeze({files:freeze(files),download:zip,report:freeze(report)});
 }
 function readme(tuning,report){
- return ['Xen Workstation MIDI export with tuning files','',
+ return ['XenStudio MIDI export with tuning files','',
   'The .mid file holds plain notes: one key per tuning degree, no pitch bend.',
   'Key '+report.refKey+' is the tuning root ('+tuning.rootHz.toFixed(3)+' Hz); each following key is the next degree of '+tuning.label+' ('+tuning.degrees.length+' notes per period).','',
   'Load one of these into a tuning-aware synth or into MTS-ESP:',

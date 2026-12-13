@@ -1,4 +1,4 @@
-"""Local development server for Xen Workstation (Python 3, standard library)."""
+"""Local development server for XenStudio (Python 3, standard library)."""
 import argparse
 import io
 import re

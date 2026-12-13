@@ -1,10 +1,10 @@
-# Recording in XenRoll
+# Recording in XenStudio
 
 1. Add a tuning using **+** on the left. You can also record free pitch.
 2. Choose a track and position the playhead. Open the microphone next to Stop, including in Focus. **Turn mic on** shows live pitch without recording. **Record** starts a take directly. Allow microphone access in your browser.
 3. Sing or play a single line. The dot follows the detected frequency in Hz. A ring shows the target and the cents reading tells you how far above or below it you are. Quiet or unpitched regions leave gaps in the line. Use headphones to keep playback out of the microphone.
 4. Press Stop, then Play. Choose **Pitch lock** before or after recording. Select one tuning or follow the locked pitch lanes. The original trace stays blue and the target is orange. Reduce Correction for a lighter effect. Off restores the original. Retuning runs on the recorded audio after capture, with no live microphone sound routed to the speakers.
-5. **Original WAV** and **Tuned WAV** download the selected take. **Export audio** includes audible takes alongside the project. **Load audio** reads the first channel and places it at the playhead, or restores the start time in a XenRoll WAV filename.
+5. **Original WAV** and **Tuned WAV** download the selected take. **Export audio** includes audible takes alongside the project. **Load audio** reads the first channel and places it at the playhead, or restores the start time in a XenStudio or legacy XenRoll WAV filename.
 
 ## Session limits
 
