@@ -53,7 +53,10 @@ export function scheduleInWindows(ctx,events,scheduleBatch,errors,{chunked=true,
  arm(1);
 }
 
-export async function renderSong(project,doc,volume,takes=[],trackMix,{chunked=true}={}){
+// Exports are scheduled upfront for now: chunked rendering is about 11x faster on dense songs but
+// intermittently renders one note differently from an upfront render (XenSound 0.3.0, known issue in
+// docs/STATUS.md). Upfront is correct, only slow on dense songs. chunked:true opts in (tests).
+export async function renderSong(project,doc,volume,takes=[],trackMix,{chunked=false}={}){
  const end=Math.max(projectDuration(project),takeEnd(takes)),rate=48000;
  if(!end)throw Error('Draw a note or curve before exporting.');
  if(end>300||project.events.length>4096)throw Error('WAV export supports up to 5 minutes and 4096 notes per render.');
