@@ -6,7 +6,7 @@
 // an AudioContext starts suspended, and resume() works only within 1 s of a lift, click or key press
 // (WebKit's activation window); otherwise its promise waits until the context runs. Touches are real
 // CDP touch events.
-//   arrival       the button is shown;
+//   arrival       the button is shown (in the middle of the canvas);
 //   before        a touch stroke says sound is off and never times out;
 //   button        a tap on it starts audio and hides it;
 //   after         strokes keep audio running, with no error.
@@ -38,7 +38,8 @@ const phoneActivationModel = () => {
 };
 
 export async function verifyTouchAudioUnlock(playwright, url, {log = console.log} = {}) {
-  const browser = await playwright.chromium.launch({headless: true});
+  // Gesture-required autoplay, as on phones: the app's load-time probe then shows the button.
+  const browser = await playwright.chromium.launch({headless: true, args: ['--autoplay-policy=user-gesture-required']});
   const context = await browser.newContext({hasTouch: true, viewport: {width: 900, height: 900}});
   await context.addInitScript(phoneActivationModel);
   const page = await context.newPage();
@@ -49,11 +50,12 @@ export async function verifyTouchAudioUnlock(playwright, url, {log = console.log
     await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
     const cdp = await context.newCDPSession(page);
     const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: points});
-    const state = () => page.evaluate(() => ({audio: window.__audioContexts?.[0]?.state ?? 'none',
+    const state = () => page.evaluate(() => ({audio: window.__audioContexts?.at(-1)?.state ?? 'none',
       status: document.getElementById('status').textContent, button: !document.getElementById('enable-sound').hidden}));
     async function stroke(holdMs, dy = 0) {
       const box = await page.locator('#canvas').boundingBox();
-      const x = box.x + box.width * 0.4, y = box.y + box.height * 0.5 + dy;
+      // Clear of the Turn on sound button in the middle of the canvas.
+      const x = box.x + box.width * 0.15, y = box.y + box.height * 0.8 + dy;
       await touch('touchStart', [{x, y}]);
       for (let i = 1; i <= 4; i++) { await page.waitForTimeout(holdMs / 5); await touch('touchMove', [{x: x + i * 15, y}]); }
       await page.waitForTimeout(holdMs / 5);
@@ -68,7 +70,7 @@ export async function verifyTouchAudioUnlock(playwright, url, {log = console.log
     const b = await page.locator('#enable-sound').boundingBox();
     await touch('touchStart', [{x: b.x + b.width / 2, y: b.y + b.height / 2}]);
     await touch('touchEnd', []);
-    await page.waitForFunction(() => window.__audioContexts?.[0]?.state === 'running', null, {timeout: 5000}).catch(() => {});
+    await page.waitForFunction(() => window.__audioContexts?.at(-1)?.state === 'running', null, {timeout: 5000}).catch(() => {});
     await page.waitForTimeout(700);
     r.button = await state();
     await stroke(1500, -40);
@@ -77,7 +79,7 @@ export async function verifyTouchAudioUnlock(playwright, url, {log = console.log
   } finally { await browser.close(); }
   log('Touch audio: ' + JSON.stringify(r));
   assert.ok(r.arrival.button, 'the Turn on sound button is shown on arrival');
-  assert.notEqual(r.beforeHeld.audio, 'running', 'a touch stroke does not start audio');
+  assert.notEqual(r.beforeHeld.audio, 'running', 'a touch stroke does not start audio (the newest context is the load-time probe, closed)');
   assert.match(r.beforeHeld.status, /^Sound is off: tap Turn on sound/, 'a touch stroke before sound says so: ' + r.beforeHeld.status);
   assert.doesNotMatch(r.before.status, /timed out/, 'no start-up timeout: ' + r.before.status);
   assert.equal(r.button.audio, 'running', 'tapping the button starts audio');
