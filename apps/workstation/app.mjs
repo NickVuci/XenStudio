@@ -203,7 +203,7 @@ const tapForSound=(()=>{
 })();
 function soundOn(){return audio.getStatus().state==='running';}
 function soundLocked(){return tapForSound&&!soundOn();}
-function syncSoundButton(){$('enable-sound').hidden=!soundLocked();}
+function syncSoundButton(){const b=$('enable-sound'),hide=!soundLocked();if(b.hidden!==hide)b.hidden=hide;}
 $('enable-sound').addEventListener('click',async()=>{
   // iPhone: play through the silent switch, as music apps do (Safari 17's Audio Session API).
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
