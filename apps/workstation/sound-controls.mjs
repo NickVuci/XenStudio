@@ -186,7 +186,14 @@ export function createSoundControls({audio, document, selection, commit, notice}
         await audio.prepareInstruments([instrument]);
       }
       begin();
-    })().catch(error => { if (isCurrent()) notice('Audition: ' + error.message, true); });
+    })().catch(error => {
+      if (!isCurrent()) return;
+      // Before the page's first tap or key press, a held touch cannot start audio (it starts when the
+      // finger lifts): say that, not that permission or the output device failed.
+      if (globalThis.navigator?.userActivation?.hasBeenActive === false)
+        notice('Lift your finger to turn on sound: phones and tablets start audio when a touch ends. The next note will sound.');
+      else notice('Audition: ' + error.message, true);
+    });
     return {release, finish, retuneHz(next) { target = next; voice?.retuneHz(next); }};
   }
   function stopPreview() { panel.stopPreview(); }

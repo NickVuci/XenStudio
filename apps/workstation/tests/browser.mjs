@@ -8,6 +8,7 @@ import {verifyEvaluation} from './evaluation-browser.mjs';
 import {verifySoundPCM,verifySoundProjectSet,verifySoundUI} from './sound-browser.mjs';
 import {verifyChunkedExport} from './export-chunked-browser.mjs';
 import {verifyCostForecast} from './cost-forecast-browser.mjs';
+import {verifyTouchAudioUnlock} from './touch-audio-browser.mjs';
 import {verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects} from './instrument-browser.mjs';
 import {verifyIndexedRecovery} from './indexed-recovery-browser.mjs';
 import {verifyNativeCanvas} from './native-canvas-browser.mjs';
@@ -83,6 +84,7 @@ const close=(actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<tol,actua
 try{
   browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
   await verifySoundPCM(browser,url);await verifyChunkedExport(browser,url);await verifyCostForecast(browser,url);await verifySoundProjectSet(browser,url);await verifySoundUI(browser,url);await verifyInstrumentPanel(browser,url);await verifyClassicInstrument(browser,url);await verifyStudioProjects(browser,url);
+  await verifyTouchAudioUnlock(playwright,url);
   await verifyIndexedRecovery(browser,url);
   await verifyNativeCanvas(browser,url);
   await verifyFileRecoveryHost(browser,url);
