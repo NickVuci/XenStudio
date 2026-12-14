@@ -27,8 +27,11 @@ export function stereoWav(buffer,start,end){
 // position exist and export cost grows with the number of notes, not notes x song length. Output equals
 // upfront scheduling up to float summation order. Without OfflineAudioContext.suspend() (or with
 // chunked:false) every note is scheduled before rendering, as before.
+// ready() (XenSound's audio.processorsReady) is awaited after each window, before the render resumes:
+// offline rendering runs far faster than real time, so LEAD is only milliseconds of wall time, and a
+// voice whose audio processor was not constructed by then would start late (XenSound Stage 1, 1.1).
 const CHUNK=1,LEAD=0.25;
-export function scheduleInWindows(ctx,events,scheduleBatch,errors,{chunked=true}={}){
+export function scheduleInWindows(ctx,events,scheduleBatch,errors,{chunked=true,ready=()=>undefined}={}){
  const sorted=[...events].sort((a,b)=>a.onsetAudioSeconds-b.onsetAudioSeconds);
  let next=0;
  const until=to=>{
@@ -42,8 +45,8 @@ export function scheduleInWindows(ctx,events,scheduleBatch,errors,{chunked=true}
  const arm=k=>{
   const t=k*CHUNK;
   if(next>=sorted.length||t>=end)return;
-  ctx.suspend(t).then(()=>{
-   try{if(!errors.length){until(t+CHUNK+LEAD);arm(k+1);}}catch(e){errors.push(e);}
+  ctx.suspend(t).then(async()=>{
+   try{if(!errors.length){until(t+CHUNK+LEAD);await ready();arm(k+1);}}catch(e){errors.push(e);}
    return ctx.resume();
   },e=>errors.push(e));
  };
@@ -68,8 +71,10 @@ export async function renderSong(project,doc,volume,takes=[],trackMix,{chunked=t
    const tokens=run?run.schedule(batch,options):audio.scheduleFrequencyVoices(batch,options);
    if(tokens.length!==batch.length)throw Error('The mix exceeded the offline voice budget.');
   };
-  scheduleInWindows(ctx,run?run.events:events,schedule,errors,{chunked});
+  const ready=()=>audio.processorsReady?.();
+  scheduleInWindows(ctx,run?run.events:events,schedule,errors,{chunked,ready});
   if(takes.length)playTakes(audio.getMixInput(),takes,run?.latencySeconds??0,0,trackMix);
+  await ready();
   const pcm=await ctx.startRendering();
   if(errors.length)throw errors[0];
   // Trim the mixer latency and the output stage's look-ahead so the file starts at audio time 0.

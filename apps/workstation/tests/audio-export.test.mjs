@@ -45,6 +45,18 @@ test('without suspend, or with chunked:false, every note is scheduled before ren
   assert.deepEqual(batches,[3]);
  }
 });
+test('the render resumes only once the window\'s voices are ready, with the next suspend already armed',async()=>{
+ const f=suspendable(4),errors=[];let release;
+ const ready=()=>new Promise(r=>{release=r;});
+ scheduleInWindows(f.ctx,at(0,1.5,2.5),()=>{},errors,{ready});
+ await f.step();
+ assert.equal(f.ctx.resumes,0,'waiting for ready()');
+ assert.deepEqual(f.ctx.suspends,[1]);
+ release();await new Promise(r=>setImmediate(r));
+ assert.equal(f.ctx.resumes,1);
+ assert.deepEqual(f.ctx.suspends,[1,2],'the next window is armed before resuming');
+ assert.deepEqual(errors,[]);
+});
 test('a failing window is reported and the render still resumes',async()=>{
  const f=suspendable(4),errors=[];
  scheduleInWindows(f.ctx,at(0,2),batch=>{if(batch[0].onsetAudioSeconds>1)throw Error('over budget');},errors);
