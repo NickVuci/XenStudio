@@ -16,6 +16,8 @@ import {createPitchWorkstationSession} from './pitch-workstation-session.mjs';
 import {nativeEventId} from './native-canvas-edit.mjs';
 import {createTrackMix} from './track-mix.mjs';
 import {soundPlayback,forecastWarning} from './sound-playback.mjs';
+import {createPlaybackProfiles,LIVE_PROFILES} from './playback-profile.mjs';
+import {PLAYBACK_PROFILES} from '../../packages/xen-audio/synthesis.mjs';
 import {createSoundControls} from './sound-controls.mjs';
 import {createTonalEditor} from './tonal-editor.mjs';
 import {createTuningRail} from './tuning-rail.mjs';
@@ -696,7 +698,7 @@ function render(){drawGrid();drawEvents();drawCursor();mic?.draw();refreshGridTo
 function transportActive(){return ['playing','starting'].includes(transport.snapshot().state);}
 function syncTransportControls(active=transportActive()){
   $('play').disabled=active;$('pause').disabled=!active;
-  for(const id of ['sync-delay','apply-sync','reset-sync'])$(id).disabled=active;
+  for(const id of ['sync-delay','apply-sync','reset-sync','profile-choice','calibrate-device'])$(id).disabled=active;
   updateSyncInfo();soundControls?.updateCost();
 }
 // Device calibration belongs to this browser, never the musical document.
@@ -732,6 +734,24 @@ if(!testing){
   }else if(valid(saved))applySyncDelay(Number(saved),false);
 }
 $('audio-sync').addEventListener('toggle',updateSyncInfo);
+// Playback profile and device calibration (XenSound G-3.3, G-0.5): this browser's setting, never the document.
+const profiles=createPlaybackProfiles({audio,storage:testing?null:globalThis.localStorage,remember:!testing});
+for(const id of LIVE_PROFILES){const o=document.createElement('option');o.value=id;o.textContent=PLAYBACK_PROFILES[id].label;$('profile-choice').append(o);}
+function showProfile(){const id=profiles.current();$('profile-choice').value=id;$('profile-description').textContent=PLAYBACK_PROFILES[id].description;$('profile-info').textContent=profiles.summary();}
+function applyProfileChoice(id){
+  if(transportActive())return;
+  try{profiles.apply(id);}catch(e){status('Playback profile: '+e.message,true);}
+  showProfile();soundControls?.updateCost();
+}
+applyProfileChoice(profiles.current());
+$('profile-choice').addEventListener('change',e=>applyProfileChoice(e.target.value));
+$('calibrate-device').addEventListener('click',async()=>{
+  if(transportActive())return;
+  const button=$('calibrate-device');button.disabled=true;$('profile-info').textContent='Measuring this device (about 8 s, muted)…';
+  try{const r=await profiles.calibrate();showProfile();status('Calibrated: this device held '+r.capacityVoices+' light voices ('+Math.round(r.capacityOVE)+' OVE).');}
+  catch(e){status('Calibration: '+e.message,true);showProfile();}
+  finally{button.disabled=transportActive();soundControls?.updateCost();}
+});
 $('apply-sync').addEventListener('click',()=>applySyncDelay($('sync-delay').valueAsNumber));
 $('reset-sync').addEventListener('click',()=>applySyncDelay(0));
 $('sync-delay').addEventListener('keydown',e=>{
