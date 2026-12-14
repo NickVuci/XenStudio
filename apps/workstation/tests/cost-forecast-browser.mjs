@@ -116,7 +116,59 @@ export async function verifyCostForecast(browser, url, {log = console.log, live 
     assert.ok(b.predictedPeak >= b.observedPeak - 1e-6, 'predicted peak >= observed peak');
     results.app = await verifyAppWarning(browser, url);
     log('Cost forecast in the app: ' + JSON.stringify(results.app));
+    results.overload = await verifyAppOverload(browser, url);
+    log('Overload report in the app: ' + JSON.stringify(results.overload));
     return results;
+  } finally { await page.close(); }
+}
+
+// Loads the 1 651-event Tidal Prism project into the app (status 'Project loaded.').
+async function loadTidal(page) {
+  const wire = await page.evaluate(async () => {
+    const base = new URL('/', location.href).href;
+    const {buildTidalPrism} = await import(base + 'apps/workstation/tests/fixtures/tidal-prism.mjs');
+    const {createPitchDocument, encodePitchDocument} = await import(base + 'apps/workstation/pitch-document.mjs');
+    await (await import(base + 'packages/xen-audio/synthesis.mjs')).registerReferenceTone();
+    const {createPitchContourProject} = await import(base + 'packages/xen-music/index.mjs');
+    const {doc} = await buildTidalPrism(base, {events: 1651});
+    const project = createPitchContourProject({tempoMap: doc.project.tempoMap, events: doc.project.events});
+    return encodePitchDocument(createPitchDocument({project, sound: doc.sound,
+      tracks: doc.tracks.map(t => ({...t, name: 'Track ' + t.id.slice(1)}))}));
+  });
+  await page.locator('#file').setInputFiles({name: 'tidal.json', mimeType: 'application/json', buffer: Buffer.from(wire)});
+  await page.locator('#status').filter({hasText: 'Project loaded.'}).waitFor();
+}
+
+// XenSound Stage 1, 1.4: with the Mobile profile (overload policy 'steal-releases', 512 OVE without a
+// calibration) the same project keeps playing; the warning before Play says notes will be skipped, the
+// status line reports what was skipped or cut short, More > Playback profile lists each note, and the
+// load meter is shown.
+export async function verifyAppOverload(browser, url) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(120000);
+  try {
+    await page.goto(url);
+    await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
+    await page.evaluate(() => { const s = document.getElementById('profile-choice'); s.value = 'mobile'; s.dispatchEvent(new Event('change')); });
+    await loadTidal(page);
+    await page.locator('#play').click();
+    await page.locator('#status').filter({hasText: 'Audio overload:'}).waitFor();
+    await page.waitForFunction(() => /^Audio load: /.test(document.getElementById('playback-load').textContent) &&
+      document.getElementById('playback-load').textContent !== 'Audio load: not playing.');
+    const shown = await page.evaluate(() => ({status: document.getElementById('status').textContent,
+      reportHidden: document.getElementById('overload-report').hidden, summary: document.getElementById('overload-summary').textContent,
+      lines: [...document.querySelectorAll('#overload-list li')].slice(0, 3).map(li => li.textContent),
+      count: document.querySelectorAll('#overload-list li').length, load: document.getElementById('playback-load').textContent,
+      state: document.getElementById('playback-status').textContent}));
+    await page.locator('#pause').click();
+    assert.match(shown.status, /^Audio overload: \d+ (note|notes|releasing note|releasing notes)/);
+    assert.equal(shown.reportHidden, false, 'the report is shown in More > Playback profile');
+    assert.ok(shown.count > 0 && shown.lines.every(l => /^(Note at [\d.]+ s|Note \S+|Click): (skipped \((audio budget|voice limit) |release ended early)/.test(l)), JSON.stringify(shown.lines));
+    assert.ok(!/^Playback: /.test(shown.state), 'playback was not stopped by the budget: ' + shown.state);
+    assert.deepEqual(errors, []);
+    return shown;
   } finally { await page.close(); }
 }
 
@@ -130,19 +182,7 @@ async function verifyAppWarning(browser, url) {
   try {
     await page.goto(url);
     await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
-    const wire = await page.evaluate(async () => {
-      const base = new URL('/', location.href).href;
-      const {buildTidalPrism} = await import(base + 'apps/workstation/tests/fixtures/tidal-prism.mjs');
-      const {createPitchDocument, encodePitchDocument} = await import(base + 'apps/workstation/pitch-document.mjs');
-      await (await import(base + 'packages/xen-audio/synthesis.mjs')).registerReferenceTone();
-      const {createPitchContourProject} = await import(base + 'packages/xen-music/index.mjs');
-      const {doc} = await buildTidalPrism(base, {events: 1651});
-      const project = createPitchContourProject({tempoMap: doc.project.tempoMap, events: doc.project.events});
-      return encodePitchDocument(createPitchDocument({project, sound: doc.sound,
-        tracks: doc.tracks.map(t => ({...t, name: 'Track ' + t.id.slice(1)}))}));
-    });
-    await page.locator('#file').setInputFiles({name: 'tidal.json', mimeType: 'application/json', buffer: Buffer.from(wire)});
-    await page.locator('#status').filter({hasText: 'Project loaded.'}).waitFor();
+    await loadTidal(page);
     // Every playback status in order, with whether any voice had been scheduled yet.
     await page.evaluate(() => {
       window.__statuses = [];

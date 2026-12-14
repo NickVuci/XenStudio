@@ -1077,3 +1077,4 @@ main.canvas-focus .roll-controls{position:relative}
 #math-tools textarea{flex-basis:100%}
 #math-tools h3{border-top:1px solid var(--border);padding-top:8px}
 #math-tools output:empty{display:none}
+#overload-report p{margin:4px 0}#overload-list{max-height:9em;overflow:auto;margin:0 0 6px;padding-left:1.4em;font-size:12px;line-height:1.35}

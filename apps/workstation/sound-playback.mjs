@@ -91,17 +91,23 @@ export function resolveSound(audioEvents, sound, {project, fromSeconds = 0, temp
  * `exceeds` means the engine is predicted to reject a scheduling window; `over` says when and why.
  */
 export function costForecast(audio, events, {lookahead = 0.25} = {}) {
-  const {budget = null, budgetBreakdown} = audio.getStatus?.() ?? {};
+  const {budget = null, budgetBreakdown, overload} = audio.getStatus?.() ?? {};
   const forecast = projectCostTimeline(events, null, {lookahead, budget, mixer: budgetBreakdown?.mixer ?? 0});
-  return {...forecast, exceeds: forecast.over !== null};
+  return {...forecast, exceeds: forecast.over !== null, policy: overload?.policy ?? 'stop'};
 }
 
 const seconds = t => Number(t.toFixed(1)) + ' s';
-/** The warning XenStudio shows before Play when a forecast exceeds the budget, or null. */
+/**
+ * The warning XenStudio shows before Play when a forecast exceeds the budget, or null. With the default
+ * policy playback stops there; with an opt-in overload policy (Mobile profile) it keeps playing and
+ * notes are skipped or cut short there instead (XenSound G-3.1), every one reported.
+ */
 export function forecastWarning(forecast, fromSeconds = 0) {
   if (!forecast?.exceeds) return null;
   const {over, peak, budget} = forecast, racks = Math.round(100 * over.rackShare);
-  return 'Audio budget: playback is predicted to stop at ' + seconds(fromSeconds + over.at) + ', needing ' + Math.round(over.ove) +
+  const what = !forecast.policy || forecast.policy === 'stop' ? 'playback is predicted to stop at '
+    : 'notes are predicted to be skipped or cut short from ';
+  return 'Audio budget: ' + what + seconds(fromSeconds + over.at) + ', needing ' + Math.round(over.ove) +
     ' of ' + budget + ' OVE (effects racks ' + racks + '%, ' + over.activeVoices + ' voices). Peak ' + Math.round(peak.ove) +
     ' OVE at ' + seconds(fromSeconds + peak.at) + '. Turn off effects or thin the notes there.';
 }
