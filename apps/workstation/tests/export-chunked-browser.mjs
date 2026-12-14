@@ -21,7 +21,7 @@ export async function verifyChunkedExport(browser, url, {log = console.log} = {}
           levelDb: 10 * Math.log10(sb / sa)};
       };
       const {editInstance} = await import(base + 'packages/xen-audio/instruments.mjs');
-      async function both(options, edit = null) {
+      async function both(options, edit = null, repeats = 1) {
         const {doc: built, project} = await buildTidalPrism(base, options);
         const doc = edit ? {...built, sound: {...built.sound, instruments: Object.fromEntries(Object.entries(built.sound.instruments)
           .map(([id, instrument]) => [id, editInstance(instrument, edit)]))}} : built;
@@ -31,12 +31,16 @@ export async function verifyChunkedExport(browser, url, {log = console.log} = {}
         t = performance.now();
         const chunked = await renderSong(project, doc, 1, [], undefined);
         const chunkedMs = performance.now() - t;
-        return {...compare(pcm(upfront), pcm(chunked)), upfrontMs: Math.round(upfrontMs), chunkedMs: Math.round(chunkedMs)};
+        // Further chunked exports must match too: a voice that started late in one of them used to
+        // differ by thousands of LSB, intermittently (XenSound Stage 1, 1.1).
+        let repeatMaxLsb = 0;
+        for (let i = 1; i < repeats; i++) repeatMaxLsb = Math.max(repeatMaxLsb, compare(pcm(upfront), pcm(await renderSong(project, doc, 1, [], undefined))).maxLsb);
+        return {...compare(pcm(upfront), pcm(chunked)), repeatMaxLsb, upfrontMs: Math.round(upfrontMs), chunkedMs: Math.round(chunkedMs)};
       }
       return {
         suspend: typeof OfflineAudioContext.prototype.suspend === 'function',
         // No effects racks: identical voices and mix, so identical PCM up to summation order.
-        dry: await both({events: 399, effects: 'off', maxRelease: 0.25}),
+        dry: await both({events: 399, effects: 'off', maxRelease: 0.25}, null, 4),
         // Original effects without chorus, constant tempo: drive, delay and reverb racks are
         // time-invariant, so rebuilding a rack after an idle gap changes nothing.
         racks: await both({events: 150, tempo: 'constant'}, {'fx.chorus.mix': 0}),
@@ -51,6 +55,7 @@ export async function verifyChunkedExport(browser, url, {log = console.log} = {}
     assert.ok(racks.rms > 1e-3 && racks.maxLsb <= 1, 'export with effects racks: chunked equals upfront within 1 LSB (got ' + racks.maxLsb + ')');
     assert.ok(dry.rms > 1e-3, 'the dry fixture is audible');
     assert.ok(dry.maxLsb <= 1, 'dry export: chunked equals upfront within 1 LSB (got ' + dry.maxLsb + ')');
+    assert.ok(dry.repeatMaxLsb <= 1, 'dry export: three more chunked exports equal upfront within 1 LSB (got ' + dry.repeatMaxLsb + ')');
     assert.ok(wet.rms > 1e-3 && Math.abs(wet.levelDb) < 0.1, 'wet export: same level within 0.1 dB (got ' + wet.levelDb + ' dB)');
     if (suspend) assert.ok(dry.chunkedMs < dry.upfrontMs, 'chunked export is faster on the dense fixture');
     return results;
