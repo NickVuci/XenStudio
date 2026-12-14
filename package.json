@@ -13,8 +13,8 @@
     "release:workstation": "npm run build"
   },
   "devDependencies": {
+    "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#19e34977b5b2f333d53f33895d346b777557d43e",
     "esbuild": "0.21.5",
-    "xen-tune-core": "git+https://github.com/NickVuci/XenCore.git#fd693ed5260cdcd7e234dca5b1e921ba3cf848a1",
-    "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#38306bc78ae9c8446b78fd86070088badb6d45e7"
+    "xen-tune-core": "git+https://github.com/NickVuci/XenCore.git#fd693ed5260cdcd7e234dca5b1e921ba3cf848a1"
   }
 }

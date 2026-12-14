@@ -15,7 +15,10 @@ import {createPitchDocument,decodePitchDocument,encodePitchDocument,projectEvent
 import {createPitchWorkstationSession} from './pitch-workstation-session.mjs';
 import {nativeEventId} from './native-canvas-edit.mjs';
 import {createTrackMix} from './track-mix.mjs';
-import {soundPlayback} from './sound-playback.mjs';
+import {soundPlayback,forecastWarning} from './sound-playback.mjs';
+import {createPlaybackProfiles,LIVE_PROFILES} from './playback-profile.mjs';
+import {createOverloadLog,overloadSummary,describeOverload,loadSummary,loadTrouble} from './playback-health.mjs';
+import {PLAYBACK_PROFILES} from '../../packages/xen-audio/synthesis.mjs';
 import {createSoundControls} from './sound-controls.mjs';
 import {createTonalEditor} from './tonal-editor.mjs';
 import {createTuningRail} from './tuning-rail.mjs';
@@ -184,7 +187,9 @@ function allowReplacement(){
   return !history.snapshot().dirty||window.confirm('Replace the current unsaved project? Export it first if you want to keep it.');
 }
 const trackMix=createTrackMix();
-const audio=createXenAudioEngine({onError:e=>status('Audio: '+e.message,true)});
+// Notes an overload policy skipped or cut short (Mobile profile): counted per run and always shown.
+const overloadLog=createOverloadLog();
+const audio=createXenAudioEngine({onError:e=>status('Audio: '+e.message,true),onOverload:entry=>{overloadLog.add(entry);showOverloadSoon();}});
 function clickOnlyEnabled(){const v=rhythmView();return v.click&&v.clickOnly;}
 function clickEnd(){
  const end=rhythmView().clickEnd;
@@ -207,7 +212,7 @@ function setLoop(enabled){
 }
 $('loop').onclick=()=>setLoop(!looping);
 const transport=createXenTransport({audio,getLoop:()=>looping&&!mic?.recording(),getMediaEnd:()=>mic?.end()??0,startMedia:(at,from)=>mic?.start(at,from,trackMix),
-  prepareRun:soundPlayback(audio,canonical,()=>soundControls?.sync(),trackMix),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
+  prepareRun:soundPlayback(audio,canonical,()=>soundControls?.sync(),trackMix,{onForecast:(f,{fromSeconds})=>{const w=forecastWarning(f,fromSeconds);if(w)playbackStatus(w,true);}}),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
   onNotice:()=>status('Playback timing warning: late note resumed at its current pitch.',true)});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ns='http://www.w3.org/2000/svg';
@@ -696,7 +701,7 @@ function render(){drawGrid();drawEvents();drawCursor();mic?.draw();refreshGridTo
 function transportActive(){return ['playing','starting'].includes(transport.snapshot().state);}
 function syncTransportControls(active=transportActive()){
   $('play').disabled=active;$('pause').disabled=!active;
-  for(const id of ['sync-delay','apply-sync','reset-sync'])$(id).disabled=active;
+  for(const id of ['sync-delay','apply-sync','reset-sync','profile-choice','calibrate-device'])$(id).disabled=active;
   updateSyncInfo();soundControls?.updateCost();
 }
 // Device calibration belongs to this browser, never the musical document.
@@ -732,6 +737,50 @@ if(!testing){
   }else if(valid(saved))applySyncDelay(Number(saved),false);
 }
 $('audio-sync').addEventListener('toggle',updateSyncInfo);
+// Playback profile and device calibration (XenSound G-3.3, G-0.5): this browser's setting, never the document.
+const profiles=createPlaybackProfiles({audio,storage:testing?null:globalThis.localStorage,remember:!testing});
+for(const id of LIVE_PROFILES){const o=document.createElement('option');o.value=id;o.textContent=PLAYBACK_PROFILES[id].label;$('profile-choice').append(o);}
+function showProfile(){const id=profiles.current();$('profile-choice').value=id;$('profile-description').textContent=PLAYBACK_PROFILES[id].description;$('profile-info').textContent=profiles.summary();}
+function applyProfileChoice(id){
+  if(transportActive())return;
+  try{profiles.apply(id);}catch(e){status('Playback profile: '+e.message,true);}
+  showProfile();soundControls?.updateCost();
+}
+applyProfileChoice(profiles.current());
+$('profile-choice').addEventListener('change',e=>applyProfileChoice(e.target.value));
+$('calibrate-device').addEventListener('click',async()=>{
+  if(transportActive())return;
+  const button=$('calibrate-device');button.disabled=true;$('profile-info').textContent='Measuring this device (about 8 s, muted)…';
+  try{const r=await profiles.calibrate();showProfile();status('Calibrated: this device held '+r.capacityVoices+' light voices ('+Math.round(r.capacityOVE)+' OVE).');}
+  catch(e){status('Calibration: '+e.message,true);showProfile();}
+  finally{button.disabled=transportActive();soundControls?.updateCost();}
+});
+// What playback gave up and how hard the audio thread works (XenSound Stage 1, 1.4). Overloads are shown
+// in the status line (once per change, a quarter second apart) and listed in More > Playback profile;
+// the load meter updates every second while playing and warns once per run when dropouts appear.
+let overloadTimer=null,loadTimer=null,loadWarned=false,overloadShown='';
+function showOverload(){
+  overloadTimer=null;
+  const counts=overloadLog.counts(),summary=overloadSummary(counts),entries=overloadLog.entries();
+  // Report lines name each note by its start in the song (the realized project, seconds).
+  const starts=new Map(entries.length?(history.snapshot().value.music?.events??[]).map(e=>[e.id,e.start]):[]);
+  const noteStart=id=>Number.isFinite(starts.get(id))?starts.get(id):null;
+  $('overload-report').hidden=!summary;
+  $('overload-summary').textContent=summary??'';
+  $('overload-list').replaceChildren(...entries.map(entry=>{const li=document.createElement('li');li.textContent=describeOverload(entry,noteStart);return li;}));
+  if(summary&&summary!==overloadShown)playbackStatus(summary,true);
+  overloadShown=summary??'';
+}
+function showOverloadSoon(){if(!overloadTimer)overloadTimer=setTimeout(showOverload,250);}
+function showLoad(){
+  const load=audio.getStatus().load;
+  $('playback-load').textContent=loadSummary(load);
+  if(loadTrouble(load)&&!loadWarned){loadWarned=true;status(loadSummary(load),true);}
+}
+function watchLoad(active){
+  if(active&&!loadTimer){loadTimer=setInterval(showLoad,1000);}
+  else if(!active&&loadTimer){clearInterval(loadTimer);loadTimer=null;showLoad();}
+}
 $('apply-sync').addEventListener('click',()=>applySyncDelay($('sync-delay').valueAsNumber));
 $('reset-sync').addEventListener('click',()=>applySyncDelay(0));
 $('sync-delay').addEventListener('keydown',e=>{
@@ -744,7 +793,7 @@ function transportChanged(info){
   if(!active)mic?.stopped();
   syncTransportControls(active);
   cancelAnimationFrame(frame);drawCursor();
-  if(info.reason==='starting')playbackStatus('Preparing audio…');
+  if(info.reason==='starting'){overloadLog.clear();audio.clearOverloadReport?.();loadWarned=false;showOverload();playbackStatus('Preparing audio…');}
   else if(info.reason==='playing'){playbackStatus('Playing.');frameTick();}
   else if(info.reason==='finished')playbackStatus('Playback finished.');
   else if(info.reason==='empty')playbackStatus('Draw a note or curve first.');
@@ -755,6 +804,7 @@ function transportChanged(info){
   else if(info.reason==='stopped')playbackStatus('Stopped.');
   else if(info.reason==='seek')playbackStatus('Position set.');
   evaluation?.observe(info.reason);
+  watchLoad(active);
 }
 function stopPlayback(reset=false){
   if(reset)transport.stop();else if(transportActive())transport.pause();

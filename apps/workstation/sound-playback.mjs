@@ -1,6 +1,6 @@
 import {beatToSeconds, createConstantTempoMap, secondsToBeat} from '../../packages/xen-rhythm/index.mjs';
 import {getDefinition} from '../../packages/xen-audio/instruments.mjs';
-import {createMixer, expressionTargets, getSampleAsset, isLegacyDefinition, mixReport, realiseLane} from '../../packages/xen-audio/synthesis.mjs';
+import {createMixer, expressionTargets, getSampleAsset, isLegacyDefinition, mixReport, projectCostTimeline, realiseLane} from '../../packages/xen-audio/synthesis.mjs';
 import {definitionAvailable, instrumentFor, sampleZones, soundReport} from './sound-document.mjs';
 
 const defaultTempoMap = createConstantTempoMap(120);
@@ -35,7 +35,17 @@ export function beatClock(tempoMap, from, to) {
 }
 const TIMING_HORIZON = 30;   // beat-clock coverage after the release (the longest tail)
 
-function instrumentEvent(event, sound, {start, duration, fromSeconds, tempoMap}) {
+/**
+ * One beat clock for a whole run (XenSound G-2.3): knots every 0.1 s over [0, end + 30 s] (coarser for
+ * songs over ~100 minutes, at most 65 536 knots). Voices reference it instead of carrying their own.
+ */
+export function songClock(tempoMap, endSeconds) {
+  const span = Math.max(0.1, endSeconds + TIMING_HORIZON), n = Math.min(65535, Math.ceil(span / 0.1));
+  const t = Array.from({length: n + 1}, (_, i) => span * i / n);
+  return {t, b: t.map(seconds => secondsToBeat(tempoMap, seconds))};
+}
+
+function instrumentEvent(event, sound, {start, duration, fromSeconds, tempoMap, tempoTable}) {
   const instrument = playableInstrument(sound, event.voiceId);
   if (!instrument) return event;
   const definition = getDefinition(instrument.definition.id, instrument.definition.version);
@@ -53,8 +63,10 @@ function instrumentEvent(event, sound, {start, duration, fromSeconds, tempoMap})
     if (modulators?.length) expression.modulators = modulators;
   }
   // Engines that restore state on a seek receive the voice's age, project onset and beat clock.
+  const until = start + (duration ?? 0) + TIMING_HORIZON;
   const timing = hybrid && Number.isFinite(start)
-    ? {timing: {age: Math.max(0, fromSeconds - start), projectSeconds: start, beats: beatClock(tempoMap, start, start + (duration ?? 0) + TIMING_HORIZON)}}
+    ? {timing: {age: Math.max(0, fromSeconds - start), projectSeconds: start,
+      ...(tempoTable ? {beats: tempoTable, until} : {beats: beatClock(tempoMap, start, until)})}}
     : {};
   return {...event, instrument, dynamic: event.gain, seed: event.voiceId, ...timing,
     busId: sound.routing[instrument.instanceId],
@@ -62,24 +74,57 @@ function instrumentEvent(event, sound, {start, duration, fromSeconds, tempoMap})
 }
 
 /** Decorate audio events without editing the musical project or touching the audio context. */
-export function resolveSound(audioEvents, sound, {project, fromSeconds = 0, tempoMap = defaultTempoMap} = {}) {
+// tempoTable: a handle from the engine's prepareTempoTable(songClock(...)), shared by every voice;
+// without one each voice carries its own beat clock.
+export function resolveSound(audioEvents, sound, {project, fromSeconds = 0, tempoMap = defaultTempoMap, tempoTable = null} = {}) {
   if (!sound) return {events: audioEvents, report: projectSoundReport(null, [])};
   const musical = new Map(project.events.map(event => [event.id, event]));
   const report = projectSoundReport(sound, audioEvents.map(event => event.voiceId));
   const events = audioEvents.map(event => instrumentEvent(event, sound, {start: musical.get(event.voiceId)?.start,
-    duration: musical.get(event.voiceId)?.duration, fromSeconds, tempoMap}));
+    duration: musical.get(event.voiceId)?.duration, fromSeconds, tempoMap, tempoTable}));
   return {events, report};
 }
 
-export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix) {
+/**
+ * Predicted OVE for a run before any voice is scheduled (XenSound audit 2026-12-13, G-0.3): XenSound's
+ * projectCostTimeline over the resolved events, with the engine's budget and what its mixer reserves.
+ * `exceeds` means the engine is predicted to reject a scheduling window; `over` says when and why.
+ */
+export function costForecast(audio, events, {lookahead = 0.25} = {}) {
+  const {budget = null, budgetBreakdown, overload} = audio.getStatus?.() ?? {};
+  const forecast = projectCostTimeline(events, null, {lookahead, budget, mixer: budgetBreakdown?.mixer ?? 0});
+  return {...forecast, exceeds: forecast.over !== null, policy: overload?.policy ?? 'stop'};
+}
+
+const seconds = t => Number(t.toFixed(1)) + ' s';
+/**
+ * The warning XenStudio shows before Play when a forecast exceeds the budget, or null. With the default
+ * policy playback stops there; with an opt-in overload policy (Mobile profile) it keeps playing and
+ * notes are skipped or cut short there instead (XenSound G-3.1), every one reported.
+ */
+export function forecastWarning(forecast, fromSeconds = 0) {
+  if (!forecast?.exceeds) return null;
+  const {over, peak, budget} = forecast, racks = Math.round(100 * over.rackShare);
+  const what = !forecast.policy || forecast.policy === 'stop' ? 'playback is predicted to stop at '
+    : 'notes are predicted to be skipped or cut short from ';
+  return 'Audio budget: ' + what + seconds(fromSeconds + over.at) + ', needing ' + Math.round(over.ove) +
+    ' of ' + budget + ' OVE (effects racks ' + racks + '%, ' + over.activeVoices + ' voices). Peak ' + Math.round(peak.ove) +
+    ' OVE at ' + seconds(fromSeconds + peak.at) + '. Turn off effects or thin the notes there.';
+}
+
+export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix, {onForecast = () => {}, lookahead = 0.25} = {}) {
   return async (audioEvents, {project, fromSeconds, musicalEnd, isCurrent, repeatEvents}) => {
     const doc = getDocument();
     const sound = doc.sound;
     if (!sound && !trackMix) return null;
     const tempoMap = doc.project.tempoMap ?? defaultTempoMap;
-    const {events, report} = resolveSound(audioEvents, sound, {project, fromSeconds, tempoMap});
+    // One beat clock for the run, posted once (XenSound G-2.3), where the engine offers it.
+    const songEnd = Math.max(musicalEnd ?? 0, ...project.events.map(event => event.start + event.duration));
+    const tempoTable = sound && audio.prepareTempoTable ? await audio.prepareTempoTable(songClock(tempoMap, songEnd)) : null;
+    if (tempoTable && !isCurrent()) return null;
+    const {events, report} = resolveSound(audioEvents, sound, {project, fromSeconds, tempoMap, tempoTable});
     // A seek clips only the first pass. Prepare instruments and routing for the full loop.
-    const full = repeatEvents ? resolveSound(repeatEvents, sound, {project, tempoMap}).events : events;
+    const full = repeatEvents ? resolveSound(repeatEvents, sound, {project, tempoMap, tempoTable}).events : events;
     onReport(report);
     const instruments = [...new Set(full.flatMap(event => event.instrument ? [event.instrument] : []))];
     const requiredAssets = new Set(instruments.flatMap(instrument => sampleZones(instrument).map(zone => zone.assetId)));
@@ -110,12 +155,21 @@ export function soundPlayback(audio, getDocument, onReport = () => {}, trackMix)
         }
       }
       const voiceInput = route && ((id, node) => route.input(owners.get(id), node));
+      // Muted tracks are not synthesized or charged (XenSound G-2.2): their notes get silent tokens.
+      // Mute and unmute take effect at the next scheduling window (about 0.25 s ahead); a note that
+      // was culled stays silent if its track is unmuted while it would still be sounding.
+      const muted = event => !!route && owners.has(event.voiceId) && !!trackMix.read(owners.get(event.voiceId)).muted;
+      // Before Play starts any audio: the run's predicted peak against the budget (G-0.3).
+      const forecast = costForecast(audio, events.filter(event => !muted(event)), {lookahead});
+      onForecast(forecast, {fromSeconds});
       return {
-        events, repeatEvents: full, tailSeconds: Math.min(tailSeconds, MAX_TAIL_SECONDS), latencySeconds: mixer?.latencySeconds() ?? 0,
+        events, repeatEvents: full, forecast, tailSeconds: Math.min(tailSeconds, MAX_TAIL_SECONDS), latencySeconds: mixer?.latencySeconds() ?? 0,
         schedule(batch, options) {
-          const frequency = [], instrument = [];
-          for (const event of batch) (event.instrument ? instrument : frequency).push(event);
-          return audio.scheduleVoiceWindow(frequency, instrument, {...options, direct: mixer?.directInput(), voiceInput});
+          const frequency = [], instrument = [], culled = [];
+          for (const event of batch) (muted(event) ? culled : event.instrument ? instrument : frequency).push(event);
+          const tokens = frequency.length || instrument.length
+            ? audio.scheduleVoiceWindow(frequency, instrument, {...options, direct: mixer?.directInput(), voiceInput}) : [];
+          return culled.length ? [...tokens, ...culled.map(event => ({voiceId: event.voiceId, culled: true, silent: true, cancel() {}}))] : tokens;
         },
         dispose({fade}) {
           route?.close();

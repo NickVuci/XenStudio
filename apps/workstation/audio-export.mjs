@@ -22,7 +22,41 @@ export function stereoWav(buffer,start,end){
  return bytes;
 }
 
-export async function renderSong(project,doc,volume,takes=[],trackMix){
+// Chunked scheduling (XenSound audit 2026-12-13, F-03 / G-1.1): each window of CHUNK seconds is
+// scheduled while the render is suspended LEAD seconds before it, so only voices near the render
+// position exist and export cost grows with the number of notes, not notes x song length. Output equals
+// upfront scheduling up to float summation order. Without OfflineAudioContext.suspend() (or with
+// chunked:false) every note is scheduled before rendering, as before.
+// ready() (XenSound's audio.processorsReady) is awaited after each window, before the render resumes:
+// offline rendering runs far faster than real time, so LEAD is only milliseconds of wall time, and a
+// voice whose audio processor was not constructed by then would start late (XenSound Stage 1, 1.1).
+const CHUNK=1,LEAD=0.25;
+export function scheduleInWindows(ctx,events,scheduleBatch,errors,{chunked=true,ready=()=>undefined}={}){
+ const sorted=[...events].sort((a,b)=>a.onsetAudioSeconds-b.onsetAudioSeconds);
+ let next=0;
+ const until=to=>{
+  const from=next;
+  while(next<sorted.length&&sorted[next].onsetAudioSeconds<to)next++;
+  if(next>from)scheduleBatch(sorted.slice(from,next));
+ };
+ if(!chunked||typeof ctx.suspend!=='function'){until(Infinity);return;}
+ until(CHUNK+LEAD);
+ const end=ctx.length/ctx.sampleRate;
+ const arm=k=>{
+  const t=k*CHUNK;
+  if(next>=sorted.length||t>=end)return;
+  ctx.suspend(t).then(async()=>{
+   try{if(!errors.length){until(t+CHUNK+LEAD);await ready();arm(k+1);}}catch(e){errors.push(e);}
+   return ctx.resume();
+  },e=>errors.push(e));
+ };
+ arm(1);
+}
+
+// Exports are scheduled upfront for now: chunked rendering is about 11x faster on dense songs but
+// intermittently renders one note differently from an upfront render (XenSound 0.3.0, known issue in
+// docs/STATUS.md). Upfront is correct, only slow on dense songs. chunked:true opts in (tests).
+export async function renderSong(project,doc,volume,takes=[],trackMix,{chunked=false}={}){
  const end=Math.max(projectDuration(project),takeEnd(takes)),rate=48000;
  if(!end)throw Error('Draw a note or curve before exporting.');
  if(end>300||project.events.length>4096)throw Error('WAV export supports up to 5 minutes and 4096 notes per render.');
@@ -36,9 +70,14 @@ export async function renderSong(project,doc,volume,takes=[],trackMix){
   const events=toAudioEvents(project);
   run=await soundPlayback(audio,()=>doc,undefined,trackMix)(events,{project,fromSeconds:0,musicalEnd:end,isCurrent:()=>true});
   const groupId='export',options={groupId,revision:audio.groupRevision(groupId)};
-  const tokens=run?run.schedule(run.events,options):audio.scheduleFrequencyVoices(events,options);
-  if(tokens.length!==events.length)throw Error('The mix exceeded the offline voice budget.');
+  const schedule=batch=>{
+   const tokens=run?run.schedule(batch,options):audio.scheduleFrequencyVoices(batch,options);
+   if(tokens.length!==batch.length)throw Error('The mix exceeded the offline voice budget.');
+  };
+  const ready=()=>audio.processorsReady?.();
+  scheduleInWindows(ctx,run?run.events:events,schedule,errors,{chunked,ready});
   if(takes.length)playTakes(audio.getMixInput(),takes,run?.latencySeconds??0,0,trackMix);
+  await ready();
   const pcm=await ctx.startRendering();
   if(errors.length)throw errors[0];
   // Trim the mixer latency and the output stage's look-ahead so the file starts at audio time 0.
