@@ -1,15 +1,15 @@
-// Audio on touch devices (found on an iPhone): a phone lets a touch start audio only when the finger
-// lifts. pointerup and touchend are activation-triggering for touches; pointerdown is not. Drawing a
-// note before audio had ever started used to try only on pointerdown, wait 5 s, and report "Audio
-// initialization timed out" while nothing retried when the finger lifted.
+// Audio on touch devices (found on an iPhone): a phone refuses to start audio from a held touch, so
+// drawing before sound had started waited 5 s and reported "Audio initialization timed out". Sound now
+// starts from a Turn on sound button shown on arrival; touch strokes never try to start audio.
 //
-// Desktop Chromium does not enforce this for touches, so the phone rule is modelled by an init script:
+// Desktop Chromium does not enforce the phone rule for touches, so it is modelled by an init script:
 // an AudioContext starts suspended, and resume() works only within 1 s of a lift, click or key press
-// (WebKit's activation window); otherwise its promise waits until the context runs.
-// navigator.userActivation reports the model. Touches are real CDP touch events.
-//   short stroke  touch, drag, lift: audio runs right after the lift, with no error;
-//   long hold     the first touch held past the 5 s start-up limit: the status says to lift the
-//                 finger (not a permission or device failure), and audio runs once it lifts.
+// (WebKit's activation window); otherwise its promise waits until the context runs. Touches are real
+// CDP touch events.
+//   arrival       the button is shown (in the middle of the canvas);
+//   before        a touch stroke says sound is off and never times out;
+//   button        a tap on it starts audio and hides it;
+//   after         strokes keep audio running, with no error.
 import assert from 'node:assert/strict';
 
 const phoneActivationModel = () => {
@@ -38,43 +38,53 @@ const phoneActivationModel = () => {
 };
 
 export async function verifyTouchAudioUnlock(playwright, url, {log = console.log} = {}) {
-  const browser = await playwright.chromium.launch({headless: true});
-  const results = {};
+  // Gesture-required autoplay, as on phones: the app's load-time probe then shows the button.
+  const browser = await playwright.chromium.launch({headless: true, args: ['--autoplay-policy=user-gesture-required']});
+  const context = await browser.newContext({hasTouch: true, viewport: {width: 900, height: 900}});
+  await context.addInitScript(phoneActivationModel);
+  const page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  const r = {};
   try {
-    for (const [name, holdMs] of [['short', 700], ['long', 6000]]) {
-      const context = await browser.newContext({hasTouch: true, viewport: {width: 900, height: 900}});
-      await context.addInitScript(phoneActivationModel);
-      const page = await context.newPage();
-      page.setDefaultTimeout(30000);
-      try {
-        await page.goto(url);
-        await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
-        const box = await page.locator('#canvas').boundingBox();
-        const x = box.x + box.width * 0.45, y = box.y + box.height * 0.5;
-        const cdp = await context.newCDPSession(page);
-        const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: points});
-        await touch('touchStart', [{x, y}]);
-        for (let i = 1; i <= 5; i++) { await page.waitForTimeout(holdMs / 6); await touch('touchMove', [{x: x + i * 12, y}]); }
-        await page.waitForTimeout(holdMs / 6);
-        const whileHeld = await page.evaluate(() => ({state: window.__audioContexts?.[0]?.state ?? 'none',
-          status: document.getElementById('status').textContent, active: navigator.userActivation.hasBeenActive}));
-        await touch('touchEnd', []);
-        await page.waitForFunction(() => window.__audioContexts?.[0]?.state === 'running', null, {timeout: 3000}).catch(() => {});
-        // Long enough for the old 5 s start-up timeout to have fired after the first touch.
-        if (name === 'short') await page.waitForTimeout(5500);
-        const after = await page.evaluate(() => ({state: window.__audioContexts?.[0]?.state ?? 'none',
-          status: document.getElementById('status').textContent}));
-        results[name] = {whileHeld, after};
-      } finally { await context.close(); }
+    await page.goto(url);
+    await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: points});
+    const state = () => page.evaluate(() => ({audio: window.__audioContexts?.at(-1)?.state ?? 'none',
+      status: document.getElementById('status').textContent, button: !document.getElementById('enable-sound').hidden}));
+    async function stroke(holdMs, dy = 0) {
+      const box = await page.locator('#canvas').boundingBox();
+      // Clear of the Turn on sound button in the middle of the canvas.
+      const x = box.x + box.width * 0.15, y = box.y + box.height * 0.8 + dy;
+      await touch('touchStart', [{x, y}]);
+      for (let i = 1; i <= 4; i++) { await page.waitForTimeout(holdMs / 5); await touch('touchMove', [{x: x + i * 15, y}]); }
+      await page.waitForTimeout(holdMs / 5);
+      const held = await state();
+      await touch('touchEnd', []);
+      return held;
     }
+    r.arrival = await state();
+    r.beforeHeld = await stroke(1500);
+    await page.waitForTimeout(5500);   // past the 5 s start-up limit
+    r.before = await state();
+    const b = await page.locator('#enable-sound').boundingBox();
+    await touch('touchStart', [{x: b.x + b.width / 2, y: b.y + b.height / 2}]);
+    await touch('touchEnd', []);
+    await page.waitForFunction(() => window.__audioContexts?.at(-1)?.state === 'running', null, {timeout: 5000}).catch(() => {});
+    await page.waitForTimeout(700);
+    r.button = await state();
+    await stroke(1500, -40);
+    await page.waitForTimeout(1000);
+    r.after = await state();
   } finally { await browser.close(); }
-  log('Touch audio unlock: ' + JSON.stringify(results));
-  const {short, long} = results;
-  assert.equal(short.whileHeld.active, false, 'the held touch is not a user activation (the phone rule is modelled)');
-  assert.notEqual(short.whileHeld.state, 'running', 'audio cannot start while the first touch is held');
-  assert.equal(short.after.state, 'running', 'audio runs once the first touch lifts');
-  assert.doesNotMatch(short.after.status, /timed out/, 'no start-up timeout after a lifted touch: ' + short.after.status);
-  assert.match(long.whileHeld.status, /^Lift your finger to turn on sound/, 'a long first hold explains itself: ' + long.whileHeld.status);
-  assert.equal(long.after.state, 'running', 'audio runs once the long touch lifts');
-  return results;
+  log('Touch audio: ' + JSON.stringify(r));
+  assert.ok(r.arrival.button, 'the Turn on sound button is shown on arrival');
+  assert.notEqual(r.beforeHeld.audio, 'running', 'a touch stroke does not start audio (the newest context is the load-time probe, closed)');
+  assert.match(r.beforeHeld.status, /^Sound is off: tap Turn on sound/, 'a touch stroke before sound says so: ' + r.beforeHeld.status);
+  assert.doesNotMatch(r.before.status, /timed out/, 'no start-up timeout: ' + r.before.status);
+  assert.equal(r.button.audio, 'running', 'tapping the button starts audio');
+  assert.equal(r.button.button, false, 'the button hides once sound is on');
+  assert.equal(r.after.audio, 'running');
+  assert.notEqual(r.after.status.startsWith('Audition:'), true, 'no audition error after sound is on: ' + r.after.status);
+  return r;
 }
