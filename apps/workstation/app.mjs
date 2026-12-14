@@ -1069,6 +1069,9 @@ window.addEventListener('blur',hideGridTooltip);
 document.addEventListener('visibilitychange',hideGridTooltip);
 document.addEventListener('pointerdown',e=>{if(!svg.contains(e.target))hideGridTooltip();},true);
 svg.addEventListener('pointerup',e=>{
+  // A touch can start audio only when the finger lifts (the web's activation rule, enforced on iPhone,
+  // iPad and Android). A stroke that already asked for audio retries here, so the next note sounds.
+  if(e.pointerType!=='mouse'&&['suspended','interrupted'].includes(audio.getStatus().state))void audio.prepare({retryResume:true}).catch(()=>{});
   if(panPointers.has(e.pointerId)){endPan(e);return;}
   if(gesture?.pointer===e.pointerId&&gesture.tool==='touch')startTouch(gesture);
   if(!gesture||gesture.pointer!==e.pointerId)return;
