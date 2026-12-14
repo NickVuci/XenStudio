@@ -190,6 +190,20 @@ const trackMix=createTrackMix();
 // Notes an overload policy skipped or cut short (Mobile profile): counted per run and always shown.
 const overloadLog=createOverloadLog();
 const audio=createXenAudioEngine({onError:e=>status('Audio: '+e.message,true),onOverload:entry=>{overloadLog.add(entry);showOverloadSoon();}});
+// Sound starts from a tap or click: phones (iPhone, iPad, Android) refuse to start audio from a held
+// touch. A Turn on sound button shows whenever audio is not running (on arrival, and again if the
+// browser suspends it), and touch strokes do not try to start audio themselves.
+let lastPointerType='mouse';
+function soundOn(){return audio.getStatus().state==='running';}
+function syncSoundButton(){$('enable-sound').hidden=soundOn();}
+$('enable-sound').addEventListener('click',async()=>{
+  // iPhone: play through the silent switch, as music apps do (Safari 17's Audio Session API).
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
+  try{await audio.prepare({retryResume:true});status('Sound is on.');}
+  catch(e){status('Audio: '+e.message,true);}
+  syncSoundButton();
+});
+setInterval(syncSoundButton,500);syncSoundButton();
 function clickOnlyEnabled(){const v=rhythmView();return v.click&&v.clickOnly;}
 function clickEnd(){
  const end=rhythmView().clickEnd;
@@ -843,6 +857,7 @@ function abortGesture(keepCapture=false){
 }
 function beginAudition(g,p){
   if(!$('audition').checked)return;
+  if(lastPointerType!=='mouse'&&!soundOn())return;   // touch: sound starts from the button only
   try{g.voice=soundControls.startDraw(hz(p),g.tool==='move'?g.id:null,tracksPanel?.active().instrument,trackMix.level(tracksPanel?.active().id));}
   catch(e){status('Audition: '+e.message,true);}
 }
@@ -957,6 +972,7 @@ function startTouch(g){
 }
 svg.addEventListener('contextmenu',e=>{if(insidePlot(point(e)))e.preventDefault();});
 svg.addEventListener('pointerdown',e=>{
+  lastPointerType=e.pointerType;
   if(e.button!==0&&!(e.button===2&&e.pointerType==='mouse'&&insidePlot(point(e))))return;
   if(e.pointerType==='touch'){
     if(gesture?.touchPoint){
@@ -974,11 +990,9 @@ svg.addEventListener('pointerdown',e=>{
     if(tool!=='pan'||!insidePlot(p)){
       e.preventDefault();svg.focus({preventScroll:true});svg.setPointerCapture(e.pointerId);
       const g=gesture={pointer:e.pointerId,tool:'touch',touchPoint:p,contact:e};
-      if(insidePlot(p)&&$('audition').checked&&(tool==='note'||tool==='curve')){
-        // Unlock audio on the original input, in parallel with touch recognition.
-        // startDraw handles any error if this becomes a stroke.
-        if(audio.getStatus().state!=='running')void audio.prepare({retryResume:true}).catch(()=>{});
-      }
+      // A touch cannot start audio on a phone; the Turn on sound button does (see soundOn).
+      if(insidePlot(p)&&$('audition').checked&&(tool==='note'||tool==='curve')&&!soundOn())
+        status('Sound is off: tap Turn on sound to hear notes while you draw.');
       g.touchFrame=requestAnimationFrame(()=>startTouch(g));
       return;
     }
@@ -1069,9 +1083,6 @@ window.addEventListener('blur',hideGridTooltip);
 document.addEventListener('visibilitychange',hideGridTooltip);
 document.addEventListener('pointerdown',e=>{if(!svg.contains(e.target))hideGridTooltip();},true);
 svg.addEventListener('pointerup',e=>{
-  // A touch can start audio only when the finger lifts (the web's activation rule, enforced on iPhone,
-  // iPad and Android). A stroke that already asked for audio retries here, so the next note sounds.
-  if(e.pointerType!=='mouse'&&['suspended','interrupted'].includes(audio.getStatus().state))void audio.prepare({retryResume:true}).catch(()=>{});
   if(panPointers.has(e.pointerId)){endPan(e);return;}
   if(gesture?.pointer===e.pointerId&&gesture.tool==='touch')startTouch(gesture);
   if(!gesture||gesture.pointer!==e.pointerId)return;
