@@ -1,13 +1,14 @@
 // The piano roll and the app around it in real browsers. Strict: a pull request that touches the
 // piano roll or the musical model waits for it in Chromium, and it runs in all three browsers at night.
-//   npm run test:roll                       Chromium, without the long audio renders (a few minutes)
-//   node apps/workstation/tests/browser.mjs   with them (first run generate-xensound-projects.mjs)
-//   XEN_BROWSERS=chromium,firefox,webkit      which browsers; the full scenario is Chromium only
+//   npm run test:roll       the piano roll and panels, a few minutes
+//   npm run test:renders    long audio renders instead (nightly; run generate-xensound-projects.mjs first)
+//   XEN_BROWSERS=chromium,firefox,webkit    which browsers (default chromium, the only one that gets the
+//                                           full scenario at the end)
 import {editCommand,openCommands,muteDrawing,seekTo} from './reveal-helper.mjs';
 import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
 import assert from 'node:assert/strict';
-import {engines} from './engines.mjs';
+import {engines,withoutSoundButton} from './engines.mjs';
 import {openRhythmRail,openLaneLevels,openLaneExact} from './rhythm-rail-helpers.mjs';
 import {verifyEvaluation} from './evaluation-browser.mjs';
 import {verifySoundPCM,verifySoundProjectSet,verifySoundUI} from './sound-browser.mjs';
@@ -85,14 +86,14 @@ async function loadEmpty(p){
  await p.locator('#file').setInputFiles({name:'empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(wire({events:[]})))});
  await p.locator('#status').filter({hasText:'Project loaded.'}).waitFor();
 }
-const selected=engines(),renders=!process.argv.includes('--skip-renders');
+const selected=engines(),renders=process.argv.includes('--renders');
 let browser;
 const close=(actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<tol,actual+' != '+expected);
 try{
   for(const name of selected.filter(name=>name!=='chromium')){
-    const other=await playwright[name].launch({headless:true});
+    const other=withoutSoundButton(await playwright[name].launch({headless:true}));
     try {
-      if(renders){await verifySoundPCM(other,url);await verifySoundProjectSet(other,url);}
+      if(renders){await verifySoundPCM(other,url);await verifySoundProjectSet(other,url);continue;}
       await verifySoundUI(other,url);
       await verifyInstrumentPanel(other,url);
       await verifyIndexedRecovery(other,url);
@@ -124,9 +125,10 @@ try{
       await other.close();
     }
   }
-  if(selected.includes('chromium')){
-  browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
-  if(renders){await verifySoundPCM(browser,url);await verifyChunkedExport(browser,url);await verifyCostForecast(browser,url);await verifySoundProjectSet(browser,url);}
+  if(selected.includes('chromium'))browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+  if(browser&&renders){
+    await verifySoundPCM(browser,url);await verifyCostForecast(browser,url);await verifySoundProjectSet(browser,url);await verifyChunkedExport(browser,url);
+  }else if(browser){
   await verifySoundUI(browser,url);await verifyInstrumentPanel(browser,url);await verifyClassicInstrument(browser,url);await verifyStudioProjects(browser,url);
   await verifyTouchAudioUnlock(playwright,url);
   await verifyIndexedRecovery(browser,url);

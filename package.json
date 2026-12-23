@@ -12,8 +12,9 @@
     "build:site": "node apps/workstation/scripts/build-site.mjs",
     "test": "node --test apps/workstation/tests/*.test.mjs",
     "test:smoke": "node apps/workstation/tests/smoke.mjs",
-    "test:roll": "node apps/workstation/tests/browser.mjs --skip-renders",
-    "test:nightly": "node --test apps/workstation/tests/*.nightly.mjs"
+    "test:roll": "node apps/workstation/tests/browser.mjs",
+    "test:renders": "node apps/workstation/tests/browser.mjs --renders",
+    "test:endurance": "node --test apps/workstation/tests/*.nightly.mjs"
   },
   "devDependencies": {
     "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#19e34977b5b2f333d53f33895d346b777557d43e",

@@ -29,7 +29,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: npm run test:nightly
+      - run: npm run test:endurance
       - name: Largest projects
         if: ${{ !cancelled() }}
         run: node apps/workstation/tests/persistence-capacity.mjs
@@ -62,8 +62,11 @@ jobs:
         run: node apps/workstation/tests/native-audio-probe.mjs
       - run: npm run build
       - run: node apps/workstation/tests/generate-xensound-projects.mjs
-      - name: Piano roll, panels and long renders
-        run: node apps/workstation/tests/browser.mjs
+      - name: Piano roll and panels
+        run: npm run test:roll
+      - name: Long audio renders
+        if: ${{ !cancelled() }}
+        run: npm run test:renders
       - name: The one-file app, opened from disk
         if: ${{ !cancelled() }}
         run: node apps/workstation/tests/portable.mjs
