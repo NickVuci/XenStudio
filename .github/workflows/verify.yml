@@ -2,9 +2,8 @@ name: Verify XenStudio
 # check:      Node tests, the site build and one short look at the built app in Chrome. About a minute.
 #             A push to main waits for this and nothing else.
 # publish:    on main, puts it live at https://nickvuci.github.io/XenStudio/, where lessons open it too.
-# studio:     pull requests only: every panel, playback and the roll inside the app, in Chromium.
-# The roll by itself has a strict check of its own, xenroll.yml. Everything slow or in other browsers runs at
-# night: nightly.yml.
+# What is strict has been tested before it gets here, in XenCore, XenSound and XenRoll. Every panel, and other
+# browsers, are looked at every night, and when the libraries move: nightly.yml.
 on:
   push:
     branches: [main]
@@ -57,21 +56,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-
-  studio:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - uses: ./.github/actions/browser
-        with:
-          browser: chromium
-      - run: npm run test:studio

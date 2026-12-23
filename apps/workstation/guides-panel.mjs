@@ -5,7 +5,7 @@
 // project's optional `guides` section, so each change is one undoable edit.
 // Hiding a guide only stops drawing it: snapping and pitch targets are unchanged.
 import {tonalStyleKeys,withGuideChange,readGuides,RAIL_TUNING,RAIL_SCALE,describeTuning,proposeTonalContext,affectedDependencies} from 'xencore/project';
-import {effectiveStyle} from '../../xenroll/index.mjs';
+import {effectiveStyle} from 'xenroll';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const ACCENT=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#176bb5';

@@ -18,7 +18,7 @@ import {
 import {createXenAudioEngine,MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
 import {PLAYBACK_PROFILES} from '@nickvuci/xensound/synthesis';
 import {createTrackMix,soundPlayback,renderSong} from '@nickvuci/xensound/project';
-import {createXenRoll,findNative,inspectorCommand,pitchSpan,viewportFromRanges,viewportRanges} from '../../xenroll/index.mjs';
+import {createXenRoll,findNative,inspectorCommand,pitchSpan,viewportFromRanges,viewportRanges} from 'xenroll';
 import {DEFAULT_VIEW as DEFAULT_RHYTHM_VIEW} from './rhythm-view.mjs';
 import {editingState,storedTimeText,anchorSummary,newAnchorText,snapState,hiddenText} from './rhythm-wording.mjs';
 

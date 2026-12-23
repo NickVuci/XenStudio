@@ -10,8 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-# The pages that import the libraries by name. The browser needs to be told where those are.
-PAGES = {"/" + folder: ROOT / folder / "index.html" for folder in ("apps/workstation/", "xenroll/example/")}
+PAGE = "/apps/workstation/"
 
 
 def build_identity():
@@ -26,9 +25,9 @@ def build_identity():
 
 
 def import_map():
-    """Where the browser finds XenCore and XenSound: the entry points their package.json files list."""
+    """Where the browser finds the libraries that the app imports by name: the entry points in their package.json files."""
     imports = {}
-    for package in ("xencore", "@nickvuci/xensound"):
+    for package in ("xencore", "@nickvuci/xensound", "xenroll"):
         entries = json.loads((ROOT / "node_modules" / package / "package.json").read_text("utf-8"))["exports"]
         for entry, file in entries.items():
             imports[(package + entry[1:]).replace("*", "")] = f"/node_modules/{package}{file[1:]}".replace("*", "")
@@ -47,10 +46,9 @@ class Handler(SimpleHTTPRequestHandler):
     }
 
     def send_head(self):
-        file = PAGES.get(urlsplit(self.path).path.removesuffix("index.html"))
-        if file is None:
+        if urlsplit(self.path).path.removesuffix("index.html") != PAGE:
             return super().send_head()
-        page = file.read_bytes().replace(
+        page = (ROOT / PAGE.strip("/") / "index.html").read_bytes().replace(
             b'content="source-unidentified"', ('content="' + build_identity() + '"').encode()
         ).replace(b"</head>", ('<script type="importmap">' + import_map() + "</script>\n</head>").encode(), 1)
         self.send_response(200)
@@ -69,13 +67,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
-    if not (ROOT / "node_modules/xencore").is_dir():
-        parser.exit(1, "XenCore and XenSound are not installed yet. Run npm ci first.\n")
+    if not (ROOT / "node_modules/xenroll").is_dir():
+        parser.exit(1, "XenCore, XenSound and XenRoll are not installed yet. Run npm ci first.\n")
     handler = partial(Handler, directory=str(ROOT))
     # Restrict development server to this computer.
     with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
         print(
-            f"http://127.0.0.1:{server.server_port}/apps/workstation/",
+            f"http://127.0.0.1:{server.server_port}{PAGE}",
             flush=True,
         )
         try:

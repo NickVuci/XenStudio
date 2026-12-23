@@ -12,8 +12,6 @@ export {createTempoMap,createReferenceGrid,createReferenceCollection,createPulse
 export {metronomeAudioEvents,collectionMetronomeAudioEvents,createXenTransport} from 'xencore/transport';
 export {createXenAudioEngine} from '@nickvuci/xensound/engine';
 export {openRecoveryDatabase,createIndexedRecoveryStore} from './apps/workstation/indexed-recovery-store.mjs';
-export {resizeCommand,moveCommand} from './xenroll/commands.mjs';
-export {groupBounds} from './xenroll/selection.mjs';
 `,resolveDir:fileURLToPath(new URL('../../../',import.meta.url)),sourcefile:'integration-entry.js'},bundle:true,format:'esm',platform:'browser',write:false});
 const url='data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].text).toString('base64');
 const browser=await playwright.chromium.launch({headless:true});
@@ -172,13 +170,11 @@ try {
     const displaced=reconstructPitchContour({anchor:'beats',id:'displaced',startBeat:'0/1',durationBeats:'1/1',amplitude:.2,
       pitchAnchor:degree('a'),knotIndex:1,displacementCents:0,
       offsets:[{offsetBeats:'0/1',cents:-600},{offsetBeats:'1/2',cents:0},{offsetBeats:'3/4',cents:300}]},d3);
-    const {createPitchWorkstationSession,resizeCommand,moveCommand,groupBounds}=await import(url);
+    const {createPitchWorkstationSession}=await import(url);
     const host=createPitchWorkstationSession(createPitchDocument({project:createPitchContourProject({context:d3,tempoMap:map,events:[displaced]}),rhythm:createReferenceCollection([{id:'main',grid:createReferenceGrid({period:2,levels:[]})}])}));
-    const original=host.snapshot().realized.events[0],duration=2*Math.log(2);
-    const resizePlan=host.prepare(resizeCommand(host.snapshot().value,original,'right',{...original,duration},{snap:true,guideBeats:new Map([[duration,'2/1']])}));
+    const resizePlan=host.prepare({kind:'resize',id:'displaced',side:'right',edge:'2/1'});
     check(host.commit(resizePlan)&&host.snapshot().realized===resizePlan.realized,'coordinator resize preview parity');
-    const movedOriginal=host.snapshot().realized.events[0];
-    const movePlan=host.prepare(moveCommand(host.snapshot().value,[movedOriginal],movedOriginal.pitchCurve[0].pitch,groupBounds([movedOriginal]),0,12.5,host.snapshot().value.reference,{horizontal:false}));
+    const movePlan=host.prepare({kind:'move',ids:['displaced'],deltaCents:12.5});
     check(host.commit(movePlan)&&host.snapshot().value===movePlan.document,'coordinator displacement preview parity');
     check(host.undo()&&host.redo()&&host.snapshot().value===movePlan.document,'coordinator single history PCM state');
     const nativeSave=host.beginSave();

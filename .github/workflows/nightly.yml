@@ -1,14 +1,14 @@
 name: Nightly
 # Everything too slow for a push. It reports and never blocks: a red run means main needs a look.
-# The roll and the whole app in Chromium, Firefox and WebKit, and the one-file app opened from disk.
+# The whole app in Chromium, Firefox and WebKit, and the one-file app opened from disk.
 # XenCore and XenSound run their own slow checks at night.
-# Pull requests that change this file run it, so it can be tried before it is merged.
+# It also runs on pull requests that move the app to other versions of the libraries, or that change this file.
 on:
   schedule:
     - cron: '43 4 * * *'
   workflow_dispatch:
   pull_request:
-    paths: ['.github/workflows/nightly.yml', '.github/actions/**']
+    paths: ['package-lock.json', '.github/workflows/nightly.yml', '.github/actions/**']
 permissions:
   contents: read
 concurrency:
@@ -39,10 +39,7 @@ jobs:
       - name: Sound runs in real time here
         run: node apps/workstation/tests/native-audio-probe.mjs
       - run: npm run build
-      - name: The roll by itself
-        run: npm run test:roll
       - name: The whole app
-        if: ${{ !cancelled() }}
         run: npm run test:studio
       - name: The one-file app, opened from disk
         if: ${{ !cancelled() }}
