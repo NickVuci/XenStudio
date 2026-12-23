@@ -92,6 +92,7 @@ export function createXenRoll(element, {session, settings = {}, extras = {}, lab
     const started = performance.now();
     if (pending) { cancelAnimationFrame(pending); pending = 0; }
     const missing = core.grid.draw();
+    layers.cell.replaceChildren();   // the pointer shows it again when it moves
     bars.draw();
     drawNotes();
     drawPlayhead();
