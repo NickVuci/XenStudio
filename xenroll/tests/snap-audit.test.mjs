@@ -7,8 +7,7 @@ import assert from 'node:assert/strict';
 import * as music from 'xencore/music';
 import * as r from 'xencore/rhythm';
 import {createPitchDocument,createPitchWorkstationSession} from 'xencore/project';
-import {editingState,snapState} from '../rhythm-wording.mjs';
-import {moveCommand,resizeCommand} from '../canvas-host.mjs';
+import {moveCommand,resizeCommand} from '../commands.mjs';
 import {groupBounds} from '../selection.mjs';
 
 const grid=r.createReferenceCollection([{id:'main',grid:r.createReferenceGrid({period:4,levels:[r.equalReferenceLevel(4,4,{id:'pulse',parentId:'cycle'})]})}]);
@@ -83,14 +82,4 @@ test('group quantize is one common translation; shape, spacing and other notes a
  assert.equal(after.b.start-after.a.start,.9-.3);
  for(const id of ['a','b']){const e=before.find(x=>x.id===id);assert.deepEqual(shape(after[id]),shape(e));assert.equal(after[id].duration,e.duration);}
  assert.deepEqual(p.document.project.events[2],d.project.events[2]);assert.ok(shift<0);
- // Snap levels, not the View choice, decide the target; an empty selection cannot quantize.
- h.configure({rhythmTargets:[]});
- assert.equal(editingState(d.project.events.slice(0,2),{mapped:true,grids:1,snapLevels:0,isBound:()=>false}).quantize.enabled,false);
-});
-
-test('snap state line names both independent snaps',()=>{
- assert.equal(snapState({time:false,levels:[],pitch:'off',pitchTargets:0}),'Time snap off · pitch snap off.');
- assert.equal(snapState({time:true,levels:[{gridId:'main',levelId:'pulse'},{gridId:'main',levelId:'cycle'}],pitch:'off',pitchTargets:0}),'Time snaps to main pulse and main cycle · pitch snap off.');
- assert.equal(snapState({time:true,levels:[],pitch:'tonal',pitchTargets:12}),'Time snap on, but no level is ticked for Snap · pitch snaps to 12 tonal targets.');
- assert.equal(snapState({time:false,levels:pulse,pitch:'tonal',pitchTargets:0}),'Time snap off · pitch snap on, but no tonal target is selected.');
 });

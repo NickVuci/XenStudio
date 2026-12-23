@@ -1,7 +1,7 @@
-import {hzToPitch,pitchToHz} from 'xencore';
+// Exact edits of one note, zooming around a point, and how far a point is from a line.
+import {MAX_FREQUENCY,MIN_FREQUENCY,hzToPitch,pitchToHz} from 'xencore';
 import {createEvent,stretchedEvent,shiftedEvent} from 'xencore/music';
 import {MIN_PITCH,MAX_PITCH} from 'xencore/project';
-import {MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
 export function resizeFromLeft(event,start,minDuration=.025){
   if(!Number.isFinite(start)||!Number.isFinite(minDuration)||minDuration<=0)throw new RangeError('Invalid resize.');
   if(start===event.start)return event;

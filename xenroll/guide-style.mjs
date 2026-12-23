@@ -60,8 +60,3 @@ export function minimumGuides(c,selection,beats){
  }
  return Math.max(0,Math.floor(most));
 }
-export function hiddenText(hidden){
- if(!hidden.length)return '';
- const names=hidden.slice(0,6).map(p=>p.gridId+' '+p.levelId).join(', ')+(hidden.length>6?' and '+(hidden.length-6)+' more':'');
- return 'Finest guides hidden at this zoom ('+names+'). Snap and click targets are unchanged; zoom in to see them.';
-}

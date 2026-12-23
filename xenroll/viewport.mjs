@@ -1,6 +1,6 @@
-import {hzToPitch,pitchToHz} from 'xencore';
+// Views: from exact ranges and back, and the one that fits some notes.
+import {MAX_FREQUENCY,MIN_FREQUENCY,hzToPitch,pitchToHz} from 'xencore';
 import {MIN_PITCH,MAX_PITCH} from 'xencore/project';
-import {MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
 export const MIN_TIME_SPAN=.25, MIN_PITCH_RANGE=120;
 export function viewportFromRanges({start,end,lowHz,highHz}){
   if(![start,end,lowHz,highHz].every(Number.isFinite)||start<0||end-start<MIN_TIME_SPAN||!Number.isFinite(end-start))

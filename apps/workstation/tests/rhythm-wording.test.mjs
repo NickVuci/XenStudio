@@ -5,8 +5,8 @@ import * as music from 'xencore/music';
 import * as r from 'xencore/rhythm';
 import {createPitchDocument,parseTempoEditor,presetGrid} from 'xencore/project';
 import {DEFAULT_VIEW} from '../rhythm-view.mjs';
-import {affectedText,alignmentText,anchorSummary,editingState,gridSummary,levelChain,modeText,newAnchorText,playheadTempo,stateText,storedTimeText,
- summaryText} from '../rhythm-wording.mjs';
+import {affectedText,alignmentText,anchorSummary,editingState,gridSummary,hiddenText,levelChain,modeText,newAnchorText,playheadTempo,snapState,
+ stateText,storedTimeText,summaryText} from '../rhythm-wording.mjs';
 
 const sec=music.createSecondsEvent({id:'s',start:.5,duration:1,amplitude:.1,pitchCurve:[{offsetSeconds:0,pitch:6000}]});
 const beat=music.createBeatEvent({anchor:'beats',id:'b',startBeat:'7/2',durationBeats:'1',amplitude:.1,pitchCurve:[{offsetBeats:'0',pitch:6000}]});
@@ -92,4 +92,20 @@ test('stored timing of one note, and the New events choice',()=>{
  assert.match(storedTimeText(long),/length 1 \+ 1\/2 beats/);
  assert.match(newAnchorText('beats',true),/follow tempo changes/);assert.match(newAnchorText('seconds',true),/stay put/);
  assert.match(newAnchorText('beats',false),/until the project has a tempo/);
+});
+
+test('snap state line names both independent snaps',()=>{
+ assert.equal(snapState({time:false,levels:[],pitch:'off',pitchTargets:0}),'Time snap off · pitch snap off.');
+ assert.equal(snapState({time:true,levels:[{gridId:'main',levelId:'pulse'},{gridId:'main',levelId:'cycle'}],pitch:'off',pitchTargets:0}),'Time snaps to main pulse and main cycle · pitch snap off.');
+ assert.equal(snapState({time:true,levels:[],pitch:'tonal',pitchTargets:12}),'Time snap on, but no level is ticked for Snap · pitch snaps to 12 tonal targets.');
+ assert.equal(snapState({time:false,levels:[{gridId:'main',levelId:'pulse'}],pitch:'tonal',pitchTargets:0}),'Time snap off · pitch snap on, but no tonal target is selected.');
+});
+
+test('snap levels, not the View choice, decide what can be quantized',()=>{
+ assert.equal(editingState([sec],{mapped:true,grids:1,snapLevels:0,isBound:()=>false}).quantize.enabled,false);
+});
+
+test('the roll says which guide levels it leaves out',()=>{
+ assert.equal(hiddenText([]),'');
+ assert.equal(hiddenText([{gridId:'main',levelId:'subdivision'}]),'Finest guides hidden at this zoom (main subdivision). Snap and click targets are unchanged; zoom in to see them.');
 });

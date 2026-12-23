@@ -27,7 +27,7 @@ export async function verifyRhythmTempo(browser,url){
  async function playheadXs(){return page.evaluate(async()=>{
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const at=l=>{if(!l)return null;const p=l.ownerSVGElement.createSVGPoint();p.x=+l.getAttribute('x1');p.y=0;return p.matrixTransform(l.getScreenCTM()).x;};
-  return [at(document.querySelector('#cursor .playhead')),at(document.querySelector('#rhythm-tempo-graph .tempo-playhead'))];
+  return [at(document.querySelector('.xenroll-playhead .playhead')),at(document.querySelector('#rhythm-tempo-graph .tempo-playhead'))];
  });}
  async function laneX(){return (await playheadXs())[1];}
  const pointCenter=async i=>{const b=await point(i).boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2};};

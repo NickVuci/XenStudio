@@ -42,15 +42,15 @@ for(const name of engines){
     await page.goto(url);
     await page.locator('#status').filter({hasText:'Ready.'}).waitFor({timeout:10000});
     // The canvas has rendered its axes; background grid lines are off by default (Guides panel).
-    assert.ok(await page.locator('#grid [data-axis-tick="time"]').count()>0);assert.equal(await page.locator('#grid .grid-line').count(),0);
-    const box=await page.locator('#canvas').boundingBox(),plot=await page.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
+    assert.ok(await page.locator('.xenroll-grid [data-axis-tick="time"]').count()>0);assert.equal(await page.locator('.xenroll-grid .grid-line').count(),0);
+    const box=await page.locator('#canvas').boundingBox(),plot=await page.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
     const point=(t,p)=>({x:box.x+(plot.left+t*plot.width)*box.width/1000,y:box.y+(28+p*390)*box.height/440});
     const a=point(.1,.5),b=point(.4,.5);
     await page.mouse.move(a.x,a.y);await page.locator('#grid-tooltip').waitFor();
     assert.match(await page.locator('#tooltip-hz').textContent(),/Hz$/);assert.match(await page.locator('#tooltip-time').textContent(),/s$/);
     await page.mouse.down();
     await page.mouse.move(b.x,b.y,{steps:10});await page.mouse.up();
-    assert.equal(await page.locator('#events .event:not(.draft)').count(),1);
+    assert.equal(await page.locator('.xenroll-notes .event:not(.draft)').count(),1);
     for(const [id,value] of [['view-start',0],['view-end',8],['view-low',110],['view-high',880]])await page.locator('#'+id).fill(String(value));
     await page.locator('#apply-view').click();assert.match(await page.locator('#view').textContent(),/0–8 s/);
     await page.locator('#play').hover();await page.locator('#control-tooltip').filter({hasText:'Space'}).waitFor();

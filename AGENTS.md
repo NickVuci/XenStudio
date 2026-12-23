@@ -13,12 +13,12 @@ is short. Everything underneath comes from two libraries with strict tests of th
 - [XenSound](https://github.com/NickVuci/XenSound): everything you hear, including how a project plays and
   how it exports to WAV.
 
-One thing lives here only until it moves to its own XenRoll repository, and **it is strict**: the piano
-roll. That is `canvas-host`, `selection`, `precision`, `viewport`, `navigator` and `guide-style`, and the
-drawing, gestures, selection and keys in `app`.
+One thing lives here only until it moves to its own repository, and **it is strict**: the piano roll, in
+[`xenroll/`](xenroll/README.md). It uses XenCore and nothing else, not even another file of this repository.
+Its gestures, selection and keys are still in `app` and move there next.
 
-Modules are in `apps/workstation/`. Don't add musical logic to a panel: put it in XenCore. Words, colours
-and sizes belong here.
+The app's modules are in `apps/workstation/`. Don't add musical logic to a panel: put it in XenCore. Words,
+colours and sizes belong here.
 
 ## What it may import
 

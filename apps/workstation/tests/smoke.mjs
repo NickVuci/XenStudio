@@ -57,7 +57,7 @@ try {
   const open = await visitor();
   const ready = view => view.locator('#status').filter({hasText: 'Ready.'}).waitFor();
   const count = async (view, n, what) => {
-    const events = view.locator('#events [data-event-id]');
+    const events = view.locator('.xenroll-notes [data-event-id]');
     await events.nth(n - 1).waitFor({state: 'attached'});
     assert.equal(await events.count(), n, what);
   };
@@ -81,7 +81,7 @@ try {
   assert.equal(saved.format, 'xen-workstation-project-v1');
   assert.equal(saved.music.events.length, 1, 'the saved project holds the note');
   await page.evaluate(() => document.querySelector('#new-project').click());
-  await page.waitForFunction(() => !document.querySelector('#events [data-event-id]'));
+  await page.waitForFunction(() => !document.querySelector('.xenroll-notes [data-event-id]'));
   await page.locator('#file').setInputFiles(file);
   await page.locator('#status').filter({hasText: 'Project loaded.'}).waitFor();
   await count(page, 1, 'loading brings the note back');
