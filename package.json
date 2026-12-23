@@ -11,7 +11,8 @@
     "build:site": "node apps/workstation/scripts/build-site.mjs",
     "test": "node --test apps/workstation/tests/*.test.mjs xenroll/tests/*.test.mjs",
     "test:smoke": "node apps/workstation/tests/smoke.mjs",
-    "test:roll": "node apps/workstation/tests/browser.mjs",
+    "test:roll": "node xenroll/tests/browser.mjs",
+    "test:studio": "node apps/workstation/tests/browser.mjs",
     "libraries": "node scripts/libraries.mjs"
   },
   "devDependencies": {

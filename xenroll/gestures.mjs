@@ -86,7 +86,7 @@ export function createGestures(core) {
   // Ask the session what the edit would do. What is shown from here on is its answer.
   function prepare(g) {
     const {value: doc, settings} = session.snapshot(), options = {snap: snap.on(), selection: settings.rhythmTargets, guideBeats: g.guideBeats};
-    if (g.draft) g.prepared = session.prepare(drawCommand(doc, g.draft, core.settings().newNotes, options));
+    if (g.draft) g.prepared = session.prepare(drawCommand(doc, g.draft, doc.project.tempoMap ? core.settings().newNotes : 'seconds', options));
     else if (g.previewEvent) {
       g.prepared = session.prepare(resizeCommand(doc, g.original, g.side, g.previewEvent, options));
       g.previewEvent = findEvent(g.prepared.realized, g.id);
@@ -171,7 +171,7 @@ export function createGestures(core) {
     if (!g || e.pointerId !== g.pointer) return;
     const p = point(e), t = timeAt(p.x), pitch = pitchAt(p.y);
     if (g.tool === 'erase') { erase(g, e); return; }
-    if (g.tool === 'seek') { g.target = t; core.movePlayhead(t); emit('seek', {phase: 'move', time: t}); return; }
+    if (g.tool === 'seek') { g.target = t; g.lastPointer = {x: e.clientX, y: e.clientY}; core.movePlayhead(t); emit('seek', {phase: 'move', time: t}); return; }
     try {
       if (g.prepared) session.cancel(g.prepared);
       g.prepared = null; g.moveCommand = null; g.lastPointer = {x: e.clientX, y: e.clientY};
@@ -316,7 +316,9 @@ export function createGestures(core) {
     if (core.gesture) core.gesture.touchPoint = g.touchPoint;
   }
   listen(element, 'contextmenu', e => { if (inside(point(e))) e.preventDefault(); });
+  const inLane = e => !!e.target.closest?.('.xenroll-lane');   // the page's own strips
   listen(element, 'pointerdown', e => {
+    if (inLane(e)) return;
     if (e.button !== 0 && !(e.button === 2 && e.pointerType === 'mouse' && inside(point(e)))) return;
     if (e.pointerType === 'touch') {
       if (core.gesture?.touchPoint) {   // the second finger: drop the stroke, keep the finger
@@ -374,13 +376,13 @@ export function createGestures(core) {
   listen(window, 'scroll', tip.hide, {capture: true});
   listen(document, 'pointerdown', e => { if (!element.contains(e.target)) tip.hide(); }, {capture: true});
 
-  // Over the ruler and the pitch labels the wheel keeps to that axis. With Ctrl or Cmd it zooms.
+  // Over the ruler, a lane or the pitch labels the wheel keeps to that axis. With Ctrl or Cmd it zooms.
   listen(element, 'wheel', e => {
     e.preventDefault();
     const p = point(e), f = camera.fraction(p), zooms = e.ctrlKey || e.metaKey, delta = e.deltaY || e.deltaX;
     if (!delta) return;
     const scale = by => by > 0 ? 1.12 : 1 / 1.12;
-    if (p.x >= plot.left && p.x <= plot.right && p.y < plot.top) { if (zooms) core.zoom({time: scale(delta), at: f.t}); else core.pan({time: delta > 0 ? .15 : -.15}); }
+    if (inLane(e) || p.x >= plot.left && p.x <= plot.right && p.y < plot.top) { if (zooms) core.zoom({time: scale(delta), at: f.t}); else core.pan({time: delta > 0 ? .15 : -.15}); }
     else if (p.x < plot.left && p.y >= plot.top && p.y <= plot.bottom) { if (zooms) core.zoom({pitch: scale(delta), at: f.p}); else core.pan({pitch: delta > 0 ? -.12 : .12}); }
     else if (zooms && e.shiftKey) core.zoom({pitch: scale(e.deltaY), at: f.p});
     else if (zooms) core.zoom({time: scale(e.deltaY), at: f.t});

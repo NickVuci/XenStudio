@@ -126,5 +126,6 @@ export function createNavigators(core,{end=()=>0,...tracks}){
       core.setView(intervalView(camera.view,axis,dragInterval(interval,domain(axis),part,delta)),{explicit:true});
     });
   }
-  return {draw,mark,stop,dragging:()=>!!drag,/** Forget how long the timeline was. */ shrink(){extent=0;}};
+  return {draw,mark,stop,dragging:()=>!!drag,/** Forget how long the timeline was. */ shrink(){extent=0;},
+    remove(){for(const {track} of bars){track.replaceChildren();track.classList.remove('xenroll-navigator','horizontal','vertical');}}};
 }

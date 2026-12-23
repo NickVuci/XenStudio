@@ -15,7 +15,8 @@ is short. Everything underneath comes from two libraries with strict tests of th
 
 One thing lives here only until it moves to its own repository, and **it is strict**: the piano roll, in
 [`xenroll/`](xenroll/README.md). It uses XenCore and nothing else, not even another file of this repository.
-Its clipboard and keys are still in `app` and move there next.
+The app uses it through `xenroll/index.mjs`, as any page would. Something new on the roll, like chords or a
+spectrum, is an overlay or a lane that the app adds; it only goes into `xenroll/` if every page would want it.
 
 The app's modules are in `apps/workstation/`. Don't add musical logic to a panel: put it in XenCore. Words,
 colours and sizes belong here.
@@ -36,7 +37,8 @@ Two doors are open to the outside. Keep both working: lessons frame `/XenStudio/
 npm ci
 npm test                                  # Node tests, a few seconds
 npm run build:site && npm run test:smoke  # the built app in Chromium, a few seconds
-npm run test:roll                         # the strict piano-roll suite, several minutes
+npm run test:roll                         # the roll on an empty page, strict, a few seconds
+npm run test:studio                       # every panel, playback and file in the app, several minutes
 ```
 
 The browser tests need `npx playwright install chromium` once.
@@ -45,10 +47,10 @@ The browser tests need `npx playwright install chromium` once.
 
 - **Most changes: commit to `main` and push.** CI runs the first two lines above and puts the Studio live
   at <https://nickvuci.github.io/XenStudio/>, for lessons too, in about a minute. Nothing else to do.
-- **A change to a strict file: open a pull request** and merge when both of its checks are green. The
-  second one is the piano-roll suite.
-- **Every night** the piano-roll suite runs in Chromium, Firefox and WebKit, with the one-file app opened
-  from disk. It never blocks a push. If the last run is red, look at it before starting something new.
+- **A change to `xenroll/` or to the libraries: open a pull request** and merge when its checks are green:
+  the roll in Chromium, Firefox and WebKit, and the whole app in Chromium.
+- **Every night** all of it runs in Chromium, Firefox and WebKit, with the one-file app opened from disk. It
+  never blocks a push. If the last run is red, look at it before starting something new.
 
 ## Change a library too
 

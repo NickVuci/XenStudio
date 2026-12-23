@@ -160,7 +160,7 @@ export function createNotes(core) {
   // One selected note can be resized from both ends. Very short ones keep their handles apart.
   function drawHandles(project, gesture, size) {
     handles.replaceChildren();
-    if (core.tool !== 'select' || core.selection.size !== 1) return;
+    if (core.tool !== 'select' || core.selection.size !== 1 || !size.width || !size.height) return;
     const stored = findEvent(project, core.selection.values().next().value), e = stored && shape(stored, gesture);
     if (!e || !visible(e)) return;
     const w = 14 * WIDTH / size.width, h = 22 * HEIGHT / size.height, left = x(e.start), right = x(e.start + e.duration);

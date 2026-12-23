@@ -127,7 +127,7 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
     lookup=targetLookup(currentKey());goal=null;label='';
     marker.redraw();
   }
-  function drawMarker(layer,{plot,x,y,node,pixel}) {
+  function drawMarker(layer,{plot,x,y,node,text,pixel}) {
     const out=$('mic-hz');
     if (!stream) {out.textContent='Mic off';return;}
     if (!liveHz) {goal=null;label='';out.textContent=draft?'Recording…':'Listening…';return;}
@@ -144,7 +144,6 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       out.textContent=label;
     }
     const color=draft?'var(--cursor)':'var(--accent)';
-    if (!pixel) return;
     const {x:sx,y:sy}=pixel;
     const dot=(v,r,fill,stroke)=>node('ellipse',{cx:px,cy:v,rx:r*sx,ry:r*sy,fill,stroke,
       'stroke-width':2,'vector-effect':'non-scaling-stroke'});
@@ -155,9 +154,8 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
     layer.append(node('line',{x1:plot.left,x2:plot.right,y1:dy,y2:dy,stroke:color,opacity:.6,'stroke-dasharray':'4 4'}),
       dot(dy,5,color,'var(--panel)'));
     const right=(plot.right-px)/sx<112&&(px-plot.left)/sx>112;
-    layer.append(node('text',{transform:'translate('+px+' '+dy+') scale('+sx+' '+sy+')',
-      x:right?-10:10,y:dy-top>22*sy?-8:18,fill:color,'text-anchor':right?'end':'start'},
-      (py<top?'↑ ':py>bottom?'↓ ':'')+label));
+    layer.append(text(px,dy,(py<top?'↑ ':py>bottom?'↓ ':'')+label,
+      {x:right?-10:10,y:dy-top>22*sy?-8:18,fill:color,'text-anchor':right?'end':'start'}));
   }
   function drawCurves(layer,{plot,x,y,node}) {
     syncTargets();

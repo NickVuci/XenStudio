@@ -42,8 +42,7 @@ import {createMidiPanel} from './midi-panel.mjs';
 const $=id=>document.getElementById(id);
 const minPitch=hzToPitch(MIN_FREQUENCY),maxPitch=hzToPitch(MAX_FREQUENCY);
 let project=createProject();
-function eventCount(n){return n===1?'event':n+' events';}
-let position=0,frame=0,mic=null,clipboard=null;
+let position=0,frame=0,mic=null;
 const viewportDirty=new Set();let viewportKey='',seekDraft=false;
 const touchSelection=window.matchMedia('(pointer: coarse)');
 let inspectorEvent=null, inspectorRoot=null, inspectorFields=null;
@@ -72,8 +71,8 @@ let rhythmRail=null;
 const rhythmView=()=>rhythmRail?.view()??DEFAULT_RHYTHM_VIEW;
 let transformEditor=null,tonalEditor=null,tuningRail=null,guidesPanel=null,tracksPanel=null,identityEditor=null;
 // The piano roll. This page decides what it draws and snaps to, and which track is edited; everything about
-// notes, guides, gestures and the view is the roll's.
-const roll=createXenRoll($('canvas'),{session:host,
+// notes, guides, gestures, the selection and the view is the roll's.
+const roll=createXenRoll($('canvas'),{session:host,keys:false,
  settings(){const v=rhythmView();return {timeGuides:v.guides,timeSnap:v.snap,newNotes:v.newAnchor,track:tracksPanel?.active().id};},
  extras:{end:()=>mic?.end()??0,events:()=>mic?.extents()??[]},
  navigators:{time:$('time-navigator'),pitch:$('pitch-navigator'),end(){try{return playbackEnd();}catch{return 0;}}},
@@ -87,7 +86,7 @@ const roll=createXenRoll($('canvas'),{session:host,
  }
 });
 let drawVoice=null;
-const {setView,render,setTool:useTool}=roll,focusRoll=()=>roll.element.focus({preventScroll:true});
+const {setView,render,setTool}=roll,focusRoll=()=>roll.element.focus({preventScroll:true});
 // What a panel is about to do, shown over the notes before it is applied.
 function preview(className,name,limit=Infinity,onDraw=()=>{}){
  let events=null;
@@ -168,7 +167,6 @@ function assignPrepared(plan,label){
  const started=performance.now(),changed=host.commit(plan,label);
  committed({kind:plan.kind,changed,started});return changed;
 }
-function applyCommand(command,label){return assignPrepared(host.prepare(command),label);}
 // Remember a visible grid when traversing a history boundary with no lanes.
 const shownRhythms=new WeakMap();
 function changeHistory(direction){
@@ -192,9 +190,9 @@ function restoreGuideDisplay(){
  if(added.length)configureTonal({pitchVisible:[...s.pitchVisible,...added.flatMap(r=>r.members.map(m=>({referenceId:r.id,memberId:m.id})))]});
 }
 function afterReplacement({queue=true}={}){
- clipboard=null;looping=false;$('loop').setAttribute('aria-pressed','false');$('track-settings').hidePopover();
+ looping=false;$('loop').setAttribute('aria-pressed','false');$('track-settings').hidePopover();
  sharedPitch=null;mic?.reset();
- tonalEditor?.cancel();tuningRail?.cancel();identityEditor?.cancel();transformEditor?.cancel();const next=canonical();
+ tonalEditor?.cancel();tuningRail?.cancel();identityEditor?.cancel();transformEditor?.cancel();
  roll.cancel();stopPlayback(true);soundControls?.stopPreview();audio.stopAll();lesson?.silence();
  rhythmReferences?.invalidate();tempoEditorKey=null;rhythmRail?.reset();rhythmTempo?.reset();guidesPanel?.reset();tracksPanel?.reset();
  applyHistory({queue});viewportDirty.clear();roll.fit();syncViewportFields(true);
@@ -348,6 +346,7 @@ roll.on('notice',({message,error,edit})=>status(message,error,{edit}));
 roll.on('editstart',()=>stopPlayback());
 roll.on('edit',committed);
 roll.on('tool',({tool})=>{syncDrawTool(tool);updateToolHint();});
+roll.on('clipboard',()=>syncClipboard());
 roll.on('pointer',({time,pitch,note})=>{
  $('pointer-readout').textContent=time.toFixed(4)+' s · '+hz(pitch).toFixed(4)+' Hz'+fromRoot(pitch)+(note?' · Duration '+note.duration.toFixed(4)+' s':'');
 });
@@ -361,6 +360,7 @@ roll.on('press',()=>{
 // Scrubbing the ruler: playback waits, and goes on from the new place if it was running.
 let scrub=null;
 roll.on('seek',({phase,time})=>{
+ if(phase==='jump'){seek(time);return;}
  if(phase==='start'){scrub={origin:transport.snapshot().position,resume:transportActive()};if(scrub.resume)stopPlayback();playbackStatus('Seeking…');}
  if(phase==='start'||phase==='move'){position=time;showPosition();return;}
  const {origin,resume}=scrub;scrub=null;
@@ -553,14 +553,12 @@ function updateToolHint(){
  $('hint').textContent=tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
 const syncDrawTool=installDrawTools(setTool);
-// The buttons follow the roll's tool, whoever picks it. Picking the same one again closes their menu.
-function setTool(tool){syncDrawTool(tool);useTool(tool);}
 function syncClipboard(){
  const n=roll.selection.size,canSelect=roll.tool==='select'&&project.events.length>0;
  const bar=$('clipboard-tools');
  // Keep the canvas geometry fixed until release, even on a wrapping phone layout.
  if(roll.busy)return;
- bar.hidden=!n&&!clipboard&&!canSelect;
+ bar.hidden=!n&&!roll.canPaste&&!canSelect;
  const count=n?n+' selected':canSelect?(touchSelection.matches?'Tap notes or drag a box':'Click notes or drag a box'):'';
  if($('quick-count').textContent!==count)$('quick-count').textContent=count;
  $('quick-count').hidden=!count;
@@ -568,44 +566,11 @@ function syncClipboard(){
  for(const id of ['copy-notes','duplicate-notes','quick-delete','deselect']){
   $(id).hidden=$(id).disabled=!n;
  }
- $('paste-notes').hidden=$('paste-notes').disabled=!clipboard;
+ $('paste-notes').hidden=$('paste-notes').disabled=!roll.canPaste;
 }
-function freshId(){
-  let id;
-  do{id=globalThis.crypto?.randomUUID?.()??'event-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
-  while(project.events.some(e=>e.id===id));
-  return id;
-}
-function selectedClip(){return {source:canonical(),ids:[...roll.selection]};}
-function copyNotes(){
- if(!roll.selection.size)return;
- clipboard=selectedClip();syncClipboard();
- status('Copied '+eventCount(clipboard.ids.length)+'. Place the playhead and paste.');
-}
-function pasteNotes(duplicate=false){
- if(duplicate?!roll.selection.size:!clipboard)return;
- roll.cancel();stopPlayback();
- const clip=duplicate?selectedClip():clipboard,newIds=clip.ids.map(()=>freshId());
- try{
-  const command=duplicate?{kind:'duplicate',...clip,newIds}:{kind:'paste',...clip,newIds,target:position};
-  if(!applyCommand(command,(duplicate?'Duplicate ':'Paste ')+eventCount(newIds.length)))return;
-  setTool('select');roll.select(newIds);
-  const inserted=project.events.filter(e=>roll.selection.has(e.id));
-  const first=Math.min(...inserted.map(e=>e.start)),last=Math.max(...inserted.map(e=>e.start+e.duration));
-  const {view}=roll;if(first<view.start||last>view.start+view.span)setView({...view,start:Math.max(0,first-view.span*.08)});
-  if(!duplicate)seek(last);
-  render();editNotice((duplicate?'Duplicated ':'Pasted ')+eventCount(newIds.length)+'.');
- }catch(error){status(error.message,true);}
-}
-onToolTap($('copy-notes'),copyNotes);
-onToolTap($('paste-notes'),()=>pasteNotes());
-onToolTap($('duplicate-notes'),()=>pasteNotes(true));
-onToolTap($('quick-select'),selectAll);
-onToolTap($('quick-delete'),roll.delete);
-onToolTap($('deselect'),()=>roll.select([]));
+for(const [id,act] of [['copy-notes',roll.copy],['paste-notes',roll.paste],['duplicate-notes',roll.duplicate],['quick-select',roll.selectAll],['quick-delete',roll.delete],['deselect',()=>roll.select([])]])onToolTap($(id),act);
 $('delete').addEventListener('click',roll.delete);
-function selectAll(){setTool('select');roll.select(project.events.map(e=>e.id));}
-$('select-all').addEventListener('click',selectAll);
+$('select-all').addEventListener('click',roll.selectAll);
 onToolTap($('undo'),()=>changeHistory('undo'));
 onToolTap($('redo'),()=>changeHistory('redo'));
 $('play').addEventListener('click',()=>{roll.cancel();void play();});
@@ -644,37 +609,19 @@ document.addEventListener('keydown',e=>{
   // Native activation belongs to every focused interactive control, not only contextual panels.
   if((e.code==='Space'||e.key===' '||e.key==='Enter')&&e.target.closest?.('button,summary,a[href]'))return;
   if(e.target.closest?.('input,textarea,select,[contenteditable]:not([contenteditable=false])'))return;
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey){
-    const key=e.key.toLowerCase();
-    if((key==='c'||key==='d')&&roll.selection.size||key==='v'&&clipboard){
-      e.preventDefault();
-      if(!e.repeat){if(key==='c')copyNotes();else pasteNotes(key==='d');}
-      return;
-    }
-  }
-  if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='a'){
-    e.preventDefault();if(!e.repeat)selectAll();return;
-  }
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&['z','y'].includes(e.key.toLowerCase())){
     e.preventDefault();changeHistory(e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo');return;
   }
-  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();if(!e.repeat)roll.delete();return;}
   if(e.key==='Escape'&&document.querySelector(':popover-open'))return;
-  if(e.key==='Escape'){e.preventDefault();if(roll.busy)roll.cancel({revert:true});else roll.select([]);return;}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(e.key.toLowerCase()==='l'){e.preventDefault();if(!e.repeat)setLoop(!looping);return;}
-    const shortcuts={n:'note',c:'curve',v:'select',e:'erase',h:'pan'};
-    if(shortcuts[e.key.toLowerCase()]){e.preventDefault();setTool(shortcuts[e.key.toLowerCase()]);}
-    else if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat){roll.cancel();togglePlayback();}}
-    else if(e.key==='Home'){e.preventDefault();if(!e.repeat)stopAndReset();}
-    else if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&rhythmRail.expanded())rhythmRail.toggle();tuningRail.toggle();}}
-    else if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}}
-    else if(e.key.toLowerCase()==='f'){e.preventDefault();if(!e.repeat){if(e.shiftKey)toggleCanvasFocus();else roll.fit();}}
-    else if(e.key==='ArrowLeft'){e.preventDefault();roll.pan({time:-.2});}
-    else if(e.key==='ArrowRight'){e.preventDefault();roll.pan({time:.2});}
-    else if(e.key==='ArrowUp'){e.preventDefault();roll.pan({pitch:.2});}
-    else if(e.key==='ArrowDown'){e.preventDefault();roll.pan({pitch:-.2});}
+    if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat){roll.cancel();togglePlayback();}return;}
+    if(e.key==='Home'){e.preventDefault();if(!e.repeat)stopAndReset();return;}
+    if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&rhythmRail.expanded())rhythmRail.toggle();tuningRail.toggle();}return;}
+    if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}return;}
+    if(e.key.toLowerCase()==='f'&&e.shiftKey){e.preventDefault();if(!e.repeat)toggleCanvasFocus();return;}
   }
+  roll.key(e);
 });
 for(const [id,fn] of Object.entries({'time-left':()=>roll.pan({time:-.4}),'time-right':()=>roll.pan({time:.4}),'time-in':()=>roll.zoom({time:.65}),'time-out':()=>roll.zoom({time:1/.65}),
  'axis-plus':()=>roll.zoom({pitch:.8}),'axis-minus':()=>roll.zoom({pitch:1.25}),fit:()=>roll.fit(),'fit-selection':()=>roll.fitSelection(),'fit-time':()=>roll.fit({axis:'time'}),
