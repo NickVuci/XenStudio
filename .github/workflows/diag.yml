@@ -22,4 +22,4 @@ jobs:
       - uses: ./.github/actions/browser
         with:
           browser: ${{ matrix.browser }}
-      - run: node apps/workstation/tests/_diag.mjs ${{ matrix.browser }} tonal,refs,transform,identity,workflows
+      - run: node apps/workstation/tests/_diag.mjs ${{ matrix.browser }}
