@@ -2,7 +2,7 @@
 import {projectCollectionGuides, secondsToBeat} from 'xencore/rhythm';
 import {guideLabelFor, readGuides, tonalStyleKey, tonalStyleKeys} from 'xencore/project';
 import {dashFor, densityTiers, effectiveStyle, guideStyle, minimumGuides} from './guide-style.mjs';
-import {HEIGHT, WIDTH, hz} from './camera.mjs';
+import {HEIGHT, RULER, WIDTH, hz} from './camera.mjs';
 import {clamp, fmt, node} from './dom.mjs';
 
 const MOST_GUIDES = 512;   // rhythm guides drawn at once
@@ -169,7 +169,7 @@ export function createGrid(core) {
       const heading = drawPitch(context, look, tuning, size);
       add('path', {d: 'M' + plot.left + ' ' + plot.top + 'V' + plot.bottom + 'H' + plot.right, fill: 'none', class: 'axis'});
       add('text', {x: 5 * WIDTH / Math.max(1, size.width), y: 12 * (HEIGHT / Math.max(1, size.height)), class: 'tick-label', 'data-axis-title': 'pitch'}, heading);
-      add('rect', {x: plot.left, y: 0, width: plot.width, height: plot.top, class: 'ruler-surface', 'aria-hidden': 'true'});
+      add('rect', {x: plot.left, y: 0, width: plot.width, height: RULER, class: 'ruler-surface', 'aria-hidden': 'true'});
       add('rect', {x: 0, y: plot.top, width: plot.left, height: plot.height, class: 'pitch-surface', 'aria-hidden': 'true'});
       // The drawing is stretched, so text is drawn back to its own shape.
       const sx = Math.max(1, size.width) / WIDTH, sy = Math.max(1, size.height) / HEIGHT;

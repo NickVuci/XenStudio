@@ -1,8 +1,10 @@
 // XenRoll: the notes and curves of a XenCore project over time and pitch, on any page.
 import {projectDuration} from 'xencore/music';
-import {HEIGHT, WIDTH, createCamera} from './camera.mjs';
+import {FOOT, HEIGHT, RULER, WIDTH, createCamera} from './camera.mjs';
+import {createEditing} from './editing.mjs';
 import {createGestures} from './gestures.mjs';
 import {createGrid} from './grid.mjs';
+import {createLanes} from './lanes.mjs';
 import {createNavigators} from './navigator.mjs';
 import {createNotes} from './notes.mjs';
 import {createOverlays} from './overlays.mjs';
@@ -12,17 +14,17 @@ import {createTip} from './tip.mjs';
 import {fitEvents} from './viewport.mjs';
 import {node} from './dom.mjs';
 
-const EVENTS = ['view', 'notes', 'edit', 'editstart', 'tool', 'pointer', 'press', 'seek', 'timeline', 'notice'];
-const TOOLS = ['note', 'curve', 'select', 'erase', 'pan'];
+const EVENTS = ['view', 'notes', 'edit', 'editstart', 'clipboard', 'tool', 'pointer', 'press', 'seek', 'timeline', 'notice'];
 const report = globalThis.reportError?.bind(globalThis) ?? (error => setTimeout(() => { throw error; }));
 let count = 0;
 
-export function createXenRoll(element, {session, settings = {}, extras = {}, labels = {}, navigators = {}, audition}) {
+export function createXenRoll(element, {session, settings = {}, extras = {}, labels = {}, navigators = {}, audition, keys = true}) {
   // ---- The drawing, from back to front -----------------------------------------------------------------
   const clipId = 'xenroll-plot-' + ++count, clip = 'url(#' + clipId + ')';
   const cut = node('rect', {class: 'xenroll-plot', x: 82, y: 28, width: 902, height: 390});
   const layers = {
     grid: node('g', {class: 'xenroll-grid'}),
+    lanes: node('g'),
     under: node('g'),
     cell: node('g', {class: 'xenroll-cell', 'aria-hidden': 'true'}),
     notes: node('g', {class: 'xenroll-notes', 'clip-path': clip}),
@@ -90,13 +92,14 @@ export function createXenRoll(element, {session, settings = {}, extras = {}, lab
       notice(ids.length === 1 ? 'Event deleted.' : 'Deleted ' + ids.length + ' events.', {edit: true});
     },
     movePlayhead(seconds) { core.playhead = seconds; drawPlayhead(); },
-    cancel, setView, pan, zoom, geometry, render, drawNotes, queueNotes,
+    cancel, busy, setView, pan, zoom, fit, geometry, render, drawNotes, queueNotes, hideCell: () => gestures.hideCell(),
   };
   core.snap = createSnapping(core);
   core.grid = createGrid(core);
   core.notes = createNotes(core);
   core.tip = createTip(core);
-  const overlays = createOverlays(core), bars = createNavigators(core, navigators), gestures = createGestures(core);
+  const overlays = createOverlays(core), lanes = createLanes(core), bars = createNavigators(core, navigators);
+  const gestures = createGestures(core), editing = createEditing(core);
 
   // ---- Drawing -----------------------------------------------------------------------------------------
   let pending = 0, pendingNotes = 0;
@@ -109,11 +112,11 @@ export function createXenRoll(element, {session, settings = {}, extras = {}, lab
   function queueNotes() { pendingNotes ||= requestAnimationFrame(() => { pendingNotes = 0; drawNotes(); }); }
 
   function drawPlayhead() {
-    const {view, plot, x} = camera, t = core.playhead;
+    const {view, x} = camera, t = core.playhead;
     layers.playhead.replaceChildren();
     if (t >= view.start && t <= view.start + view.span) {
       const px = x(t);
-      layers.playhead.append(node('line', {x1: px, x2: px, y1: plot.top, y2: plot.bottom, class: 'playhead'}),
+      layers.playhead.append(node('line', {x1: px, x2: px, y1: RULER, y2: FOOT, class: 'playhead'}),
         node('path', {d: 'M' + (px - 5) + ' 23H' + (px + 5) + 'L' + px + ' 29Z', class: 'playhead-mark'}));
     }
     bars.mark();
@@ -128,6 +131,7 @@ export function createXenRoll(element, {session, settings = {}, extras = {}, lab
     bars.draw();
     drawNotes();
     drawPlayhead();
+    lanes.draw();
     overlays.draw();
     core.tip.refresh();
     emit('view', {...missing, ms: performance.now() - started});
@@ -139,7 +143,7 @@ export function createXenRoll(element, {session, settings = {}, extras = {}, lab
   const unfollow = session.subscribe(({kind, before, after}) => {
     if (kind === 'load') {
       gestures.abort({redraw: false}); gestures.clearPan();
-      core.select([]); core.overlap = [];
+      core.select([]); core.overlap = []; editing.forget();
     } else if (kind !== 'settings' && kind !== 'save') {
       const ids = new Set(after.realized.events.map(e => e.id));
       core.select([...core.selection].filter(id => ids.has(id)));
@@ -153,19 +157,27 @@ export function createXenRoll(element, {session, settings = {}, extras = {}, lab
 
   /**
    * Where things are now. `x` and `y` place seconds and pitches in the drawing, in the units of `plot`; `timeAt`
-   * and `pitchAt` go back; `path` and `visible` are for a whole note. The other three are for things beside the
-   * drawing, and null while the roll is not on screen: `pixel` is one CSS pixel in drawing units, `margins` are
-   * the CSS pixels around the plot, and `client` is where its left and right edges are on the page.
+   * and `pitchAt` go back; `path` and `visible` are for a whole note. `pixel` is one CSS pixel in drawing units.
+   * The drawing is stretched, so `text` makes text in its own shape, with attributes in CSS pixels from that
+   * point. The last two are for things beside the drawing, and null while the roll is not on screen: `margins`
+   * are the CSS pixels around the plot, and `client` is where its left and right edges are on the page.
    */
   function geometry() {
     const {view, plot, x, y, timeAt, pitchAt} = camera, r = camera.size(), shown = r.width > 0 && r.height > 0;
     const across = units => units / WIDTH * r.width, down = units => units / HEIGHT * r.height;
+    const pixel = shown ? {x: WIDTH / r.width, y: HEIGHT / r.height} : {x: 1, y: 1};
     return {
-      view: {...view}, plot: {...plot}, x, y, timeAt, pitchAt, path: core.notes.path, visible: core.notes.visible, node,
-      pixel: shown ? {x: WIDTH / r.width, y: HEIGHT / r.height} : null,
+      view: {...view}, plot: {...plot}, x, y, timeAt, pitchAt, path: core.notes.path, visible: core.notes.visible, node, pixel,
+      text: (x, y, string, attributes) => node('text', {...attributes, transform: `translate(${x} ${y}) scale(${pixel.x} ${pixel.y})`}, string),
       margins: shown ? {left: across(plot.left), top: down(plot.top), right: across(WIDTH - plot.right), bottom: down(HEIGHT - plot.bottom)} : null,
       client: shown ? {left: r.left + across(plot.left), right: r.left + across(plot.right)} : null,
     };
+  }
+
+  /** What a pointer event is over: {time, pitch}, and whether that is `inside` the plot. */
+  function locate(e) {
+    const p = camera.point(e);
+    return {time: camera.timeAt(p.x), pitch: camera.pitchAt(p.y), inside: camera.inside(p)};
   }
 
   // ---- The view ----------------------------------------------------------------------------------------
@@ -210,69 +222,48 @@ export function createXenRoll(element, {session, settings = {}, extras = {}, lab
     else drawPlayhead();
   }
 
-  // ---- Tools and notes ---------------------------------------------------------------------------------
-  const coarse = matchMedia('(pointer: coarse)');
-  function setTool(tool) {
-    if (!TOOLS.includes(tool)) throw new RangeError('XenRoll has no "' + tool + '" tool. It has: ' + TOOLS.join(', ') + '.');
-    gestures.hideCell();
-    if (tool === core.tool) return;
-    cancel();
-    // On a touch screen a tap adds to the selection, so the note just drawn must not already be in it.
-    if (tool === 'select' && core.justDrawn && coarse.matches) core.select([]);
-    core.tool = tool; core.overlap = [];
-    for (const name of ['select', 'pan', 'erase']) element.classList.toggle(name, name === tool);
-    emit('tool', {tool});
-    drawNotes();
-    core.tip.refresh();
-  }
-  /** Choose these notes, and no others. */
-  function select(ids) { cancel(); core.select(ids); core.overlap = []; drawNotes(); }
-  function deleteSelected() {
-    cancel();
-    if (!core.selection.size) return;
-    core.deleteNotes([...core.selection]);
-    render();
-  }
-  /** Where notes overlap, choose the next one under the last click. */
-  function cycle() {
-    cancel();
-    const {overlap, selection} = core;
-    if (overlap.length < 2) return;
-    core.select([overlap[(overlap.indexOf(selection.size === 1 ? [...selection][0] : null) + 1) % overlap.length]]);
-    drawNotes();
-  }
+  // ---- Keys --------------------------------------------------------------------------------------------
+  // With `keys: false` the page listens, and hands the roll what it doesn't use itself: `roll.key(e)`.
+  if (keys) element.addEventListener('keydown', e => {
+    if (!e.defaultPrevented && !e.isComposing && !e.target.closest('input, textarea, select, [contenteditable]')) editing.key(e);
+  }, {signal});
 
   // ---- Stopping ----------------------------------------------------------------------------------------
   function busy() { return gestures.busy() || bars.dragging(); }
   /** Drop whatever the pointer is doing. `revert` also puts back a view that an overview bar was moving. */
   function cancel({revert = false} = {}) { bars.stop({revert}); gestures.abort(); gestures.clearPan(); }
+  function destroy() {
+    cancel(); unfollow(); watch.disconnect(); stopped.abort(); core.tip.remove(); bars.remove();
+    cancelAnimationFrame(pending); cancelAnimationFrame(pendingNotes);
+    element.replaceChildren();
+    element.classList.remove('xenroll', 'select', 'pan', 'erase');
+  }
   const leave = () => { cancel({revert: true}); core.tip.hide(); };
   window.addEventListener('blur', leave, {signal});
   window.addEventListener('pagehide', leave, {signal});
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else core.tip.hide(); }, {signal});
 
   return Object.freeze({
-    element, on, render, geometry, setPlayhead,
+    element, on, render, geometry, locate, destroy,
     get view() { return {...camera.view}; },
-    setView, pan, zoom, fit, fitSelection, resetView,
+    setView, pan, zoom, fit, fitSelection, resetView, setPlayhead,
     get tool() { return core.tool; },
-    setTool,
+    setTool: editing.setTool,
     /** The ids of the chosen notes. A new set each time they change; don't change it yourself. */
     get selection() { return core.selection; },
-    select, delete: deleteSelected, cycle,
-    /** Is there more than one note under the last click? */
+    select: editing.select, selectAll: editing.selectAll,
+    /** Is there more than one note under the last click? Then `cycle` goes through them. */
     get overlapping() { return core.tool === 'select' && core.selection.size === 1 && core.overlap.length > 1; },
-    /** Is the pointer in the middle of something? */
+    cycle: editing.cycle,
+    copy: editing.copy, paste: editing.paste, duplicate: editing.duplicate, delete: editing.delete, undo: editing.undo, redo: editing.redo,
+    /** Is there anything to paste? */
+    get canPaste() { return editing.canPaste(); },
+    key: editing.key,
+    /** Is the pointer in the middle of something? `cancel` drops it. */
     get busy() { return busy(); },
     cancel,
-    addOverlay: overlays.add,
+    addOverlay: overlays.add, addLane: lanes.add,
     /** Draw the overview bars again: the page's end of the timeline has changed. */
     drawNavigators: bars.draw,
-    destroy() {
-      cancel(); unfollow(); watch.disconnect(); stopped.abort(); core.tip.remove();
-      cancelAnimationFrame(pending); cancelAnimationFrame(pendingNotes);
-      element.replaceChildren();
-      element.classList.remove('xenroll', 'select', 'pan', 'erase');
-    },
   });
 }

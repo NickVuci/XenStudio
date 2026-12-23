@@ -10,6 +10,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+# The pages that import the libraries by name. The browser needs to be told where those are.
+PAGES = {"/" + folder: ROOT / folder / "index.html" for folder in ("apps/workstation/", "xenroll/example/")}
 
 
 def build_identity():
@@ -45,10 +47,10 @@ class Handler(SimpleHTTPRequestHandler):
     }
 
     def send_head(self):
-        path = urlsplit(self.path).path
-        if path not in ("/apps/workstation/", "/apps/workstation/index.html"):
+        file = PAGES.get(urlsplit(self.path).path.removesuffix("index.html"))
+        if file is None:
             return super().send_head()
-        page = (ROOT / "apps/workstation/index.html").read_bytes().replace(
+        page = file.read_bytes().replace(
             b'content="source-unidentified"', ('content="' + build_identity() + '"').encode()
         ).replace(b"</head>", ('<script type="importmap">' + import_map() + "</script>\n</head>").encode(), 1)
         self.send_response(200)
