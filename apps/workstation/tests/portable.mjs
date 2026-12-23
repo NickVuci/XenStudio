@@ -46,8 +46,8 @@ for(const name of engines){
     const box=await page.locator('#canvas').boundingBox(),plot=await page.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
     const point=(t,p)=>({x:box.x+(plot.left+t*plot.width)*box.width/1000,y:box.y+(28+p*390)*box.height/440});
     const a=point(.1,.5),b=point(.4,.5);
-    await page.mouse.move(a.x,a.y);await page.locator('#grid-tooltip').waitFor();
-    assert.match(await page.locator('#tooltip-hz').textContent(),/Hz$/);assert.match(await page.locator('#tooltip-time').textContent(),/s$/);
+    await page.mouse.move(a.x,a.y);await page.locator('.xenroll-tip').waitFor();
+    assert.match(await page.locator('.xenroll-tip .tip-pitch').textContent(),/Hz$/);assert.match(await page.locator('.xenroll-tip .tip-time').textContent(),/s$/);
     await page.mouse.down();
     await page.mouse.move(b.x,b.y,{steps:10});await page.mouse.up();
     assert.equal(await page.locator('.xenroll-notes .event:not(.draft)').count(),1);

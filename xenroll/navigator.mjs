@@ -100,8 +100,9 @@ export function createNavigators(core,{end=()=>0,...tracks}){
     else draw();
   }
   for(const {axis,track} of bars){
+    const listen=(type,handler)=>track.addEventListener(type,handler,{signal:core.signal});
     const move=(g,e)=>show(g.view,axis,dragInterval(g.interval,g.domain,g.part,(along(e,axis,g.box)-g.at)*(g.domain.max-g.domain.min)));
-    track.addEventListener('pointerdown',e=>{
+    listen('pointerdown',e=>{
       if(e.button!==0||drag)return;
       e.preventDefault();core.cancel();
       const control=e.target.closest('[data-nav-part]');control?.focus({preventScroll:true});
@@ -113,10 +114,10 @@ export function createNavigators(core,{end=()=>0,...tracks}){
         show(camera.view,axis,drag.interval);
       }
     });
-    track.addEventListener('pointermove',e=>{if(drag?.pointer===e.pointerId&&drag.axis===axis)move(drag,e);});
-    track.addEventListener('pointerup',e=>{if(drag?.pointer===e.pointerId){move(drag,e);stop();}});
-    for(const name of ['pointercancel','lostpointercapture'])track.addEventListener(name,e=>{if(drag?.pointer===e.pointerId)stop({revert:true});});
-    track.addEventListener('keydown',e=>{
+    listen('pointermove',e=>{if(drag?.pointer===e.pointerId&&drag.axis===axis)move(drag,e);});
+    listen('pointerup',e=>{if(drag?.pointer===e.pointerId){move(drag,e);stop();}});
+    for(const name of ['pointercancel','lostpointercapture'])listen(name,e=>{if(drag?.pointer===e.pointerId)stop({revert:true});});
+    listen('keydown',e=>{
       const part=e.target.dataset.navPart;
       if(!part||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'].includes(e.key))return;
       e.preventDefault();e.stopPropagation();

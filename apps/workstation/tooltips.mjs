@@ -1,14 +1,5 @@
-// Shared, dependency-free help overlays. All positions are CSS viewport pixels.
-export function tooltipPosition(anchor,size,viewport,{gap=12,margin=8}={}){
- const right=anchor.right??anchor.x,bottom=anchor.bottom??anchor.y;
- const left=anchor.left??anchor.x,top=anchor.top??anchor.y;
- const maxX=Math.max(margin,viewport.width-size.width-margin);
- const maxY=Math.max(margin,viewport.height-size.height-margin);
- let x=right+gap,y=bottom+gap;
- if(x>maxX)x=left-size.width-gap;
- if(y>maxY)y=top-size.height-gap;
- return {x:Math.max(margin,Math.min(maxX,x)),y:Math.max(margin,Math.min(maxY,y))};
-}
+// Help for every control, shown beside it.
+import {tooltipPosition} from '../../xenroll/index.mjs';
 const field='Enter to apply · Escape to restore the current value.';
 const help={
  save:'Export the current composition as a JSON project file.',
