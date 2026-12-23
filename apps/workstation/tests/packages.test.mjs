@@ -1,20 +1,16 @@
-import test from 'node:test';
+import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as math from '../../../packages/xen-math/index.mjs';
-import * as core from '../../../public/xen-tune-core.browser.js';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as audio from '../../../packages/xen-audio/index.mjs';
-import * as transport from '../../../packages/xen-transport/index.mjs';
-import {MIN_PITCH,MAX_PITCH} from '../pitch-range.mjs';
-test('shared ESM entry points and single math implementation',()=>{
-  assert.deepEqual(Object.keys(math).sort(),Object.keys(core).sort());
-  assert.equal(math.hzToPitch,core.hzToPitch);
-  assert.equal(typeof music.createProject,'function');
-  assert.equal(typeof music.createEditHistory,'function');
-  assert.equal(typeof audio.createXenAudioEngine,'function');
-  assert.equal(typeof transport.createXenTransport,'function');
-  for(const [p,hz] of [[MIN_PITCH,audio.MIN_FREQUENCY],[MAX_PITCH,audio.MAX_FREQUENCY]]){
-    const project=music.createProject([music.createNote({id:'a',start:0,duration:1,pitch:p})]);
-    assert.equal(music.toAudioEvents(project)[0].frequencyHz,hz);
-  }
+import {hasSoundRules} from 'xencore/project';
+import '@nickvuci/xensound/project';
+import {newestTag} from '../../../scripts/libraries.mjs';
+
+test('the Studio and XenSound share one XenCore',()=>{
+ // XenSound registers its rules for instruments in the XenCore it finds. A second copy would keep them to
+ // itself, and would not recognise the Studio's documents either.
+ assert.equal(hasSoundRules(),true);
+});
+
+test('the libraries command picks the newest release by number',()=>{
+ const refs=['v0.9.0','v0.10.0','v0.10.2','v0.10.10','v1.0.0-beta','nightly'].map(tag=>'0'.repeat(40)+'\trefs/tags/'+tag).join('\n');
+ assert.equal(newestTag(refs),'v0.10.10');assert.equal(newestTag(''),undefined);
 });

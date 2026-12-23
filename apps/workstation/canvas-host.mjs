@@ -1,11 +1,10 @@
 // Existing canvas gesture/inspector bridge. Only NEW drawn curves originate
 // in seconds geometry. Existing events use native commands, never projected
 // pitch arrays or a second mutable document/history.
-import {BigRational,pitchToHz} from '../../packages/xen-math/index.mjs';
-import {createSecondsEvent,createBeatEvent,anchorEventToBeats,isPitchAnchoredContour} from '../../packages/xen-music/index.mjs';
-import {inverseProjectedBeat,addBeats,subtractBeats,scaleBeats,snapCollectionTime} from '../../packages/xen-rhythm/index.mjs';
-import {nativeEventId} from './native-canvas-edit.mjs';
-import {MIN_PITCH,MAX_PITCH} from './pitch-range.mjs';
+import {BigRational,pitchToHz} from 'xencore';
+import {createSecondsEvent,createBeatEvent,anchorEventToBeats,isPitchAnchoredContour} from 'xencore/music';
+import {inverseProjectedBeat,addBeats,subtractBeats,scaleBeats,snapCollectionTime} from 'xencore/rhythm';
+import {nativeEventId,MIN_PITCH,MAX_PITCH} from 'xencore/project';
 import {groupShift} from './selection.mjs';
 import {numericalEdit} from './precision.mjs';
 export function findNative(doc,id){return doc.project.events.find(e=>nativeEventId(e)===id);}

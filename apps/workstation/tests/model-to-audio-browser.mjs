@@ -4,21 +4,16 @@ import {build} from 'esbuild';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const playwright=process.env.PLAYWRIGHT_MODULE?await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href):await import('playwright');
 const bundled=await build({stdin:{contents:`
-export * from './packages/xen-music/index.mjs';
-export {createPitchWorkstationSession} from './apps/workstation/pitch-workstation-session.mjs';
-export {proposeTonalContext} from './apps/workstation/tonal-reference.mjs';
-export {parseIdentityTarget,dependencyOptions} from './apps/workstation/event-identity.mjs';
-export {transformationCommand} from './apps/workstation/pitch-transform.mjs';
+export * from 'xencore/music';
+export {createPitchWorkstationSession,proposeTonalContext,parseIdentityTarget,dependencyOptions,transformationCommand,createTransactionalRecovery,
+  queuePitchRecovery,restorePitchRecovery,createPitchDocument,encodePitchDocument,decodePitchDocument} from 'xencore/project';
+export {hzToPitch,intervalPitchIdentity,normalizeIntervalValue,makeRationalExpr,BigRational,createPitchIdentityContext,createPitchReferenceCollection,createTuningReference,createTuningPitchReference,degreePitchIdentity} from 'xencore';
+export {createTempoMap,createReferenceGrid,createReferenceCollection,createPulseReferenceCollection,projectBeat} from 'xencore/rhythm';
+export {metronomeAudioEvents,collectionMetronomeAudioEvents,createXenTransport} from 'xencore/transport';
+export {createXenAudioEngine} from '@nickvuci/xensound/engine';
 export {openRecoveryDatabase,createIndexedRecoveryStore} from './apps/workstation/indexed-recovery-store.mjs';
-export {createTransactionalRecovery} from './apps/workstation/transactional-recovery.mjs';
-export {queuePitchRecovery,restorePitchRecovery} from './apps/workstation/pitch-recovery-session.mjs';
 export {resizeCommand,moveCommand} from './apps/workstation/canvas-host.mjs';
 export {groupBounds} from './apps/workstation/selection.mjs';
-export {createPitchDocument,encodePitchDocument,decodePitchDocument} from './apps/workstation/pitch-document.mjs';
-export {hzToPitch,intervalPitchIdentity,normalizeIntervalValue,makeRationalExpr,BigRational,createPitchIdentityContext,createPitchReferenceCollection,createTuningReference,createTuningPitchReference,degreePitchIdentity} from './public/xen-tune-core.browser.js';
-export {createTempoMap,createReferenceGrid,createReferenceCollection,createPulseReferenceCollection,projectBeat} from './packages/xen-rhythm/index.mjs';
-export {metronomeAudioEvents,collectionMetronomeAudioEvents,createXenTransport} from './packages/xen-transport/index.mjs';
-export {createXenAudioEngine} from './packages/xen-audio/index.mjs';
 `,resolveDir:fileURLToPath(new URL('../../../',import.meta.url)),sourcefile:'integration-entry.js'},bundle:true,format:'esm',platform:'browser',write:false});
 const url='data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].text).toString('base64');
 const browser=await playwright.chromium.launch({headless:true});

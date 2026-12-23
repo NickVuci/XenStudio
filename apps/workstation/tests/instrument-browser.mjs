@@ -10,9 +10,11 @@ import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {resolve} from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {createPitchDocument, encodePitchDocument} from '../pitch-document.mjs';
-import {createPitchContourProject, createSecondsEvent} from '../../../packages/xen-music/index.mjs';
-import {studioProjects} from './generate-studio-projects.mjs';
+import {createPitchContourProject,createSecondsEvent} from 'xencore/music';
+import {createPitchDocument,encodePitchDocument} from 'xencore/project';
+import {instantiate} from '@nickvuci/xensound/instruments';
+import {harmonicSpectrum} from '@nickvuci/xensound/synthesis';
+import {samples} from '../scripts/samples.mjs';
 
 const events = ['a', 'b', 'c'].map((id, i) => createSecondsEvent({id, start: i * .4, duration: .35, amplitude: .14,
   pitchCurve: [{offsetSeconds: 0, pitch: 9400 + 200 * i}]}));
@@ -52,8 +54,12 @@ export async function verifyInstrumentPanel(browser, url) {
       await q('instrument-results').waitFor();
 
       // Layout: a sheet on narrow screens, a side panel that the page makes room for on desktop.
-      const box = await page.locator('.sound-picker-body').boundingBox();
-      if (viewport.width < 900) assert.ok(box.x <= 1 && Math.abs(box.width - viewport.width) <= 2, 'full-width sheet');
+      // WebKit can measure a frame early, before the page behind the sheet has given up its scrollbar.
+      const measure = () => page.locator('.sound-picker-body').boundingBox();
+      const fits = r => viewport.width >= 900 || r.x <= 1 && Math.abs(r.width - viewport.width) <= 2;
+      let box = await measure();
+      for (let i = 0; i < 20 && !fits(box); i++) { await page.waitForTimeout(50); box = await measure(); }
+      if (viewport.width < 900) assert.ok(fits(box), 'full-width sheet: ' + JSON.stringify(box));
       else {
         assert.ok(box.x > viewport.width / 2 && box.width >= 300, 'side panel on the right');
         const padding = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingRight));
@@ -176,8 +182,6 @@ export async function verifyInstrumentPanel(browser, url) {
 /** A saved instrument of a retired definition (XenSound D-049) loads and saves unchanged, plays, and opens in the
  * panel as its hybrid patch; applying stores the conversion under the same ID in one undo step. */
 export async function verifyClassicInstrument(browser, url) {
-  const {instantiate} = await import('../../../packages/xen-audio/instruments.mjs');
-  const {harmonicSpectrum} = await import('../../../packages/xen-audio/synthesis.mjs');
   const organ = instantiate({definition: {id: 'xs.additive', version: 1}, values: {spectrum: harmonicSpectrum(6)}}, {instanceId: 'organ', name: 'Old organ'});
   const sound = {version: 1, defaultInstrument: 'organ', instruments: {organ: JSON.parse(JSON.stringify(organ))}, events: {}, routing: {}, mix: null, assets: {}};
   const text = encodePitchDocument(createPitchDocument({project: createPitchContourProject({events}), sound}));
@@ -218,7 +222,7 @@ export async function verifyClassicInstrument(browser, url) {
   } finally { await page.close(); }
 }
 
-/** The four composition projects load, keep their sound bytes on save and play from a seek point without errors. */
+/** XenCore's four composed pieces load, keep their sound bytes on save and play from a seek point without errors. */
 export async function verifyStudioProjects(browser, url) {
   const page = await browser.newPage({viewport: {width: 1100, height: 800}, acceptDownloads: true});
   const errors = [];
@@ -226,7 +230,7 @@ export async function verifyStudioProjects(browser, url) {
   try {
     await page.goto(url);
     await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
-    for (const project of studioProjects()) {
+    for (const project of samples.filter(s => s.name.startsWith('studio-'))) {
       await page.locator('#file').setInputFiles({name: project.name + '.json', mimeType: 'application/json', buffer: Buffer.from(project.wire)});
       await page.locator('#status').filter({hasText: 'Project loaded.'}).waitFor();
       const download = page.waitForEvent('download');

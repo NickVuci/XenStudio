@@ -1,17 +1,17 @@
 // Test-only listening page. Uses the same accepted decoder, realization and transport.
-import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build} from 'esbuild';
+import {samples} from '../scripts/samples.mjs';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
-const dir=resolve(root,'dist/mvp-test-projects');
-const manifest=JSON.parse(await readFile(resolve(dir,'manifest.json'),'utf8'));
-const entries=await Promise.all(manifest.map(async item=>({...item,wire:await readFile(resolve(dir,item.name+'.json'),'utf8')})));
+// The page plays plain tones, so it leaves out the samples that are about instruments.
+const entries=samples.filter(item=>!item.instruments);
 const js=String.raw`
-import {decodePitchDocument} from './apps/workstation/pitch-document.mjs';
-import {realizePitchContourProject} from './packages/xen-music/index.mjs';
-import {createXenAudioEngine} from './packages/xen-audio/index.mjs';
-import {createXenTransport} from './packages/xen-transport/index.mjs';
+import {decodePitchDocument} from 'xencore/project';
+import {realizePitchContourProject} from 'xencore/music';
+import {createXenAudioEngine} from '@nickvuci/xensound/engine';
+import {createXenTransport} from 'xencore/transport';
 const items=__B04_PROJECTS__;
 const $=id=>document.getElementById(id);
 let doc=null,project=null,index=0,duration=0,position=0;

@@ -56,3 +56,19 @@ export function loadSummary(load) {
 
 /** True when the meter shows audible trouble: dropouts the browser counted. */
 export const loadTrouble = load => !!load?.supported && load.underrunsPerMinute > 0;
+
+const tenths = t => Number(t.toFixed(1)) + ' s';
+/**
+ * The warning before Play when XenSound's cost forecast exceeds the budget, or null. With the default
+ * policy playback stops there; with an opt-in overload policy (Mobile profile) it keeps playing and
+ * notes are skipped or cut short there instead (XenSound G-3.1), every one reported.
+ */
+export function forecastWarning(forecast, fromSeconds = 0) {
+  if (!forecast?.exceeds) return null;
+  const {over, peak, budget} = forecast, racks = Math.round(100 * over.rackShare);
+  const what = !forecast.policy || forecast.policy === 'stop' ? 'playback is predicted to stop at '
+    : 'notes are predicted to be skipped or cut short from ';
+  return 'Audio budget: ' + what + tenths(fromSeconds + over.at) + ', needing ' + Math.round(over.ove) +
+    ' of ' + budget + ' OVE (effects racks ' + racks + '%, ' + over.activeVoices + ' voices). Peak ' + Math.round(peak.ove) +
+    ' OVE at ' + tenths(fromSeconds + peak.at) + '. Turn off effects or thin the notes there.';
+}

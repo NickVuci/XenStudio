@@ -1,7 +1,9 @@
 // Progressive disclosure UI; all musical changes use a coordinator preview.
-import * as m from '../../packages/xen-math/index.mjs';
-import {proposeTonalContext,describeTonalReference,newReferenceVisibility,exactIntervalLabel} from './tonal-reference.mjs';
-import {affectedDependencies,dependencyOptions,describeEventPreview} from './event-identity.mjs';
+import * as m from 'xencore';
+import {
+  proposeTonalContext,describeTonalReference,newReferenceVisibility,exactIntervalLabel,affectedDependencies,dependencyOptions,
+  describeEventPreview
+} from 'xencore/project';
 import {createIdentityTarget,identityDraft,selectField} from './identity-target.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};

@@ -2,45 +2,40 @@ import {installDrawTools,onToolTap} from './draw-tools.mjs';
 import {tonnetzDocument} from './tonnetz.mjs';
 import {lessonKey,lessonDocument,lessonNotes} from './lesson.mjs';
 import {createMicrophone} from './microphone.mjs';
-import {hzToPitch,pitchToHz} from '../../packages/xen-math/index.mjs';
-import {createXenAudioEngine,MIN_FREQUENCY,MAX_FREQUENCY} from '../../packages/xen-audio/index.mjs';
-import {createXenTransport,MAX_STANDALONE_METRONOME_SECONDS} from '../../packages/xen-transport/index.mjs';
-import {createProject,createNote,createEvent,stretchedEvent,
-  findEvent,projectDuration,toAudioEvents,MAX_POINTS} from '../../packages/xen-music/index.mjs';
+import {takeEnd,playTakes} from './take-audio.mjs';
+import {hzToPitch,pitchToHz} from 'xencore';
+import {
+  createProject,createNote,createEvent,stretchedEvent,findEvent,projectDuration,toAudioEvents,MAX_POINTS,createPitchContourProject,
+  isPitchAnchoredContour
+} from 'xencore/music';
+import {projectCollectionGuides,snapCollectionTime,secondsToBeat} from 'xencore/rhythm';
+import {createXenTransport,MAX_STANDALONE_METRONOME_SECONDS} from 'xencore/transport';
+import {
+  formatTempoEditor,parseTempoEditor,createPitchDocument,decodePitchDocument,encodePitchDocument,projectEventIds,createPitchWorkstationSession,
+  nativeEventId,anchorName,readTracks,trackOf,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,readGuides,tonalStyleKey,
+  tonalStyleKeys,createTransactionalRecovery,queuePitchRecovery,laneChoiceChange,withGuideChange
+} from 'xencore/project';
+import {createXenAudioEngine,MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
+import {PLAYBACK_PROFILES} from '@nickvuci/xensound/synthesis';
+import {createTrackMix,soundPlayback,renderSong} from '@nickvuci/xensound/project';
+import {guideStyle,densityTiers,minimumGuides,hiddenText,effectiveStyle,dashFor} from './guide-style.mjs';
+import {DEFAULT_VIEW as DEFAULT_RHYTHM_VIEW} from './rhythm-view.mjs';
+import {editingState,storedTimeText,anchorSummary,newAnchorText,snapState} from './rhythm-wording.mjs';
 
-import {projectCollectionGuides,snapCollectionTime,secondsToBeat} from '../../packages/xen-rhythm/index.mjs';
-import {createPitchContourProject,isPitchAnchoredContour} from '../../packages/xen-music/index.mjs';
-import {formatTempoEditor,parseTempoEditor} from './tempo-editor.mjs';
-import {createPitchDocument,decodePitchDocument,encodePitchDocument,projectEventIds} from './pitch-document.mjs';
-import {createPitchWorkstationSession} from './pitch-workstation-session.mjs';
-import {nativeEventId} from './native-canvas-edit.mjs';
-import {createTrackMix} from './track-mix.mjs';
-import {soundPlayback,forecastWarning} from './sound-playback.mjs';
 import {createPlaybackProfiles,LIVE_PROFILES} from './playback-profile.mjs';
-import {createOverloadLog,overloadSummary,describeOverload,loadSummary,loadTrouble} from './playback-health.mjs';
-import {PLAYBACK_PROFILES} from '../../packages/xen-audio/synthesis.mjs';
+import {createOverloadLog,overloadSummary,describeOverload,loadSummary,loadTrouble,forecastWarning} from './playback-health.mjs';
 import {createSoundControls} from './sound-controls.mjs';
 import {createTonalEditor} from './tonal-editor.mjs';
 import {createTuningRail} from './tuning-rail.mjs';
-import {anchorName} from './tuning-rail-model.mjs';
 import {createRhythmRail} from './rhythm-rail.mjs';
 import {createRhythmReferences} from './rhythm-references.mjs';
 import {createRhythmTempo} from './rhythm-tempo.mjs';
 import {createGuidesPanel} from './guides-panel.mjs';
 import {createTracksPanel,tuningPairs} from './tracks-panel.mjs';
-import {readTracks,trackOf,withNewEvents} from './tracks-document.mjs';
-import {assignInstrument} from './sound-document.mjs';
-import {guideStyle,densityTiers,minimumGuides,hiddenText} from './rhythm-references-model.mjs';
-import {DEFAULT_VIEW as DEFAULT_RHYTHM_VIEW} from './rhythm-rail-model.mjs';
-import {laneSelections,applyChoice} from './rhythm-lanes-model.mjs';
-import {readGuides,effectiveStyle,dashFor,tonalStyleKey,tonalStyleKeys} from './guides-document.mjs';
-import {editingState,storedTimeText,anchorSummary,newAnchorText,snapState} from './rhythm-editing-model.mjs';
 import {createTransformEditor} from './transform-editor.mjs';
 import {createEventIdentityEditor} from './event-identity-editor.mjs';
 import {findNative,drawCommand,moveCommand,resizeCommand,inspectorCommand} from './canvas-host.mjs';
 import {openRecoveryDatabase,createIndexedRecoveryStore} from './indexed-recovery-store.mjs';
-import {createTransactionalRecovery} from './transactional-recovery.mjs';
-import {queuePitchRecovery} from './pitch-recovery-session.mjs';
 import {resizeFromLeft,anchoredView,segmentDistance} from './precision.mjs';
 import {selectionRect,marqueeIds,groupBounds} from './selection.mjs';
 import {viewportFromRanges,viewportRanges,fitEvents} from './viewport.mjs';
@@ -236,7 +231,7 @@ function setLoop(enabled){
 }
 $('loop').onclick=()=>setLoop(!looping);
 const transport=createXenTransport({audio,getLoop:()=>looping&&!mic?.recording(),getMediaEnd:()=>mic?.end()??0,startMedia:(at,from)=>mic?.start(at,from,trackMix),
-  prepareRun:soundPlayback(audio,canonical,()=>soundControls?.sync(),trackMix,{onForecast:(f,{fromSeconds})=>{const w=forecastWarning(f,fromSeconds);if(w)playbackStatus(w,true);}}),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
+  prepareRun:soundPlayback(audio,canonical,{trackMix,onReport:()=>soundControls?.sync(),onForecast:(f,{fromSeconds})=>{const w=forecastWarning(f,fromSeconds);if(w)playbackStatus(w,true);}}),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
   onNotice:()=>status('Playback timing warning: late note resumed at its current pitch.',true)});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ns='http://www.w3.org/2000/svg';
@@ -1597,7 +1592,7 @@ rhythmReferences=createRhythmReferences({
  // One undoable guides edit: a lane's Show/Snap/Click choice or its style.
  choose:(change,label)=>{
   abortGesture();const d=host.snapshot().value;
-  try{if(!host.editGuides(g=>applyChoice(g,change,d),label))return;}catch(e){status(e.message,true);return;}
+  try{if(!host.editGuides(g=>applyLaneChoice(g,change,d),label))return;}catch(e){status(e.message,true);return;}
   if(change.style&&Object.hasOwn(change.style,'levels'))stopPlayback();
   applyHistory();render();editNotice(label+'.');
  },
@@ -1819,9 +1814,6 @@ if (!testing && !lessonId && typeof __XENCORE_BUILD__ !== 'undefined') {
 }
 
 
-import {renderSong} from './audio-export.mjs';
-import {choiceChange} from './rhythm-lanes-model.mjs';
-import {withGuideChange} from './guides-document.mjs';
 
 $('new-project').onclick=()=>{
  if(recoveryBusy||!allowReplacement())return;
@@ -1843,7 +1835,10 @@ $('export-audio').onclick=async()=>{
  button.disabled=true;button.textContent='Rendering…';
  try{
   const exported=canonical();
-  const wav=await renderSong(project,canonical(),$('master-volume').valueAsNumber,mic.active(),trackMix.snapshot());
+  // Recordings play beside the notes, at the levels the tracks had when the export began.
+  const takes=mic.active(),levels=trackMix.snapshot();
+  const wav=await renderSong(exported,{volume:$('master-volume').valueAsNumber,trackMix:levels,
+   media:takes.length?{end:takeEnd(takes),start:(input,at)=>playTakes(input,takes,at,0,levels)}:null});
   downloadBytes(wav,'XenStudio.wav','audio/wav');status('Exported stereo WAV · 48 kHz');
   if(exported===canonical())lesson?.wav();
  }catch(e){status('Export: '+e.message,true);}
@@ -1870,7 +1865,7 @@ function guideChoice(kind,id,action,on){
     {tonalIds:tonalStyleKeys(context),rhythmIds:d.rhythm?.grids.map(e=>e.id)??[]});
   // The first lock must not silently enable all other lanes.
   const entries=master.checked?d.rhythm.grids.filter(e=>e.id===id):d.rhythm.grids;
-  for(const entry of entries)g=applyChoice(g,choiceChange(d,entry.id,action,entry.id===id&&on),d);
+  for(const entry of entries)g=applyLaneChoice(g,laneChoiceChange(d,entry.id,action,entry.id===id&&on),d);
   return g;
  },label);
  if(changed){applyHistory();render();editNotice(label+'.');}

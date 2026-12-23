@@ -6,11 +6,10 @@
 // Targets are soft (p95 <=50 ms edit, <=16.7 ms viewport): reported, never
 // asserted, because shared CI runners are not reference hardware.
 import assert from 'node:assert/strict';
-import * as m from '../../../packages/xen-math/index.mjs';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as rhythm from '../../../packages/xen-rhythm/index.mjs';
-import {createPitchDocument,encodePitchDocument} from '../pitch-document.mjs';
-import {proposeTonalContext} from '../tonal-reference.mjs';
+import * as m from 'xencore';
+import * as music from 'xencore/music';
+import * as rhythm from 'xencore/rhythm';
+import {createPitchDocument,encodePitchDocument,proposeTonalContext} from 'xencore/project';
 import {reveal,muteDrawing} from './reveal-helper.mjs';
 const cents=f=>1200*Math.log2(f);
 function fixture(){

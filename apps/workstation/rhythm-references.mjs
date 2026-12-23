@@ -9,13 +9,16 @@
 // additions are one `{kind:'rhythm'}` edit through the host's commit path.
 // Changing a lane never moves notes. The exact grid form stays available
 // under "Exact settings" for anything the chips cannot express.
-import * as M from './rhythm-references-model.mjs';
-import * as L from './rhythm-lanes-model.mjs';
-import {formatExact} from './rhythm-rail-model.mjs';
-import {readGuides} from './guides-document.mjs';
+import {withReferenceCollectionGrid,projectCollectionGuides,createReferenceCollection,secondsToBeat,canonicalBeat,nearestReferenceGuide} from 'xencore/rhythm';
+import {
+  gridLevels,strongestRole,formFromGrid,ID_PATTERN,planLevelAccents,planShiftGrid,planRotateGrid,planPolyrhythm,gridFromForm,planAddLevel,
+  laneState,laneChoiceChange,laneChoiceLabel,readLane,signatureLabel,subdivisionLabel,planAddLane,planRemoveLane,LEVEL_NAMES,
+  laneChoice,planRenameLane,subdivisionChoiceId,SUBDIVISION_CHOICES,planLane,MAX_METRE_TOP,METRE_BOTTOMS,groupingChoices,parsePulseGroups,
+  planLaneOffset,accentLevel,laneDragStep,planLaneNudge,planAccentCycle,planAddPulses,withDefaultTempo,formatExact,readGuides,
+  asReferenceCollection
+} from 'xencore/project';
+import {alignmentText,gridSummary,levelChain,REFINEMENT_MODES} from './rhythm-wording.mjs';
 import {styleControls,guideColor} from './guides-panel.mjs';
-import {withReferenceCollectionGrid,projectCollectionGuides,createReferenceCollection,secondsToBeat,canonicalBeat,nearestReferenceGuide} from '../../packages/xen-rhythm/index.mjs';
-import {asReferenceCollection} from './rhythm-document.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const SVG='http://www.w3.org/2000/svg',svgEl=(tag,attrs)=>{const n=document.createElementNS(SVG,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
@@ -73,10 +76,10 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
  // ---- Lanes ------------------------------------------------------------------
  function laneColor(d,id,index){return guideColor(readGuides(d.guides).rhythm[id],index,'rhythm');}
  function toggle(d,e,kind,label,help){
-  const state=L.laneState(d,e.id,kind);
+  const state=laneState(d,e.id,kind);
   const b=el('button',label,{type:'button',class:'rhythm-lane-toggle','data-lane-toggle':kind,'data-grid':e.id,'aria-pressed':state==='mixed'?'mixed':String(state==='on'),
    'aria-label':label+' lane '+e.id+(state==='mixed'?' (some levels)':''),title:help+(state==='mixed'?' (some levels only)':'')});
-  b.addEventListener('click',()=>{const on=state!=='on';message('');choose(L.choiceChange(doc(),e.id,kind,on),L.choiceLabel(e.id,kind,on));});
+  b.addEventListener('click',()=>{const on=state!=='on';message('');choose(laneChoiceChange(doc(),e.id,kind,on),laneChoiceLabel(e.id,kind,on));});
   return b;
  }
  function chip(text,kind,e,attrs={}){
@@ -101,44 +104,44 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
   if(!c||!c.grids.length){root.append(el('p','No lanes yet. Choose a metre above, or add a lane below.',{class:'subtle'}));renderAdd();return;}
   const pick=selected();
   c.grids.forEach((e,index)=>{
-   const lane=L.readLane(e.grid),color=laneColor(d,e.id,index),expandedLevels=open.has(e.id);
+   const lane=readLane(e.grid),color=laneColor(d,e.id,index),expandedLevels=open.has(e.id);
    const card=el('div',null,{class:'rhythm-grid-card rhythm-lane','data-grid':e.id,'data-selected':String(e.id===pick),role:'listitem',style:'--lane-color:'+color});
    const head=el('div',null,{class:'rhythm-grid-head rhythm-lane-head'});
    const chev=el('button',expandedLevels?'▾':'▸',{type:'button',class:'rhythm-lane-chevron','aria-expanded':String(expandedLevels),'aria-label':'Levels of lane '+e.id,title:'Show, Snap and Click for each level'});
    chev.addEventListener('click',()=>{open.has(e.id)?open.delete(e.id):open.add(e.id);listKey=null;renderList();});
    const swatch=el('button','',{type:'button',class:'rhythm-lane-swatch','data-lane-chip':'style','data-grid':e.id,'aria-expanded':String(pop?.id===e.id&&pop.kind==='style'),'aria-label':'Name and style of lane '+e.id,title:'Name, colour and line style'});
    swatch.addEventListener('click',()=>{const isOpen=pop?.id===e.id&&pop.kind==='style';pop=isOpen?null:{id:e.id,kind:'style'};listKey=null;renderList();focusPop();});
-   const title=el('button',e.id,{type:'button',class:'rhythm-target-heading','data-grid-action':'edit','data-grid':e.id,'aria-pressed':String(e.id===pick),'aria-label':'Select lane '+e.id,title:M.gridSummary(e)});
+   const title=el('button',e.id,{type:'button',class:'rhythm-target-heading','data-grid-action':'edit','data-grid':e.id,'aria-pressed':String(e.id===pick),'aria-label':'Select lane '+e.id,title:gridSummary(e)});
    title.addEventListener('click',()=>select(e.id,{focus:false}));
-   const sig=lane?chip(L.signatureLabel(lane),'signature',e,{'aria-label':'Time signature of lane '+e.id+': '+L.signatureLabel(lane)}):
+   const sig=lane?chip(signatureLabel(lane),'signature',e,{'aria-label':'Time signature of lane '+e.id+': '+signatureLabel(lane)}):
     el('button','Custom',{type:'button',class:'rhythm-chip rhythm-lane-chip','data-lane-chip':'custom','data-grid':e.id,'aria-label':'Lane '+e.id+' is a custom grid: edit its exact settings'});
    if(!lane)sig.addEventListener('click',()=>{select(e.id,{focus:false});const x=$('rhythm-exact');x.open=true;x.scrollIntoView({block:'nearest'});});
    head.append(chev,swatch,title,sig);
-   if(lane)head.append(chip(L.subLabel(lane.sub),'subdivision',e,{'aria-label':'Subdivision of lane '+e.id+': '+L.subLabel(lane.sub)}));
+   if(lane)head.append(chip(subdivisionLabel(lane.sub),'subdivision',e,{'aria-label':'Subdivision of lane '+e.id+': '+subdivisionLabel(lane.sub)}));
    const toggles=el('span',null,{class:'rhythm-lane-toggles',role:'group','aria-label':'Lane '+e.id+' functions'});
    for(const [kind,label,help] of TOGGLES)toggles.append(toggle(d,e,kind,label,help));
    const dup=el('button','⧉',{type:'button','data-grid-action':'duplicate','data-grid':e.id,'aria-label':'Duplicate grid '+e.id,title:'Duplicate lane'});
-   dup.addEventListener('click',()=>attempt(x=>L.planAddLane(x,{kind:'duplicate',fromId:e.id}),()=>{}));
+   dup.addEventListener('click',()=>attempt(x=>planAddLane(x,{kind:'duplicate',fromId:e.id}),()=>{}));
    const rm=el('button','✕',{type:'button','data-grid-action':'remove','data-grid':e.id,'aria-label':'Remove grid '+e.id,title:'Remove lane (notes never move)'});
-   rm.addEventListener('click',()=>attempt(x=>L.planRemoveLane(x,e.id)));
+   rm.addEventListener('click',()=>attempt(x=>planRemoveLane(x,e.id)));
    head.append(toggles,dup,rm);
    const strip=svgEl('svg',{class:'rhythm-lane-strip','data-grid':e.id,role:'img','aria-label':'Lane '+e.id+' over the visible time. Click a beat to accent it; drag to offset the lane.'});
    wireStrip(strip,e.id);
    card.append(head,strip);
    // Levels: per-level Show/Snap/Click (session selectors' qualified IDs are unchanged).
    const levels=el('div',null,{class:'rhythm-lane-levels'});levels.hidden=!expandedLevels;
-   levels.append(el('div',M.levelChain(e.grid),{class:'rhythm-grid-chain subtle'}));
-   for(const l of M.gridLevels(e.grid)){
+   levels.append(el('div',levelChain(e.grid),{class:'rhythm-grid-chain subtle'}));
+   for(const l of gridLevels(e.grid)){
     const row=el('div',null,{class:'rhythm-target-row','data-role':l.role});
     // Standard levels read musically (Bar, Beat, Group, Subdivision); others keep their ID.
-    const standard=['cycle','pulse','group','subdivision'].includes(l.id),name=standard?L.LEVEL_NAMES[l.role]??l.id:l.id;
+    const standard=['cycle','pulse','group','subdivision'].includes(l.id),name=standard?LEVEL_NAMES[l.role]??l.id:l.id;
     row.append(el('span',name,{style:'--depth:'+l.depth,title:'Level '+l.id+' · '+l.count+(l.count===1?' step':' steps')+' per bar'}));
     for(const [kind,label] of TOGGLES){
      const wrap=el('label'),box=el('input',null,{type:'checkbox'});
-     box.checked=L.laneChoice(d,e.id,l.id,kind);
+     box.checked=laneChoice(d,e.id,l.id,kind);
      box.dataset.gridId=e.id;box.dataset.levelId=l.id;box.dataset.rhythmTarget=kind==='show'?'show':kind;box.setAttribute('aria-label',e.id+' '+l.id+' '+(kind==='show'?'View':label));
      wrap.append(box,document.createTextNode(label));row.append(wrap);
-     box.addEventListener('change',()=>{message('');choose(L.choiceChange(doc(),e.id,kind,box.checked,[l.id]),L.choiceLabel(e.id,kind,box.checked,name));});
+     box.addEventListener('change',()=>{message('');choose(laneChoiceChange(doc(),e.id,kind,box.checked,[l.id]),laneChoiceLabel(e.id,kind,box.checked,name));});
     }
     levels.append(row);
    }
@@ -163,7 +166,7 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
   if(pop.kind==='style'){
    const nameRow=el('label',null,{class:'rhythm-pop-row'});nameRow.append(el('span','Name'));
    const name=el('input',null,{value:e.id,maxlength:'64',spellcheck:'false',autocomplete:'off','aria-label':'Name of lane '+e.id,'data-autofocus':''});name.value=e.id;
-   const rename=()=>{if(name.value.trim()===e.id)return;let plan;attempt(x=>(plan=L.planRename(x,e.id,name.value)),()=>{if(plan){pop={id:plan.gridId,kind:'style'};if(open.delete(e.id))open.add(plan.gridId);select(plan.gridId,{focus:false,keepPop:true});focusPop();}});};
+   const rename=()=>{if(name.value.trim()===e.id)return;let plan;attempt(x=>(plan=planRenameLane(x,e.id,name.value)),()=>{if(plan){pop={id:plan.gridId,kind:'style'};if(open.delete(e.id))open.add(plan.gridId);select(plan.gridId,{focus:false,keepPop:true});focusPop();}});};
    name.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();rename();}});name.addEventListener('change',rename);
    nameRow.append(name);
    const style=el('div',null,{class:'guide-row rhythm-pop-row','data-guide-kind':'rhythm','data-guide-id':e.id});
@@ -172,73 +175,73 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
   }
   if(pop.kind==='subdivision'){
    const row=el('div',null,{class:'rhythm-pop-row rhythm-chip-row',role:'radiogroup','aria-label':'Subdivision'});
-   const current=L.subChoiceId(lane.sub);
-   for(const c of L.SUBDIVISION_CHOICES){
+   const current=subdivisionChoiceId(lane.sub);
+   for(const c of SUBDIVISION_CHOICES){
     const b=el('button',c.label,{type:'button',role:'radio','aria-checked':String(current===c.id),'data-sub':c.id});if(current===c.id)b.dataset.autofocus='';
-    b.addEventListener('click',()=>apply(x=>L.planLane(x,e.id,{sub:c.count?{count:c.count}:c.weights?{weights:[...c.weights]}:null},'Subdivide lane '+e.id+' '+c.label)));
+    b.addEventListener('click',()=>apply(x=>planLane(x,e.id,{sub:c.count?{count:c.count}:c.weights?{weights:[...c.weights]}:null},'Subdivide lane '+e.id+' '+c.label)));
     row.append(b);
    }
    const custom=el('label',null,{class:'rhythm-pop-row'});custom.append(el('span','Custom weights'));
    const w=el('input',null,{placeholder:'3,2 or 1,1,2',spellcheck:'false',autocomplete:'off','aria-label':'Custom subdivision weights of lane '+e.id});
    if(current==='custom')w.value=lane.sub.weights?lane.sub.weights.join(','):'';
    w.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();const parts=w.value.split(/[\s,:]+/).filter(Boolean);
-    apply(x=>{if(!parts.length||parts.some(p=>!/^\d+(\/\d+)?$/.test(p)||/^0+(\/|$)/.test(p)))throw new RangeError('Enter positive whole-number weights, for example 3,2.');return L.planLane(x,e.id,{sub:{weights:parts}},'Subdivide lane '+e.id+' '+parts.join(':'));});}});
+    apply(x=>{if(!parts.length||parts.some(p=>!/^\d+(\/\d+)?$/.test(p)||/^0+(\/|$)/.test(p)))throw new RangeError('Enter positive whole-number weights, for example 3,2.');return planLane(x,e.id,{sub:{weights:parts}},'Subdivide lane '+e.id+' '+parts.join(':'));});}});
    custom.append(w);box.append(row,custom,close);return box;
   }
   // Signature: time signature or N pulses over a span; grouping; offset.
   const mode=el('div',null,{class:'rhythm-pop-row rhythm-chip-row',role:'radiogroup','aria-label':'Lane kind'});
   for(const [m,label] of [['signature','Time signature'],['span','Pulses in a span']]){
    const b=el('button',label,{type:'button',role:'radio','aria-checked':String(lane.mode===m)});
-   b.addEventListener('click',()=>{if(lane.mode!==m)apply(x=>L.planLane(x,e.id,{mode:m},'Change lane '+e.id+' to '+label.toLowerCase()));});
+   b.addEventListener('click',()=>{if(lane.mode!==m)apply(x=>planLane(x,e.id,{mode:m},'Change lane '+e.id+' to '+label.toLowerCase()));});
    mode.append(b);
   }
   box.append(mode);
   if(lane.mode==='signature'){
    const top=el('div',null,{class:'rhythm-pop-row'});top.append(el('span','Top'));
    const minus=el('button','−',{type:'button','aria-label':'One fewer beat in the bar'}),plus=el('button','+',{type:'button','aria-label':'One more beat in the bar'});
-   const n=el('input',null,{type:'number',min:'1',max:String(L.MAX_TOP),step:'1','aria-label':'Beats in the bar (top number) of lane '+e.id,'data-autofocus':''});n.value=String(lane.top);
-   const setTop=v=>apply(x=>L.planLane(x,e.id,{top:v},'Time signature of '+e.id+' '+v+'/'+lane.bottom));
-   minus.addEventListener('click',()=>lane.top>1&&setTop(lane.top-1));plus.addEventListener('click',()=>lane.top<L.MAX_TOP&&setTop(lane.top+1));
-   n.addEventListener('change',()=>{const v=n.valueAsNumber;if(Number.isInteger(v)&&v>=1&&v<=L.MAX_TOP&&v!==lane.top)setTop(v);else n.value=String(lane.top);});
+   const n=el('input',null,{type:'number',min:'1',max:String(MAX_METRE_TOP),step:'1','aria-label':'Beats in the bar (top number) of lane '+e.id,'data-autofocus':''});n.value=String(lane.top);
+   const setTop=v=>apply(x=>planLane(x,e.id,{top:v},'Time signature of '+e.id+' '+v+'/'+lane.bottom));
+   minus.addEventListener('click',()=>lane.top>1&&setTop(lane.top-1));plus.addEventListener('click',()=>lane.top<MAX_METRE_TOP&&setTop(lane.top+1));
+   n.addEventListener('change',()=>{const v=n.valueAsNumber;if(Number.isInteger(v)&&v>=1&&v<=MAX_METRE_TOP&&v!==lane.top)setTop(v);else n.value=String(lane.top);});
    top.append(minus,n,plus);
    const bottom=el('div',null,{class:'rhythm-pop-row rhythm-chip-row',role:'radiogroup','aria-label':'Beat unit (bottom number)'});bottom.append(el('span','Bottom'));
-   for(const b of L.BOTTOMS){
+   for(const b of METRE_BOTTOMS){
     const x=el('button',String(b),{type:'button',role:'radio','aria-checked':String(lane.bottom===b),title:b===4?'♩ = one beat':b===8?'♪ = half a beat':b===16?'sixteenth = a quarter beat':b===2?'half note = two beats':'whole note = four beats'});
-    x.addEventListener('click',()=>{if(lane.bottom!==b)apply(d=>L.planLane(d,e.id,{bottom:b},'Time signature of '+e.id+' '+lane.top+'/'+b));});
+    x.addEventListener('click',()=>{if(lane.bottom!==b)apply(d=>planLane(d,e.id,{bottom:b},'Time signature of '+e.id+' '+lane.top+'/'+b));});
     bottom.append(x);
    }
    box.append(top,bottom);
-   const choices=L.groupingChoices(lane.top),current=lane.groups?lane.groups.join('+'):'none';
+   const choices=groupingChoices(lane.top),current=lane.groups?lane.groups.join('+'):'none';
    const grouping=el('div',null,{class:'rhythm-pop-row rhythm-chip-row',role:'radiogroup','aria-label':'Grouping of the beats'});grouping.append(el('span','Grouping'));
    for(const g of [null,...choices]){
     const text=g?g.join('+'):'none',b=el('button',text,{type:'button',role:'radio','aria-checked':String(current===text)});
-    b.addEventListener('click',()=>{if(current!==text)apply(x=>L.planLane(x,e.id,{groups:g},'Group lane '+e.id+' '+text));});
+    b.addEventListener('click',()=>{if(current!==text)apply(x=>planLane(x,e.id,{groups:g},'Group lane '+e.id+' '+text));});
     grouping.append(b);
    }
    const own=el('input',null,{placeholder:'3+3+2',spellcheck:'false',autocomplete:'off','aria-label':'Other grouping of lane '+e.id});
    if(lane.groups&&!choices.some(g=>g.join('+')===current))own.value=current;
-   own.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();apply(x=>L.planLane(x,e.id,{groups:L.parseGroups(own.value,lane.top)},'Group lane '+e.id+' '+own.value.trim()));}});
+   own.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();apply(x=>planLane(x,e.id,{groups:parsePulseGroups(own.value,lane.top)},'Group lane '+e.id+' '+own.value.trim()));}});
    grouping.append(own);box.append(grouping);
    const felt=lane.bottom!==4?el('p',lane.top+'/'+lane.bottom+': one bar is '+formatExact(canonicalBeat(String(lane.top*4)+'/'+lane.bottom))+' ♩ beats.',{class:'subtle'}):null;
    if(felt)box.append(felt);
   }else{
    const row=el('div',null,{class:'rhythm-pop-row'});row.append(el('span','Pulses'));
    const n=el('input',null,{type:'number',min:'1',max:'4096',step:'1','aria-label':'Pulses in the span of lane '+e.id,'data-autofocus':''});n.value=String(lane.count);
-   n.addEventListener('change',()=>{const v=n.valueAsNumber;if(Number.isInteger(v)&&v>=1&&v!==lane.count)apply(x=>L.planLane(x,e.id,{count:v},'Lane '+e.id+' '+v+' pulses'));else n.value=String(lane.count);});
+   n.addEventListener('change',()=>{const v=n.valueAsNumber;if(Number.isInteger(v)&&v>=1&&v!==lane.count)apply(x=>planLane(x,e.id,{count:v},'Lane '+e.id+' '+v+' pulses'));else n.value=String(lane.count);});
    const span=el('input',null,{inputmode:'decimal',spellcheck:'false',autocomplete:'off','aria-label':'Span in beats of lane '+e.id});span.value=formatExact(lane.period);
-   span.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();apply(x=>L.planLane(x,e.id,{period:span.value.trim()},'Lane '+e.id+' span'));}});
-   span.addEventListener('change',()=>{if(span.value.trim()!==formatExact(lane.period))apply(x=>L.planLane(x,e.id,{period:span.value.trim()},'Lane '+e.id+' span'));});
+   span.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();apply(x=>planLane(x,e.id,{period:span.value.trim()},'Lane '+e.id+' span'));}});
+   span.addEventListener('change',()=>{if(span.value.trim()!==formatExact(lane.period))apply(x=>planLane(x,e.id,{period:span.value.trim()},'Lane '+e.id+' span'));});
    row.append(n,el('span','over'),span,el('span','♩ beats'));
    const against=el('div',null,{class:'rhythm-pop-row rhythm-chip-row'});against.append(el('span','Fit to'));
    for(const o of d.rhythm.grids)if(o.id!==e.id){
     const b=el('button','bar of '+o.id+' ('+formatExact(o.grid.period)+')',{type:'button'});
-    b.addEventListener('click',()=>apply(x=>L.planLane(x,e.id,{period:o.grid.period},'Fit lane '+e.id+' to '+o.id)));against.append(b);
+    b.addEventListener('click',()=>apply(x=>planLane(x,e.id,{period:o.grid.period},'Fit lane '+e.id+' to '+o.id)));against.append(b);
    }
    box.append(row);if(against.children.length>1)box.append(against);
   }
   const start=el('label',null,{class:'rhythm-pop-row'});start.append(el('span','Starts at'));
   const origin=el('input',null,{inputmode:'decimal',spellcheck:'false',autocomplete:'off','aria-label':'Offset in beats of lane '+e.id});origin.value=formatExact(lane.origin);
-  const setOrigin=()=>{if(origin.value.trim()!==formatExact(lane.origin))apply(x=>L.planOffset(x,e.id,origin.value));};
+  const setOrigin=()=>{if(origin.value.trim()!==formatExact(lane.origin))apply(x=>planLaneOffset(x,e.id,origin.value));};
   origin.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();setOrigin();}});origin.addEventListener('change',setOrigin);
   start.append(origin,el('span','♩ beats · or drag the strip',{class:'subtle'}));
   box.append(start,close);
@@ -268,10 +271,10 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
    for(let keep=levels.length;keep>=1;keep--){
     try{guides=projectCollectionGuides(one,map,g.start,g.start+g.span,{maxGuides:STRIP_GUIDES,selection:levels.slice(0,keep).map(levelId=>({gridId:id,levelId}))});break;}catch{guides=[];}
    }
-   const accentId=L.accentLevel(e.grid)?.id;
+   const accentId=accentLevel(e.grid)?.id;
    for(const guide of guides){
     const x=g.x(guide.seconds);if(x<g.left-1||x>g.right+1)continue;
-    const role=M.strongest(guide.members.map(m=>m.role)),h=TICK[role]??.4,y0=g.height-2-(g.height-8)*h;
+    const role=strongestRole(guide.members.map(m=>m.role)),h=TICK[role]??.4,y0=g.height-2-(g.height-8)*h;
     const a=guide.members.find(m=>m.levelId===accentId);
     group.append(svgEl('line',{x1:x,x2:x,y1:y0,y2:g.height-2,class:'rhythm-strip-tick role-'+role,'data-beat':guide.beat}));
     if(a?.accent==='2/1')group.append(svgEl('circle',{cx:x+3.5,cy:Math.max(3.5,y0),r:2.6,class:'rhythm-strip-accent','data-beat':guide.beat}));
@@ -303,14 +306,14 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
    const d=doc(),e=d.rhythm?.grids.find(x=>x.id===id),map=d.project.tempoMap;if(!e||!map){draw();return;}
    if(d0.moved){
     const t1=d0.geometry.t(d0.x+d0.dx),beats=secondsToBeat(map,t1)-secondsToBeat(map,d0.start);
-    const step=L.dragStep(e.grid),[n,dd]=step.split('/').map(Number),steps=Math.round(beats/(n/dd));
+    const step=laneDragStep(e.grid),[n,dd]=step.split('/').map(Number),steps=Math.round(beats/(n/dd));
     if(!steps){draw();message('Drag further to offset the lane by one step ('+formatExact(step)+' ♩).');return;}
-    attempt(x=>L.planNudge(x,id,step,steps));draw();return;
+    attempt(x=>planLaneNudge(x,id,step,steps));draw();return;
    }
    // A click: the nearest accentable tick within 6 px cycles its accent.
    const tick=nearestTick(svg,d0.x);
    if(!tick){draw();return;}
-   const level=L.accentLevel(e.grid);if(!level){draw();return;}
+   const level=accentLevel(e.grid);if(!level){draw();return;}
    let member;
    try{
     const guide=nearestReferenceGuide(e.grid,tick,{levelIds:[level.id]});
@@ -319,7 +322,7 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
    }catch(error){message(error.message,true);draw();return;}
    if(!member){draw();return;}
    select(id,{focus:false,keepPop:true});
-   attempt(x=>L.planAccentCycle(x,id,level.id,member.stepIndex));
+   attempt(x=>planAccentCycle(x,id,level.id,member.stepIndex));
   };
   svg.addEventListener('pointerup',ev=>end(ev,true));
   for(const type of ['pointercancel','lostpointercapture'])svg.addEventListener(type,ev=>end(ev,false));
@@ -355,8 +358,8 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
   $('rhythm-poly-span').readOnly=!!e;
  }
  $('rhythm-poly-against').addEventListener('change',syncSpan);
- $('rhythm-add-signature').addEventListener('click',()=>{let plan;attempt(d=>(plan=L.planAddLane(d,{kind:'signature',fromId:selected()||null})),()=>{select(plan.gridId,{focus:false});pop={id:plan.gridId,kind:'signature'};listKey=null;renderList();focusPop();});});
- $('rhythm-add-duplicate').addEventListener('click',()=>{let plan;attempt(d=>(plan=L.planAddLane(d,{kind:'duplicate',fromId:selected()})),()=>select(plan.gridId,{focus:false}));});
+ $('rhythm-add-signature').addEventListener('click',()=>{let plan;attempt(d=>(plan=planAddLane(d,{kind:'signature',fromId:selected()||null})),()=>{select(plan.gridId,{focus:false});pop={id:plan.gridId,kind:'signature'};listKey=null;renderList();focusPop();});});
+ $('rhythm-add-duplicate').addEventListener('click',()=>{let plan;attempt(d=>(plan=planAddLane(d,{kind:'duplicate',fromId:selected()})),()=>select(plan.gridId,{focus:false}));});
  $('rhythm-lanes-tempo').addEventListener('click',()=>onTempoLane());
 
  // ---- Selected lane: exact settings -----------------------------------------------
@@ -366,23 +369,23 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
   const id=selected(),e=doc().rhythm?.grids.find(g=>g.id===id);
   if(!e){loadedLaneId=id;loadedGrid=null;return;}
   loadedLaneId=id;loadedGrid=e.grid;
-  const {fields,dropped,unsupported,unaccented}=M.formFromGrid(e);
+  const {fields,dropped,unsupported,unaccented}=formFromGrid(e);
   for(const [k,id] of Object.entries({period:'rhythm-period',origin:'rhythm-origin',weights:'rhythm-weights',groups:'rhythm-groups',subweights:'rhythm-subweights'}))$(id).value=fields[k];
   const lost=[dropped.length?'levels '+dropped.join(', ')+' would be dropped':'',unaccented.length?'accents on '+unaccented.join(', ')+' would be cleared':'',unsupported.length?'level roles or parent relationships on '+unsupported.join(', ')+' would change':''].filter(Boolean);
   $('rhythm-exact-note').textContent=lost.length?'These fields cannot express all of '+e.id+': '+lost.join('; ')+'. Replace would change it (Undo restores it).':'';
  }
  function renderEditor(){
   const d=doc(),c=d.rhythm,id=selected(),e=c?.grids.find(g=>g.id===id),mapped=!!d.project.tempoMap;
-  $('rhythm-exact-lane').textContent=e?' · '+e.id+': '+formatExact(e.grid.period)+' ♩, '+M.levelChain(e.grid):M.ID_PATTERN.test(id)&&id!=='cycle'?' · new lane '+id:'';
+  $('rhythm-exact-lane').textContent=e?' · '+e.id+': '+formatExact(e.grid.period)+' ♩, '+levelChain(e.grid):ID_PATTERN.test(id)&&id!=='cycle'?' · new lane '+id:'';
   $('rhythm-grid-upsert').textContent=e?'Replace '+e.id:'Add lane';
   for(const b of ['rhythm-accent-apply','rhythm-shift-apply','rhythm-rotate-apply','rhythm-level-add'])$(b).disabled=!e||!mapped;
   $('rhythm-grid-upsert').disabled=!mapped;
-  const levels=e?M.gridLevels(e.grid):[];
+  const levels=e?gridLevels(e.grid):[];
   $('rhythm-parent-options').replaceChildren(...levels.map(l=>el('option',null,{value:l.id})));
-  const accentLevel=$('rhythm-accent-level'),was=accentLevel.value;
-  accentLevel.replaceChildren(...levels.slice(1).map(l=>el('option',l.id+' ('+l.count+' steps)',{value:l.id})));
-  if(levels.some(l=>l.id===was))accentLevel.value=was;
-  accentLevel.disabled=!e||levels.length<2;
+  const accentField=$('rhythm-accent-level'),was=accentField.value;
+  accentField.replaceChildren(...levels.slice(1).map(l=>el('option',l.id+' ('+l.count+' steps)',{value:l.id})));
+  if(levels.some(l=>l.id===was))accentField.value=was;
+  accentField.disabled=!e||levels.length<2;
  }
  function select(id,{focus=true,keepPop=false}={}){
   if(!keepPop&&pop&&pop.id!==id)pop=null;
@@ -395,20 +398,20 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
  }
  $('rhythm-grid-id').addEventListener('input',()=>{listKey=null;message('');if(doc().rhythm?.grids.some(g=>g.id===selected()))loadFields();renderList();renderEditor();loadAccents();});
  $('rhythm-accent-level').addEventListener('change',loadAccents);
- $('rhythm-refinement-mode').replaceChildren(...M.REFINEMENT_MODES.map(m=>el('option',m.label,{value:m.id})));
- $('rhythm-refinement-mode').addEventListener('change',()=>{$('rhythm-refinement').placeholder=M.REFINEMENT_MODES.find(m=>m.id===$('rhythm-refinement-mode').value).placeholder;});
- $('rhythm-accent-apply').addEventListener('click',()=>attempt(d=>M.planAccents(d,selected(),$('rhythm-accent-level').value,$('rhythm-accents').value)));
- $('rhythm-shift-apply').addEventListener('click',()=>attempt(d=>M.planShift(d,selected(),$('rhythm-shift').value)));
- $('rhythm-rotate-apply').addEventListener('click',()=>attempt(d=>M.planRotate(d,selected(),$('rhythm-rotate').value)));
+ $('rhythm-refinement-mode').replaceChildren(...REFINEMENT_MODES.map(m=>el('option',m.label,{value:m.id})));
+ $('rhythm-refinement-mode').addEventListener('change',()=>{$('rhythm-refinement').placeholder=REFINEMENT_MODES.find(m=>m.id===$('rhythm-refinement-mode').value).placeholder;});
+ $('rhythm-accent-apply').addEventListener('click',()=>attempt(d=>planLevelAccents(d,selected(),$('rhythm-accent-level').value,$('rhythm-accents').value)));
+ $('rhythm-shift-apply').addEventListener('click',()=>attempt(d=>planShiftGrid(d,selected(),$('rhythm-shift').value)));
+ $('rhythm-rotate-apply').addEventListener('click',()=>attempt(d=>planRotateGrid(d,selected(),$('rhythm-rotate').value)));
  // Pulses: a ratio (3:2) adds one lane per stream over the span; a single
  // number (3) adds one lane of that many pulses over the span.
  $('rhythm-poly-add').addEventListener('click',()=>{
   let plan;const ratio=$('rhythm-poly-ratio').value.trim(),against=$('rhythm-poly-against').value,span=$('rhythm-poly-span').value;
   if(/^\d+$/.test(ratio)){
-   attempt(d=>(plan=against?L.planAddLane(d,{kind:'pulses',fromId:against,count:Number(ratio)}):L.planAddPulses(d,Number(ratio),span)),()=>select(plan.gridId,{focus:false}));
+   attempt(d=>(plan=against?planAddLane(d,{kind:'pulses',fromId:against,count:Number(ratio)}):planAddPulses(d,Number(ratio),span)),()=>select(plan.gridId,{focus:false}));
    return;
   }
-  attempt(d=>(plan=L.withTempo(d,M.planPolyrhythm(d,ratio,span))),()=>select(plan.gridIds[0],{focus:false}));
+  attempt(d=>(plan=withDefaultTempo(d,planPolyrhythm(d,ratio,span))),()=>select(plan.gridIds[0],{focus:false}));
  });
  for(const id of ['rhythm-poly-ratio','rhythm-poly-span','rhythm-accents','rhythm-shift','rhythm-rotate']){
   const button={'rhythm-poly-ratio':'rhythm-poly-add','rhythm-poly-span':'rhythm-poly-add','rhythm-accents':'rhythm-accent-apply','rhythm-shift':'rhythm-shift-apply','rhythm-rotate':'rhythm-rotate-apply'}[id];
@@ -416,13 +419,13 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
  }
  $('rhythm-grid-upsert').addEventListener('click',()=>edit(doc().rhythm?.grids.some(g=>g.id===selected())?'Add / replace rhythmic grid':'Add / replace rhythmic grid',d=>{
   const id=$('rhythm-grid-id').value.trim();
-  const g=M.gridFromForm({period:$('rhythm-period').value.trim(),origin:$('rhythm-origin').value.trim(),weights:$('rhythm-weights').value,groups:$('rhythm-groups').value,subweights:$('rhythm-subweights').value});
+  const g=gridFromForm({period:$('rhythm-period').value.trim(),origin:$('rhythm-origin').value.trim(),weights:$('rhythm-weights').value,groups:$('rhythm-groups').value,subweights:$('rhythm-subweights').value});
   return {kind:'rhythm',rhythm:withReferenceCollectionGrid(asReferenceCollection(d.rhythm),id,g)};
  }));
  $('rhythm-level-add').addEventListener('click',()=>edit('Append rhythmic subdivision',d=>{
   const id=$('rhythm-grid-id').value.trim();
   if(!asReferenceCollection(d.rhythm).grids.some(e=>e.id===id))throw new RangeError('Unknown grid ID.');
-  return M.planAddLevel(d,id,$('rhythm-parent').value,$('rhythm-level-id').value,$('rhythm-refinement-mode').value,$('rhythm-refinement').value).command;
+  return planAddLevel(d,id,$('rhythm-parent').value,$('rhythm-level-id').value,$('rhythm-refinement-mode').value,$('rhythm-refinement').value).command;
  }));
 
  function sync(){
@@ -430,7 +433,7 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
   if(pop&&!d.rhythm?.grids.some(e=>e.id===pop.id))pop=null;
   if(pop&&pop.kind!=='style'){
    const e=d.rhythm?.grids.find(x=>x.id===pop.id);
-   if(!e||!L.readLane(e.grid))pop=null;
+   if(!e||!readLane(e.grid))pop=null;
   }
   for(const id of [...open])if(!d.rhythm?.grids.some(e=>e.id===id))open.delete(id);
   const id=selected(),e=d.rhythm?.grids.find(g=>g.id===id);
@@ -438,7 +441,7 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
   if(gridChanged)loadFields();
   renderList();renderEditor();
   if(gridChanged)loadAccents();
-  $('rhythm-alignment').textContent=M.alignment(d.rhythm).text;
+  $('rhythm-alignment').textContent=alignmentText(d.rhythm);
   $('rhythm-lanes-tempo').setAttribute('aria-pressed',String($('rhythm-tempo-lane-toggle').checked));
  }
  /** Whole-project replacement: forget the list cache and open panels. */

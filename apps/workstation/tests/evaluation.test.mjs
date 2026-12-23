@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {catalogue, findCase} from '../evaluation/catalogue.mjs';
 import {fixture} from '../evaluation/fixtures.mjs';
 import {createAttempt} from '../evaluation/engine.mjs';
-import {createPitchWorkstationSession} from '../pitch-workstation-session.mjs';
-import {createConstantTempoMap} from '../../../packages/xen-rhythm/index.mjs';
+import {createConstantTempoMap} from 'xencore/rhythm';
+import {createPitchWorkstationSession} from 'xencore/project';
 
 const fakeState = (host, sense = {}) => {
   const s = host.snapshot();

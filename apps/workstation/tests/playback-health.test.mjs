@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOverloadLog, overloadSummary, describeOverload, loadSummary, loadTrouble} from '../playback-health.mjs';
-import {forecastWarning} from '../sound-playback.mjs';
+import {forecastWarning} from '../playback-health.mjs';
 
 test('the overload log counts every entry and keeps a bounded report', () => {
   const log = createOverloadLog({limit: 2});

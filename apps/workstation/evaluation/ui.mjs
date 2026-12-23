@@ -1,6 +1,6 @@
 import {catalogue, findCase, CATALOGUE_VERSION} from './catalogue.mjs';
 import {fixture} from './fixtures.mjs';
-import {decodePitchDocument} from '../pitch-document.mjs';
+import {decodePitchDocument} from 'xencore/project';
 import {createAttempt, MAX_ATTEMPTS, modes} from './engine.mjs';
 import {BUILD, createDiagnostics} from './diagnostics.mjs';
 import {installListening} from './listening.mjs';

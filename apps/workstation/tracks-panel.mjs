@@ -2,17 +2,15 @@
 // defaults: the tuning drawn and snapped to while it is active, the rhythm
 // lane snapped to, and the instrument new notes play with. The active track
 // is a view choice (not saved); every other change is one undoable edit.
-import * as T from './tracks-document.mjs';
-import {projectEventIds} from './pitch-document.mjs';
-import {tonalStyleKeys} from './guides-document.mjs';
+import {
+  readTracks,withTrackChange,TRACK_LIMITS,eventsOf,projectEventIds,tonalStyleKeys,readLane,signatureLabel,addInstrument,assignInstrument,
+  RAIL_TUNING,RAIL_SCALE
+} from 'xencore/project';
+import {instantiate,BUILTIN_PRESETS} from '@nickvuci/xensound/instruments';
+import {HYBRID_BANK} from '@nickvuci/xensound/synthesis';
 import {describeSystem} from './guide-editor.mjs';
-import {readLane,signatureLabel} from './rhythm-lanes-model.mjs';
-import {addInstrument,assignInstrument} from './sound-document.mjs';
-import {instantiate,BUILTIN_PRESETS} from '../../packages/xen-audio/instruments.mjs';
-import {HYBRID_BANK} from '../../packages/xen-audio/synthesis.mjs';
 // Quick picks: the reference sine and the Classic and Spectral hybrid patches (the full bank is in the Instrument panel).
 const presets=[...BUILTIN_PRESETS,...HYBRID_BANK.filter(e=>['Classic','Spectral'].includes(e.family)&&e.preset.values['a.mode']!=='sample').map(e=>e.preset)];
-import {RAIL_TUNING,RAIL_SCALE} from './tuning-rail-model.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 
@@ -24,10 +22,10 @@ export function tuningPairs(context,key){
 }
 
 export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,recording=()=>null,onError=()=>{}}){
- let activeId=T.readTracks(host.snapshot().value.tracks)[0].id,key=null,applied=null;
+ let activeId=readTracks(host.snapshot().value.tracks)[0].id,key=null,applied=null;
  const doc=()=>host.snapshot().value;
  const message=(text,error=false)=>{$('tracks-message').textContent=text;$('tracks-message').dataset.error=String(error);if(error&&text)onError(text);};
- function active(){const list=T.readTracks(doc().tracks);return list.find(t=>t.id===activeId)??list[0];}
+ function active(){const list=readTracks(doc().tracks);return list.find(t=>t.id===activeId)??list[0];}
  // What the active track last applied to drawing and snapping; undo and redo can change it underneath.
  const settings=t=>JSON.stringify([t.tuning,t.rhythm,t.rootHz]);
  function apply(){const t=active();applied=settings(t);onActive(t);}
@@ -35,7 +33,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   message('');
   try{
    const d=doc(),ids=projectEventIds(d.project);
-   if(host.editTracks(t=>T.withTrackChange(t,{...c,eventIds:ids}),label,sound))onEdit(label);
+   if(host.editTracks(t=>withTrackChange(t,{...c,eventIds:ids}),label,sound))onEdit(label);
   }catch(e){message(e.message,true);}
   render(true);
  }
@@ -94,7 +92,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
  }
  function render(force=false){
   moveButton();
-  const d=doc(),list=T.readTracks(d.tracks),next=[d.tracks,d.project,d.project.context,d.rhythm,d.sound,activeId];
+  const d=doc(),list=readTracks(d.tracks),next=[d.tracks,d.project,d.project.context,d.rhythm,d.sound,activeId];
   if(!force&&key&&next.every((v,i)=>v===key[i]))return;key=next;
   if(!list.some(t=>t.id===activeId)){activeId=list[0].id;queueMicrotask(()=>apply());}
   else if(applied!==null&&settings(active())!==applied)queueMicrotask(()=>{if(settings(active())!==applied)apply();});
@@ -109,10 +107,10 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
    const row=el('div',null,{class:'track-row','data-track-id':t.id,'data-active':String(t.id===activeId)});
    const pick=el('input',null,{type:'radio',name:'active-track','aria-label':'Edit on '+t.name});pick.checked=t.id===activeId;
    pick.addEventListener('change',()=>activate(t.id));
-   const name=el('input',null,{type:'text',value:t.name,maxlength:String(T.TRACK_LIMITS.name),'aria-label':'Name of '+t.name,spellcheck:'false'});
+   const name=el('input',null,{type:'text',value:t.name,maxlength:String(TRACK_LIMITS.name),'aria-label':'Name of '+t.name,spellcheck:'false'});
    name.addEventListener('change',()=>change({kind:'rename',id:t.id,name:name.value},'Rename track '+t.name));
    const take=recording(t.id);
-   const notes=T.eventsOf(d.tracks,t.id,ids);
+   const notes=eventsOf(d.tracks,t.id,ids);
    const count=el('span',take?(take.raw.length/take.rate).toFixed(1)+' s':notes.length+(notes.length===1?' note':' notes'),{class:'subtle track-count'});
    const head=el('div',null,{class:'track-head'});head.append(pick,name,count);
    const defaults=el('div',null,{class:'track-defaults'});
@@ -156,9 +154,9 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
  }
  function moveButton(){$('tracks-move').hidden=$('tracks-move').disabled=!selectedIds().size;$('tracks-move').textContent='Move selected notes to '+active().name;}
  function add(from,name,id){
-  const before=T.readTracks(doc().tracks).map(t=>t.id);
+  const before=readTracks(doc().tracks).map(t=>t.id);
   change({kind:'add',from,name,id},name?'Record '+name:'Add track');
-  const added=T.readTracks(doc().tracks).find(t=>!before.includes(t.id));
+  const added=readTracks(doc().tracks).find(t=>!before.includes(t.id));
   if(added){activate(added.id);$('tracks-list').scrollTop=$('tracks-list').scrollHeight;}
   return added;
  }
@@ -176,5 +174,5 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
  });
  render(true);
  return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,
-  reset:()=>{trackMix.reset();stripKey='';activeId=T.readTracks(doc().tracks)[0].id;render(true);apply();}});
+  reset:()=>{trackMix.reset();stripKey='';activeId=readTracks(doc().tracks)[0].id;render(true);apply();}});
 }

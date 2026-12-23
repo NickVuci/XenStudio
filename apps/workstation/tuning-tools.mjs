@@ -1,5 +1,5 @@
-import * as m from '../../packages/xen-math/index.mjs';
-import { proposeTonalContext } from './tonal-reference.mjs';
+import * as m from 'xencore';
+import {proposeTonalContext} from 'xencore/project';
 
 const cents = (x) => Number(x.toFixed(4)) + '¢';
 

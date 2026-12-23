@@ -4,10 +4,8 @@
 // Rhythm rail (B.07.7d) through the same `styleControls`. Styles live in the
 // project's optional `guides` section, so each change is one undoable edit.
 // Hiding a guide only stops drawing it: snapping and pitch targets are unchanged.
-import * as G from './guides-document.mjs';
-import {RAIL_TUNING,RAIL_SCALE,describeTuning} from './tuning-rail-model.mjs';
-import {proposeTonalContext} from './tonal-reference.mjs';
-import {affectedDependencies} from './event-identity.mjs';
+import {tonalStyleKeys,withGuideChange,readGuides,RAIL_TUNING,RAIL_SCALE,describeTuning,proposeTonalContext,affectedDependencies} from 'xencore/project';
+import {effectiveStyle} from './guide-style.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const ACCENT=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#176bb5';
@@ -24,7 +22,7 @@ function hex(color){
  * @param {{kind:'rhythm'|'tonal',id:string,style:object|null,index:number,change:(patch:object,label:string)=>void}} o
  */
 export function styleControls({kind,id,style,index,change}){
- const eff=G.effectiveStyle(style,index,kind),name=kind==='rhythm'?'grid '+id:'tuning '+id;
+ const eff=effectiveStyle(style,index,kind),name=kind==='rhythm'?'grid '+id:'tuning '+id;
  const swatch=el('input',null,{type:'color','aria-label':'Colour of '+name,'data-guide-field':'color'});swatch.value=hex(eff.color??ACCENT());
  swatch.addEventListener('change',()=>change({kind,id,style:{color:swatch.value.toLowerCase()}},'Colour of '+name));
  const opacity=el('input',null,{type:'range',min:'5',max:'100',step:'5','aria-label':'Opacity of '+name,'data-guide-field':'opacity'});
@@ -41,7 +39,7 @@ export function styleControls({kind,id,style,index,change}){
  return controls;
 }
 /** The colour a guide is drawn in, as #rrggbb (the theme accent for the first). */
-export function guideColor(style,index,kind){return hex(G.effectiveStyle(style,index,kind).color??ACCENT());}
+export function guideColor(style,index,kind){return hex(effectiveStyle(style,index,kind).color??ACCENT());}
 
 /**
  * @param {object} o
@@ -56,18 +54,18 @@ export function createGuidesPanel({host,onGuides,onReference,onSettings,rhythmOn
  const doc=()=>host.snapshot().value;
  let key=null;
  function message(text,error=false){$('guides-message').textContent=text;$('guides-message').dataset.error=String(error);if(error&&text)onError(text);}
- function ids(d){return {rhythmIds:(d.rhythm?.grids??[]).map(e=>e.id),tonalIds:G.tonalStyleKeys(d.project.context)};}
+ function ids(d){return {rhythmIds:(d.rhythm?.grids??[]).map(e=>e.id),tonalIds:tonalStyleKeys(d.project.context)};}
  function change(patch,label){
   message('');
   const d=doc();
-  try{if(host.editGuides(g=>G.withGuideChange(g,patch,ids(d)),label))onGuides(label);}
+  try{if(host.editGuides(g=>withGuideChange(g,patch,ids(d)),label))onGuides(label);}
   catch(e){message(e.message,true);}
   render(true);
  }
  $('guides-grid').addEventListener('change',()=>change({grid:$('guides-grid').checked},$('guides-grid').checked?'Show grid lines':'Hide grid lines'));
 
  function row(kind,id,label,detail,style,index){
-  const eff=G.effectiveStyle(style,index,kind),name=kind==='rhythm'?'grid '+id:'tuning '+id;
+  const eff=effectiveStyle(style,index,kind),name=kind==='rhythm'?'grid '+id:'tuning '+id;
   const r=el('div',null,{class:'guide-row','data-guide-kind':kind,'data-guide-id':id});
   const show=el('input',null,{type:'checkbox','aria-label':'Show '+name});show.checked=!eff.hidden;
   show.addEventListener('change',()=>change({kind,id,style:{hidden:!show.checked}},(show.checked?'Show ':'Hide ')+name));
@@ -91,11 +89,11 @@ export function createGuidesPanel({host,onGuides,onReference,onSettings,rhythmOn
   return r;
  }
  function render(force=false){
-  const s=host.snapshot(),d=s.value,look=G.readGuides(d.guides),next=[d.guides,d.project.context,s.settingsRevision];
+  const s=host.snapshot(),d=s.value,look=readGuides(d.guides),next=[d.guides,d.project.context,s.settingsRevision];
   if(!force&&key&&next.every((v,i)=>v===key[i]))return;
   key=next;
   $('guides-grid').checked=look.grid;
-  const c=d.project.context,keys=G.tonalStyleKeys(c),tonal=$('guides-tonal');tonal.replaceChildren();
+  const c=d.project.context,keys=tonalStyleKeys(c),tonal=$('guides-tonal');tonal.replaceChildren();
   keys.forEach((k,i)=>{
    const ref=c.collection.references.find(r=>r.id===k);
    const detail=(ref?.members.length??0)+' notes'+(k===RAIL_TUNING&&c.collection.references.some(r=>r.id===RAIL_SCALE)?' · with its scale':'')+(k===RAIL_TUNING?' · main tuning':'');

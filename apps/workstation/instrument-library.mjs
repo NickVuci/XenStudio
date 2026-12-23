@@ -8,7 +8,7 @@
 // Patch files ("xs-patch-1") carry one preset: name, category, tags, description, the definition
 // reference and the complete values. Import validates against the definitions this build has, so an
 // unknown engine or an out-of-range value is refused with a message rather than stored.
-import * as S from '../../packages/xen-audio/instruments.mjs';
+import * as S from '@nickvuci/xensound/instruments';
 
 export const PATCH_FORMAT = 'xs-patch-1';
 export const LIBRARY_FORMAT = 'xen-instrument-library-1';

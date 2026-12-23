@@ -1,10 +1,10 @@
 // Real visible reference controls; no host mutation hooks.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import * as m from '../../../packages/xen-math/index.mjs';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as rhythm from '../../../packages/xen-rhythm/index.mjs';
-import {createPitchDocument,encodePitchDocument} from '../pitch-document.mjs';
+import * as m from 'xencore';
+import * as music from 'xencore/music';
+import * as rhythm from 'xencore/rhythm';
+import {createPitchDocument,encodePitchDocument} from 'xencore/project';
 import {reveal,editCommand,muteDrawing} from './reveal-helper.mjs';
 const ratio=(n,d=1n)=>m.normalizeIntervalValue(m.makeRationalExpr(m.BigRational.from(n,d)));
 const cents=f=>1200*Math.log2(f),near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<=tol,a+' != '+b);

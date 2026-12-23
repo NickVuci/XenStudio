@@ -6,20 +6,18 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "prepare": "node scripts/stage-dependencies.mjs",
     "start": "python3 apps/workstation/serve.py",
     "build": "node apps/workstation/scripts/build-release.mjs",
     "build:site": "node apps/workstation/scripts/build-site.mjs",
     "test": "node --test apps/workstation/tests/*.test.mjs",
     "test:smoke": "node apps/workstation/tests/smoke.mjs",
     "test:roll": "node apps/workstation/tests/browser.mjs",
-    "test:renders": "node apps/workstation/tests/browser.mjs --renders",
-    "test:endurance": "node --test apps/workstation/tests/*.nightly.mjs"
+    "libraries": "node scripts/libraries.mjs"
   },
   "devDependencies": {
-    "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#19e34977b5b2f333d53f33895d346b777557d43e",
+    "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#8f3663742472a2a1c072df583a992088ec504169",
     "esbuild": "0.21.5",
     "playwright": "1.63.0",
-    "xen-tune-core": "git+https://github.com/NickVuci/XenCore.git#fd693ed5260cdcd7e234dca5b1e921ba3cf848a1"
+    "xencore": "git+https://github.com/NickVuci/XenCore.git#6bc5a69a1c46d80406c177f53dc7cf09cc5b707e"
   }
 }

@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import {openRhythmRail} from './rhythm-rail-helpers.mjs';
 import {readFile} from 'node:fs/promises';
-import * as m from '../../../packages/xen-math/index.mjs';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as r from '../../../packages/xen-rhythm/index.mjs';
-import {createPitchDocument,encodePitchDocument} from '../pitch-document.mjs';
+import * as m from 'xencore';
+import * as music from 'xencore/music';
+import * as r from 'xencore/rhythm';
+import {createPitchDocument,encodePitchDocument} from 'xencore/project';
 const ratio=(n,d=1n)=>m.normalizeIntervalValue(m.makeRationalExpr(m.BigRational.from(n,d)));
 export async function verifyNativeCanvas(browser,url){
  const page=await browser.newPage({viewport:{width:1100,height:850},acceptDownloads:true}),errors=[];

@@ -1,13 +1,11 @@
 import {openCommands} from './reveal-helper.mjs';
-// B.08.1 MIDI menu in the running workstation: availability, the three modes,
-// downloaded bytes read back independently, and the document left unchanged.
+// B.08.1 MIDI menu in the running workstation: availability, the three modes, the file XenCore's exporter
+// makes for the same choices, and the document left unchanged. The files themselves are tested in XenCore.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as m from '../../../packages/xen-math/index.mjs';
-import {createPitchDocument,encodePitchDocument} from '../pitch-document.mjs';
-import {planRail} from '../tuning-rail-model.mjs';
-import {readSmf,notesOf,rpns,readZip} from './midi-reader.mjs';
+import * as m from 'xencore';
+import * as music from 'xencore/music';
+import {createPitchDocument,decodePitchDocument,encodePitchDocument,exportMidi,planRail} from 'xencore/project';
 
 const cents=hz=>1200*Math.log2(hz);
 function fixtures(){
@@ -20,6 +18,8 @@ function fixtures(){
   music.reconstructPitchContour({anchor:'seconds',id:'n'+i,start:i*.5,duration:.5,amplitude:.1,pitchAnchor:deg(k),knotIndex:0,displacementCents:0,offsets:[{offsetSeconds:0,cents:0}]},context))})}));
  return {free,tuned};
 }
+/** The file XenCore writes for a project and these choices. */
+const expected=(text,options)=>new Uint8Array(exportMidi(decodePitchDocument(text),options).download.bytes);
 
 export async function verifyMidiExport(browser,url){
  const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true}),errors=[];
@@ -53,8 +53,7 @@ export async function verifyMidiExport(browser,url){
   const revision=await q('document-state').textContent();
   const mpe=await exportAs('mpe');
   assert.equal(mpe.name,'xen-workstation-mpe.mid');
-  const smf=readSmf(mpe.bytes),notes=notesOf(smf.tracks[1]);
-  assert.equal(notes.length,2);assert.deepEqual(rpns(smf.tracks[1]).find(r=>r.ch===0).value,15);
+  assert.deepEqual(mpe.bytes,expected(free,{mode:'mpe',bendRange:48}));
   assert.match(await q('midi-result').textContent(),/2 notes, 1 track · pitch bend ±48 semitones\. Set the synth's pitch-bend range to ±48\./);
   assert.equal(await q('document-state').textContent(),revision,'export does not change the document state');
 
@@ -63,8 +62,7 @@ export async function verifyMidiExport(browser,url){
   await q('midi-bend').selectOption('12');
   const split=await exportAs('split');
   assert.equal(split.name,'xen-workstation-split.mid');
-  const tracks=readSmf(split.bytes).tracks.slice(1);
-  assert.equal(tracks.length,2);for(const t of tracks)assert.equal(rpns(t)[0].value,12,'chosen range is written');
+  assert.deepEqual(split.bytes,expected(free,{mode:'split',bendRange:12}),'chosen range is written');
   await page.locator('input[name=midi-mode][value=mpe]').check();
   assert.equal(await q('midi-bend').inputValue(),'12','a chosen range is kept across modes');
 
@@ -74,9 +72,7 @@ export async function verifyMidiExport(browser,url){
   assert.equal(await page.locator('input[name=midi-mode][value=tuning]').isDisabled(),false);
   const zip=await exportAs('tuning');
   assert.equal(zip.name,'xen-workstation-tuning.zip');
-  const files=readZip(zip.bytes);
-  assert.deepEqual(Object.keys(files).sort(),['README.txt','xen-workstation.kbm','xen-workstation.mid','xen-workstation.scl','xen-workstation.tun']);
-  assert.deepEqual(notesOf(readSmf(files['xen-workstation.mid']).tracks[1]).map(n=>n.key),[60,66,71]);
+  assert.deepEqual(zip.bytes,expected(tuned,{mode:'tuning'}));
   assert.equal(await q('midi-bend-row').isHidden(),true,'no bend range for plain notes');
   assert.match(await q('status').textContent(),/MIDI export requested: xen-workstation-tuning\.zip/);
   assert.deepEqual(errors,[]);

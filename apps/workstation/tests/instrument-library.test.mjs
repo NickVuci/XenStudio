@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as X from '../../../packages/xen-audio/synthesis.mjs';
-import * as S from '../../../packages/xen-audio/instruments.mjs';
+import * as S from '@nickvuci/xensound/instruments';
+import * as X from '@nickvuci/xensound/synthesis';
 import * as L from '../instrument-library.mjs';
 
 function memoryStorage(initial = {}) {

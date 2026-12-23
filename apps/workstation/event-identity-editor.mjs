@@ -1,6 +1,5 @@
-import * as music from '../../packages/xen-music/index.mjs';
-import {nativeEventId} from './native-canvas-edit.mjs';
-import {nativeIdentityInfo,parseIdentityTarget,describeEventPreview} from './event-identity.mjs';
+import * as music from 'xencore/music';
+import {nativeEventId,nativeIdentityInfo,parseIdentityTarget,describeEventPreview} from 'xencore/project';
 import {createIdentityTarget,identityDraft,el} from './identity-target.mjs';
 const $=id=>document.getElementById(id);
 const same=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);

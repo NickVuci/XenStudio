@@ -2,7 +2,9 @@
 // tuning rail: quick choices apply immediately as one undoable edit through the
 // host's single commit path, and opening, closing or resizing is view-only.
 // The rail owns grid `main` only; all other references are edited in place.
-import * as R from './rhythm-rail-model.mjs';
+import {METRES, SUBDIVISIONS, planTempo, planMetre, isConstantMap, formatExact, readMain, feltPulse} from 'xencore/project';
+import {DEFAULT_VIEW, RAIL_HEIGHT, clampRailHeight, reconcileView} from './rhythm-view.mjs';
+import {summaryText, stateText} from './rhythm-wording.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const SECTIONS=['references','tempo','editing','metronome'];
@@ -10,10 +12,10 @@ const SECTIONS=['references','tempo','editing','metronome'];
 export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>{},onError=()=>{},onEditMain=()=>{},onToggle=()=>{},onSection=()=>{}}){
  const rail=$('rhythm-panel'),body=$('rhythm-rail-body'),addButton=$('add-rhythm'),handle=$('rhythm-rail-resize'),layout=rail.closest('.canvas-layout');
  const bpm=$('rhythm-bpm'),metre=$('rhythm-metre'),sub=$('rhythm-subdivision');
- let view={...R.DEFAULT_VIEW},section='references',height=R.RAIL_HEIGHT.initial,pending=null,lastDoc=null;
+ let view={...DEFAULT_VIEW},section='references',height=RAIL_HEIGHT.initial,pending=null,lastDoc=null;
 
- metre.replaceChildren(...R.METRES.map(m=>el('option',m.label,{value:m.id})),el('option','Custom',{value:'custom',disabled:''}));
- sub.replaceChildren(...R.SUBDIVISIONS.map(s=>el('option',s.label,{value:s.id})));
+ metre.replaceChildren(...METRES.map(m=>el('option',m.label,{value:m.id})),el('option','Custom',{value:'custom',disabled:''}));
+ sub.replaceChildren(...SUBDIVISIONS.map(s=>el('option',s.label,{value:s.id})));
 
  function message(text,error=false){$('rhythm-message').textContent=text;$('rhythm-message').dataset.error=String(error);if(error&&text)onError(text);}
  const doc=()=>host.snapshot().value;
@@ -21,10 +23,10 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
  // ---- Expansion, sections and height (view state only) ------------------
  function expanded(){return rail.dataset.expanded==='true';}
  function applyHeight(){
-  height=R.clampRailHeight(height,innerHeight);
+  height=clampRailHeight(height,innerHeight);
   layout.style.setProperty('--rhythm-rail-height',height+'px');
-  handle.setAttribute('aria-valuenow',String(height));handle.setAttribute('aria-valuemin',String(R.RAIL_HEIGHT.min));
-  handle.setAttribute('aria-valuemax',String(R.clampRailHeight(Infinity,innerHeight)));handle.setAttribute('aria-valuetext',height+' pixels');
+  handle.setAttribute('aria-valuenow',String(height));handle.setAttribute('aria-valuemin',String(RAIL_HEIGHT.min));
+  handle.setAttribute('aria-valuemax',String(clampRailHeight(Infinity,innerHeight)));handle.setAttribute('aria-valuetext',height+' pixels');
  }
  function setExpanded(open,{focus=false}={}){
   if(open===expanded())return;
@@ -60,8 +62,8 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
  handle.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;height=drag.start-(e.clientY-drag.y);applyHeight();});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null;});
  handle.addEventListener('keydown',e=>{
-  const step=R.RAIL_HEIGHT.step,map={ArrowUp:step,ArrowDown:-step,PageUp:step*4,PageDown:-step*4};
-  if(e.key in map)height+=map[e.key];else if(e.key==='Home')height=R.RAIL_HEIGHT.min;else if(e.key==='End')height=Infinity;else return;
+  const step=RAIL_HEIGHT.step,map={ArrowUp:step,ArrowDown:-step,PageUp:step*4,PageDown:-step*4};
+  if(e.key in map)height+=map[e.key];else if(e.key==='Home')height=RAIL_HEIGHT.min;else if(e.key==='End')height=Infinity;else return;
   e.preventDefault();onLayout();applyHeight();
  });
  addEventListener('resize',()=>{if(expanded())applyHeight();});
@@ -101,7 +103,7 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
  function commitTempo(){
   cancelPending();message('');
   let plan;
-  try{plan=R.planTempo(doc(),bpm.value);}catch(e){bpm.setAttribute('aria-invalid','true');message(e.message,true);return;}
+  try{plan=planTempo(doc(),bpm.value);}catch(e){bpm.setAttribute('aria-invalid','true');message(e.message,true);return;}
   bpm.removeAttribute('aria-invalid');run(plan);
  }
  bpm.addEventListener('change',commitTempo);
@@ -118,7 +120,7 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
   cancelPending();message('');
   if(metreId==='free'){setFunctions({guides:false,snap:false,click:false,clickOnly:false});render();return;}
   let plan;
-  try{plan=R.planMetre(doc(),metreId,subId,bpm.value);}catch(e){message(e.message,true);render();return;}
+  try{plan=planMetre(doc(),metreId,subId,bpm.value);}catch(e){message(e.message,true);render();return;}
   // A chosen metre is visible and snappable straight away (like a first tuning).
   const enable=()=>{if(!view.guides&&!view.snap&&!view.click)setFunctions({guides:true,snap:true});};
   if(!plan){enable();render();return;}
@@ -146,26 +148,26 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
   $('rhythm-click-only').disabled=!view.click;$('rhythm-click-only').checked=view.clickOnly;
   $('rhythm-click-end').disabled=!(view.click&&view.clickOnly);
  }
- function reconcile(){const next=R.reconcileView(view,doc());const changed=Object.keys(next).filter(k=>next[k]!==view[k]);view=next;writeInputs();return changed;}
+ function reconcile(){const next=reconcileView(view,doc());const changed=Object.keys(next).filter(k=>next[k]!==view[k]);view=next;writeInputs();return changed;}
 
  // ---- Rendering ----------------------------------------------------------
  function syncTempoField(force=false){
   const m=doc().project.tempoMap;
   if(!force&&document.activeElement===bpm)return;
-  if(R.isConstantMap(m)){bpm.value=R.formatExact(m.points[0].bpm);bpm.placeholder='';}
+  if(isConstantMap(m)){bpm.value=formatExact(m.points[0].bpm);bpm.placeholder='';}
   else if(m){bpm.value='';bpm.placeholder='variable';}
  }
  function render(){
-  const d=doc(),read=R.readMain(d.rhythm),active=view.guides||view.snap||view.click,m=d.project.tempoMap;
-  const summary=R.summaryText(d,view);
+  const d=doc(),read=readMain(d.rhythm),active=view.guides||view.snap||view.click,m=d.project.tempoMap;
+  const summary=summaryText(d,view);
   $('rhythm-rail-summary').textContent=summary;
   rail.dataset.active=String(!!m&&(d.rhythm?.grids.length??0)>0&&active);
-  $('rhythm-state').textContent=R.stateText(d);
+  $('rhythm-state').textContent=stateText(d);
   metre.value=read?.custom?'custom':read&&active?read.metre:'free';
   sub.value=read&&!read.custom?read.subdivision:'none';
   sub.disabled=!!read?.custom;$('rhythm-edit-main').hidden=!read?.custom;
   $('rhythm-anchor-chip').hidden=!(m&&view.newAnchor==='beats');
-  $('rhythm-felt').textContent=read&&!read.custom?R.feltPulse(read.metre,m):'';
+  $('rhythm-felt').textContent=read&&!read.custom?feltPulse(read.metre,m):'';
   const c=d.rhythm?.grids??[];
   $('rhythm-streams').textContent=c.length?'Click streams: '+c.map((e,i)=>e.id+' '+Math.min(3000,660+i*110)+' Hz (accent '+Math.min(4500,990+i*165)+' Hz)').join(' · '):'No click streams: add a reference first.';
  }

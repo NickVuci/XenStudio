@@ -1,6 +1,7 @@
 """Local development server for XenStudio (Python 3, standard library)."""
 import argparse
 import io
+import json
 import re
 import subprocess
 from functools import partial
@@ -22,6 +23,16 @@ def build_identity():
         return "source-unidentified"
 
 
+def import_map():
+    """Where the browser finds XenCore and XenSound: the entry points their package.json files list."""
+    imports = {}
+    for package in ("xencore", "@nickvuci/xensound"):
+        entries = json.loads((ROOT / "node_modules" / package / "package.json").read_text("utf-8"))["exports"]
+        for entry, file in entries.items():
+            imports[(package + entry[1:]).replace("*", "")] = f"/node_modules/{package}{file[1:]}".replace("*", "")
+    return json.dumps({"imports": imports})
+
+
 class Handler(SimpleHTTPRequestHandler):
     # Do not depend on OS registry or system MIME mappings for JavaScript modules.
     extensions_map = {
@@ -39,7 +50,7 @@ class Handler(SimpleHTTPRequestHandler):
             return super().send_head()
         page = (ROOT / "apps/workstation/index.html").read_bytes().replace(
             b'content="source-unidentified"', ('content="' + build_identity() + '"').encode()
-        )
+        ).replace(b"</head>", ('<script type="importmap">' + import_map() + "</script>\n</head>").encode(), 1)
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(page)))
@@ -56,6 +67,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
+    if not (ROOT / "node_modules/xencore").is_dir():
+        parser.exit(1, "XenCore and XenSound are not installed yet. Run npm ci first.\n")
     handler = partial(Handler, directory=str(ROOT))
     # Restrict development server to this computer.
     with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:

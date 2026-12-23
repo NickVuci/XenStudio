@@ -1,7 +1,7 @@
 // Playback profile and device calibration (XenSound audit 2026-12-13, G-3.3 and G-0.5). Both belong to
 // this browser, never the musical document: the profile id is kept in localStorage, the calibration by
 // XenSound itself (loadCalibration). Standard, XenSound's defaults, is used until the user picks another.
-import {PLAYBACK_PROFILES, applyProfile, calibrateDevice, loadCalibration, profileSettings} from '../../packages/xen-audio/synthesis.mjs';
+import {PLAYBACK_PROFILES,applyProfile,calibrateDevice,loadCalibration,profileSettings} from '@nickvuci/xensound/synthesis';
 
 export const PROFILE_KEY = 'xenstudio.playback-profile';
 /** The profiles offered for live playback (Offline is for exports). */

@@ -1,7 +1,5 @@
-import * as music from '../../packages/xen-music/index.mjs';
-import {nativeEventId} from './native-canvas-edit.mjs';
-import {nativeIdentityInfo} from './event-identity.mjs';
-import {transformationCommand,transformationReport} from './pitch-transform.mjs';
+import * as music from 'xencore/music';
+import {nativeEventId,nativeIdentityInfo,transformationCommand,transformationReport} from 'xencore/project';
 import {el} from './identity-target.mjs';
 const $=id=>document.getElementById(id),same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 export function createTransformEditor(host,{onBegin,onCommit,onPreview,onError}){
