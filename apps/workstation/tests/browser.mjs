@@ -766,17 +766,17 @@ try{
     const s=await read('view-start'),end=await read('view-end'),lo=await read('view-low'),hi=await read('view-high');
     await page.locator('#canvas').scrollIntoViewIfNeeded();
     const p=await pt(.35,.5);await page.mouse.move(p.x,p.y);
-    await page.locator('#grid-tooltip').waitFor();
-    close(Number.parseFloat(await page.locator('#tooltip-time').textContent()),s+(end-s)*.35,.04);
-    close(Number.parseFloat(await page.locator('#tooltip-hz').textContent()),Math.sqrt(lo*hi),3);
-    const geometry=await page.locator('#grid-tooltip').evaluate(el=>{
+    await page.locator('.xenroll-tip').waitFor();
+    close(Number.parseFloat(await page.locator('.xenroll-tip .tip-time').textContent()),s+(end-s)*.35,.04);
+    close(Number.parseFloat(await page.locator('.xenroll-tip .tip-pitch').textContent()),Math.sqrt(lo*hi),3);
+    const geometry=await page.locator('.xenroll-tip').evaluate(el=>{
       const r=el.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:innerWidth,height:innerHeight,pointerEvents:getComputedStyle(el).pointerEvents};
     });
     assert.ok(geometry.left>=0&&geometry.top>=0&&geometry.right<=geometry.width+.5&&geometry.bottom<=geometry.height+.5);
     assert.equal(geometry.pointerEvents,'none');
     const second=await pt(.7,.25);await page.mouse.move(second.x,second.y);
-    assert.ok(Number.parseFloat(await page.locator('#tooltip-time').textContent())>s+(end-s)*.6);
-    await page.locator('#play').hover();await page.locator('#grid-tooltip').waitFor({state:'hidden'});
+    assert.ok(Number.parseFloat(await page.locator('.xenroll-tip .tip-time').textContent())>s+(end-s)*.6);
+    await page.locator('#play').hover();await page.locator('.xenroll-tip').waitFor({state:'hidden'});
     await page.locator('#control-tooltip').waitFor();
     assert.match(await page.locator('#control-tooltip').textContent(),/Play or resume.*Space/);
     await page.locator('#stop').hover();
@@ -790,7 +790,7 @@ try{
     assert.equal(await page.locator('#stop').getAttribute('aria-describedby'),'control-tooltip');
     await page.locator('#canvas').scrollIntoViewIfNeeded();
     const nearEdge=await pt(.99,.98);await page.mouse.move(nearEdge.x,nearEdge.y);
-    await page.locator('#grid-tooltip').waitFor();
+    await page.locator('.xenroll-tip').waitFor();
     const hit=await page.evaluate(({x,y})=>document.querySelector('#canvas').contains(document.elementFromPoint(x,y)),nearEdge);
     assert.equal(hit,true);
     await page.locator('#stop').click();
