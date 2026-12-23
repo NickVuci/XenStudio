@@ -3,12 +3,12 @@
 //   npm run libraries -- ../XenCore ../XenSound  try your own copies (one or both), without pinning anything;
 //                                                npm ci puts the pinned versions back
 import {execFileSync} from 'node:child_process';
-import {existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const LIBRARIES = {xencore: 'https://github.com/NickVuci/XenCore.git', '@nickvuci/xensound': 'https://github.com/NickVuci/XenSound.git'};
+const LIBRARIES = {xencore: 'NickVuci/XenCore', '@nickvuci/xensound': 'NickVuci/XenSound'};
 function npm(...args) {
   const cli = process.env.npm_execpath;   // set by npm run; works the same on Windows
   execFileSync(cli ? process.execPath : 'npm', [...(cli ? [cli] : []), ...args, '--no-audit', '--no-fund'], {cwd: root, stdio: 'inherit'});
@@ -16,20 +16,24 @@ function npm(...args) {
 const parts = tag => tag.slice(1).split('.').map(Number);
 const newer = (a, b) => { const x = parts(a), y = parts(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
 
-/** The newest vN.N.N tag in the output of git ls-remote, or undefined. */
-export const newestTag = refs => [...refs.matchAll(/refs\/tags\/(v\d+\.\d+\.\d+)$/gm)].map(m => m[1]).sort(newer).at(-1);
+/** The newest vN.N.N release in the output of git ls-remote, as {tag, commit}, or undefined. */
+export const newestRelease = refs => [...refs.matchAll(/^([0-9a-f]{40})\trefs\/tags\/(v\d+\.\d+\.\d+)$/gm)]
+  .map(([, commit, tag]) => ({tag, commit})).sort((a, b) => newer(a.tag, b.tag)).at(-1);
 
 function pinNewest() {
-  const path = resolve(root, 'package.json'), manifest = JSON.parse(readFileSync(path, 'utf8')), said = [];
-  for (const [name, url] of Object.entries(LIBRARIES)) {
-    const tag = newestTag(execFileSync('git', ['ls-remote', '--tags', '--refs', url], {encoding: 'utf8'}));
-    const [repo, old] = manifest.devDependencies[name].split('#');
-    if (!tag) said.push(name + ': no release yet, still ' + old);
-    else if (tag === old) said.push(name + ': ' + tag + ' is the newest');
-    else { manifest.devDependencies[name] = repo + '#' + tag; said.push(name + ': ' + old + ' → ' + tag); }
+  const read = file => JSON.parse(readFileSync(resolve(root, file), 'utf8'));
+  const pins = read('package.json').devDependencies, moves = [], said = [];
+  for (const [name, repo] of Object.entries(LIBRARIES)) {
+    const release = newestRelease(execFileSync('git', ['ls-remote', '--tags', '--refs', 'https://github.com/' + repo + '.git'], {encoding: 'utf8'}));
+    const old = pins[name].split('#')[1];
+    if (!release) said.push(name + ': no release yet, still ' + old);
+    else if (release.tag === old) said.push(name + ': ' + old + ' is the newest');
+    else { moves.push({name, repo, ...release}); said.push(name + ': ' + old + ' → ' + release.tag); }
   }
-  writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
-  npm('install');
+  // Named one by one: npm install on its own keeps the commit it already has, whatever package.json says.
+  if (moves.length) npm('install', '--save-dev', ...moves.map(m => m.name + '@github:' + m.repo + '#' + m.tag));
+  const installed = read('package-lock.json').packages;
+  for (const m of moves) if (!installed['node_modules/' + m.name].resolved.endsWith('#' + m.commit)) throw new Error('npm did not move ' + m.name + ' to ' + m.tag + '.');
   console.log(said.join('\n'));
 }
 
