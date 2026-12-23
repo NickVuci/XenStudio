@@ -1,6 +1,6 @@
 import {build} from 'esbuild';
 import {execFileSync} from 'node:child_process';
-import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {copyFile,readFile,mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const app=new URL('../',import.meta.url);
@@ -27,5 +27,6 @@ const standalone=html.replace('<link rel="stylesheet" href="./style.css">','<sty
 await mkdir(out,{recursive:true});
 await writeFile(new URL('index.html',out),standalone);
 await writeFile(new URL('LICENSE.txt',out),license);
+await copyFile(new URL('SECOR-SIGNS-OFL.txt',app),new URL('SECOR-SIGNS-OFL.txt',out));
 await writeFile(new URL('README.txt',out),'XenStudio v0.1.1 artifact (B.04 release candidate)\nOpen index.html in a modern browser that supports local HTML execution. No server, network, or installation required.\nUse Test Mode to open the guided Testing Centre in a separate scratch tab.\nSave the project JSON file for durable backups; recovery depends on browser storage permissions.\nSource: https://github.com/NickVuci/XenStudio\n');
 console.log('Built dist/workstation/index.html ('+Buffer.byteLength(standalone)+' bytes).');

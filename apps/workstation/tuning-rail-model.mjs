@@ -384,17 +384,43 @@ export function railSelection(context,settings){
  return {pitchVisible:[...keep(settings.pitchVisible),...pairs],pitchTargets,
   ...(!active&&!pitchTargets.length&&settings.snapSource==='tonal'?{snapSource:'off'}:{})};
 }
-// Gutter label for a guide member of any tuning: the step as i\N for equal
-// divisions (with the period when it is not 2/1), the ratio for just
-// intonation, otherwise the degree number. Null for non-tuning references.
+// A member's own label. Generator chains once kept their metadata in one.
+export function memberLabel(member){
+ return member?.label&&!member.label.startsWith('rail-generator:')?member.label:null;
+}
+// A label that is a note name in some notation, not the member's ratio.
+export function memberName(member){
+ const label=memberLabel(member);return label&&!/^\d+\/\d+$/.test(label)?label:null;
+}
+// The name of the pitch target a note is bound to. A rail scale takes its names
+// from the rail tuning. Null for free and interval pitch, and unnamed members.
+export function anchorName(context,anchor){
+ if(anchor?.kind!=='degree')return null;
+ const {referenceId,memberId}=anchor.position,id=referenceId===RAIL_SCALE?RAIL_TUNING:referenceId;
+ return memberName(context?.collection.references.find(r=>r.id===id)?.members.find(x=>x.id===memberId));
+}
+// Gutter label for a guide member of any tuning: its own label if it has one,
+// else the step as i\N for equal divisions (with the period when it is not 2/1),
+// otherwise the degree number. Null for non-tuning references.
 export function guideLabelFor(context,member){
  const own=member.referenceId===RAIL_TUNING||member.referenceId===RAIL_SCALE;
  const ref=context?.collection.references.find(r=>r.id===(own?RAIL_TUNING:member.referenceId));if(!ref)return null;
  const info=describeTuning(ref);if(!info)return null;
  const index=ref.members.findIndex(x=>x.id===member.memberId);if(index<0)return null;
- const text=info.family==='division'?info.division+' '+(info.direction==='descending'?'−':'')+member.memberId.slice(5)+'/'+info.divisions:info.family==='equal'?index+'\\'+info.divisions+(info.period&&info.period!=='2/1'?'<'+info.period+'>':''):
-  info.family==='just'?(ref.members[index].label??String(index)):String(index);
- return {text,index,root:index===0,family:info.family,referenceId:ref.id};
+ const text=memberLabel(ref.members[index])??(info.family==='division'?info.division+' '+(info.direction==='descending'?'−':'')+member.memberId.slice(5)+'/'+info.divisions:info.family==='equal'?index+'\\'+info.divisions+(info.period&&info.period!=='2/1'?'<'+info.period+'>':''):
+  String(index));
+ return {text,index,root:index===0,family:info.family,referenceId:ref.id,...(memberName(ref.members[index])?{named:true}:{})};
+}
+// The rail's equal tuning, and its scale when only some steps are named, with a
+// label on each named step. Returns a new context for a new project; labels do
+// not change any interval or identity.
+export function nameRailMembers(context,labels){
+ const {tuningRef,scaleRef,root}=readRail(context);
+ const members=tuningRef.members.map((x,i)=>labels.has(i)?{id:x.id,interval:x.interval,label:labels.get(i)}:x);
+ const tuning=m.createTuningReference({id:tuningRef.source.tuning.id,rootHz:root.hz,period:tuningRef.period,members});
+ const refs=[m.createTuningPitchReference(RAIL_TUNING,tuning,tuningRef.origin)];
+ if(scaleRef)refs.push(m.createScalePitchReference(RAIL_SCALE,m.createScaleFromTuning(RAIL_SCALE,tuning,scaleRef.members.map(x=>x.id)),root.hz));
+ return m.createPitchIdentityContext(context.roots,m.createPitchReferenceCollection(refs),refs.map(r=>({referenceId:r.id,rootId:root.id})));
 }
 
 // ---- Extra tuning guides (Guides panel) -----------------------------------

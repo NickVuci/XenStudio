@@ -22,6 +22,7 @@ import {PLAYBACK_PROFILES} from '../../packages/xen-audio/synthesis.mjs';
 import {createSoundControls} from './sound-controls.mjs';
 import {createTonalEditor} from './tonal-editor.mjs';
 import {createTuningRail} from './tuning-rail.mjs';
+import {anchorName} from './tuning-rail-model.mjs';
 import {createRhythmRail} from './rhythm-rail.mjs';
 import {createRhythmReferences} from './rhythm-references.mjs';
 import {createRhythmTempo} from './rhythm-tempo.mjs';
@@ -73,7 +74,8 @@ const scratchKey=evaluationParams.get('xen-recovery-sandbox');
 const recoveryOnly=testing&&/^[a-zA-Z0-9-]{12,80}$/.test(scratchKey??'');
 const lessonId=testing?null:lessonKey(evaluationParams.get('xen-lesson'),window.frameElement);
 let lesson=null;
-const tonnetzLink=!testing&&window.top===window&&location.hash.startsWith('#tonnetz=')?location.hash:null;
+// A progression opens in a tab of its own, or in a frame of a page from the same origin.
+const tonnetzLink=!testing&&(window.top===window||window.frameElement)&&location.hash.startsWith('#tonnetz=')?location.hash:null;
 const recoveryName=tonnetzLink?'xen-tonnetz-recovery':lessonId?'xen-lesson-'+lessonId:recoveryOnly?'xen-evaluation-recovery-'+scratchKey:'xen-workstation-recovery';
 let evaluation,refreshSystems;
 const host=createPitchWorkstationSession(createPitchDocument({project:createPitchContourProject()}),{
@@ -87,7 +89,7 @@ let soundControls=null;
 let rhythmRail=null;
 // Session-only rhythm functions and playback options; the rail is their only owner (B07-D14).
 const rhythmView=()=>rhythmRail?.view()??DEFAULT_RHYTHM_VIEW;
-let transformEditor=null,transformGhosts=null,tonalEditor=null,tuningRail=null,guidesPanel=null,tracksPanel=null,identityEditor=null,identityGhosts=null,identityKinds=new Map(),identityKindsProject=null,tonalGhosts=null,tonalProjection=null,tonalSnapCache=null,visibleTonalGuides=[];
+let transformEditor=null,transformGhosts=null,tonalEditor=null,tuningRail=null,guidesPanel=null,tracksPanel=null,identityEditor=null,identityGhosts=null,identityKinds=new Map(),noteNames=new Map(),namedGuides=[],identityKindsProject=null,tonalGhosts=null,tonalProjection=null,tonalSnapCache=null,visibleTonalGuides=[];
 let recovery=null,recoveryStore=null,recoveryTimer=null,recoveryQueued=false,recoveryBusy=false,recoveryInit=0;
 let recoveryChannel=null;
 function cancelRecoveryTimer(){if(recoveryTimer!==null){clearTimeout(recoveryTimer);recoveryTimer=null;}}
@@ -446,10 +448,11 @@ function drawGrid(){
   // The tuning rail's degrees label the gutter like piano-roll note names;
   // without them the gutter shows numeric Hz. Labels never overlap.
   const canvasRect=svg.getBoundingClientRect(),unitsPerPx=440/Math.max(1,canvasRect.height);
-  const degreeLabels=[];
+  const degreeLabels=[];namedGuides=[];
   for(const g of tonal.guides){
     // Coinciding tunings share one line: label it with each tuning's step, e.g. 4\\22 · 5/4.
     const labels=g.members.map(member=>tuningRail?.labelFor(member)).filter(Boolean);if(!labels.length)continue;
+    const named=labels.find(l=>l.named);if(named)namedGuides.push({pitch:g.pitch,name:named.text});
     const texts=[...new Set(labels.map(l=>l.text))];
     if(texts.join(' · ').length>12)texts.splice(1,texts.length-1,'+'+(texts.length-1));
     degreeLabels.push({...labels[0],text:texts.join(' · '),root:labels.some(l=>l.root),py:y(g.pitch),pitch:g.pitch});
@@ -485,7 +488,7 @@ function drawGrid(){
   if(settings.snapSource==='tonal')info.push(settings.pitchTargets.length?'Tonal lock · '+settings.pitchTargets.length+' nominal targets.':'Tonal lock · no target selected; drawing cannot snap.');
   $('guide-info').textContent=info.join(' ');
   grid.append(node('path',{d:'M'+plot.left+' '+plot.top+'V'+plot.bottom+'H'+plot.right,fill:'none',class:'axis'}),
-    node('text',{x:5*1000/Math.max(1,canvasRect.width),y:12*unitsPerPx,class:'tick-label','data-axis-title':'pitch'},labelled?(new Set(degreeLabels.map(l=>l.family)).size>1?'Tuning':degreeLabels[0].family==='just'?'Ratio':'Step'):'Hz'));
+    node('text',{x:5*1000/Math.max(1,canvasRect.width),y:12*unitsPerPx,class:'tick-label','data-axis-title':'pitch'},labelled?(new Set(degreeLabels.map(l=>l.family)).size>1?'Tuning':degreeLabels[0].family==='just'?'Ratio':degreeLabels.some(l=>l.named)?'Note':'Step'):'Hz'));
   grid.append(node('rect',{x:plot.left,y:0,width:plot.width,height:plot.top,class:'ruler-surface','aria-hidden':'true'}),node('rect',{x:0,y:plot.top,width:plot.left,height:plot.height,class:'pitch-surface','aria-hidden':'true'}));
   $('view').textContent=fmt(view.start)+'–'+fmt(view.start+view.span)+' s · '+fmt(hz(view.low))+'–'+fmt(hz(view.low+view.range))+' Hz';
   $('time-range').textContent=fmt(view.start)+'–'+fmt(view.start+view.span)+' s';
@@ -562,11 +565,27 @@ function placeBindingLink(entry,e,rect){
   const cy=y(pitch),dy=cy<plot.top+15*sy?10:-10;
   entry.link.setAttribute('transform',`translate(${cx} ${cy+dy*sy}) scale(${sx*size} ${sy*size}) rotate(-35)`);
 }
+// A note is named by the pitch target it is bound to. A free note, or one being
+// dragged, takes the name of a drawn target at exactly its pitch.
+function noteName(e,moving){
+  const bound=moving?null:noteNames.get(e.id);if(bound)return bound;
+  return namedGuides.find(g=>Math.abs(g.pitch-e.pitchCurve[0].pitch)<1e-7)?.name??null;
+}
+// The name stands above the start of the note, after its link mark if it has one.
+function placeNoteName(entry,e,rect,name){
+  if(!name){if(entry.name){entry.name.remove();entry.name=null;}return;}
+  if(!entry.name){entry.name=node('text',{class:'note-name','aria-hidden':true});entry.group.append(entry.name);}
+  if(entry.name.textContent!==name)entry.name.textContent=name;
+  const sx=1000/rect.width,sy=440/rect.height,start=Math.max(plot.left,x(e.start))+(entry.link?17:2)*sx;
+  const py=y(e.pitchCurve[0].pitch),dy=py<plot.top+18*sy?17:-7;
+  entry.name.style.display=(Math.min(plot.right,x(e.start+e.duration))-start)/sx<12?'none':'';
+  entry.name.setAttribute('transform',`translate(${start} ${py+dy*sy}) scale(${sx} ${sy})`);
+}
 function drawEvents(){
   soundControls?.sync();
   if(pendingPaint){cancelAnimationFrame(pendingPaint);pendingPaint=0;}
   const preview=gesture?.previewEvent, previews=gesture?.previewEvents, key=[view.start,view.span,view.low,view.range,plot.left,plot.right].join('/');
-  const nativeProject=canonical().project;if(nativeProject!==identityKindsProject){identityKindsProject=nativeProject;identityKinds=new Map(nativeProject.events.map(e=>[nativeEventId(e),isPitchAnchoredContour(e)?e.pitchAnchor.kind:'absolute']));}
+  const nativeProject=canonical().project;if(nativeProject!==identityKindsProject){identityKindsProject=nativeProject;identityKinds=new Map(nativeProject.events.map(e=>[nativeEventId(e),isPitchAnchoredContour(e)?e.pitchAnchor.kind:'absolute']));noteNames=new Map(nativeProject.events.flatMap(e=>{const name=isPitchAnchoredContour(e)?anchorName(nativeProject.context,e.pitchAnchor):null;return name?[[nativeEventId(e),name]]:[];}));}
   const visible=new Set();
   let previous=null;
   const rect=svg.getBoundingClientRect(),linkKey=[key,rect.width,rect.height].join('/');
@@ -590,6 +609,10 @@ function drawEvents(){
       if(entry.link){entry.link.remove();entry.link=null;entry.linkEvent=null;}
     }else if(rect.width&&rect.height&&(entry.linkEvent!==e||entry.linkKey!==linkKey)){
       placeBindingLink(entry,e,rect);entry.linkKey=linkKey;entry.linkEvent=e;
+    }
+    if(rect.width&&rect.height&&(noteNames.size||namedGuides.length||entry.name)){
+      const name=noteName(e,e!==stored),nameKey=linkKey+'/'+!!entry.link+'/'+name;
+      if(entry.nameEvent!==e||entry.nameKey!==nameKey){placeNoteName(entry,e,rect,name);entry.nameEvent=e;entry.nameKey=nameKey;}
     }
     const active=selectedIds.has(e.id);
     if(entry.active!==active){entry.path.classList.toggle('selected',active);entry.active=active;}
@@ -1932,7 +1955,8 @@ if(tonnetzLink){
   afterReplacement({queue:false});restoreGuideDisplay();
   if(!$('rhythm-snap').checked)$('rhythm-snap').click();
   setView({...fitAllMedia(),span:Math.max(.25,durationCache*1.07)},{explicit:true});
-  setTimeout(()=>status('Bass and Chords are ready. Press Play.'),0);
+  const names=readTracks(doc.tracks).map(t=>t.name);
+  setTimeout(()=>status((names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1)+' are':names[0]+' is')+' ready. Press Play.'),0);
  }catch(error){
   setTimeout(()=>status('Tonnetz import failed. '+error.message,true),0);
  }

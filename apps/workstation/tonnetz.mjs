@@ -7,11 +7,12 @@ import {bankEntry} from '../../packages/xen-audio/synthesis.mjs';
 import {createPitchDocument} from './pitch-document.mjs';
 import {emptySound} from './sound-document.mjs';
 import {planMetre} from './rhythm-rail-model.mjs';
-import {planRail,ratioText} from './tuning-rail-model.mjs';
+import {nameRailMembers,planRail,ratioText,RAIL_SCALE,RAIL_TUNING} from './tuning-rail-model.mjs';
 
 const integer=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const beat=ticks=>ticks%2 ? ticks+'/2' : (ticks/2)+'/1';
 const invalid=()=>{throw RangeError('Invalid Tonnetz progression. Reopen it from the lattice.');};
+const invalidVoices=()=>{throw RangeError('Invalid named voices. Reopen the link from its page.');};
 const audible=hz=>Number.isFinite(hz)&&hz>=15&&hz<=16000;
 function ratio(text){
  if(typeof text!=='string'||!/^\d{1,9}\/[1-9]\d{0,8}$/.test(text))invalid();
@@ -19,11 +20,14 @@ function ratio(text){
  return n/d;
 }
 
-function unpack(hash){
+function parse(hash){
  if(typeof hash!=='string'||!hash.startsWith('#tonnetz=')||hash.length>65536)invalid();
  let data;
  try{data=JSON.parse(decodeURIComponent(hash.slice(9)));}catch{invalid();}
  if(!Array.isArray(data))invalid();
+ return data;
+}
+function unpack(data,hash){
  if(data[0]===1){
   // Earlier triangles encode intervals relative to the first vertex.
   const [,edo,hz,bpm,rows]=data;
@@ -78,8 +82,49 @@ function unpack(hash){
  return {context,ref,bpm,chords,rootHz};
 }
 
+const text=(x,max)=>typeof x==='string'&&x.trim()===x&&x.length>=1&&x.length<=max&&!/[\u0000-\u001f\u007f]/.test(x);
+// Version 3: an equal tuning whose pitch targets carry note names, and one track
+// for each voice. Steps count from the root and may lie in any period.
+function voicesDocument(data){
+ const [,divisions,period,rootHz,bpm,targets,voices]=data;
+ if(data.length!==7||!integer(divisions,1,311)||!Number.isFinite(rootHz)||rootHz<20||rootHz>2000||!integer(bpm,30,300)||
+    !Array.isArray(targets)||!integer(targets.length,1,divisions)||!Array.isArray(voices)||!integer(voices.length,1,16))invalidVoices();
+ const equave=ratio(period),labels=new Map();
+ if(equave<1.01||equave>64)invalidVoices();
+ for(const target of targets){
+  if(!Array.isArray(target)||target.length!==2||!integer(target[0],0,divisions-1)||labels.has(target[0])||!text(target[1],32))invalidVoices();
+  labels.set(...target);
+ }
+ // The root always belongs to a rail scale.
+ if(!labels.has(0))invalidVoices();
+ const indices=[...labels.keys()].sort((a,b)=>a-b),whole=indices.length===divisions;
+ const context=nameRailMembers(planRail(null,{rootHz,period,tuning:{family:'equal',divisions},scale:whole?null:{kind:'custom',indices}}).context,labels);
+ const {rhythm,tempoMap}=planMetre({project:{tempoMap:null},rhythm:null},'4/4','2',String(bpm)).command;
+ const events=[],tracks=[],assignments={},preset=bankEntry('xs.triangle').preset;
+ for(const [v,voice] of voices.entries()){
+  if(!Array.isArray(voice)||voice.length!==2||!text(voice[0],80)||!Array.isArray(voice[1])||!integer(voice[1].length,1,1024))invalidVoices();
+  const ids=[];
+  for(const [i,note] of voice[1].entries()){
+   if(!Array.isArray(note)||note.length!==3||!integer(note[0],0,8192)||!integer(note[1],1,8192)||!Number.isInteger(note[2]))invalidVoices();
+   const [start,ticks,step]=note,index=((step%divisions)+divisions)%divisions;
+   if(!labels.has(index)||!audible(rootHz*equave**(step/divisions)))invalidVoices();
+   const id='v'+(v+1)+'-'+i;
+   events.push(reconstructPitchContour({anchor:'beats',id,startBeat:beat(start),durationBeats:beat(ticks),amplitude:Math.min(.12,.4/voices.length),
+    pitchAnchor:degreePitchIdentity({referenceId:RAIL_TUNING,memberId:'step-'+index,periodIndex:BigInt((step-index)/divisions)}),
+    knotIndex:0,displacementCents:0,offsets:[{offsetBeats:'0/1',cents:0}]},context));
+   ids.push(id);assignments[id]={instrument:'voices'};
+  }
+  // The first track holds every event that no other track claims.
+  tracks.push({id:'t'+(v+1),name:voice[0],instrument:'voices',...(v?{events:ids}:{}),tuning:whole?RAIL_TUNING:RAIL_SCALE,rhythm:'main'});
+ }
+ return createPitchDocument({project:createPitchContourProject({context,tempoMap,events}),rhythm,tracks,
+  sound:{...emptySound(),instruments:{voices:instantiate(preset,{instanceId:'voices'})},events:assignments}});
+}
+
 export function tonnetzDocument(hash){
- const {context,ref,bpm,chords,rootHz}=unpack(hash);
+ const data=parse(hash);
+ if(data[0]===3)return voicesDocument(data);
+ const {context,ref,bpm,chords,rootHz}=unpack(data,hash);
  const {rhythm,tempoMap}=planMetre({project:{tempoMap:null},rhythm:null},'4/4','2',String(bpm)).command;
  const instruments={bass:instantiate(bankEntry('xs.bass').preset,{instanceId:'bass'}),
   chords:instantiate(bankEntry('xs.triangle').preset,{instanceId:'chords'})};
