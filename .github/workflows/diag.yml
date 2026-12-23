@@ -1,0 +1,25 @@
+name: Diagnose other browsers (temporary)
+on:
+  push:
+    branches: ['diag/**']
+permissions:
+  contents: read
+jobs:
+  diag:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/browser
+        with:
+          browser: ${{ matrix.browser }}
+      - run: node apps/workstation/tests/_diag.mjs ${{ matrix.browser }}
