@@ -1,5 +1,5 @@
 // Help for every control, shown beside it.
-import {tooltipPosition} from '../../xenroll/index.mjs';
+import {tooltipPosition} from 'xenroll';
 const field='Enter to apply · Escape to restore the current value.';
 const help={
  save:'Export the current composition as a JSON project file.',

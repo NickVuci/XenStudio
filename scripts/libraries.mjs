@@ -1,14 +1,14 @@
-// Moves the Studio to other versions of XenCore and XenSound.
-//   npm run libraries                            pin the newest release of each and install it
-//   npm run libraries -- ../XenCore ../XenSound  try your own copies (one or both), without pinning anything;
-//                                                npm ci puts the pinned versions back
+// Moves the Studio to other versions of its libraries: XenCore, XenSound and XenRoll.
+//   npm run libraries                           pin the newest release of each and install it
+//   npm run libraries -- ../XenCore ../XenRoll  try your own copies (of any of them), without pinning anything;
+//                                               npm ci puts the pinned versions back
 import {execFileSync} from 'node:child_process';
 import {existsSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const LIBRARIES = {xencore: 'NickVuci/XenCore', '@nickvuci/xensound': 'NickVuci/XenSound'};
+const LIBRARIES = {xencore: 'NickVuci/XenCore', '@nickvuci/xensound': 'NickVuci/XenSound', xenroll: 'NickVuci/XenRoll'};
 function npm(...args) {
   const cli = process.env.npm_execpath;   // set by npm run; works the same on Windows
   execFileSync(cli ? process.execPath : 'npm', [...(cli ? [cli] : []), ...args, '--no-audit', '--no-fund'], {cwd: root, stdio: 'inherit'});
@@ -41,9 +41,9 @@ function tryCopies(folders) {
   for (const folder of folders) {
     const manifest = resolve(folder, 'package.json');
     const name = existsSync(manifest) && JSON.parse(readFileSync(manifest, 'utf8')).name;
-    if (!(name in LIBRARIES)) throw new Error(folder + ' is not a copy of XenCore or XenSound.');
+    if (!(name in LIBRARIES)) throw new Error(folder + ' is not a copy of XenCore, XenSound or XenRoll.');
   }
-  // Packed and copied in, as a release would be: a link would give XenSound a second XenCore.
+  // Packed and copied in, as a release would be: a link would give the others a second XenCore.
   npm('install', '--no-save', '--install-links', ...folders.map(folder => resolve(folder)));
   console.log('Installed from ' + folders.join(' and ') + '. Nothing is pinned; npm ci puts the pinned versions back.');
 }
