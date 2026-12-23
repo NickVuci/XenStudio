@@ -54,8 +54,12 @@ export async function verifyInstrumentPanel(browser, url) {
       await q('instrument-results').waitFor();
 
       // Layout: a sheet on narrow screens, a side panel that the page makes room for on desktop.
-      const box = await page.locator('.sound-picker-body').boundingBox();
-      if (viewport.width < 900) assert.ok(box.x <= 1 && Math.abs(box.width - viewport.width) <= 2, 'full-width sheet');
+      // WebKit can measure a frame early, before the page behind the sheet has given up its scrollbar.
+      const measure = () => page.locator('.sound-picker-body').boundingBox();
+      const fits = r => viewport.width >= 900 || r.x <= 1 && Math.abs(r.width - viewport.width) <= 2;
+      let box = await measure();
+      for (let i = 0; i < 20 && !fits(box); i++) { await page.waitForTimeout(50); box = await measure(); }
+      if (viewport.width < 900) assert.ok(fits(box), 'full-width sheet: ' + JSON.stringify(box));
       else {
         assert.ok(box.x > viewport.width / 2 && box.width >= 300, 'side panel on the right');
         const padding = await page.evaluate(() => parseFloat(getComputedStyle(document.body).paddingRight));
