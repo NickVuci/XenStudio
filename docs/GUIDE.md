@@ -1,0 +1,100 @@
+# Using XenStudio
+
+Open it at <https://nickvuci.github.io/XenStudio/>. Nothing has to be installed. To have it as one file that also opens without a connection, run `npm run build` in a copy of this repository and open `dist/xenstudio/index.html`.
+
+The piano roll starts empty: pitch goes up, time goes right, and a note can have any pitch and any start. Tunings are listed down the left side and rhythms along the bottom. Each has a **+** to add one, an eye that shows its lines and a padlock that makes notes snap to them. The two are independent: a hidden tuning still snaps while it is locked.
+
+## Notes
+
+- **Draw.** Hold **Draw**, slide up to **Note**, **Curve** or **Select** and let go, or tap it and tap a choice. The keys are N, C and V. A note is held at one pitch. A curve follows your hand.
+- **Select.** Tap notes or drag a box around them. With a mouse, hold Shift to add to the selection. Drag a selected note to move everything selected. Drag either end to stretch it, curve and all.
+- **Erase.** Tap **Erase** (E), then tap notes or sweep across them. Dragging with the right mouse button erases without changing tools. One sweep is one step to undo.
+- **Copy**, **Duplicate** and **Delete** appear with a selection, and **Paste** once something is copied. Paste puts the notes at the playhead on the active track and moves the playhead behind them. Duplicate repeats the selection right after itself. With Ctrl or Cmd the keys are C, V and D.
+- With something selected, **Edit** has exact numbers for a single note, **Transform pitch** (by an exact ratio, by steps of an equal division, by cents, or to the nearest lines) and **Pitch identity**. A note starts out as a plain pitch. Binding it to a degree of a tuning or to an interval makes it follow when that tuning changes.
+- **Moving around.** Two fingers pan and pinch in any tool. With a mouse, scroll, or hold Ctrl or Cmd to zoom. The bars above and beside the roll show where you are: drag one to move, or its ends to zoom. The numbers at both ends of each axis can be typed over. **View** has **Fit all** (F) and more. **Focus piano roll** (Shift+F) hides everything else, and Escape comes back.
+- Every key is listed under **More → Shortcuts**.
+
+## Tracks
+
+Tap a track's number to work on it, its name for its settings, and **+** for a new one with the same settings. **M** mutes it and the slider sets its level. Both last until you open another project, and they apply to WAV files too.
+
+A track has its own tuning, root, rhythm and instrument. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
+
+## Tuning
+
+Open the Tuning panel with a tuning's name, or press **T**.
+
+- **Root:** a note name and octave, or Hz.
+- **Period:** octave, tritave, fifth, or any exact interval such as `5/2` or `2^(19/12)`.
+- **Tuning:** equal divisions, just intonation from a preset or your own ratios, or a temperament from a generator such as `5^(1/4)`.
+- **Scale:** moment-of-symmetry patterns and their modes, common 12-note scales, or tap degrees on and off.
+
+Every change is one step to undo. If notes are bound to a degree that would move, the panel asks whether they move with the tuning or keep their pitch.
+
+**Tunings and colours** sets the colour, opacity and line style of each tuning, and adds more tunings on the same root. **Scale analysis & tuning files** analyses a scale, makes tonality diamonds, maps scales through 47 temperaments, and writes Scala (`.scl`, `.kbm`), AnaMark (`.tun`) and MIDI tuning (`.syx`) files. **Tonal references** is the full list behind the panel, with several independent roots.
+
+A degree can have a name, from a link or from the member list in **Tonal references**. Names stand beside the roll instead of step numbers, and beside each note on that degree. They are saved with the project, and go when you choose another tuning. The font `Secor Signs` supplies the Sagittal signs for 72-EDO and George Secor's signs of 1975 ([licence](../src/SECOR-SIGNS-OFL.txt)).
+
+## Rhythm
+
+Open the Rhythm panel with a rhythm's name, or press **R**. ♩ is always one beat.
+
+- **The top row** has the tempo, the metre and subdivision of the lane called `main`, and switches for all lanes: **Guides**, **Snap time** and **Metronome**. **Grid lines** adds plain lines for seconds and Hz.
+- **Lanes.** Each rhythm is a lane with a time signature (or a number of pulses in a span), a subdivision, and **Show**, **Snap** and **Click**. In its strip, tap a beat to accent or silence it, and drag to shift the lane. **+ Pulses** adds a cross-rhythm such as 3:2. The arrow opens the same choices for bars, beats and subdivisions separately, and the swatch the lane's name and style. Below the lanes it says how often they all line up.
+- **Tempo.** One tempo, or a list of points with steps and ramps between them. The **Tempo lane** draws it lined up with the roll: drag a point, Alt+click to add one, Delete to remove it.
+- **Editing.** Notes are anchored to seconds, and stay where they are when the tempo changes, or to beats, and move with it. Here you choose which, for new notes and for the selection. **Quantize group onset** moves the selection to the nearest line, as one.
+- **Metronome.** How clicks that coincide sound, and a click without notes.
+
+Changing a lane never moves a note. Tuning and rhythm snap separately. With **Snap time** on, drawing fills whole cells of the grid.
+
+## Sound
+
+**Instrument** opens a panel beside the roll. **Browse** searches the bank of 114 instruments: arrow keys move, Enter chooses, Space plays the highlighted one. **Play** has four main controls, the level and an A/B comparison. **Edit** has the sources, filter, effects and modulation. **Library** keeps your own patches in this browser and moves them in and out as files. **Mix** has buses, effects and expression for a selected note.
+
+**Assign to selection** gives the selected notes the instrument. With nothing selected, **Set project default** gives it to every note without one of its own. If you edit an instrument that several notes share, choose between **Update shared instrument** and **Apply to selection as new instance**.
+
+If a project uses a sample that isn't here, **Locate asset…** takes the file and checks that it is the right one.
+
+If playback stutters, choose another profile under **More → Playback profile**, or **Calibrate this device** first. If the line reaches notes before you hear them, pause and raise the delay under **More → Audio sync**. This browser remembers it. A link with `?xen-sync-ms=110` sets it once.
+
+## Recording
+
+1. Add a tuning with the **+** on the left, or record free pitch without one.
+2. Choose a track and put the playhead where the take begins. Open the microphone next to the loop button. **Turn mic on** shows your pitch without recording. **Record** starts a take.
+3. Sing or play one line, with headphones on. The dot is your pitch, the ring is the target, and the reading says how many cents you are above or below. Quiet or unpitched moments leave gaps.
+4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. Blue is what you sang and orange is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.
+5. **Original WAV** and **Tuned WAV** save the take. **Load audio** brings one back at the playhead, or at its own start time if XenStudio named the file.
+
+Takes stay in this tab. Save them as WAV before you close it: project files, recovery and MIDI don't have them. **Export** does include them in its WAV. Each take gets a track of its own. There is room for eight, up to two minutes each. Closing or hiding the page stops the recording.
+
+It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy attacks and fast slides can confuse it, and large corrections can be heard. Compare with the original before you keep one. The delay of the microphone can shift a take slightly.
+
+## Files
+
+- **Save** downloads the project as a file, and **Load** opens one. The format is described in [XenCore](https://github.com/NickVuci/XenCore/blob/master/docs/PROJECT_FILE.md). It keeps ratios, beats and tunings exact. A file that isn't valid is refused as a whole.
+- **Recovery** keeps a working copy in this browser as you go. After a restart, **More → Recovery** offers the last copy or the one before. It isn't a backup: a browser can clear it. Save a file.
+- **Export → Download WAV** renders the mix in stereo, up to five minutes and 4,096 notes.
+- **Export → MIDI options** writes a file for a DAW, as MPE, as one track per voice, or as plain notes with tuning files, and says what MIDI couldn't carry. Set the synth's pitch-bend range to the one you exported with. [How each works](https://github.com/NickVuci/XenCore/blob/master/docs/MIDI_EXPORT.md).
+- **L** or the loop button repeats the project from the start. A WAV has it once.
+
+## Generalized Tonnetz
+
+In the [Generalized Tonnetz](https://generalizedtonnetz.nickvuci.com/), select **Progression**, tap triangles in order and choose **XenStudio**. The progression opens here as a **Bass** and a **Chords** track. These sessions have a recovery copy of their own, and the link always opens the original again, so save the project to keep your changes.
+
+Other pages can link the same way. The address is `https://nickvuci.github.io/XenStudio/#tonnetz=` followed by one of these as URI-encoded JSON:
+
+| | Form | Each row, target or note |
+| --- | --- | --- |
+| 1 | `[1, edo, referenceHz, bpm, rows]` | `[rootDegree, diagonalSteps, rightSteps, bassVertex, eighthNotes]`. The three pitches are the root, root + diagonal and root + right. The bass vertex counts from 0 and sounds two octaves below the reference octave |
+| 2 | `[2, kind, equave, referenceHz, bpm, rows]` | With `kind` a number of equal divisions (1–311) or `"ji"`: `[eighthNotes, bassIndex, ...pitchClasses]`, where pitch classes are degrees from 0 or reduced ratios. The first sets the upper voicing, lower ones rise by an equave, and the bass drops a whole number of equaves, about two octaves. With `"hz"`: `[eighthNotes, bassHz, ...upperHz]`, voiced already |
+| 3 | `[3, divisions, period, referenceHz, bpm, targets, voices]` | A target is `[step, name]` within one period, and step 0 has to be there. A voice is `[trackName, notes]` and a note `[startEighth, eighthNotes, step]`, in any period, on a target. The targets become the scale, and each voice a track |
+
+Notes are anchored to beats, and in all but the `"hz"` form to degrees. The first two forms take up to 128 steps of 16 upper voices. The third takes 16 voices of 1,024 notes, with names up to 32 characters.
+
+## Lessons
+
+A page on the same site can frame XenStudio with `?xen-lesson=` and `ji-melody`, `ji-chord` or `ji-lab`, and then call `openXenStudioLesson` in it (or `openXenRollLesson`, its older name). IntroToXen's lessons use this. A lesson has its own recovery copy.
+
+## Testing Centre
+
+Open <https://nickvuci.github.io/XenStudio/?xen-tests=1> for the Studio with a list of guided tasks beside it, starting with **Quick smoke**. It watches what you do on a scratch project and asks what you saw and heard. Your own project is left alone. **Report feedback**, under **More**, shows you everything a report contains before you send it. [How it works](TESTING_CENTRE.md).

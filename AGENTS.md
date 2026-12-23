@@ -15,10 +15,10 @@ is short. Everything underneath comes from three libraries with strict tests of 
 - [XenRoll](https://github.com/NickVuci/XenRoll): the piano roll itself: notes, guides, tools, gestures,
   snapping, selection, clipboard, zoom and the overview bars.
 
-The app's modules are in `apps/workstation/`. Don't add musical logic to a panel: put it in XenCore. Words,
-colours and sizes belong here. Something new on the roll, like chords or a spectrum, also belongs here, as an
-[overlay or a lane](https://github.com/NickVuci/XenRoll#drawing-on-it) that the app adds. It only goes into XenRoll
-if every page would want it.
+The page is `index.html`, and its modules and styles are in `src/`. Don't add musical logic to a panel: put it
+in XenCore. Words, colours and sizes belong here. Something new on the roll, like chords or a spectrum, also
+belongs here, as an [overlay or a lane](https://github.com/NickVuci/XenRoll#drawing-on-it) that the app adds. It
+only goes into XenRoll if every page would want it.
 
 ## What it may import
 
@@ -29,7 +29,13 @@ No other npm package at run time.
 
 Two doors are open to the outside. Keep both working: lessons frame `/XenStudio/?xen-lesson=<id>` and call
 `openXenStudioLesson`, and other pages link to `/XenStudio/#tonnetz=…`
-([formats](apps/workstation/README.md#generalized-tonnetz)).
+([formats](docs/GUIDE.md#generalized-tonnetz)).
+
+## Documents
+
+`docs/` says what is true now: the [guide](docs/GUIDE.md) for people who use the Studio, and its
+[status](docs/STATUS.md). When you change what someone sees or does, change the guide with it. What you did and
+how you tested it goes in the commit, not in a new file.
 
 ## Test
 
