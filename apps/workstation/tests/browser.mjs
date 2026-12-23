@@ -1,3 +1,8 @@
+// The piano roll and the app around it in real browsers. Strict: a pull request that touches the
+// piano roll or the musical model waits for it in Chromium, and it runs in all three browsers at night.
+//   npm run test:roll                       Chromium, without the long audio renders (a few minutes)
+//   node apps/workstation/tests/browser.mjs   with them (first run generate-xensound-projects.mjs)
+//   XEN_BROWSERS=chromium,firefox,webkit      which browsers; the full scenario is Chromium only
 import {editCommand,openCommands,muteDrawing,seekTo} from './reveal-helper.mjs';
 import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
@@ -80,22 +85,14 @@ async function loadEmpty(p){
  await p.locator('#file').setInputFiles({name:'empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(wire({events:[]})))});
  await p.locator('#status').filter({hasText:'Project loaded.'}).waitFor();
 }
+const selected=engines(),renders=!process.argv.includes('--skip-renders');
 let browser;
 const close=(actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<tol,actual+' != '+expected);
 try{
-  browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
-  await verifySoundPCM(browser,url);await verifyChunkedExport(browser,url);await verifyCostForecast(browser,url);await verifySoundProjectSet(browser,url);await verifySoundUI(browser,url);await verifyInstrumentPanel(browser,url);await verifyClassicInstrument(browser,url);await verifyStudioProjects(browser,url);
-  await verifyTouchAudioUnlock(playwright,url);
-  await verifyIndexedRecovery(browser,url);
-  await verifyNativeCanvas(browser,url);
-  await verifyFileRecoveryHost(browser,url);
-  await verifyTonalHost(browser,url);await verifyTuningRail(browser,url);await verifyNoteNames(browser,url);await verifyRhythmRail(browser,url);await verifyRhythmReferences(browser,url);await verifyRhythmTempo(browser,url);await verifyRhythmEditing(browser,url);await verifyRhythmSnap(browser,url);await verifyTouchNavigation(browser,url);await verifySystems(browser,url);await verifyGuides(browser,url);await verifyTracks(browser,url);await verifyMidiExport(browser,url);await verifyIdentityHost(browser,url);await verifyTransformHost(browser,url);await verifyIntegratedWorkflows(browser,url);await measureInteractionLatency(browser,url,'chromium');
-  await verifyEvaluation(browser,url,{listening:true});
-  for(const name of engines().filter(name=>name!=='chromium')){ // Chromium above always runs
+  for(const name of selected.filter(name=>name!=='chromium')){
     const other=await playwright[name].launch({headless:true});
     try {
-      await verifySoundPCM(other,url);
-      await verifySoundProjectSet(other,url);
+      if(renders){await verifySoundPCM(other,url);await verifySoundProjectSet(other,url);}
       await verifySoundUI(other,url);
       await verifyInstrumentPanel(other,url);
       await verifyIndexedRecovery(other,url);
@@ -127,6 +124,16 @@ try{
       await other.close();
     }
   }
+  if(selected.includes('chromium')){
+  browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+  if(renders){await verifySoundPCM(browser,url);await verifyChunkedExport(browser,url);await verifyCostForecast(browser,url);await verifySoundProjectSet(browser,url);}
+  await verifySoundUI(browser,url);await verifyInstrumentPanel(browser,url);await verifyClassicInstrument(browser,url);await verifyStudioProjects(browser,url);
+  await verifyTouchAudioUnlock(playwright,url);
+  await verifyIndexedRecovery(browser,url);
+  await verifyNativeCanvas(browser,url);
+  await verifyFileRecoveryHost(browser,url);
+  await verifyTonalHost(browser,url);await verifyTuningRail(browser,url);await verifyNoteNames(browser,url);await verifyRhythmRail(browser,url);await verifyRhythmReferences(browser,url);await verifyRhythmTempo(browser,url);await verifyRhythmEditing(browser,url);await verifyRhythmSnap(browser,url);await verifyTouchNavigation(browser,url);await verifySystems(browser,url);await verifyGuides(browser,url);await verifyTracks(browser,url);await verifyMidiExport(browser,url);await verifyIdentityHost(browser,url);await verifyTransformHost(browser,url);await verifyIntegratedWorkflows(browser,url);await measureInteractionLatency(browser,url,'chromium');
+  await verifyEvaluation(browser,url,{listening:true});
   // The actual launcher's URL resolves all shared engine modules and provides MIME types.
   for(const path of ['apps/workstation/app.mjs','public/xen-tune-core.browser.js',
     'packages/xen-audio/index.mjs','packages/xen-music/index.mjs']){
@@ -1431,6 +1438,7 @@ try{
     console.log('ACCEPTANCE B02.6e 9,14,18 PASS preceding nonlinear preview and recovery browser assertions');
   }
   console.log('PASS: browser drawing, polyphony, curve audition, move, resize, delete, pan/zoom, save/load, invalid import, playback, seek, pause/stop, touch drawing/selection and cancellation.');
+  }
 }finally{
   if(browser)await browser.close();
   if(server.exitCode===null&&server.signalCode===null){const exited=once(server,'exit');server.kill();await exited;}

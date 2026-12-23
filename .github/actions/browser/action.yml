@@ -1,0 +1,29 @@
+name: Browser with sound
+description: Installs one Playwright browser and a virtual sound card, so audio runs in real time on a headless runner. Run npm ci first.
+inputs:
+  browser:
+    description: chromium, firefox or webkit
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Playwright version
+      id: playwright
+      shell: bash
+      run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: ms-playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ inputs.browser }}
+    - name: Install ${{ inputs.browser }}
+      shell: bash
+      run: npx playwright install --with-deps ${{ inputs.browser }}
+    - name: Virtual sound card
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y pulseaudio pulseaudio-utils gstreamer1.0-pulseaudio
+        pulseaudio --start --exit-idle-time=-1
+        pactl load-module module-null-sink sink_name=xen_ci rate=48000
+        pactl set-default-sink xen_ci
+        echo "PULSE_SINK=xen_ci" >> "$GITHUB_ENV"

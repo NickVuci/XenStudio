@@ -1,7 +1,7 @@
 // Only the published app has a sibling version marker. Never poll portable builds.
 export function watchDeployment(build, capture, restore) {
   if (location.protocol !== 'https:' || location.hostname !== 'nickvuci.github.io' ||
-      !/^\/XenCore\/workstation\/(index\.html)?$/.test(location.pathname) ||
+      !/^\/XenStudio\/(index\.html)?$/.test(location.pathname) ||
       !/^[a-f0-9]{40}$/.test(build)) return;
 
   const badge = document.createElement('small');

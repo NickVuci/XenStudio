@@ -4,7 +4,7 @@
 
 This is the accepted B.01–B.03 executable under B.04 release verification, not an official release. The existing v0.1.1 artifact label is retained for compatibility; no release version has been authorized.
 
-- **Start:** from the repository root, run `npm ci`, then `python apps/workstation/serve.py` (Windows: `py` if necessary). Open the printed URL. Alternatively run `npm run release:workstation`, or extract the successful CI artifact, and open the standalone `index.html`. Portable execution does not need network access; some OS file previewers do not execute local HTML.
+- **Start:** from the repository root, run `npm ci`, then `python apps/workstation/serve.py` (Windows: `py` if necessary). Open the printed URL. Alternatively run `npm run build`, or extract the `xenstudio` artifact of a successful CI run, and open the standalone `index.html`. Portable execution does not need network access; some OS file previewers do not execute local HTML.
 - **Audio sync:** If the line reaches notes early, pause and open **More → Audio sync**. Apply the extra delay in milliseconds. Reset restores automatic compensation. This browser remembers the setting across sessions when local storage is available. Project files and scheduled audio stay unchanged. A top-level link with `?xen-sync-ms=110` applies 110 ms of additional playhead compensation once on opening. Use the value calibrated for your output and reset it when changing devices.
 - **Tracks** — Tap a number to switch tracks, a title to open settings, or **+** to add a track. Mute and volume work independently.
 - **Loop** — Press **L** or tap the repeat arrows beside Stop. Playback continues from the playhead, then repeats from zero through the end of the project, including recordings. Recording turns looping off. Loop mode is temporary and WAV export renders one pass.
@@ -24,7 +24,7 @@ This is the accepted B.01–B.03 executable under B.04 release verification, not
 - **MIDI export (B.08.1):** the **MIDI** menu beside Save/Load writes a Standard MIDI File for a DAW: **MPE** (one track per instrument, each note on its own channel with pitch bend, default ±48), **Split tracks** (one ordinary track per voice with its own pitch bend, default ±2, for any VST with one instance per track) or **Notes + tuning files** (a .zip of plain notes with .scl, .kbm and .tun for the tuning panel's tuning). Tempo maps become tempo changes, the 4/4, 7/8 and other metre presets become time signatures, and instruments become tracks. The menu reports what MIDI could not carry exactly. Set the synth's pitch-bend range to the exported range. The project is not changed. See [B.08.1](https://github.com/NickVuci/XenCore/blob/master/docs/B08_1_MIDI_EXPORT.md).
 - **Save and recovery:** there is one project file format, `xen-workstation-project-v1` (music `xen-music-contour-v1`, optional pitch context, rhythm collection and tempo map). It keeps exact identities and temporal structure. Files in any other format are rejected; there are no import converters or lossy export copies before the first versioned release. IndexedDB stores working-copy recovery with conflicts and previous generations; it is not durable backup. Export JSON and reopen to verify. Undo history is not persisted. Storage permissions and file download support depend on browser/origin.
 - **Limits:** the editor's historical audible range and resource budgets remain enforced; near-limit and physical-device usability are not guaranteed. No per-knot anchoring or XenSound branch features are included. Desktop automated WebKit is not physical Safari. The listening lab does not replace full editing or physical listening tests.
-- **Verify** using the [development and CI policy](https://github.com/NickVuci/XenCore/blob/master/docs/DEVELOPMENT_AND_CI_POLICY.md). Comprehensive browser checks require the pinned Playwright installation and `PLAYWRIGHT_MODULE`. See [B.03 integrated acceptance](https://github.com/NickVuci/XenCore/blob/master/docs/B03_6G_INTEGRATED_ACCEPTANCE.md), [B.04 audit](https://github.com/NickVuci/XenCore/blob/master/docs/B04_1_RELEASE_CANDIDATE_AUDIT.md) and [manual checklist](https://github.com/NickVuci/XenCore/blob/master/docs/B04_2_MANUAL_ACCEPTANCE.md).
+- **Verify** as described in [AGENTS.md](../../AGENTS.md). The acceptance records of earlier milestones are in XenCore: [B.03](https://github.com/NickVuci/XenCore/blob/master/docs/B03_6G_INTEGRATED_ACCEPTANCE.md), [B.04 audit](https://github.com/NickVuci/XenCore/blob/master/docs/B04_1_RELEASE_CANDIDATE_AUDIT.md) and [manual checklist](https://github.com/NickVuci/XenCore/blob/master/docs/B04_2_MANUAL_ACCEPTANCE.md).
 
 ## Historical milestone notes
 
@@ -37,7 +37,7 @@ packages. No build step or new runtime dependencies.
 
 ## Run the portable release
 
-Download the `xen-workstation-v0.1.1` artifact from a successful workstation CI run, extract it, and open `index.html` directly. The generated release embeds the shared engine code and CSS, and requires no server or internet connection. For a local build, run `npm ci` and `node apps/workstation/scripts/build-release.mjs` at repository root; open `dist/workstation/index.html`.
+Download the `xenstudio` artifact from a successful Verify XenStudio run, extract it, and open `index.html` directly. The generated release embeds the shared engine code and CSS, and requires no server or internet connection. For a local build, run `npm ci` and `npm run build` at repository root; open `dist/workstation/index.html`.
 
 ## Run from source
 
@@ -124,30 +124,12 @@ Single-pointer drawing is supported; multitouch gestures are not implemented.
 
 ## Tests
 
-When selected by XenCore CI, the Workstation browser job uses Playwright for
-interaction and integration tests across Chromium, Firefox and WebKit. It launches the actual Python development server, tests correct module MIME types and visible startup errors, then exercises the editor. Tests
-cover mouse and touch drawing, audition, editing, viewport navigation, file
-round trips, malformed imports, scheduled playback and seek/cancel behavior.
-Audio calls are instrumented in the browser tests while using actual Web Audio.
-Rendered PCM accuracy is independently covered by the existing Xen Music and
-Xen Audio tests. Physical iOS/Android devices and real hardware latency are
-not verified by desktop Chromium touch emulation.
-
-Run locally from repository root with Playwright installed separately:
-
-```sh
-PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs node apps/workstation/tests/browser.mjs
-```
-
-No public deployment or migration of other applications is included.
-Root/period settings and locking are included in B.01.6; scale templates and
-other theoretical features remain outside this milestone.
-
-The reference and file-format unit tests run with
-`node --test apps/workstation/tests/reference.test.mjs`. The browser suite also
-checks ratio/cents input, visible guides, locked/unlocked drawing, non-destructive
-settings changes, locked movement, explicit retuning, dense guides and legacy/
-new project round trips.
+[AGENTS.md](../../AGENTS.md) has the commands. `tests/browser.mjs` launches the actual Python development
+server, checks module MIME types and visible startup errors, then exercises the editor: mouse and touch
+drawing, audition, editing, viewport navigation, file round trips, malformed imports, scheduled playback,
+seek and cancel. Audio calls are instrumented while using actual Web Audio. `tests/model-to-audio-browser.mjs`
+measures the rendered audio of whole projects, and XenSound tests its own accuracy in its own repository.
+Physical iOS/Android devices and real hardware latency are not verified by desktop touch emulation.
 
 ## B.01.8a transport
 
@@ -170,7 +152,7 @@ Select an event to show its inspector: enter start, duration, first frequency (H
 
 ## B.01.8d stable baseline
 
-Shared ESM packages: `packages/xen-math/index.mjs`, `packages/xen-music/index.mjs`, `packages/xen-audio/index.mjs` and `packages/xen-transport/index.mjs`. The Math entry point reexports the generated bundle; original root exports and existing bundle URLs remain compatible. Runtime code needs no npm dependencies. Install pinned development dependencies with `npm ci`. For full verification install Playwright 1.51.1 separately and its Chromium, Firefox and WebKit browsers, then run `PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs npm run verify`. Unit-only: `npm run verify -- --unit`. Browser-only after unit/build verification: `npm run verify -- --browser`. CI uses the same entry point and publishes the portable artifact only if every check passes. A file:// test blocks all HTTP(S) requests and asserts none were attempted, without asking browser offline emulation to block local navigation. Actual physical-device compatibility and recovery permissions vary. No schema or musical feature changes.
+Shared ESM packages: `packages/xen-math/index.mjs`, `packages/xen-music/index.mjs`, `packages/xen-audio/index.mjs` and `packages/xen-transport/index.mjs`. The Math entry point reexports the generated bundle; original root exports and existing bundle URLs remain compatible. Runtime code needs no npm dependencies. Install pinned development dependencies with `npm ci`. Verification commands: [AGENTS.md](../../AGENTS.md). A file:// test blocks all HTTP(S) requests and asserts none were attempted, without asking browser offline emulation to block local navigation. Actual physical-device compatibility and recovery permissions vary. No schema or musical feature changes.
 
 ## B.01.9a selection and editing workflow
 

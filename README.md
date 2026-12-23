@@ -2,13 +2,15 @@
 
 XenStudio (formerly XenRoll) is a browser-based piano roll for writing, tuning, recording and exporting xenharmonic music. It combines [XenCore](https://github.com/NickVuci/XenCore) for mathematics, musical data, rhythm and transport with [XenSound](https://github.com/NickVuci/XenSound) for rendering and synthesis.
 
+**[Open XenStudio](https://nickvuci.github.io/XenStudio/)** · [Listening Lab](https://nickvuci.github.io/XenStudio/listening/), ten test projects to hear on any device
+
 ## Run locally
 
-With Node.js 22 or newer and Python 3, run `npm ci` followed by `npm start`. Open the printed URL. The editor source lives in [apps/workstation](apps/workstation/README.md). Run `npm test` for the workstation tests. Run `npm run build` to produce a portable, self-contained `dist/workstation/index.html` that opens offline.
+With Node.js 22 or newer and Python 3, run `npm ci` followed by `npm start`. Open the printed URL. The editor source lives in [apps/workstation](apps/workstation/README.md). Run `npm run build` to produce a portable, self-contained `dist/workstation/index.html` that opens offline. How to test and ship a change: [AGENTS.md](AGENTS.md).
 
 ## Compatibility
 
-The [established workstation URL](https://nickvuci.github.io/XenCore/workstation/) stays in place for lesson embeds and Tonnetz progressions. XenStudio keeps the project format, recovery database and settings keys. It accepts original and tuned XenRoll recording names as well as new XenStudio WAVs. Both `openXenStudioLesson` and `openXenRollLesson` are available in lesson mode.
+Every push to `main` that passes its check goes live at `https://nickvuci.github.io/XenStudio/`, the one address that lessons, Tonnetz links and people use. The earlier address, `/XenCore/workstation/`, forwards here with its query and fragment. Both are on the same origin, so projects, recovery copies and settings carry over. XenStudio keeps the project format, recovery database and settings keys. It accepts original and tuned XenRoll recording names as well as new XenStudio WAVs. Both `openXenStudioLesson` and `openXenRollLesson` are available in lesson mode.
 
 ## Updating dependencies
 
