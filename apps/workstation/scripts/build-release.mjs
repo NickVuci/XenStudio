@@ -5,10 +5,15 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const app=new URL('../',import.meta.url);
 const out=new URL('../../../dist/workstation/',import.meta.url);
-const [html,css,license]=await Promise.all([
-  readFile(new URL('index.html',app),'utf8'),readFile(new URL('style.css',app),'utf8'),
-  readFile(new URL('../../../LICENSE',import.meta.url),'utf8')
+const [page,license]=await Promise.all([
+  readFile(new URL('index.html',app),'utf8'),readFile(new URL('../../../LICENSE',import.meta.url),'utf8')
 ]);
+// Every stylesheet goes into the page, in the same order.
+let html=page;
+for(const [link,href] of page.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)){
+  const css=await readFile(new URL(href,app),'utf8');
+  html=html.replace(link,()=>'<style>'+css+'</style>');
+}
 let commit='source-unidentified';
 const ciCommit=process.env.GITHUB_SHA;
 if(/^[0-9a-f]{40}$/.test(ciCommit??''))commit=ciCommit;
@@ -22,8 +27,7 @@ const result=await build({absWorkingDir:root,entryPoints:['apps/workstation/app.
 const script=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
 const bootstrap='(function(){const status=document.getElementById("status");try{\n'+script+
   '\nstatus.dataset.error="false";status.textContent="Ready.";}catch(e){console.error(e);status.dataset.error="true";status.textContent="Startup failed: "+e.message;}}());';
-const standalone=html.replace('<link rel="stylesheet" href="./style.css">','<style>'+css+'</style>')
-  .replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+bootstrap+'</script>');
+const standalone=html.replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+bootstrap+'</script>');
 await mkdir(out,{recursive:true});
 await writeFile(new URL('index.html',out),standalone);
 await writeFile(new URL('version.txt',out),commit+'\n');

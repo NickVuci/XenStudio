@@ -4,7 +4,7 @@ import * as m from 'xencore';
 import * as music from 'xencore/music';
 import * as r from 'xencore/rhythm';
 import {createPitchDocument,encodePitchDocument,decodePitchDocument,createPitchWorkstationSession,proposeTonalContext} from 'xencore/project';
-import {drawCommand,moveCommand,resizeCommand,inspectorCommand} from '../canvas-host.mjs';
+import {drawCommand,moveCommand,resizeCommand,inspectorCommand} from '../commands.mjs';
 import {groupBounds} from '../selection.mjs';
 const cents=f=>1200*Math.log2(f),near=(a,b,e=1e-8)=>assert.ok(Math.abs(a-b)<=e,a+' != '+b);
 const ratio=(n,d=1n)=>m.normalizeIntervalValue(m.makeRationalExpr(m.BigRational.from(n,d)));

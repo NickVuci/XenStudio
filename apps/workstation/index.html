@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>XenStudio — Freeform</title>
   <meta name="xencore-build" content="source-unidentified">
+  <link rel="stylesheet" href="../../xenroll/xenroll.css">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -270,11 +271,7 @@
         <div class="canvas-layout">
           <div class="time-axis-controls" role="group" aria-label="Time axis and viewport">
             <label class="axis-bound time-bound"><input id="view-start" form="viewport-form" type="number" step="any" required min="0" aria-label="Visible start time (seconds)" autocomplete="off"><span>s</span></label>
-            <div class="time-nav-group time-buttons" role="group" aria-label="Time navigation"><span class="timeline-domain" aria-label="Full timeline extent">Timeline 0–<span id="time-domain-end">8 s</span></span><button id="time-out" aria-label="Zoom time out">−</button><div id="time-navigator" class="viewport-navigator horizontal" aria-label="Time viewport navigator" data-axis="time">
- <div class="navigator-window"><span class="navigator-body" data-nav-part="body" tabindex="0" role="slider" aria-label="Visible time start"></span>
-  <span class="navigator-grip start" data-nav-part="low" tabindex="0" role="slider" aria-label="Resize time start"></span>
-  <span class="navigator-grip end" data-nav-part="high" tabindex="0" role="slider" aria-label="Resize time end"></span>
- </div><span class="navigator-marker" aria-hidden="true"></span></div><button id="time-in" aria-label="Zoom time in">+</button>
+            <div class="time-nav-group time-buttons" role="group" aria-label="Time navigation"><span class="timeline-domain" aria-label="Full timeline extent">Timeline 0–<span id="time-domain-end">8 s</span></span><button id="time-out" aria-label="Zoom time out">−</button><div id="time-navigator" role="group" aria-label="Time viewport navigator" data-axis="time"></div><button id="time-in" aria-label="Zoom time in">+</button>
             </div>
             <div class="buttons axis-buttons time-buttons">
               <button id="time-left" class="axis-pan-button" aria-label="Scroll time left">←</button><button id="time-right" class="axis-pan-button" aria-label="Scroll time right">→</button><button id="fit-time" aria-label="Fit time">Fit</button>
@@ -282,11 +279,7 @@
             <label class="axis-bound time-bound"><input id="view-end" form="viewport-form" type="number" step="any" required min="0" aria-label="Visible end time (seconds)" autocomplete="off"><span>s</span></label>
           </div>
           <div class="pitch-axis-controls" aria-label="Pitch viewport"><button type="button" aria-label="Zoom pitch in" id="axis-plus">+</button>
-            <div id="pitch-navigator" class="viewport-navigator vertical" aria-label="Pitch viewport navigator" data-axis="pitch">
- <div class="navigator-window"><span class="navigator-body" data-nav-part="body" tabindex="0" role="slider" aria-label="Visible pitch low"></span>
-  <span class="navigator-grip start" data-nav-part="high" tabindex="0" role="slider" aria-label="Resize high pitch"></span>
-  <span class="navigator-grip end" data-nav-part="low" tabindex="0" role="slider" aria-label="Resize low pitch"></span>
- </div><span class="navigator-marker" aria-hidden="true"></span></div>
+            <div id="pitch-navigator" role="group" aria-label="Pitch viewport navigator" data-axis="pitch"></div>
           <button type="button" aria-label="Zoom pitch out" id="axis-minus">−</button></div>
           <div class="systems-group" id="pitch-stack">
               <button id="add-tuning" type="button" popovertarget="new-pitch" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -436,14 +429,7 @@ fifth 3/2</textarea></label>
             </div>
           </aside>
           <div id="plot-shell" class="plot-shell"><div class="viewport-apply" role="group" aria-label="Unapplied range edits" hidden><button id="apply-view" type="submit" form="viewport-form">Apply bounds</button><button id="reset-view" type="button">Cancel</button></div>
-      <svg id="canvas" viewBox="0 0 1000 440" preserveAspectRatio="none" role="application" tabindex="0" aria-label="Continuous pitch-time canvas">
-        <defs><clipPath id="plot-clip"><rect x="82" y="28" width="902" height="390"/></clipPath></defs>
-        <g id="grid"></g>
-        <g id="take-curves" clip-path="url(#plot-clip)" pointer-events="none"></g>
-        <g id="events" clip-path="url(#plot-clip)"></g>
-        <g id="cursor" pointer-events="none"></g>
-        <g id="mic-marker" pointer-events="none"></g>
-      </svg>
+            <div id="canvas" aria-label="Continuous pitch-time canvas"></div>
             <label class="axis-bound pitch-bound high"><input id="view-high" form="viewport-form" type="number" step="any" required min="15" max="16000" aria-label="Highest visible frequency (Hz)" autocomplete="off"></label>
             <label class="axis-bound pitch-bound low"><input id="view-low" form="viewport-form" type="number" step="any" required min="15" max="16000" aria-label="Lowest visible frequency (Hz)" autocomplete="off"></label>
           </div>

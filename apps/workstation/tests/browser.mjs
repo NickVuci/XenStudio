@@ -178,8 +178,8 @@ try{
   await page.goto(url);
   await page.locator('#status').filter({hasText:'Ready.'}).waitFor();
   await loadEmpty(page);
-  const paths=page.locator('#events .event:not(.draft)');
-  const box=async()=>{const b=await page.locator('#canvas').boundingBox(),p=await page.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));return {...b,plotLeft:p.left,plotWidth:p.width};};
+  const paths=page.locator('.xenroll-notes .event:not(.draft)');
+  const box=async()=>{const b=await page.locator('#canvas').boundingBox(),p=await page.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));return {...b,plotLeft:p.left,plotWidth:p.width};};
   async function pt(t,p){
     const b=await box();return {x:b.x+(b.plotLeft+t*b.plotWidth)*b.width/1000,y:b.y+(28+p*390)*b.height/440};
   }
@@ -280,7 +280,7 @@ try{
   // Native oscillator scheduling with the misleading (but fresh) timestamp.
   await page.locator('#play').click();await page.locator('#playback-status').filter({hasText:'Playing.'}).waitFor();
   const readSync=()=>page.evaluate(()=>{
-    const anchor=__trace.find(x=>x.method==='start').args[0],clip=document.querySelector('#plot-clip rect'),line=document.querySelector('#cursor .playhead');
+    const anchor=__trace.find(x=>x.method==='start').args[0],clip=document.querySelector('.xenroll-plot'),line=document.querySelector('.xenroll-playhead .playhead');
     const left=Number(clip.getAttribute('x')),width=Number(clip.getAttribute('width'));
     const start=Number(document.querySelector('#view-start').value),end=Number(document.querySelector('#view-end').value);
     return {processing:__testAudio.currentTime-anchor,shown:start+(Number(line.getAttribute('x1'))-left)/width*(end-start)};
@@ -473,7 +473,7 @@ try{
   await openCommands(page);await page.locator('#follow-playhead').check();
   await page.locator('#seek').evaluate(el=>{el.value='10.25';el.dispatchEvent(new Event('change',{bubbles:true}));});
   await page.locator('#play').click();await page.locator('#playback-status').filter({hasText:'Playing.'}).waitFor();
-  await page.waitForFunction(()=>document.querySelector('#cursor .playhead')!==null);
+  await page.waitForFunction(()=>document.querySelector('.xenroll-playhead .playhead')!==null);
   await page.locator('#stop').click();await openCommands(page);await page.locator('#follow-playhead').uncheck();
   assert.deepEqual(errors,[]);
   console.log('PASS precision inspector, overlap cycling, left resize, retained SVG nodes, pan, anchored zoom, master volume and follow.');
@@ -568,7 +568,7 @@ try{
     assert.ok(layout.grouped&&layout.timeAbove&&layout.pitchLeft&&!layout.overflow);
     assert.ok(layout.canvasHeight>=300);console.log('Desktop layout diagnostic: '+JSON.stringify(layout));
     const axes=await page.evaluate(()=>{
-      const r=id=>document.getElementById(id).getBoundingClientRect(),c=r('canvas'),clip=document.querySelector('#plot-clip rect');
+      const r=id=>document.getElementById(id).getBoundingClientRect(),c=r('canvas'),clip=document.querySelector('.xenroll-plot');
       const top=c.top+Number(clip.getAttribute('y'))*c.height/440,bottom=top+Number(clip.getAttribute('height'))*c.height/440;
       const center=id=>{const a=r(id);return (a.top+a.bottom)/2;};
       const track=r('pitch-navigator'),time=r('time-navigator');
@@ -651,7 +651,7 @@ try{
     for(const [id,v] of [['view-start',2],['view-end',6],['view-low',110],['view-high',880]])await page.locator('#'+id).fill(String(v));
     await page.locator('#apply-view').click();
     const geometry=await page.evaluate(()=>{
-      const c=document.querySelector('#canvas').getBoundingClientRect(),clip=document.querySelector('#plot-clip rect');
+      const c=document.querySelector('#canvas').getBoundingClientRect(),clip=document.querySelector('.xenroll-plot');
       return {gutter:Number(clip.getAttribute('x'))*c.width/1000,canvasWidth:c.width,canvasHeight:c.height,overflow:document.documentElement.scrollWidth>innerWidth,
         panel:document.querySelector('#selection-menu').open,
         reference:!!document.querySelector('#tuning-rail-panel #tonal-panel'),
@@ -811,7 +811,7 @@ try{
     await canvas.scrollIntoViewIfNeeded();
     const b=await canvas.boundingBox();
     assert.ok(b&&b.width>0&&b.height>0,'touch canvas must be visible');
-    const p=await touch.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
+    const p=await touch.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
     return {...b,plotLeft:p.left,plotWidth:p.width};
   };
   const toPoint=(b,t,p)=>({x:b.x+(b.plotLeft+t*b.plotWidth)*b.width/1000,y:b.y+(28+p*390)*b.height/440});
@@ -839,14 +839,14 @@ try{
   await stroke(await pointsFor([[.1,.4],[.2,.4],[.4,.4]]));
   await touch.locator('#draw-tool').tap();await touch.locator('[data-tool=curve]').tap();
   await stroke(await pointsFor([[.2,.6],[.3,.3],[.5,.5]]));
-  assert.equal(await touch.locator('#events .event:not(.draft)').count(),2);
+  assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),2);
   await stroke(await pointsFor([[.5,.3],[.7,.2]]),true);
-  assert.equal(await touch.locator('#events .event:not(.draft)').count(),2);
+  assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),2);
   assert.equal(await touch.locator('.draft').count(),0);
   await touch.locator('#draw-tool').tap();await touch.locator('[data-tool=select]').tap();
-  const notePath=touch.locator('#events .event:not(.draft)').first();
+  const notePath=touch.locator('.xenroll-notes .event:not(.draft)').first();
   const noteId=await notePath.getAttribute('data-event-id');
-  const geometryBefore=await touch.locator('#events .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')]));
+  const geometryBefore=await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')]));
   // Record the previous failed test's original coordinate against the live DOM.
   const stale=await inspectPoint(toPoint(initialBox,.18,.4));
   // The glide crosses the note near its midpoint. Tap the unobscured
@@ -858,18 +858,18 @@ try{
   await touch.touchscreen.tap(pos.x,pos.y);
   assert.deepEqual(await touch.locator('.event.selected').evaluateAll(es=>es.map(e=>e.dataset.eventId)),[noteId]);
   assert.equal(await touch.locator('#delete').isEnabled(),true);
-  assert.deepEqual(await touch.locator('#events .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
+  assert.deepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   console.log('PASS touch single-event selection with current canvas geometry and unchanged event paths.');
   await touch.locator('#selection-menu > summary').tap();
   await touch.locator('#transform-controls > summary').tap();await touch.locator('#transform-kind').selectOption('cents');await touch.locator('#transform-cents').fill('37.125');
   await touch.locator('#transform-prepare').tap();await touch.locator('#transform-preview').waitFor();
   assert.ok(await touch.locator('[data-transform-ghost]').count()>0);await touch.locator('#transform-cancel').tap();assert.equal(await touch.locator('[data-transform-ghost]').count(),0);
-  await touch.locator('#transform-prepare').tap();await touch.locator('#transform-apply').tap();assert.notDeepEqual(await touch.locator('#events .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
-  await touch.locator('#undo').tap();assert.deepEqual(await touch.locator('#events .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
+  await touch.locator('#transform-prepare').tap();await touch.locator('#transform-apply').tap();assert.notDeepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
+  await touch.locator('#undo').tap();assert.deepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   if(!await touch.locator('#selection-menu').evaluate(el=>el.open))await touch.locator('#selection-menu > summary').tap();
   await touch.locator('#transform-controls > summary').tap();await touch.locator('#selection-menu > summary').tap();console.log('PASS touch transformation preview, cancel, apply and undo.');
   await editCommand(touch,'delete',true);
-  assert.equal(await touch.locator('#events .event:not(.draft)').count(),1);
+  assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),1);
   await touch.locator('#play').tap();
   await touch.locator('#playback-status').filter({hasText:'Playing.'}).waitFor();
   await touch.locator('#stop').tap();
@@ -915,8 +915,8 @@ try{
   await editCommand(touch,'select-all',true);
   assert.equal(await touch.locator('.event.selected').count(),2);
   assert.equal(await touch.locator('#inspector').isHidden(),true);
-  await editCommand(touch,'delete',true);assert.equal(await touch.locator('#events .event:not(.draft)').count(),0);
-  await touch.locator('#undo').tap();assert.equal(await touch.locator('#events .event:not(.draft)').count(),2);
+  await editCommand(touch,'delete',true);assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),0);
+  await touch.locator('#undo').tap();assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),2);
   await stroke(await pointsFor([[.95,.98],[.03,.03]]));
   assert.equal(await touch.locator('.event.selected').count(),2);
   assert.equal(await touch.locator('#add-option').count(),0);
@@ -1015,7 +1015,7 @@ try{
   await rhythmPage.locator('#rhythm-snap').check();await rhythmPage.locator('#view-menu').click();await rhythmPage.locator('#reset-camera').click();
   await rhythmPage.locator('#draw-tool').click();await rhythmPage.locator('[data-tool=note]').click();
   await rhythmPage.locator('#canvas').scrollIntoViewIfNeeded();
-  const rb=await rhythmPage.locator('#canvas').boundingBox(),rp=await rhythmPage.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
+  const rb=await rhythmPage.locator('#canvas').boundingBox(),rp=await rhythmPage.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
   const vs=Number(await rhythmPage.locator('#view-start').inputValue()),ve=Number(await rhythmPage.locator('#view-end').inputValue());
   const px=t=>rb.x+(rp.left+(t-vs)/(ve-vs)*rp.width)*rb.width/1000,py=rb.y+(28+.65*390)*rb.height/440;
   await rhythmPage.mouse.move(px(.43),py);await rhythmPage.mouse.down();await rhythmPage.mouse.move(px(.8),py,{steps:6});await rhythmPage.mouse.up();
@@ -1025,7 +1025,7 @@ try{
   assert.equal(sf.music.events.length,2);assert.equal(sf.music.events[1].anchor,'seconds');close(sf.music.events[1].event.start,.25,1e-8);close(sf.music.events[1].event.duration,.75,1e-8);
   assert.deepEqual(sf.music.events[0],rf.music.events[0]);
   await rhythmPage.locator('#rhythm-new-anchor').selectOption('beats');await rhythmPage.locator('#canvas').scrollIntoViewIfNeeded();
-  const rb2=await rhythmPage.locator('#canvas').boundingBox(),rp2=await rhythmPage.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
+  const rb2=await rhythmPage.locator('#canvas').boundingBox(),rp2=await rhythmPage.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
   const px2=t=>rb2.x+(rp2.left+(t-vs)/(ve-vs)*rp2.width)*rb2.width/1000,py2=rb2.y+(28+.4*390)*rb2.height/440;
   await rhythmPage.mouse.move(px2(1.04),py2);await rhythmPage.mouse.down();await rhythmPage.mouse.move(px2(1.46),py2,{steps:6});await rhythmPage.mouse.up();
   const bd=rhythmPage.waitForEvent('download');await rhythmPage.locator('#save').click();
@@ -1040,10 +1040,10 @@ try{
   let expectedEventCount=3;
   for(const [rawStart,rawEnd,expectedStart] of [[2.08,2.53,2],[2.42,2.95,2.25]]){
     await rhythmPage.locator('#canvas').scrollIntoViewIfNeeded();
-    const cb=await rhythmPage.locator('#canvas').boundingBox(),cp=await rhythmPage.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
+    const cb=await rhythmPage.locator('#canvas').boundingBox(),cp=await rhythmPage.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
     const cx=t=>cb.x+(cp.left+(t-vs)/(ve-vs)*cp.width)*cb.width/1000,cy=f=>cb.y+(28+f*390)*cb.height/440;
     await rhythmPage.mouse.move(cx(rawStart),cy(.7));await rhythmPage.mouse.down();
-    assert.equal(await rhythmPage.locator('#events .draft').count(),1,'Snapping forward must not reject the initial gesture');
+    assert.equal(await rhythmPage.locator('.xenroll-notes .draft').count(),1,'Snapping forward must not reject the initial gesture');
     await rhythmPage.mouse.move(cx(rawStart+.045),cy(.62));
     await rhythmPage.mouse.move(cx(rawEnd),cy(.3),{steps:8});await rhythmPage.mouse.up();
     const download=rhythmPage.waitForEvent('download');await rhythmPage.locator('#save').click();
@@ -1058,7 +1058,7 @@ try{
   }
   // A tap just before a guide fills the cell it is in (owner request: a click right of a cell's middle must not choose the next cell).
   await rhythmPage.locator('#canvas').scrollIntoViewIfNeeded();
-  const tapBox=await rhythmPage.locator('#canvas').boundingBox(),tapPlot=await rhythmPage.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
+  const tapBox=await rhythmPage.locator('#canvas').boundingBox(),tapPlot=await rhythmPage.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
   await rhythmPage.mouse.click(tapBox.x+(tapPlot.left+(3.42-vs)/(ve-vs)*tapPlot.width)*tapBox.width/1000,tapBox.y+(28+.5*390)*tapBox.height/440);
   const tapDownload=rhythmPage.waitForEvent('download');await rhythmPage.locator('#save').click();
   const tapSaved=view(JSON.parse(await readFile(await (await tapDownload).path(),'utf8')));
@@ -1108,7 +1108,7 @@ try{
   }
   async function coordinates(){
     await rhythmPage.locator('#canvas').scrollIntoViewIfNeeded();
-    const box=await rhythmPage.locator('#canvas').boundingBox(),plot=await rhythmPage.locator('#plot-clip rect').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
+    const box=await rhythmPage.locator('#canvas').boundingBox(),plot=await rhythmPage.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
     const a=Number(await rhythmPage.locator('#view-start').inputValue()),b=Number(await rhythmPage.locator('#view-end').inputValue());
     return {x:t=>box.x+(plot.left+(t-a)/(b-a)*plot.width)*box.width/1000,y:f=>box.y+(28+f*390)*box.height/440,dx:t=>t/(b-a)*plot.width*box.width/1000};
   }
@@ -1118,9 +1118,9 @@ try{
   await rhythmPage.locator('#view-menu').click();await rhythmPage.locator('#reset-camera').click();await rhythmPage.locator('#draw-tool').click();await rhythmPage.locator('[data-tool=note]').click();
   let xy=await coordinates();
   await rhythmPage.mouse.move(xy.x(4.08),xy.y(.47));await rhythmPage.mouse.down();await rhythmPage.mouse.move(xy.x(4.62),xy.y(.47),{steps:6});
-  assert.equal(await rhythmPage.locator('#events .draft').count(),1);
+  assert.equal(await rhythmPage.locator('.xenroll-notes .draft').count(),1);
   await rhythmPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
-  const draftPath=await rhythmPage.locator('#events .draft').getAttribute('d');
+  const draftPath=await rhythmPage.locator('.xenroll-notes .draft').getAttribute('d');
   await rhythmPage.mouse.up();
   const drawn=await saveRhythm(),fresh=drawn.music.events.at(-1);
   assert.equal(drawn.music.events.length,mf.music.events.length+1);
@@ -1215,7 +1215,7 @@ try{
     }
     async function xy(){
       await q('canvas').scrollIntoViewIfNeeded();
-      const r=await q('canvas').boundingBox(),plot=await p.locator('#plot-clip rect').evaluate(e=>({left:Number(e.getAttribute('x')),width:Number(e.getAttribute('width'))}));
+      const r=await q('canvas').boundingBox(),plot=await p.locator('.xenroll-plot').evaluate(e=>({left:Number(e.getAttribute('x')),width:Number(e.getAttribute('width'))}));
       const start=Number(await q('view-start').inputValue()),end=Number(await q('view-end').inputValue());
       return {x:t=>r.x+(plot.left+(t-start)/(end-start)*plot.width)*r.width/1000,y:f=>r.y+(28+390*f)*r.height/440,dx:t=>t/(end-start)*plot.width*r.width/1000};
     }
@@ -1268,7 +1268,7 @@ try{
     await q('rhythm-new-anchor').selectOption('beats');await p.locator('#draw-tool').click();await p.locator('[data-tool=curve]').click();pos=await xy();
     await p.mouse.move(pos.x(2.08),pos.y(.7));await p.mouse.down();
     await p.mouse.move(pos.x(2.13),pos.y(.62));await p.mouse.move(pos.x(2.62),pos.y(.3),{steps:8});await frame();
-    const preview=await p.locator('#events .draft').getAttribute('d');
+    const preview=await p.locator('.xenroll-notes .draft').getAttribute('d');
     await p.mouse.up();
     const drawn=await save(),curve=drawn.music.events.at(-1);
     assert.equal(curve.anchor,'beats');assert.equal(curve.startBeat,'4/1');assert.equal(curve.durationBeats,'4/3');

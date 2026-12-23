@@ -25,7 +25,7 @@ export async function verifyTonalHost(browser,url){
   await page.locator('[data-tonal-ref="'+id+'"]').waitFor();
  }
  async function draw(t=.3,freq=302){
-  await q('canvas').scrollIntoViewIfNeeded();const rect=await q('canvas').boundingBox(),plot=await page.locator('#plot-clip rect').evaluate(e=>({left:Number(e.getAttribute('x')),width:Number(e.getAttribute('width'))}));
+  await q('canvas').scrollIntoViewIfNeeded();const rect=await q('canvas').boundingBox(),plot=await page.locator('.xenroll-plot').evaluate(e=>({left:Number(e.getAttribute('x')),width:Number(e.getAttribute('width'))}));
   const low=Number(await q('view-low').inputValue()),high=Number(await q('view-high').inputValue());
   const point=(a,hz)=>({x:rect.x+(plot.left+a*plot.width)*rect.width/1000,y:rect.y+(418-390*(Math.log2(hz/low)/Math.log2(high/low)))*rect.height/440});
   const a=point(t,freq),b=point(t+.08,freq);await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:5});await page.mouse.up();
@@ -44,7 +44,7 @@ export async function verifyTonalHost(browser,url){
   assert.equal(first.music.events[0].pitch.kind,'absolute');near(first.music.events[0].pitch.knots[0].pitch,cents(240*2**(7/22)));
   // Native curve points snap to the same exact tuning, but remain absolute.
   await page.locator('#draw-tool').click();await page.locator('[data-tool=curve]').click();
-  await q('canvas').scrollIntoViewIfNeeded();const rect=await q('canvas').boundingBox(),plot=await page.locator('#plot-clip rect').evaluate(e=>({left:Number(e.getAttribute('x')),width:Number(e.getAttribute('width'))}));
+  await q('canvas').scrollIntoViewIfNeeded();const rect=await q('canvas').boundingBox(),plot=await page.locator('.xenroll-plot').evaluate(e=>({left:Number(e.getAttribute('x')),width:Number(e.getAttribute('width'))}));
   const low=Number(await q('view-low').inputValue()),high=Number(await q('view-high').inputValue());
   const point=(a,hz)=>({x:rect.x+(plot.left+a*plot.width)*rect.width/1000,y:rect.y+(418-390*(Math.log2(hz/low)/Math.log2(high/low)))*rect.height/440});
   const start=point(.35,270);await page.mouse.move(start.x,start.y);await page.mouse.down();

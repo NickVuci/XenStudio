@@ -134,3 +134,11 @@ export function snapState({time,levels,pitch,pitchTargets}){
  const p=pitch!=='tonal'?'pitch snap off':pitchTargets?'pitch snaps to '+plural(pitchTargets,'tonal target'):'pitch snap on, but no tonal target is selected';
  return t+' · '+p+'.';
 }
+
+// ---- The piano roll -----------------------------------------------------------
+/** What the roll leaves out when there is not room for every chosen level. */
+export function hiddenText(hidden){
+ if(!hidden.length)return '';
+ const names=hidden.slice(0,6).map(p=>p.gridId+' '+p.levelId).join(', ')+(hidden.length>6?' and '+(hidden.length-6)+' more':'');
+ return 'Finest guides hidden at this zoom ('+names+'). Snap and click targets are unchanged; zoom in to see them.';
+}

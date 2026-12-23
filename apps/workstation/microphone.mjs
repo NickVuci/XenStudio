@@ -12,9 +12,12 @@ export function recordingStart(name) {
 }
 
 export function createMicrophone({audio,host,panelTracks,track,transport,position,play,pause,clickOnly,
-  render,download,status,plot,x,y,node}) {
+  roll,download,status}) {
   const $=id=>document.getElementById(id);
-  const panel=$('mic-panel'), marker=$('mic-marker'), layer=$('take-curves');
+  const panel=$('mic-panel');
+  // Takes are drawn under the notes, and the pitch being sung on top of everything.
+  const curves=roll.addOverlay(drawCurves,{place:'under'}), marker=roll.addOverlay(drawMarker,{place:'top',clip:false});
+  curves.element.id='take-curves'; marker.element.id='mic-marker';
   const target=$('mic-target'), strength=$('mic-strength'), picker=$('mic-choose');
   let takes=[], selected=null, seq=0, pending=false, stream=null, closeTap=null, request=0;
   let autoOff=false, draft=null, rolling=null, detectorState=null, liveHz=null, lastFrame=0, tick=0;
@@ -122,10 +125,9 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
     $('mic-blend').hidden=!currentKey();
     $('mic-percent').textContent=strength.value+'%';
     lookup=targetLookup(currentKey());goal=null;label='';
-    drawMarker();
+    marker.redraw();
   }
-  function drawMarker() {
-    marker.replaceChildren();
+  function drawMarker(layer,{plot,x,y,node,pixel}) {
     const out=$('mic-hz');
     if (!stream) {out.textContent='Mic off';return;}
     if (!liveHz) {goal=null;label='';out.textContent=draft?'Recording…':'Listening…';return;}
@@ -142,24 +144,24 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       out.textContent=label;
     }
     const color=draft?'var(--cursor)':'var(--accent)';
-    const rect=$('canvas').getBoundingClientRect();
-    if (!rect.width||!rect.height) return;
-    const sx=1000/rect.width, sy=440/rect.height;
+    if (!pixel) return;
+    const {x:sx,y:sy}=pixel;
     const dot=(v,r,fill,stroke)=>node('ellipse',{cx:px,cy:v,rx:r*sx,ry:r*sy,fill,stroke,
       'stroke-width':2,'vector-effect':'non-scaling-stroke'});
     if (goal) {
       const gy=y(hzToPitch(goal));
-      if (gy>=top&&gy<=bottom) marker.append(dot(gy,8,'none','var(--selected)'));
+      if (gy>=top&&gy<=bottom) layer.append(dot(gy,8,'none','var(--selected)'));
     }
-    marker.append(node('line',{x1:plot.left,x2:plot.right,y1:dy,y2:dy,stroke:color,opacity:.6,'stroke-dasharray':'4 4'}),
+    layer.append(node('line',{x1:plot.left,x2:plot.right,y1:dy,y2:dy,stroke:color,opacity:.6,'stroke-dasharray':'4 4'}),
       dot(dy,5,color,'var(--panel)'));
     const right=(plot.right-px)/sx<112&&(px-plot.left)/sx>112;
-    marker.append(node('text',{transform:'translate('+px+' '+dy+') scale('+sx+' '+sy+')',
+    layer.append(node('text',{transform:'translate('+px+' '+dy+') scale('+sx+' '+sy+')',
       x:right?-10:10,y:dy-top>22*sy?-8:18,fill:color,'text-anchor':right?'end':'start'},
       (py<top?'↑ ':py>bottom?'↓ ':'')+label));
   }
-  function drawCurves() {
-    layer.replaceChildren();
+  function drawCurves(layer,{plot,x,y,node}) {
+    syncTargets();
+    $('mic-track').textContent='Mic · '+track().name;
     function path(t,points,color,alpha,width) {
       let data='',line=false;
       for (const p of points) {
@@ -184,12 +186,6 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       if (t.tuned) path(t,t.tuned,'var(--selected)',alpha,2.5);
     }
   }
-  function draw() {
-    syncTargets();
-    $('mic-track').textContent='Mic · '+track().name;
-    if (draft||takes.length||layer.childNodes.length) drawCurves();
-    if (stream) drawMarker();
-  }
   function receive({frame,samples}) {
     const d=detectorState;
     if (!stream||!d) return;
@@ -211,9 +207,9 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
     liveHz=follow(raw,frame/streamRate);
     if (draft?.length) {
       draft.points.push({time:Math.max(0,(draft.length-d.size/2)/draft.rate),hz:raw?liveHz:null});
-      if (++tick%2===0) drawCurves();
+      if (++tick%2===0) curves.redraw();
     }
-    drawMarker();
+    marker.redraw();
   }
   function disconnect() {
     request++;pending=false;
@@ -279,14 +275,14 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       update();return;
     }
     panelTracks.render();
-    update();render();
+    update();roll.render();
     note(t.points.some(p=>p.hz)?'Take ready. Play to listen or choose a pitch lock.':'Audio kept. No clear single pitch detected.');
   }
   function finish() {
     if (!draft) return;
     const t=draft;draft=null;
     if (autoOff) disconnect();
-    if (t.length<t.rate*.06) {update();drawCurves();note('Too short to record.',true);return;}
+    if (t.length<t.rate*.06) {update();curves.redraw();note('Too short to record.',true);return;}
     t.raw=t.raw.slice(0,t.length);
     keep(t);
   }
@@ -326,11 +322,11 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
         'Blue shows your input. Orange shows the corrected pitch.':'No voiced pitch to retune.');
     }
     defaultKey=key;defaultAmount=amount;
-    update();drawCurves();
+    update();curves.redraw();
   }
   function reset() {
     draft=null;takes=[];selected=null;defaultKey='';defaultAmount=1;
-    disconnect();drawCurves();panel.hidePopover();
+    disconnect();curves.redraw();panel.hidePopover();
   }
   $('mic-listen').onclick=()=>{
     if (pending||stream) {
@@ -340,14 +336,14 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
   };
   $('mic-record').onclick=record;
   picker.onchange=()=>{selected=takes.find(t=>String(t.id)===picker.value);update();};
-  $('mic-mute').onclick=()=>{pause();selected.muted=!selected.muted;panelTracks.render();update();render();};
+  $('mic-mute').onclick=()=>{pause();selected.muted=!selected.muted;panelTracks.render();update();roll.render();};
   target.onchange=retarget;
   strength.oninput=()=>{$('mic-percent').textContent=strength.value+'%';};
   strength.onchange=retarget;
   $('mic-remove').onclick=()=>{
     if (!selected||!confirm('Delete this audio take from the session? Save its WAV first to keep it.')) return;
     pause();takes=takes.filter(t=>t!==selected);selected=takes.at(-1)??null;
-    panelTracks.render();update();render();note('Take removed.');
+    panelTracks.render();update();roll.render();note('Take removed.');
   };
   for (const kind of ['raw','wet']) $('mic-'+kind).onclick=()=>{
     if (!selected) return;
@@ -376,14 +372,14 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
   };
   panel.addEventListener('toggle',()=>{if (panel.matches(':popover-open')) {syncTargets();update();}});
   return {
-    draw,drawMarker:()=>{if (stream) drawMarker();},start,reset,busy,active,
+    drawMarker:()=>{if (stream) marker.redraw();},start,reset,busy,active,
     selectTrack:id=>{
       const t=takes.find(t=>t.track===id);
       if(t){selected=t;update();}
     },
     recordingOn:id=>{
       const t=takes.find(t=>t.track===id);
-      return t?{raw:t.raw,rate:t.rate,muted:t.muted,toggle:()=>{pause();t.muted=!t.muted;update();render();}}:null;
+      return t?{raw:t.raw,rate:t.rate,muted:t.muted,toggle:()=>{pause();t.muted=!t.muted;update();roll.render();}}:null;
     },
     hasTakes:()=>!!(draft||takes.length),
     recording:()=>!!draft,

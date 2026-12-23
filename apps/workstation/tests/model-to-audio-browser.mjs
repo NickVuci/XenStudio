@@ -12,8 +12,8 @@ export {createTempoMap,createReferenceGrid,createReferenceCollection,createPulse
 export {metronomeAudioEvents,collectionMetronomeAudioEvents,createXenTransport} from 'xencore/transport';
 export {createXenAudioEngine} from '@nickvuci/xensound/engine';
 export {openRecoveryDatabase,createIndexedRecoveryStore} from './apps/workstation/indexed-recovery-store.mjs';
-export {resizeCommand,moveCommand} from './apps/workstation/canvas-host.mjs';
-export {groupBounds} from './apps/workstation/selection.mjs';
+export {resizeCommand,moveCommand} from './xenroll/commands.mjs';
+export {groupBounds} from './xenroll/selection.mjs';
 `,resolveDir:fileURLToPath(new URL('../../../',import.meta.url)),sourcefile:'integration-entry.js'},bundle:true,format:'esm',platform:'browser',write:false});
 const url='data:text/javascript;base64,'+Buffer.from(bundled.outputFiles[0].text).toString('base64');
 const browser=await playwright.chromium.launch({headless:true});

@@ -1,6 +1,5 @@
-// Existing canvas gesture/inspector bridge. Only NEW drawn curves originate
-// in seconds geometry. Existing events use native commands, never projected
-// pitch arrays or a second mutable document/history.
+// What a gesture asks XenCore to do. Only newly drawn notes start from seconds on the screen: notes that
+// exist are changed by commands on their own beats or seconds, so nothing exact is lost by moving them.
 import {BigRational,pitchToHz} from 'xencore';
 import {createSecondsEvent,createBeatEvent,anchorEventToBeats,isPitchAnchoredContour} from 'xencore/music';
 import {inverseProjectedBeat,addBeats,subtractBeats,scaleBeats,snapCollectionTime} from 'xencore/rhythm';

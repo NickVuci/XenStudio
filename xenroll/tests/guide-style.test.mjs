@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as r from 'xencore/rhythm';
 import {presetGrid} from 'xencore/project';
-import {GUIDE_PALETTE,dashFor,densityTiers,effectiveStyle,guideStyle,hiddenText,minimumGuides} from '../guide-style.mjs';
+import {GUIDE_PALETTE,dashFor,densityTiers,effectiveStyle,guideStyle,minimumGuides} from '../guide-style.mjs';
 
 test('display defaults: first guide keeps the accent, later ones get distinct colours',()=>{
  assert.equal(effectiveStyle(null,0,'rhythm').color,null);
@@ -20,7 +20,6 @@ test('R-023 dense guides drop the finest selected levels first; style follows ro
  assert.deepEqual(tiers.map(t=>t.selection.map(p=>p.gridId+':'+p.levelId)),[
   ['main:cycle','main:pulse','main:subdivision','poly3:pulse'],['main:cycle','main:pulse','poly3:pulse'],['main:cycle','poly3:pulse'],['main:cycle']]);
  assert.deepEqual(tiers[1].hidden,[{gridId:'main',levelId:'subdivision'}]);
- assert.equal(hiddenText(tiers[1].hidden),'Finest guides hidden at this zoom (main subdivision). Snap and click targets are unchanged; zoom in to see them.');
  assert.deepEqual(guideStyle([{gridId:'poly3',levelId:'pulse',role:'pulse'},{gridId:'main',levelId:'cycle',role:'cycle'}],['main','poly3']),{role:'cycle',gridIndex:0,gridIds:['poly3','main'],label:'poly3 pulse, main cycle'});
  assert.equal(guideStyle([{gridId:'poly3',levelId:'pulse',role:'pulse'}],['main','poly3']).gridIndex,1);
  // A closed window of k complete periods holds every step boundary at least k times (PR #23 review: this replaced

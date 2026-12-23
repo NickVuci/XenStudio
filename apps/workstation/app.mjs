@@ -5,22 +5,22 @@ import {createMicrophone} from './microphone.mjs';
 import {takeEnd,playTakes} from './take-audio.mjs';
 import {hzToPitch,pitchToHz} from 'xencore';
 import {
-  createProject,createNote,createEvent,stretchedEvent,findEvent,projectDuration,toAudioEvents,MAX_POINTS,createPitchContourProject,
+  createProject,createNote,createEvent,stretchedEvent,findEvent,projectDuration,MAX_POINTS,createPitchContourProject,
   isPitchAnchoredContour
 } from 'xencore/music';
-import {projectCollectionGuides,snapCollectionTime,secondsToBeat} from 'xencore/rhythm';
+import {snapCollectionTime} from 'xencore/rhythm';
 import {createXenTransport,MAX_STANDALONE_METRONOME_SECONDS} from 'xencore/transport';
 import {
-  formatTempoEditor,parseTempoEditor,createPitchDocument,decodePitchDocument,encodePitchDocument,projectEventIds,createPitchWorkstationSession,
-  nativeEventId,anchorName,readTracks,trackOf,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,readGuides,tonalStyleKey,
-  tonalStyleKeys,createTransactionalRecovery,queuePitchRecovery,laneChoiceChange,withGuideChange
+  formatTempoEditor,parseTempoEditor,createPitchDocument,encodePitchDocument,projectEventIds,createPitchWorkstationSession,
+  nativeEventId,readTracks,trackRootHz,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,tonalStyleKey,tonalStyleKeys,
+  createTransactionalRecovery,queuePitchRecovery,laneChoiceChange,withGuideChange
 } from 'xencore/project';
 import {createXenAudioEngine,MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
 import {PLAYBACK_PROFILES} from '@nickvuci/xensound/synthesis';
 import {createTrackMix,soundPlayback,renderSong} from '@nickvuci/xensound/project';
-import {guideStyle,densityTiers,minimumGuides,hiddenText,effectiveStyle,dashFor} from './guide-style.mjs';
+import {createXenRoll,findNative,inspectorCommand,pitchSpan,viewportFromRanges,viewportRanges} from '../../xenroll/index.mjs';
 import {DEFAULT_VIEW as DEFAULT_RHYTHM_VIEW} from './rhythm-view.mjs';
-import {editingState,storedTimeText,anchorSummary,newAnchorText,snapState} from './rhythm-wording.mjs';
+import {editingState,storedTimeText,anchorSummary,newAnchorText,snapState,hiddenText} from './rhythm-wording.mjs';
 
 import {createPlaybackProfiles,LIVE_PROFILES} from './playback-profile.mjs';
 import {createOverloadLog,overloadSummary,describeOverload,loadSummary,loadTrouble,forecastWarning} from './playback-health.mjs';
@@ -34,19 +34,17 @@ import {createGuidesPanel} from './guides-panel.mjs';
 import {createTracksPanel,tuningPairs} from './tracks-panel.mjs';
 import {createTransformEditor} from './transform-editor.mjs';
 import {createEventIdentityEditor} from './event-identity-editor.mjs';
-import {findNative,drawCommand,moveCommand,resizeCommand,inspectorCommand} from './canvas-host.mjs';
 import {openRecoveryDatabase,createIndexedRecoveryStore} from './indexed-recovery-store.mjs';
-import {resizeFromLeft,anchoredView,segmentDistance} from './precision.mjs';
-import {selectionRect,marqueeIds,groupBounds} from './selection.mjs';
-import {viewportFromRanges,viewportRanges,fitEvents} from './viewport.mjs';
-import {navigatorDomain,navigatorInterval,dragInterval,intervalView,intervalFractions} from './navigator.mjs';
+// The gestures below move to XenRoll next, and these four imports with them.
+import {drawCommand,moveCommand,resizeCommand} from '../../xenroll/commands.mjs';
+import {resizeFromLeft,anchoredView} from '../../xenroll/precision.mjs';
+import {selectionRect,marqueeIds,groupBounds} from '../../xenroll/selection.mjs';
+import {node} from '../../xenroll/dom.mjs';
 import {tooltipPosition,installControlHelp} from './tooltips.mjs';
 import {installEvaluation} from './evaluation/ui.mjs';
 import {createMidiPanel} from './midi-panel.mjs';
 
 const $=id=>document.getElementById(id);
-const svg=$('canvas'),grid=$('grid'),events=$('events'),cursor=$('cursor');
-const plot={left:82,top:28,right:984,bottom:418,width:902,height:390};
 const minPitch=hzToPitch(MIN_FREQUENCY),maxPitch=hzToPitch(MAX_FREQUENCY);
 const MIN_DURATION=.025;
 let project=createProject(), selected=null, tool='note', gesture=null;
@@ -54,14 +52,12 @@ let selectedIds=new Set(),drawSelection=null;
 // selected is the sole selected ID, never a hidden primary of a multi-selection.
 function setSelection(ids){drawSelection=null;selectedIds=new Set(ids);selected=selectedIds.size===1?selectedIds.values().next().value:null;}
 function eventCount(n){return n===1?'event':n+' events';}
-let view={start:0,span:8,low:hzToPitch(110),range:3600};
 let position=0,frame=0,mic=null,clipboard=null;
-const viewportDirty=new Set();let viewportKey='',navGesture=null,seekDraft=false;
-let timeExtent=8;const touchSelection=window.matchMedia('(pointer: coarse)');
-const rendered=new Map(), pitchBounds=new WeakMap(), panPointers=new Map();
+const viewportDirty=new Set();let viewportKey='',seekDraft=false;
+const touchSelection=window.matchMedia('(pointer: coarse)');
+const panPointers=new Map();
 let panBase=null, overlapIds=[], inspectorEvent=null, inspectorRoot=null, inspectorFields=null;
-let handles,draftLayer;
-let loadingRevision=0, durationCache=0, pendingPaint=0;
+let loadingRevision=0, durationCache=0;
 const MAX_FILE_BYTES=32*1024*1024;
 const evaluationParams=new URLSearchParams(location.search);
 const testing=evaluationParams.get('xen-tests')==='1';
@@ -84,7 +80,34 @@ let soundControls=null;
 let rhythmRail=null;
 // Session-only rhythm functions and playback options; the rail is their only owner (B07-D14).
 const rhythmView=()=>rhythmRail?.view()??DEFAULT_RHYTHM_VIEW;
-let transformEditor=null,transformGhosts=null,tonalEditor=null,tuningRail=null,guidesPanel=null,tracksPanel=null,identityEditor=null,identityGhosts=null,identityKinds=new Map(),noteNames=new Map(),namedGuides=[],identityKindsProject=null,tonalGhosts=null,tonalProjection=null,tonalSnapCache=null,visibleTonalGuides=[];
+let transformEditor=null,tonalEditor=null,tuningRail=null,guidesPanel=null,tracksPanel=null,identityEditor=null,tonalSnapCache=null;
+// The piano roll. This page decides what it draws and snaps to, and which track is edited; everything about
+// notes, guides and the view is the roll's. Until the gestures and the selection move there too, they are
+// `live`: the roll looks at them here.
+const roll=createXenRoll($('canvas'),{session:host,
+ settings(){const v=rhythmView();return {timeGuides:v.guides,timeSnap:v.snap,newNotes:v.newAnchor,track:tracksPanel?.active().id};},
+ extras:{end:()=>mic?.end()??0,events:()=>mic?.extents()??[]},
+ navigators:{time:$('time-navigator'),pitch:$('pitch-navigator'),end(){try{return playbackEnd();}catch{return 0;}}},
+ live:{get tool(){return tool;},get gesture(){return gesture;},get selection(){return selectedIds;},
+  busy:()=>!!gesture||panPointers.size>0,cancel(){abortGesture();clearPan();}}
+});
+const svg=roll.element,{plot,x,timeAt,pitchAt,point,inside,fraction}=roll._.camera,{setView,render}=roll;
+const {drawNotes:drawEvents,queueNotes:queueEvents,grid:guides}=roll._,hitCandidates=roll._.notes.at;
+// What a panel is about to do, shown over the notes before it is applied.
+function preview(className,name,limit=Infinity,onDraw=()=>{}){
+ let events=null;
+ const overlay=roll.addOverlay((layer,{path,visible,node})=>{
+  const shown=(events??[]).slice(0,limit),inView=shown.filter(visible);
+  layer.append(...inView.map(e=>node('path',{d:path(e),class:className,[name]:e.id})));
+  onDraw(shown.length-inView.length);
+ });
+ return {show(next){if(next!==events){events=next;overlay.redraw();}},shown:()=>!!events};
+}
+const tonalPreview=preview('tonal-preview-ghost','data-tonal-ghost',128);
+const transformPreview=preview('transform-preview-ghost','data-transform-ghost',Infinity,offscreen=>{
+ $('transform-viewport-note').textContent=offscreen?offscreen+' preview event(s) outside the visible range; adjust the viewport to inspect them.':'';
+});
+const identityPreview=preview('identity-preview-ghost','data-identity-ghost');
 let recovery=null,recoveryStore=null,recoveryTimer=null,recoveryQueued=false,recoveryBusy=false,recoveryInit=0;
 let recoveryChannel=null;
 function cancelRecoveryTimer(){if(recoveryTimer!==null){clearTimeout(recoveryTimer);recoveryTimer=null;}}
@@ -177,7 +200,7 @@ function afterReplacement({queue=true}={}){
  tonalEditor?.cancel();tuningRail?.cancel();identityEditor?.cancel();transformEditor?.cancel();const next=canonical();
  abortGesture();stopPlayback(true);soundControls?.stopPreview();audio.stopAll();lesson?.silence();setSelection([]);overlapIds=[];
  rhythmReferences?.invalidate();tempoEditorKey=null;rhythmRail?.reset();rhythmTempo?.reset();guidesPanel?.reset();tracksPanel?.reset();
- applyHistory({queue});viewportDirty.clear();fitView();syncViewportFields(true);
+ applyHistory({queue});viewportDirty.clear();roll.fit();syncViewportFields(true);
 }
 function allowReplacement(){
   if(mic?.hasTakes())return window.confirm('Replace this project and discard its audio takes? Save their WAV files first to keep them.');
@@ -234,13 +257,11 @@ const transport=createXenTransport({audio,getLoop:()=>looping&&!mic?.recording()
   prepareRun:soundPlayback(audio,canonical,{trackMix,onReport:()=>soundControls?.sync(),onForecast:(f,{fromSeconds})=>{const w=forecastWarning(f,fromSeconds);if(w)playbackStatus(w,true);}}),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
   onNotice:()=>status('Playback timing warning: late note resumed at its current pitch.',true)});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const ns='http://www.w3.org/2000/svg';
-handles=node('g');draftLayer=node('g');events.append(handles,draftLayer);
 // Hover feedback for cell snapping: the cell a click would fill (B.07.6 fix).
-const snapCellLayer=node('g',{class:'snap-cell-layer','aria-hidden':'true'});events.before(snapCellLayer);
+const snapCellLayer=roll._.layers.cell;
 function hideSnapCell(){snapCellLayer.replaceChildren();}
 function drawSnapCell(p){
-  if(gesture||!['note','curve'].includes(tool)||!timeSnapEnabled()||!insidePlot(p)){hideSnapCell();return;}
+  if(gesture||!['note','curve'].includes(tool)||!timeSnapEnabled()||!inside(p)){hideSnapCell();return;}
   try{
     const t=timeAt(p.x),start=cellStart(t),end=cellEnd(t,start+MIN_DURATION);
     const a=Math.max(plot.left,x(start)),b=Math.min(plot.right,x(end));
@@ -249,12 +270,6 @@ function drawSnapCell(p){
     rect.setAttribute('x',a);rect.setAttribute('width',b-a);rect.setAttribute('y',plot.top);rect.setAttribute('height',plot.height);
     rect.dataset.start=String(start);rect.dataset.end=String(end);
   }catch{hideSnapCell();}
-}
-function node(tag,attrs={},text){
-  const n=document.createElementNS(ns,tag);
-  for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));
-  if(text!==undefined)n.textContent=text;
-  return n;
 }
 let noticeTimer;
 function status(message,error=false,{edit=false}={}){
@@ -269,36 +284,11 @@ function status(message,error=false,{edit=false}={}){
 }
 function editNotice(message){status(message,false,{edit:true});}
 function playbackStatus(message,error=false){$('playback-status').textContent=message;$('playback-status').dataset.error=String(error);if(error)status(message,true);}
-function x(t){return plot.left+(t-view.start)/view.span*plot.width;}
-function y(p){return plot.bottom-(p-view.low)/view.range*plot.height;}
-function timeAt(px){return view.start+(clamp(px,plot.left,plot.right)-plot.left)/plot.width*view.span;}
-function pitchAtY(py){return clamp(view.low+(plot.bottom-clamp(py,plot.top,plot.bottom))/plot.height*view.range,minPitch,maxPitch);}
 function hz(p){return p===minPitch?MIN_FREQUENCY:p===maxPitch?MAX_FREQUENCY:pitchToHz(p);}
 function fmt(n){return Number(n.toPrecision(5)).toString();}
-function point(e){
-  const r=svg.getBoundingClientRect();
-  return {x:(e.clientX-r.left)*1000/r.width,y:(e.clientY-r.top)*440/r.height};
-}
-function timeStep(span){
-  const count=Math.max(2,Math.min(16,Math.floor(svg.getBoundingClientRect().width/95)));
-  const raw=span/count,b=10**Math.floor(Math.log10(raw)),n=raw/b;
-  return b*(n<=1?1:n<=2?2:n<=5?5:10);
-}
-
 // Cents above the first stable tonal root, or null when there are no roots.
-function rootPitch(){const t=tracksPanel?.active();if(t?.rootHz)return hzToPitch(t.rootHz);const ref=canonical().project.context?.collection.references.find(r=>r.id===t?.tuning);if(ref)return hzToPitch(ref.rootHz);const root=canonical().project.context?.roots[0];return root?hzToPitch(root.hz):null;}
+function rootPitch(){const root=trackRootHz(canonical(),tracksPanel?.active().id);return root===null?null:hzToPitch(root);}
 function fromRoot(pitch){const root=rootPitch();return root===null?'':' · '+(pitch-root).toFixed(3)+' cents from root';}
-function updatePlot(){
-  const rect=svg.getBoundingClientRect();if(!rect.width||!rect.height)return;
-  const axisWidth=tonalStyleKeys(canonical().project.context).length>1?82:56;
-  plot.left=Math.min(380,axisWidth*1000/rect.width);plot.right=Math.max(plot.left+1,1000-10*1000/rect.width);plot.width=plot.right-plot.left;
-  const clip=svg.querySelector('#plot-clip rect');clip.setAttribute('x',plot.left);clip.setAttribute('width',plot.width);
-  svg.style.setProperty('--label-scale-x',String(1000/rect.width));
-  svg.style.setProperty('--label-scale-y',String(440/rect.height));
-  const shell=$('plot-shell');shell.style.setProperty('--plot-top',plot.top/440*rect.height+'px');shell.style.setProperty('--plot-bottom',(440-plot.bottom)/440*rect.height+'px');
-  shell.style.setProperty('--gutter',plot.left/1000*rect.width+'px');
-  shell.parentElement.style.setProperty('--plot-top',plot.top/440*rect.height+'px');shell.parentElement.style.setProperty('--plot-bottom',(440-plot.bottom)/440*rect.height+'px');
-}
 function rhythmSelection(kind){
  return host.snapshot().settings[targetField[kind]];
 }
@@ -330,11 +320,11 @@ function rhythmFunctionChanged(kind,{silent=false}={}){
  if(refreshSystems)queueMicrotask(refreshSystems);
  rhythmReferences?.sync();
  if(silent)return;
- if(kind==='guides'){drawGrid();guidesPanel?.sync();}
+ if(kind==='guides'){render();guidesPanel?.sync();}
  else if(kind==='snap'||kind==='newAnchor'){abortGesture();hideSnapCell();drawEvents();syncRhythmSelection();}
  else if(kind==='click'||kind==='coincidence'){stopPlayback();playbackStatus('Metronome setting applied to next playback.');}
- else if(kind==='clickOnly'){abortGesture();stopPlayback(true);drawNavigators();}
- else if(kind==='clickEnd'){abortGesture();stopPlayback(true);try{clickEnd();drawNavigators();}catch(e){status(e.message,true);}}
+ else if(kind==='clickOnly'){abortGesture();stopPlayback(true);roll.drawNavigators();}
+ else if(kind==='clickEnd'){abortGesture();stopPlayback(true);try{clickEnd();roll.drawNavigators();}catch(e){status(e.message,true);}}
 }
 function syncRhythmSelection(){
  // B.07.5: same enablement rules as before; each action states why it is
@@ -358,13 +348,6 @@ $('rhythm-map-apply').addEventListener('click',()=>rhythmicEdit('Set tempo map',
 $('rhythm-map-reset').addEventListener('click',()=>syncTempoEditor(history.snapshot().value.anchored?.tempoMap??null,true));
 for(const [id,anchor] of [['rhythm-beats','beats'],['rhythm-seconds','seconds']])$(id).addEventListener('click',()=>rhythmicEdit('Anchor to '+anchor,d=>({kind:'convert-time',ids:[...selectedIds],anchor,mode:'numerical'})));
 $('rhythm-quantize').addEventListener('click',()=>rhythmicEdit('Quantize group onset',d=>({kind:'move-rhythm',ids:[...selectedIds],snap:true})));
-function tonalGuides(){
- const s=host.snapshot(),c=s.value.project.context,min=view.low,max=min+view.range;
- if(tonalProjection?.context===c&&tonalProjection.settings===s.settingsRevision&&tonalProjection.min===min&&tonalProjection.max===max)return tonalProjection.result;
- let result;
- try{result=host.guides(min,max,Math.min(512,128*Math.max(1,tonalStyleKeys(c).length)));}catch(e){result={guides:[],dense:false,error:e.message};}
- tonalProjection={context:c,settings:s.settingsRevision,min,max,result};return result;
-}
 function activeSnap(raw,min=minPitch,max=maxPitch){
  const s=host.snapshot(),source=s.settings.snapSource;
  if(source==='off')return {pitch:raw,source:'off'};
@@ -373,144 +356,44 @@ function activeSnap(raw,min=minPitch,max=maxPitch){
  if(!guide)throw RangeError('No eligible tonal target.');
  tonalSnapCache={context:s.value.project.context,settings:s.settingsRevision,raw,min,max,guide};return guide;
 }
-function describeGuide(g){
- if(!g?.members?.length)return '';
- const names=g.members.slice(0,6).map(m=>m.referenceId+'/'+m.memberId+' @ '+String(m.periodIndex));
- return names.join(', ')+(g.members.length>6?' + '+(g.members.length-6)+' more':'')+(g.members.length>1?(g.coincidence==='exact'?' · exact aliases':' · numerical coincidence (distinct roots)'):'');
-}
-// Guide styling from the project's `guides` section. Inline styles override
-// the role CSS only for the fields the user set; unset fields keep the defaults.
-const RHYTHM_ROLE_WEIGHT=Object.freeze({cycle:1,meter:.65,group:.65,pulse:.57,subdivision:.36});
-function styleGuide(line,style,weight){
-  if(style.color)line.style.stroke=style.color;
-  if(style.opacity!==null)line.style.strokeOpacity=String(Math.min(1,style.opacity*weight));
-  const dash=dashFor(style.line);if(dash)line.style.strokeDasharray=dash;
-}
-function drawGrid(){
-  updatePlot();grid.replaceChildren();hideSnapCell();
-  // Background seconds/Hz lines are off unless the project asks for them (Guides panel).
-  const look=readGuides(canonical().guides);
-  const step=timeStep(view.span),first=Math.ceil(view.start/step);
-  for(let i=0;i<24;i++){
-    const t=(first+i)*step;if(t>view.start+view.span+1e-10)break;
-    if(look.grid)grid.append(node('line',{x1:x(t),x2:x(t),y1:plot.top,y2:plot.bottom,class:'grid-line'}));
-    // The editable bounds already identify the two endpoints. Keep the ruler's interior ticks only.
-    const edge=22*1000/Math.max(1,svg.getBoundingClientRect().width);
-    if(x(t)>plot.left+edge&&x(t)<plot.right-edge)grid.append(node('text',{x:x(t),y:18,'text-anchor':'middle',class:'tick-label','data-axis-tick':'time'},fmt(t)+' s'));
-  }
-  const rd=history.snapshot().value;$('rhythm-density').textContent='';
-  if(rd.rhythm&&rhythmView().guides){
-    // B07-D18: role hierarchy, a distinct dash for later grids, and dense
-    // views drop the finest visible levels first instead of hiding all.
-    const order=rd.rhythm.grids.map(e=>e.id);let guides=null,hidden=[],error=null;
-    const map=rd.anchored.tempoMap,beats=secondsToBeat(map,view.start+view.span)-secondsToBeat(map,view.start);
-    // Grids hidden in the Guides panel are not drawn; snapping and clicks are unaffected.
-    const shown=rhythmSelection('show').filter(p=>!look.rhythm[p.gridId]?.hidden);
-    const tiers=densityTiers(rd.rhythm,shown),possible=tiers.filter(t=>minimumGuides(rd.rhythm,t.selection,beats)<=512);
-    if(!possible.length)error=new RangeError('even the coarsest chosen level is too dense at this zoom.');
-    for(const tier of possible){
-      try{guides=projectCollectionGuides(rd.rhythm,rd.anchored.tempoMap,view.start,view.start+view.span,{maxGuides:512,selection:tier.selection});hidden=tier.hidden;break;}catch(err){error=err;}
-    }
-    if(guides){
-      for(const g of guides){
-        const st=guideStyle(g.members,order),line=node('line',{x1:x(g.seconds),x2:x(g.seconds),y1:plot.top,y2:plot.bottom,class:'rhythm-guide role-'+st.role+(st.role==='cycle'?' cycle-guide':'')+(st.gridIndex>0?' alt-grid':''),'data-beat':g.beat,'data-role':st.role,'data-grid-ids':st.gridIds.join(' ')});
-        if(st.gridIndex>0)line.setAttribute('data-grid-index',String(st.gridIndex));
-        const owner=st.gridIds.find(id=>!look.rhythm[id]?.hidden)??st.gridIds[0];
-        styleGuide(line,effectiveStyle(look.rhythm[owner],order.indexOf(owner),'rhythm'),RHYTHM_ROLE_WEIGHT[st.role]??.5);
-        grid.append(line);
-        // Lanes that share this boundary (a copied signature, a common bar line) would be
-        // hidden under the first one: overlay each in its own colour as interleaved dashes.
-        const sharing=st.gridIds.filter(id=>!look.rhythm[id]?.hidden),n=sharing.length;
-        for(let k=0;k<n;k++){
-          const id=sharing[k];if(id===owner)continue;
-          const style=effectiveStyle(look.rhythm[id],order.indexOf(id),'rhythm');
-          const share=node('line',{x1:x(g.seconds),x2:x(g.seconds),y1:plot.top,y2:plot.bottom,class:'rhythm-guide-share role-'+st.role,'data-beat':g.beat,'data-grid-id':id});
-          share.style.stroke=style.color??'var(--accent)';
-          share.style.strokeOpacity=String(Math.min(1,(style.opacity??style.defaultOpacity)*(RHYTHM_ROLE_WEIGHT[st.role]??.5)));
-          share.style.strokeDasharray='6 '+(6*(n-1));share.style.strokeDashoffset=String(-6*k);
-          grid.append(share);
-        }
-      }
-      $('rhythm-density').textContent=hiddenText(hidden);
-    }else if(error)$('rhythm-density').textContent='Guides hidden: '+error.message;
-  }
-  const tonalAll=tonalGuides(),context=canonical().project.context,keys=tonalStyleKeys(context);
-  $('pitch-density').hidden=!tonalAll.dense;
-  // A tonal guide is drawn unless every reference it belongs to is hidden.
-  const keyOf=g=>g.members.map(m=>tonalStyleKey(m.referenceId,context)).find(k=>!look.tonal[k]?.hidden)??null;
-  const tonal={...tonalAll,guides:tonalAll.guides.filter(g=>keyOf(g)!==null)};
-  visibleTonalGuides=tonal.guides;tonalEditor?.setGuides(tonalAll);
-  // The tuning rail's degrees label the gutter like piano-roll note names;
-  // without them the gutter shows numeric Hz. Labels never overlap.
-  const canvasRect=svg.getBoundingClientRect(),unitsPerPx=440/Math.max(1,canvasRect.height);
-  const degreeLabels=[];namedGuides=[];
-  for(const g of tonal.guides){
-    // Coinciding tunings share one line: label it with each tuning's step, e.g. 4\\22 · 5/4.
-    const labels=g.members.map(member=>tuningRail?.labelFor(member)).filter(Boolean);if(!labels.length)continue;
-    const named=labels.find(l=>l.named);if(named)namedGuides.push({pitch:g.pitch,name:named.text});
-    const texts=[...new Set(labels.map(l=>l.text))];
-    if(texts.join(' · ').length>12)texts.splice(1,texts.length-1,'+'+(texts.length-1));
-    degreeLabels.push({...labels[0],text:texts.join(' · '),root:labels.some(l=>l.root),py:y(g.pitch),pitch:g.pitch});
-  }
-  const labelled=degreeLabels.length>=2;
-  // Numeric Hz axis labels are independent of optional guides.
-  const pitchTicks=Math.max(3,Math.min(12,Math.floor(canvasRect.height/65)));
-  for(let i=0;i<=pitchTicks;i++){
-    const p=view.low+view.range*i/pitchTicks,py=y(p);
-    if(look.grid)grid.append(node('line',{x1:plot.left,x2:plot.right,y1:py,y2:py,class:'grid-line'}));
-    if(!labelled&&i>0&&i<pitchTicks)grid.append(node('text',{x:plot.left-7*1000/canvasRect.width,y:py+4,'text-anchor':'end',class:'tick-label','data-axis-tick':'pitch'},fmt(hz(p))));
-  }
-  const roots=new Set(degreeLabels.filter(l=>l.root).map(l=>l.pitch));
-  for(const g of tonal.guides){
-    const py=y(g.pitch),line=node('line',{x1:plot.left,x2:plot.right,y1:py,y2:py,
-      class:'tonal-guide'+(g.members.length>1?' coincident':'')+(roots.has(g.pitch)?' root-guide':''),'data-tonal-pitch':g.pitch,'data-tonal-count':g.members.length,'data-tonal-coincidence':g.coincidence});
-    const key=keyOf(g);line.setAttribute('data-tonal-key',key);
-    styleGuide(line,effectiveStyle(look.tonal[key],keys.indexOf(key),'tonal'),roots.has(g.pitch)?1.6:1);
-    line.append(node('title',{},describeGuide(g)));grid.append(line);
-    if(g.members.length>1&&!labelled)grid.append(node('text',{x:plot.left+4,y:clamp(py-3,plot.top+10,plot.bottom-3),class:'guide-label','data-tonal-alias-count':g.members.length},'×'+g.members.length));
-  }
-  if(labelled){
-    const placed=[],gap=13*unitsPerPx;
-    // Roots first so period boundaries always keep their label.
-    for(const l of [...degreeLabels].sort((a,b)=>Number(b.root)-Number(a.root))){
-      if(l.py<plot.top+15*unitsPerPx||l.py>plot.bottom-15*unitsPerPx||placed.some(q=>Math.abs(q-l.py)<gap))continue;placed.push(l.py);
-      grid.append(node('text',{x:plot.left-7*1000/canvasRect.width,y:l.py+4*unitsPerPx,'text-anchor':'end',class:'degree-label'+(l.root?' root':''),'data-axis-tick':'degree','data-degree':l.index},l.text));
-    }
-  }
-  const settings=host.snapshot().settings,info=[];
-  if(tonal.dense)info.push('Dense tonal guides hidden at this zoom; zoom or hide members. Snap targets unchanged.');
-  if(tonal.error)info.push('Tonal guides hidden: '+tonal.error);
-  if(settings.snapSource==='tonal')info.push(settings.pitchTargets.length?'Tonal lock · '+settings.pitchTargets.length+' nominal targets.':'Tonal lock · no target selected; drawing cannot snap.');
-  $('guide-info').textContent=info.join(' ');
-  grid.append(node('path',{d:'M'+plot.left+' '+plot.top+'V'+plot.bottom+'H'+plot.right,fill:'none',class:'axis'}),
-    node('text',{x:5*1000/Math.max(1,canvasRect.width),y:12*unitsPerPx,class:'tick-label','data-axis-title':'pitch'},labelled?(new Set(degreeLabels.map(l=>l.family)).size>1?'Tuning':degreeLabels[0].family==='just'?'Ratio':degreeLabels.some(l=>l.named)?'Note':'Step'):'Hz'));
-  grid.append(node('rect',{x:plot.left,y:0,width:plot.width,height:plot.top,class:'ruler-surface','aria-hidden':'true'}),node('rect',{x:0,y:plot.top,width:plot.left,height:plot.height,class:'pitch-surface','aria-hidden':'true'}));
-  $('view').textContent=fmt(view.start)+'–'+fmt(view.start+view.span)+' s · '+fmt(hz(view.low))+'–'+fmt(hz(view.low+view.range))+' Hz';
-  $('time-range').textContent=fmt(view.start)+'–'+fmt(view.start+view.span)+' s';
-  const sx=Math.max(1,canvasRect.width)/1000,sy=Math.max(1,canvasRect.height)/440;
-  for(const label of grid.querySelectorAll('text')){
-    const a=Number(label.getAttribute('x')),b=Number(label.getAttribute('y'));
-    label.style.fontSize='12px';label.setAttribute('transform','translate('+a+' '+b+') scale('+1/sx+' '+1/sy+') translate('+(-a)+' '+(-b)+')');
-  }
-  syncViewportFields();drawNavigators();rhythmTempo?.draw();rhythmReferences?.draw();
-}
-function eventPath(e){
-  const points=e.pitchCurve;
-  const coords=points.map(p=>[x(e.start+p.offsetSeconds),y(p.pitch)]);
-  const last=points.at(-1);
-  if(last.offsetSeconds<e.duration)coords.push([x(e.start+e.duration),y(last.pitch)]);
-  return coords.map(([a,b],i)=>(i?'L':'M')+a+' '+b).join(' ');
-}
-function bounds(e){
-  let b=pitchBounds.get(e);
-  if(!b){let low=Infinity,high=-Infinity;for(const p of e.pitchCurve){low=Math.min(low,p.pitch);high=Math.max(high,p.pitch);}b={low,high};pitchBounds.set(e,b);}
-  return b;
-}
-function isVisible(e){
-  if(e.start+e.duration<view.start||e.start>view.start+view.span)return false;
-  const b=bounds(e),margin=view.range*.04;
-  return b.high>=view.low-margin&&b.low<=view.low+view.range+margin;
-}
+// What the page says about the view, brought up to date each time the roll has been drawn.
+let shownView=null;
+roll.on('view',({rhythm,tuning,ms})=>{
+ const {view,margins}=roll.geometry(),{settings}=host.snapshot(),info=[],changed=!!shownView&&Object.keys(view).some(key=>view[key]!==shownView[key]);
+ shownView=view;
+ // The exact bounds beside the roll, and the bars around it, line up with its plot.
+ if(margins)for(const el of [$('plot-shell'),$('plot-shell').parentElement]){
+  el.style.setProperty('--plot-top',margins.top+'px');el.style.setProperty('--plot-bottom',margins.bottom+'px');
+ }
+ if(margins)$('plot-shell').style.setProperty('--gutter',margins.left+'px');
+ $('rhythm-density').textContent=rhythm.error?'Guides hidden: '+rhythm.error.message:hiddenText(rhythm.hidden);
+ $('pitch-density').hidden=!tuning.dense;tonalEditor?.setGuides(tuning);
+ if(tuning.dense)info.push('Dense tonal guides hidden at this zoom; zoom or hide members. Snap targets unchanged.');
+ if(tuning.error)info.push('Tonal guides hidden: '+tuning.error);
+ if(settings.snapSource==='tonal')info.push(settings.pitchTargets.length?'Tonal lock · '+settings.pitchTargets.length+' nominal targets.':'Tonal lock · no target selected; drawing cannot snap.');
+ $('guide-info').textContent=info.join(' ');
+ const time=fmt(view.start)+'–'+fmt(view.start+view.span)+' s';
+ $('view').textContent=time+' · '+fmt(hz(view.low))+'–'+fmt(hz(view.low+view.range))+' Hz';$('time-range').textContent=time;
+ syncViewportFields();rhythmTempo?.draw();rhythmReferences?.draw();refreshGridTooltip();
+ if(changed&&!transportActive()){if(testing)evaluation?.timing('viewport',ms);evaluation?.observe('view');}
+});
+roll.on('timeline',({end,whole})=>{$('time-domain-end').textContent=fmt(end)+' s';$('time-domain-end').parentElement.hidden=whole;});
+roll.on('notice',({message,error})=>status(message,error));
+// Every panel that shows the selection or the notes follows the roll.
+roll.on('notes',()=>{
+  soundControls?.sync();
+  $('delete').disabled=selectedIds.size===0;tracksPanel?.sync();syncClipboard();
+  $('selection-menu').hidden=!project.events.length;
+  if(!project.events.length)$('selection-menu').open=false;
+  $('select-all').disabled=!project.events.length;$('fit-selection').disabled=!selectedIds.size;
+  $('selection').textContent=selectedIds.size===0?'No selection':selectedIds.size===1?
+    '1 event selected':selectedIds.size+' events selected';
+  // Overlap cycling is for individual events, not a group operation.
+  const ids=new Set(project.events.map(e=>e.id));
+  overlapIds=overlapIds.filter(id=>ids.has(id));
+  $('cycle-selection').hidden=tool!=='select'||selectedIds.size!==1||overlapIds.length<2;
+  syncInspector();
+});
 function syncInspector(force=false){
   syncRhythmSelection();identityEditor?.sync(selectedIds);transformEditor?.sync(selectedIds);
   const e=selected?findEvent(project,selected):null;
@@ -518,7 +401,7 @@ function syncInspector(force=false){
   if(!e){inspectorEvent=null;inspectorFields=null;
     const n=selectedIds.size;
     if(n>1){let first=Infinity,last=0,low=Infinity,high=-Infinity;
-      for(const item of project.events)if(selectedIds.has(item.id)){first=Math.min(first,item.start);last=Math.max(last,item.start+item.duration);const b=bounds(item);low=Math.min(low,b.low);high=Math.max(high,b.high);}
+      for(const item of project.events)if(selectedIds.has(item.id)){first=Math.min(first,item.start);last=Math.max(last,item.start+item.duration);const b=pitchSpan(item);low=Math.min(low,b.low);high=Math.max(high,b.high);}
       $('selection-summary').textContent=n+' events · '+fmt(first)+'–'+fmt(last)+' s · '+fmt(hz(low))+'–'+fmt(hz(high))+' Hz'+anchorSummary(canonical().project.events.filter(e=>selectedIds.has(nativeEventId(e))));
     }else $('selection-summary').textContent=project.events.length+' events · '+fmt(durationCache)+' s';
     $('selection-summary').hidden=false;return;
@@ -537,143 +420,6 @@ function syncInspector(force=false){
   $('event-relative').textContent=(root===null?'':(e.pitchCurve[0].pitch-root).toFixed(3)+' cents relative to root')+
     (e.pitchCurve.length>1?(root===null?'':' · ')+'First pitch transposes the whole curve; duration stretches it.':'');
 }
-// Keep the link round in screen pixels, independent of the roll's aspect ratio.
-function placeBindingLink(entry,e,rect){
-  if(!entry.link){
-    entry.link=node('path',{class:'binding-link','aria-hidden':true,
-      d:'M-1 -2H-3a2 2 0 0 0 0 4h2M1 -2h2a2 2 0 0 1 0 4H1M-2 0h4'});
-    entry.group.append(entry.link);
-  }
-  const sx=1000/rect.width,sy=440/rect.height;
-  const start=Math.max(plot.left,x(e.start)),end=Math.min(plot.right,x(e.start+e.duration));
-  const size=Math.min(1,Math.max(.65,(end-start)/(12*sx)));
-  const cx=Math.min(plot.right-6*sx,Math.max(plot.left+6*sx,start+Math.min(8*sx,(end-start)/2)));
-  const offset=timeAt(cx)-e.start;
-  let prev=e.pitchCurve[0],pitch=prev.pitch;
-  for(const next of e.pitchCurve){
-    if(next.offsetSeconds>offset){
-      if(offset>prev.offsetSeconds)pitch+=(next.pitch-prev.pitch)*(offset-prev.offsetSeconds)/(next.offsetSeconds-prev.offsetSeconds);
-      break;
-    }
-    prev=next;pitch=next.pitch;
-  }
-  const cy=y(pitch),dy=cy<plot.top+15*sy?10:-10;
-  entry.link.setAttribute('transform',`translate(${cx} ${cy+dy*sy}) scale(${sx*size} ${sy*size}) rotate(-35)`);
-}
-// A note is named by the pitch target it is bound to. A free note, or one being
-// dragged, takes the name of a drawn target at exactly its pitch.
-function noteName(e,moving){
-  const bound=moving?null:noteNames.get(e.id);if(bound)return bound;
-  return namedGuides.find(g=>Math.abs(g.pitch-e.pitchCurve[0].pitch)<1e-7)?.name??null;
-}
-// The name stands above the start of the note, after its link mark if it has one.
-function placeNoteName(entry,e,rect,name){
-  if(!name){if(entry.name){entry.name.remove();entry.name=null;}return;}
-  if(!entry.name){entry.name=node('text',{class:'note-name','aria-hidden':true});entry.group.append(entry.name);}
-  if(entry.name.textContent!==name)entry.name.textContent=name;
-  const sx=1000/rect.width,sy=440/rect.height,start=Math.max(plot.left,x(e.start))+(entry.link?17:2)*sx;
-  const py=y(e.pitchCurve[0].pitch),dy=py<plot.top+18*sy?17:-7;
-  entry.name.style.display=(Math.min(plot.right,x(e.start+e.duration))-start)/sx<12?'none':'';
-  entry.name.setAttribute('transform',`translate(${start} ${py+dy*sy}) scale(${sx} ${sy})`);
-}
-function drawEvents(){
-  soundControls?.sync();
-  if(pendingPaint){cancelAnimationFrame(pendingPaint);pendingPaint=0;}
-  const preview=gesture?.previewEvent, previews=gesture?.previewEvents, key=[view.start,view.span,view.low,view.range,plot.left,plot.right].join('/');
-  const nativeProject=canonical().project;if(nativeProject!==identityKindsProject){identityKindsProject=nativeProject;identityKinds=new Map(nativeProject.events.map(e=>[nativeEventId(e),isPitchAnchoredContour(e)?e.pitchAnchor.kind:'absolute']));noteNames=new Map(nativeProject.events.flatMap(e=>{const name=isPitchAnchoredContour(e)?anchorName(nativeProject.context,e.pitchAnchor):null;return name?[[nativeEventId(e),name]]:[];}));}
-  const visible=new Set();
-  let previous=null;
-  const rect=svg.getBoundingClientRect(),linkKey=[key,rect.width,rect.height].join('/');
-  const trackList=readTracks(host.snapshot().value.tracks),activeTrackId=tracksPanel?.active().id;
-  for(const stored of project.events){
-    const e=previews?.get(stored.id)??(preview?.id===stored.id?preview:stored);
-    if(!isVisible(e))continue;
-    visible.add(e.id);
-    let entry=rendered.get(e.id);
-    if(!entry){
-      const group=node('g'),path=node('path',{'data-event-id':e.id,class:'event'}),
-        hit=node('path',{'data-hit-id':e.id,class:'event-hit'});
-      group.append(path,hit);entry={group,path,hit};rendered.set(e.id,entry);
-    }
-    if(entry.event!==e||entry.key!==key){
-      const d=eventPath(e);entry.path.setAttribute('d',d);entry.hit.setAttribute('d',d);
-      entry.event=e;entry.key=key;
-    }
-    const identityKind=identityKinds.get(e.id)??'absolute';if(entry.identityKind!==identityKind){entry.path.dataset.pitchIdentity=identityKind;entry.path.classList.toggle('identity-bound',identityKind!=='absolute');entry.identityKind=identityKind;}
-    if(identityKind==='absolute'){
-      if(entry.link){entry.link.remove();entry.link=null;entry.linkEvent=null;}
-    }else if(rect.width&&rect.height&&(entry.linkEvent!==e||entry.linkKey!==linkKey)){
-      placeBindingLink(entry,e,rect);entry.linkKey=linkKey;entry.linkEvent=e;
-    }
-    if(rect.width&&rect.height&&(noteNames.size||namedGuides.length||entry.name)){
-      const name=noteName(e,e!==stored),nameKey=linkKey+'/'+!!entry.link+'/'+name;
-      if(entry.nameEvent!==e||entry.nameKey!==nameKey){placeNoteName(entry,e,rect,name);entry.nameEvent=e;entry.nameKey=nameKey;}
-    }
-    const active=selectedIds.has(e.id);
-    if(entry.active!==active){entry.path.classList.toggle('selected',active);entry.active=active;}
-    const other=!!trackList&&trackList.length>1&&trackOf(trackList,e.id).id!==activeTrackId;
-    if(entry.other!==other){entry.path.classList.toggle('other-track',other);entry.group.classList.toggle('other-track',other);entry.other=other;}
-    const erasing=gesture?.erased?.has(e.id)??false;
-    if(entry.erasing!==erasing){entry.path.classList.toggle('erasing',erasing);entry.erasing=erasing;}
-    if(entry.tool!==tool){entry.hit.style.display=tool==='select'?'':'none';entry.tool=tool;}
-    const next=previous?previous.nextSibling:events.firstChild;
-    if(next!==entry.group)events.insertBefore(entry.group,next??handles);
-    previous=entry.group;
-  }
-  for(const [id,entry] of rendered)if(!visible.has(id)){entry.group.remove();rendered.delete(id);}
-  handles.replaceChildren();draftLayer.replaceChildren();
-  if(tool==='select'&&selected){
-    const e=previews?.get(selected)??(preview?.id===selected?preview:findEvent(project,selected));
-    if(e&&isVisible(e)){
-      const rect=svg.getBoundingClientRect(),w=14*1000/rect.width,h=22*440/rect.height;
-      const left=x(e.start),right=x(e.start+e.duration);
-      // For short events, keep the handles distinct and use the inspector for sub-pixel edits.
-      const grip=Math.min(w,Math.max(2,(right-left)*.45));
-      for(const [side,px,py] of [['left',left,y(e.pitchCurve[0].pitch)],['right',right,y(e.pitchCurve.at(-1).pitch)]]){
-        handles.append(node('rect',{x:px-grip/2,y:py-h/2,width:grip,height:h,rx:2,class:'handle',
-          ...(side==='right'?{'data-resize-id':e.id}:{'data-left-resize-id':e.id})}));
-      }
-    }
-  }
-  if(tonalGhosts)for(const e of tonalGhosts.slice(0,128))if(isVisible(e))draftLayer.append(node('path',{d:eventPath(e),class:'tonal-preview-ghost','data-tonal-ghost':e.id}));
-  let transformOffscreen=0;if(transformGhosts)for(const e of transformGhosts){if(isVisible(e))draftLayer.append(node('path',{d:eventPath(e),class:'transform-preview-ghost','data-transform-ghost':e.id}));else transformOffscreen++;}
-  $('transform-viewport-note').textContent=transformOffscreen?transformOffscreen+' preview event(s) outside the visible range; adjust the viewport to inspect them.':'';
-  if(identityGhosts)for(const e of identityGhosts)if(isVisible(e))draftLayer.append(node('path',{d:eventPath(e),class:'identity-preview-ghost','data-identity-ghost':e.id}));
-  if(gesture?.draft)draftLayer.append(node('path',{d:eventPath(gesture.prepared?findEvent(gesture.prepared.realized,gesture.id):gesture.draft),class:'event draft'}));
-  if(gesture?.marquee){
-    const r=gesture.marquee;
-    draftLayer.append(node('rect',{x:x(r.left),y:y(r.high),width:x(r.right)-x(r.left),
-      height:y(r.low)-y(r.high),class:'marquee','pointer-events':'none'}));
-  }
-  $('delete').disabled=selectedIds.size===0;tracksPanel?.sync();syncClipboard();
-  $('selection-menu').hidden=!project.events.length;
-  if(!project.events.length)$('selection-menu').open=false;
-  $('select-all').disabled=!project.events.length;$('fit-selection').disabled=!selectedIds.size;
-  $('selection').textContent=selectedIds.size===0?'No selection':selectedIds.size===1?
-    '1 event selected':selectedIds.size+' events selected';
-  // Overlap cycling is for individual events, not a group operation.
-  const ids=new Set(project.events.map(e=>e.id));
-  overlapIds=overlapIds.filter(id=>ids.has(id));
-  $('cycle-selection').hidden=tool!=='select'||selectedIds.size!==1||overlapIds.length<2;
-  syncInspector();
-}
-function hitCandidates(p,radius=12){
-  const rect=svg.getBoundingClientRect(),sx=rect.width/1000,sy=rect.height/440;
-  const px=p.x*sx,py=p.y*sy,candidates=[];
-  for(const [id,entry] of rendered){
-    if(entry.other)continue; // faded notes on other tracks are not editable here
-    const e=entry.event, points=e.pitchCurve;
-    let ax=x(e.start)*sx,ay=y(points[0].pitch)*sy,dist=Infinity;
-    for(let i=1;i<=points.length;i++){
-      const point=points[i], bx=x(e.start+(point?.offsetSeconds??e.duration))*sx,
-        by=y(point?.pitch??points.at(-1).pitch)*sy;
-      dist=Math.min(dist,segmentDistance(px,py,ax,ay,bx,by));ax=bx;ay=by;
-    }
-    if(dist<=radius)candidates.push({id,dist});
-  }
-  candidates.sort((a,b)=>a.dist-b.dist||(Number(selectedIds.has(b.id))-Number(selectedIds.has(a.id))));
-  return candidates.map(c=>c.id);
-}
 // Sample in display pixels so fast strokes still cross short notes and curves.
 // Defer the single deletion command until release. Pinch, Escape and pointer
 // cancellation only discard the preview. Hit testing excludes other tracks.
@@ -684,22 +430,21 @@ function eraseTo(g,e){
   for(let i=1;i<=count;i++){
     const t=i/count;
     const p=point({clientX:from.clientX+(e.clientX-from.clientX)*t,clientY:from.clientY+(e.clientY-from.clientY)*t});
-    if(!insidePlot(p))continue;
+    if(!inside(p))continue;
     const id=hitCandidates(p,g.radius)[0];
     if(id)g.erased.add(id);
   }
   g.lastPointer={x:e.clientX,y:e.clientY,clientX:e.clientX,clientY:e.clientY};
   queueEvents();
 }
-function insidePlot(p){return p.x>=plot.left&&p.x<=plot.right&&p.y>=plot.top&&p.y<=plot.bottom;}
 function effectivePitch(raw){const g=gesture;const current=g?.tool==='note'?g.startPitch:(g?.previewEvents?.get(g.id)?.pitchCurve[0].pitch??g?.previewEvent?.pitchCurve[0].pitch);
  if(current!==undefined)return current;
  if(!['note','curve'].includes(tool))return raw;
  try{return activeSnap(raw).pitch;}catch{return raw;}
 }
 function readout(p){
-  if(!insidePlot(p))return;
-  const raw=pitchAtY(p.y),t=timeAt(p.x),g=gesture,pitch=effectivePitch(raw);
+  if(!inside(p))return;
+  const raw=pitchAt(p.y),t=timeAt(p.x),g=gesture,pitch=effectivePitch(raw);
   const event=g?.draft??g?.previewEvents?.get(g.id)??g?.previewEvent;
   $('pointer-readout').textContent=t.toFixed(4)+' s · '+hz(pitch).toFixed(4)+' Hz'+fromRoot(pitch)+(event?' · Duration '+event.duration.toFixed(4)+' s':'');
 }
@@ -710,34 +455,27 @@ function hideGridTooltip(){gridPointer=null;$('grid-tooltip').hidden=true;}
 function refreshGridTooltip(){
  if(!gridPointer)return;
  const p=point(gridPointer),overlay=$('grid-tooltip');
- if(!insidePlot(p)||!svg.contains(document.elementFromPoint(gridPointer.clientX,gridPointer.clientY))){hideGridTooltip();return;}
- const raw=pitchAtY(p.y),effective=effectivePitch(raw);
+ if(!inside(p)||!svg.contains(document.elementFromPoint(gridPointer.clientX,gridPointer.clientY))){hideGridTooltip();return;}
+ const raw=pitchAt(p.y),effective=effectivePitch(raw);
  $('tooltip-time').textContent=timeAt(p.x).toFixed(4)+' s';
  $('tooltip-hz').textContent=hz(raw).toFixed(4)+' Hz';
  const extra=$('tooltip-effective');extra.hidden=Math.abs(raw-effective)<1e-7;
  if(!extra.hidden)extra.textContent=(gesture?.tool==='move'||gesture?.tool==='resize'?'Event: ':'Draw: ')+hz(effective).toFixed(4)+' Hz';
  const tonal=$('tooltip-tonal');let description='';
- if(['note','curve'].includes(tool)&&host.snapshot().settings.snapSource==='tonal'){try{description=describeGuide(activeSnap(raw));}catch(e){description=e.message;}}
- else{const tolerance=view.range*8/Math.max(1,svg.getBoundingClientRect().height*390/440),nearest=visibleTonalGuides.reduce((a,g)=>!a||Math.abs(g.pitch-raw)<Math.abs(a.pitch-raw)?g:a,null);if(nearest&&Math.abs(nearest.pitch-raw)<=tolerance)description=describeGuide(nearest);}
+ if(['note','curve'].includes(tool)&&host.snapshot().settings.snapSource==='tonal'){try{description=guides.describe(activeSnap(raw));}catch(e){description=e.message;}}
+ else{const tolerance=roll.view.range*8/Math.max(1,svg.getBoundingClientRect().height*390/440),nearest=guides.nearest(raw);if(nearest&&Math.abs(nearest.pitch-raw)<=tolerance)description=guides.describe(nearest);}
  tonal.hidden=!description;tonal.textContent=description;
  overlay.hidden=false;
  const where=tooltipPosition({x:gridPointer.clientX,y:gridPointer.clientY},{width:overlay.offsetWidth,height:overlay.offsetHeight},{width:innerWidth,height:innerHeight},{gap:gridPointer.pointerType==='touch'?24:14});
  overlay.style.left=where.x+'px';overlay.style.top=where.y+'px';
 }
 function trackGridPointer(e){if(panPointers.size)return;gridPointer={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType};refreshGridTooltip();}
-function queueEvents(){if(!pendingPaint)pendingPaint=requestAnimationFrame(()=>{pendingPaint=0;drawEvents();});}
-function drawCursor(){
-  cursor.replaceChildren();
-  if(position>=view.start&&position<=view.start+view.span){
-    const px=x(position);
-    cursor.append(node('line',{x1:px,x2:px,y1:plot.top,y2:plot.bottom,class:'playhead'}),
-      node('path',{d:'M'+(px-5)+' 23H'+(px+5)+'L'+px+' 29Z',fill:'var(--cursor)'}));
-  }
+function drawCursor(options){
+  roll.setPlayhead(position,options);
   $('position').textContent=position.toFixed(2)+' s';
   if(!seekDraft)$('seek').value=String(Number(position.toFixed(4)));
-  updateNavigatorMarker();rhythmTempo?.playhead(position);mic?.drawMarker();
+  rhythmTempo?.playhead(position);mic?.drawMarker();
 }
-function render(){drawGrid();drawEvents();drawCursor();mic?.draw();refreshGridTooltip();}
 function transportActive(){return ['playing','starting'].includes(transport.snapshot().state);}
 function syncTransportControls(active=transportActive()){
   $('play').disabled=active;$('pause').disabled=!active;
@@ -852,9 +590,7 @@ function stopPlayback(reset=false){
 function frameTick(){
   if(transport.snapshot().state!=='playing')return;
   position=transport.currentPosition();soundControls?.updateCost();
-  if(!navGesture&&!panPointers.size&&!gesture&&($('follow-playhead').checked||mic?.recording())&&(position<view.start||position>view.start+view.span*.9)){
-    setView({...view,start:Math.max(0,position-view.span*.15)});
-  }else drawCursor();
+  drawCursor({follow:$('follow-playhead').checked||mic?.recording()});
   frame=requestAnimationFrame(frameTick);
 }
 async function play(){
@@ -944,7 +680,7 @@ function prepareGesture(g){
 }
 function updateGesture(e){
   const g=gesture;if(!g||e.pointerId!==g.pointer)return;
-  const p=point(e),t=timeAt(p.x),rawPitch=pitchAtY(p.y);
+  const p=point(e),t=timeAt(p.x),rawPitch=pitchAt(p.y);
   if(g.tool==='erase'){eraseTo(g,e);return;}
   if(g.tool==='seek'){g.target=t;position=t;drawCursor();return;}
   try{
@@ -996,10 +732,10 @@ function startTouch(g){
   beginStroke(g.contact);
   if(gesture)gesture.touchPoint=g.touchPoint;
 }
-svg.addEventListener('contextmenu',e=>{if(insidePlot(point(e)))e.preventDefault();});
+svg.addEventListener('contextmenu',e=>{if(inside(point(e)))e.preventDefault();});
 svg.addEventListener('pointerdown',e=>{
   lastPointerType=e.pointerType;
-  if(e.button!==0&&!(e.button===2&&e.pointerType==='mouse'&&insidePlot(point(e))))return;
+  if(e.button!==0&&!(e.button===2&&e.pointerType==='mouse'&&inside(point(e))))return;
   if(e.pointerType==='touch'){
     if(gesture?.touchPoint){
       const {pointer,touchPoint}=gesture;
@@ -1013,10 +749,10 @@ svg.addEventListener('pointerdown',e=>{
     }
     if(gesture||!e.isPrimary)return;
     const p=point(e);
-    if(tool!=='pan'||!insidePlot(p)){
+    if(tool!=='pan'||!inside(p)){
       e.preventDefault();svg.focus({preventScroll:true});svg.setPointerCapture(e.pointerId);
       const g=gesture={pointer:e.pointerId,tool:'touch',touchPoint:p,contact:e};
-      if(insidePlot(p)&&$('audition').checked&&(tool==='note'||tool==='curve')){
+      if(inside(p)&&$('audition').checked&&(tool==='note'||tool==='curve')){
         // A touch cannot start audio on a phone; the Turn on sound button does (see tapForSound).
         if(soundLocked())status('Sound is off: tap Turn on sound to hear notes while you draw.');
         // Elsewhere, unlock audio on the original input, in parallel with touch recognition.
@@ -1043,7 +779,7 @@ function beginStroke(e){
   if(p.x<plot.left||p.x>plot.right||p.y>plot.bottom)return;
   e.preventDefault();svg.focus({preventScroll:true});
   if(p.y<plot.top)return;
-  const t=timeAt(p.x),pitch=pitchAtY(p.y);
+  const t=timeAt(p.x),pitch=pitchAt(p.y);
   if(tool==='erase'||e.button===2){
     gesture={pointer:e.pointerId,tool:'erase',erased:new Set(),radius:e.pointerType==='touch'?10:6};
     eraseTo(gesture,e);
@@ -1151,7 +887,7 @@ function setTool(next){
   syncDrawTool(next);
   hideSnapCell();
   if(next===tool)return;
-  endNavigator(false);abortGesture();clearPan();
+  roll.stopNavigating();abortGesture();clearPan();
   // A just-drawn note is highlighted for quick edits, not a prior tap.
   if(next==='select'&&drawSelection&&touchSelection.matches)setSelection([]);
   tool=next;overlapIds=[];svg.classList.toggle('select',tool==='select');svg.classList.toggle('pan',tool==='pan');
@@ -1190,7 +926,7 @@ function pasteNotes(duplicate=false){
   setTool('select');setSelection(newIds);overlapIds=[];
   const inserted=project.events.filter(e=>selectedIds.has(e.id));
   const first=Math.min(...inserted.map(e=>e.start)),last=Math.max(...inserted.map(e=>e.start+e.duration));
-  if(first<view.start||last>view.start+view.span)setView({...view,start:Math.max(0,first-view.span*.08)});
+  const {view}=roll;if(first<view.start||last>view.start+view.span)setView({...view,start:Math.max(0,first-view.span*.08)});
   if(!duplicate)seek(last);
   render();editNotice((duplicate?'Duplicated ':'Pasted ')+eventCount(newIds.length)+'.');
  }catch(error){status(error.message,true);}
@@ -1218,12 +954,12 @@ onToolTap($('undo'),()=>changeHistory('undo'));
 onToolTap($('redo'),()=>changeHistory('redo'));
 $('play').addEventListener('click',()=>{abortGesture();clearPan();void play();});
 $('pause').addEventListener('click',()=>{abortGesture();clearPan();pausePlayback();});
-function stopAndReset(){seekDraft=false;endNavigator(false);abortGesture();clearPan();stopPlayback(true);soundControls?.stopPreview();audio.stopAll();lesson?.silence();playbackStatus('Stopped.');}
+function stopAndReset(){seekDraft=false;roll.stopNavigating();abortGesture();clearPan();stopPlayback(true);soundControls?.stopPreview();audio.stopAll();lesson?.silence();playbackStatus('Stopped.');}
 $('stop').addEventListener('click',stopAndReset);
-$('center-playhead').addEventListener('click',()=>setView({...view,start:Math.max(0,position-view.span/2)}));
+$('center-playhead').addEventListener('click',()=>setView({...roll.view,start:Math.max(0,position-roll.view.span/2)}));
 let priorPropertiesOpen=true;
 function toggleCanvasFocus(){
- endNavigator(false);abortGesture();clearPan();
+ roll.stopNavigating();abortGesture();clearPan();
  const button=$('focus-canvas'),active=button.getAttribute('aria-pressed')==='true';
  if(active){document.querySelector('main').classList.remove('canvas-focus');$('selection-menu').open=priorPropertiesOpen;}
  else{priorPropertiesOpen=$('selection-menu').open;$('selection-menu').open=false;document.querySelector('main').classList.add('canvas-focus');}
@@ -1234,11 +970,9 @@ function toggleCanvasFocus(){
  svg.focus({preventScroll:true});
 }
 $('exit-focus').onclick=toggleCanvasFocus;
-$('axis-plus').onclick=()=>pitchZoom(.8);
-$('axis-minus').onclick=()=>pitchZoom(1.25);
 $('focus-canvas').addEventListener('click',toggleCanvasFocus);
 $('seek').addEventListener('input',()=>{seekDraft=true;});
-function commitSeek(){const t=$('seek').valueAsNumber;seekDraft=false;abortGesture();seek(t);drawCursor();drawNavigators();}
+function commitSeek(){const t=$('seek').valueAsNumber;seekDraft=false;abortGesture();seek(t);drawCursor();roll.drawNavigators();}
 let skipSeekChange=false;
 $('seek').addEventListener('change',()=>{if(!skipSeekChange)commitSeek();});
 $('seek').addEventListener('blur',()=>{seekDraft=false;drawCursor();});
@@ -1270,7 +1004,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();if(!e.repeat)deleteSelected();return;}
   if(e.key==='Escape'&&document.querySelector(':popover-open'))return;
-  if(e.key==='Escape'){e.preventDefault();if(navGesture){endNavigator(true);return;}if(gesture||panPointers.size){abortGesture();clearPan();}else{setSelection([]);overlapIds=[];drawEvents();}return;}
+  if(e.key==='Escape'){e.preventDefault();if(roll.navigating()){roll.stopNavigating({revert:true});return;}if(gesture||panPointers.size){abortGesture();clearPan();}else{setSelection([]);overlapIds=[];drawEvents();}return;}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(e.key.toLowerCase()==='l'){e.preventDefault();if(!e.repeat)setLoop(!looping);return;}
     const shortcuts={n:'note',c:'curve',v:'select',e:'erase',h:'pan'};
@@ -1279,42 +1013,22 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='Home'){e.preventDefault();if(!e.repeat)stopAndReset();}
     else if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&rhythmRail.expanded())rhythmRail.toggle();tuningRail.toggle();}}
     else if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}}
-    else if(e.key.toLowerCase()==='f'){e.preventDefault();if(!e.repeat){if(e.shiftKey)toggleCanvasFocus();else fitView();}}
-    else if(e.key==='ArrowLeft'){e.preventDefault();timePan(-.2);}
-    else if(e.key==='ArrowRight'){e.preventDefault();timePan(.2);}
-    else if(e.key==='ArrowUp'){e.preventDefault();pitchPan(.2);}
-    else if(e.key==='ArrowDown'){e.preventDefault();pitchPan(-.2);}
+    else if(e.key.toLowerCase()==='f'){e.preventDefault();if(!e.repeat){if(e.shiftKey)toggleCanvasFocus();else roll.fit();}}
+    else if(e.key==='ArrowLeft'){e.preventDefault();roll.pan({time:-.2});}
+    else if(e.key==='ArrowRight'){e.preventDefault();roll.pan({time:.2});}
+    else if(e.key==='ArrowUp'){e.preventDefault();roll.pan({pitch:.2});}
+    else if(e.key==='ArrowDown'){e.preventDefault();roll.pan({pitch:-.2});}
   }
 });
-function setView(next,{navigation=false,explicit=false}={}){
-  const started=testing?performance.now():0;
-  if(!navigation){endNavigator(false);abortGesture();clearPan();}
-  const maxSpan=Math.max(120,Math.min(Number.MAX_VALUE,Math.max(durationCache,mic?.end()??0)*1.1),view.span,explicit?next.span:0);
-  const span=clamp(next.span,.25,maxSpan);
-  const range=clamp(next.range,120,maxPitch-minPitch);
-  const start=clamp(next.start,0,Number.MAX_VALUE-span);
-  if(![start,span,next.low,range].every(Number.isFinite)||!Number.isFinite(start+span)||start+span<=start){status('View: numerical limits exceeded.',true);return;}
-  const previous=view;view={start,span,low:clamp(next.low,minPitch,maxPitch-range),range};
-  render();
-  if(!transportActive()&&Object.keys(view).some(key=>view[key]!==previous[key])){
-    if(testing)evaluation?.timing('viewport',performance.now()-started);
-    evaluation?.observe('view');
-  }
-}
-function timePan(f){setView({...view,start:view.start+view.span*f});}
-function pitchPan(f){setView({...view,low:view.low+view.range*f});}
-function timeZoom(f,at=.5){const span=clamp(view.span*f,.25,Math.max(120,Math.min(Number.MAX_VALUE,Math.max(durationCache,mic?.end()??0)*1.1),view.span));setView(anchoredView(view,{span,timeFraction:at}));}
-function pitchZoom(f,at=.5){const range=clamp(view.range*f,120,maxPitch-minPitch);setView(anchoredView(view,{range,pitchFraction:at}));}
-function fraction(p){return {t:clamp((p.x-plot.left)/plot.width,0,1),p:clamp((plot.bottom-p.y)/plot.height,0,1)};}
 function panMetrics(){
   const a=[...panPointers.values()],p=a[0],q=a[1]??p;
   // Measure pinch distance in screen pixels. SVG units are stretched on phones.
   const rect=svg.getBoundingClientRect();
   return {x:(p.x+q.x)/2,y:(p.y+q.y)/2,distance:Math.hypot((q.x-p.x)*rect.width/1000,(q.y-p.y)*rect.height/440)};
 }
-function resetPan(){panBase=panPointers.size?{...panMetrics(),view:{...view}}:null;}
+function resetPan(){panBase=panPointers.size?{...panMetrics(),view:roll.view}:null;}
 function beginPan(e){
-  const p=point(e);if((!panPointers.size&&!insidePlot(p))||panPointers.size>=2)return;
+  const p=point(e);if((!panPointers.size&&!inside(p))||panPointers.size>=2)return;
   e.preventDefault();svg.focus({preventScroll:true});panPointers.set(e.pointerId,p);svg.setPointerCapture(e.pointerId);resetPan();
 }
 function movePan(e){
@@ -1323,35 +1037,28 @@ function movePan(e){
   if(!panBase||(tool!=='pan'&&panPointers.size<2))return;
   const m=panMetrics(),a=fraction(panBase),b=fraction(m),v=panBase.view;
   const scale=panPointers.size===2&&panBase.distance>0?panBase.distance/Math.max(1,m.distance):1;
-  const span=clamp(v.span*scale,.25,Math.max(120,Math.min(Number.MAX_VALUE,Math.max(durationCache,mic?.end()??0)*1.1),v.span));
-  const range=clamp(v.range*scale,120,maxPitch-minPitch);
-  setView(anchoredView(v,{timeFraction:a.t,pitchFraction:a.p,span,range,nextTimeFraction:b.t,nextPitchFraction:b.p}),{navigation:true});
+  const span=clamp(v.span*scale,.25,roll._.camera.longest(v.span)),range=clamp(v.range*scale,120,roll._.camera.widest);
+  setView(anchoredView(v,{timeFraction:a.t,pitchFraction:a.p,span,range,nextTimeFraction:b.t,nextPitchFraction:b.p}),{keep:true});
 }
 function endPan(e){panPointers.delete(e.pointerId);if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId);resetPan();}
 function clearPan(){const ids=[...panPointers.keys()];panPointers.clear();panBase=null;for(const id of ids)if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);}
-for(const [id,fn] of Object.entries({'time-left':()=>timePan(-.4),'time-right':()=>timePan(.4),'time-in':()=>timeZoom(.65),'time-out':()=>timeZoom(1/.65)}))$(id).addEventListener('click',fn);
+for(const [id,fn] of Object.entries({'time-left':()=>roll.pan({time:-.4}),'time-right':()=>roll.pan({time:.4}),'time-in':()=>roll.zoom({time:.65}),'time-out':()=>roll.zoom({time:1/.65}),
+ 'axis-plus':()=>roll.zoom({pitch:.8}),'axis-minus':()=>roll.zoom({pitch:1.25}),fit:()=>roll.fit(),'fit-selection':()=>roll.fitSelection(),'fit-time':()=>roll.fit({axis:'time'}),
+ 'fit-pitch':()=>roll.fit({axis:'pitch'}),'reset-camera'(){roll.resetView();syncViewportFields(true);}}))$(id).addEventListener('click',fn);
 svg.addEventListener('wheel',e=>{
   e.preventDefault();
   const p=point(e),f=fraction(p),zoom=e.ctrlKey||e.metaKey,delta=e.deltaY||e.deltaX;
   if(!delta)return;
-  if(p.x>=plot.left&&p.x<=plot.right&&p.y<plot.top){if(zoom)timeZoom(delta>0?1.12:1/1.12,f.t);else timePan(delta>0?.15:-.15);return;}
-  if(p.x<plot.left&&p.y>=plot.top&&p.y<=plot.bottom){if(zoom)pitchZoom(delta>0?1.12:1/1.12,f.p);else pitchPan(delta>0?-.12:.12);return;}
-  if((e.ctrlKey||e.metaKey)&&e.shiftKey)pitchZoom(e.deltaY>0?1.12:1/1.12,f.p);
-  else if(e.ctrlKey||e.metaKey)timeZoom(e.deltaY>0?1.12:1/1.12,f.t);
-  else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))timePan((e.deltaX||e.deltaY)>0?.15:-.15);
-  else pitchPan(e.deltaY>0?-.12:.12);
+  if(p.x>=plot.left&&p.x<=plot.right&&p.y<plot.top){if(zoom)roll.zoom({time:delta>0?1.12:1/1.12,at:f.t});else roll.pan({time:delta>0?.15:-.15});return;}
+  if(p.x<plot.left&&p.y>=plot.top&&p.y<=plot.bottom){if(zoom)roll.zoom({pitch:delta>0?1.12:1/1.12,at:f.p});else roll.pan({pitch:delta>0?-.12:.12});return;}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey)roll.zoom({pitch:e.deltaY>0?1.12:1/1.12,at:f.p});
+  else if(e.ctrlKey||e.metaKey)roll.zoom({time:e.deltaY>0?1.12:1/1.12,at:f.t});
+  else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))roll.pan({time:(e.deltaX||e.deltaY)>0?.15:-.15});
+  else roll.pan({pitch:e.deltaY>0?-.12:.12});
 },{passive:false});
-function fitAllMedia(){return fitEvents([...project.events,...(mic?.extents()??[])],{all:true});}
-function fitView(){timeExtent=0;setView(fitAllMedia());}
-function fitSelection(){abortGesture();const selectedEvents=project.events.filter(e=>selectedIds.has(e.id));if(selectedEvents.length)setView(fitEvents(selectedEvents));}
-$('fit').addEventListener('click',fitView);
-$('fit-selection').addEventListener('click',fitSelection);
-$('fit-time').addEventListener('click',()=>{timeExtent=0;const v=fitAllMedia();setView({...view,start:v.start,span:v.span});});
-$('fit-pitch').addEventListener('click',()=>{const v=fitAllMedia();setView({...view,low:v.low,range:v.range});});
-$('reset-camera').addEventListener('click',()=>{timeExtent=0;setView(fitEvents([],{all:true}));syncViewportFields(true);});
 const rangeFields=[['view-start','start'],['view-end','end'],['view-low','lowHz'],['view-high','highHz']];
 function syncViewportFields(force=false){
-  const key=[view.start,view.span,view.low,view.range].join('/');
+  const {view}=roll,key=[view.start,view.span,view.low,view.range].join('/');
   if(!force&&key===viewportKey)return;
   const r=viewportRanges(view);
   for(const [id,name] of rangeFields)if(force||!viewportDirty.has(id))$(id).value=String(Number(r[name].toPrecision(12)));
@@ -1367,83 +1074,12 @@ $('reset-view').addEventListener('click',()=>syncViewportFields(true));
 $('viewport-form').addEventListener('submit',e=>{
  e.preventDefault();
  try{
-  const r=viewportRanges(view);
+  const r=viewportRanges(roll.view);
   for(const [id,name] of rangeFields)if(viewportDirty.has(id))r[name]=$(id).valueAsNumber;
   const next=viewportFromRanges(r);
   setView(next,{explicit:true});syncViewportFields(true);status('View range updated.');
  }catch(error){status('View: '+error.message,true);}
 });
-function navigatorLabel(value,axis){return axis==='pitch'?fmt(hz(value))+' Hz':fmt(value)+' s';}
-function currentDomain(axis){
- if(axis==='time'&&navGesture?.axis==='time')return navGesture.domain;
- let extent=durationCache;try{extent=Math.max(extent,playbackEnd());}catch{}const domain=navigatorDomain(view,extent,axis,position,timeExtent);
- if(axis==='time')timeExtent=domain.max;
- return domain;
-}
-function drawNavigators(){
- for(const axis of ['time','pitch']){
-  const track=$(axis+'-navigator'),window=track.querySelector('.navigator-window');
-  const domain=currentDomain(axis);
-  const interval=navigatorInterval(view,axis),f=intervalFractions(interval,domain);
-  if(axis==='time'){window.style.left=f.low*100+'%';window.style.width=(f.high-f.low)*100+'%';track.dataset.extent=String(domain.max);$('time-domain-end').textContent=fmt(domain.max)+' s';$('time-domain-end').parentElement.hidden=interval.low===0&&Math.abs(interval.high-domain.max)<=Math.max(1e-10,domain.max*1e-12);}
-  else{window.style.top=(1-f.high)*100+'%';window.style.height=(f.high-f.low)*100+'%';}
-  for(const control of track.querySelectorAll('[data-nav-part]')){
-   const part=control.dataset.navPart,value=part==='high'?interval.high:interval.low;
-   const min=part==='high'?interval.low+domain.minSpan:domain.min;
-   const max=part==='low'?interval.high-domain.minSpan:part==='body'?domain.max-(interval.high-interval.low):domain.max;
-   control.setAttribute('aria-valuemin',String(Math.min(value,min)));control.setAttribute('aria-valuemax',String(Math.max(value,max)));
-   control.setAttribute('aria-valuenow',String(value));control.setAttribute('aria-valuetext',navigatorLabel(value,axis));
-   control.setAttribute('aria-orientation',axis==='time'?'horizontal':'vertical');
-  }
- }
- updateNavigatorMarker();
-}
-function updateNavigatorMarker(){
- const domain=currentDomain('time'),track=$('time-navigator');
- // A seek beyond the old extent must redraw the window and marker together.
- if(Number(track.dataset.extent)!==domain.max){drawNavigators();return;}
- track.querySelector('.navigator-marker').style.left=clamp(position/domain.max,0,1)*100+'%';
-}
-function navigatorCoordinate(e,axis,rect){return axis==='time'?(e.clientX-rect.left)/rect.width:(rect.bottom-e.clientY)/rect.height;}
-function endNavigator(cancel=false){
- if(!navGesture)return;
- const g=navGesture;navGesture=null;
- if(g.track.hasPointerCapture(g.pointer))g.track.releasePointerCapture(g.pointer);
- if(cancel)setView(g.view,{navigation:true,explicit:true});
- else drawNavigators();
-}
-for(const axis of ['time','pitch']){
- const track=$(axis+'-navigator');
- track.addEventListener('pointerdown',e=>{
-  if(e.button!==0||navGesture)return;e.preventDefault();abortGesture();clearPan();
-  const control=e.target.closest('[data-nav-part]');control?.focus({preventScroll:true});
-  const part=control?.dataset.navPart??'body';
-  const rect=track.getBoundingClientRect(),domain=currentDomain(axis),interval=navigatorInterval(view,axis);
-  const coord=navigatorCoordinate(e,axis,rect);
-  navGesture={axis,track,part,domain,interval,view:{...view},rect,coord,pointer:e.pointerId};
-  track.setPointerCapture(e.pointerId);
-  if(!e.target.closest('[data-nav-part]')){
-   const delta=domain.min+coord*(domain.max-domain.min)-(interval.low+interval.high)/2;
-   const next=dragInterval(interval,domain,'body',delta);
-   navGesture.interval=next;setView(intervalView(view,axis,next),{navigation:true,explicit:true});
-  }
- });
- track.addEventListener('pointermove',e=>{
-  const g=navGesture;if(!g||g.pointer!==e.pointerId||g.axis!==axis)return;
-  const delta=(navigatorCoordinate(e,axis,g.rect)-g.coord)*(g.domain.max-g.domain.min);
-  setView(intervalView(g.view,axis,dragInterval(g.interval,g.domain,g.part,delta)),{navigation:true,explicit:true});
- });
- track.addEventListener('pointerup',e=>{const g=navGesture;if(g?.pointer!==e.pointerId)return;const delta=(navigatorCoordinate(e,axis,g.rect)-g.coord)*(g.domain.max-g.domain.min);setView(intervalView(g.view,axis,dragInterval(g.interval,g.domain,g.part,delta)),{navigation:true,explicit:true});endNavigator(false);});
- for(const name of ['pointercancel','lostpointercapture'])track.addEventListener(name,e=>{if(navGesture?.pointer===e.pointerId)endNavigator(true);});
- track.addEventListener('keydown',e=>{
-  const part=e.target.dataset.navPart;if(!part||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown'].includes(e.key))return;
-  e.preventDefault();e.stopPropagation();
-  const domain=currentDomain(axis),interval=navigatorInterval(view,axis);
-  const sign=['ArrowRight','ArrowUp','PageUp'].includes(e.key)?1:-1;
-  const delta=sign*(interval.high-interval.low)*(e.key.startsWith('Page')?.5:.1);
-  setView(intervalView(view,axis,dragInterval(interval,domain,part,delta)),{explicit:true});
- });
-}
 $('cycle-selection').addEventListener('click',()=>{
   abortGesture();if(overlapIds.length<2)return;
   setSelection([overlapIds[(overlapIds.indexOf(selected)+1)%overlapIds.length]]);drawEvents();
@@ -1472,7 +1108,7 @@ $('master-volume').addEventListener('input',()=>{
   const value=$('master-volume').valueAsNumber;audio.setMasterVolume(value);$('volume-value').textContent=Math.round(value*100)+'%';
 });
 function configureTonal(patch){
- abortGesture();host.configure(patch);tonalEditor?.sync();tuningRail?.sync();guidesPanel?.sync();identityEditor?.sync(selectedIds);transformEditor?.sync(selectedIds);drawGrid();drawEvents();refreshGridTooltip();
+ abortGesture();host.configure(patch);tonalEditor?.sync();tuningRail?.sync();guidesPanel?.sync();identityEditor?.sync(selectedIds);transformEditor?.sync(selectedIds);render();
 }
 function downloadText(text,name){
  const type=name.endsWith('.csv')?'text/csv':name.endsWith('.txt')?'text/plain':'application/json';
@@ -1536,21 +1172,20 @@ $('file').addEventListener('change',async()=>{
     afterReplacement();restoreGuideDisplay();void flushRecovery();status('Project loaded.');
   }catch(e){host.cancelLoad(token);if(request===loadingRevision)status('Load: '+e.message,true);}
 });
-window.addEventListener('blur',()=>{endNavigator(true);abortGesture();clearPan();});
+window.addEventListener('blur',()=>{roll.stopNavigating({revert:true});abortGesture();clearPan();});
 window.addEventListener('pagehide',e=>{
   mic?.hide();
-  void flushRecovery();endNavigator(true);abortGesture();clearPan();stopPlayback();soundControls?.stopPreview();audio.stopAll();lesson?.silence();
+  void flushRecovery();roll.stopNavigating({revert:true});abortGesture();clearPan();stopPlayback();soundControls?.stopPreview();audio.stopAll();lesson?.silence();
   if(!e.persisted){transport.dispose();void audio.dispose().catch(()=>{});}
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     mic?.hide();void flushRecovery();
     const active=['playing','starting'].includes(transport.snapshot().state);
-    endNavigator(true);abortGesture();clearPan();if(active)stopPlayback();soundControls?.stopPreview();audio.stopAll();lesson?.silence();
+    roll.stopNavigating({revert:true});abortGesture();clearPan();if(active)stopPlayback();soundControls?.stopPreview();audio.stopAll();lesson?.silence();
     if(active)playbackStatus('Playback paused while hidden.');
   }
 });
-new ResizeObserver(()=>{render();}).observe(svg);
 soundControls=createSoundControls({audio,document:canonical,selection:()=>selectedIds,
   commit(transform,label){
     abortGesture();stopPlayback();
@@ -1560,13 +1195,13 @@ soundControls=createSoundControls({audio,document:canonical,selection:()=>select
 identityEditor=createEventIdentityEditor(host,{
  onBegin:()=>{abortGesture();tonalEditor?.cancel();transformEditor?.cancel();},
  onCommit:(plan,label)=>{abortGesture();const changed=assignPrepared(plan,label);if(changed){stopPlayback();render();editNotice(label+'.');}},
- onPreview:ghosts=>{if(identityGhosts===ghosts)return;identityGhosts=ghosts;drawEvents();},onError:message=>status(message,true)
+ onPreview:identityPreview.show,onError:message=>status(message,true)
 });
 tonalEditor=createTonalEditor(host,{
  onBegin:()=>{abortGesture();identityEditor?.cancel();transformEditor?.cancel();},
  onCommit:(plan,label)=>{abortGesture();const changed=assignPrepared(plan,label);if(changed){stopPlayback();render();editNotice('Tonal reference transaction applied.');}},
  onSettings:configureTonal,
- onPreview:ghosts=>{if(tonalGhosts===ghosts)return;tonalGhosts=ghosts;drawEvents();},
+ onPreview:tonalPreview.show,
  onError:message=>status(message,true)
 });
 tuningRail=createTuningRail(host,{
@@ -1584,7 +1219,7 @@ rhythmRail=createRhythmRail(host,{
  onToggle:()=>{rhythmTempo?.cancel();rhythmTempo?.sync();rhythmTempo?.draw();rhythmReferences?.sync();rhythmReferences?.draw();},
  onSection:name=>{if(name==='references')rhythmReferences?.activate();}
 });
-const plotGeometry=()=>{const r=svg.getBoundingClientRect();if(!r.width)return null;return {start:view.start,span:view.span,left:r.left+plot.left/1000*r.width,right:r.left+plot.right/1000*r.width};};
+const plotGeometry=()=>{const {view,client}=roll.geometry();return client&&{start:view.start,span:view.span,...client};};
 rhythmReferences=createRhythmReferences({
  snapshot:()=>host.snapshot(),
  edit:rhythmicEdit,
@@ -1662,10 +1297,10 @@ rhythmTempo=createRhythmTempo({
 transformEditor=createTransformEditor(host,{
  onBegin:()=>{abortGesture();identityEditor?.cancel();tonalEditor?.cancel();},
  onCommit:(plan,label)=>{abortGesture();const changed=assignPrepared(plan,label);if(changed){stopPlayback();render();editNotice(label+'.');}},
- onPreview:ghosts=>{if(transformGhosts===ghosts)return;transformGhosts=ghosts;drawEvents();},onError:message=>status(message,true)
+ onPreview:transformPreview.show,onError:message=>status(message,true)
 });
 mic=createMicrophone({audio,host,panelTracks:tracksPanel,track:()=>tracksPanel.active(),transport,position:()=>position,
- play,pause:()=>stopPlayback(),clickOnly:clickOnlyEnabled,render,download:downloadBytes,status,plot,x,y,node});
+ play,pause:()=>stopPlayback(),clickOnly:clickOnlyEnabled,roll,download:downloadBytes,status});
 applyHistory({queue:false});render();updateDocumentUI();syncTransportControls();updateToolHint();
 installControlHelp($('control-tooltip'));
 function recoveryStatus(info){
@@ -1771,14 +1406,14 @@ evaluation=installEvaluation({
  beforeListen(){stopAndReset();},
  readState(){
   const h=host.snapshot();
-  return {doc:h.value,realized:h.realized,revision:h.revision,view:{...view},transport:transport.snapshot()};
+  return {doc:h.value,realized:h.realized,revision:h.revision,view:roll.view,transport:transport.snapshot()};
  },
  stateSummary(){
   const h=host.snapshot(),t=transport.snapshot();
   return {revision:h.revision,events:project.events.length,selected:selectedIds.size,dirty:h.dirty,
     references:h.value.project.context?.collection.references.length??0,
     grids:h.value.rhythm?.grids.length??0,instruments:Object.keys(h.value.sound?.instruments??{}).length,
-    tool,transport:t.state,position:t.position,view:{...view}};
+    tool,transport:t.state,position:t.position,view:roll.view};
  },
  loadFixture(doc,initialView){
   if(!testing)throw Error('Test fixtures require the scratch workstation.');
@@ -1798,13 +1433,13 @@ if (!testing && !lessonId && typeof __XENCORE_BUILD__ !== 'undefined') {
     // Keep the live session intact when a reload would discard work or history.
     const h = host.snapshot();
     if (mic?.busy() || !$('reference-editor').hidden || $('export-audio').disabled || h.dirty || h.canUndo || h.canRedo || h.generation || loadingRevision ||
-        project.events.length || gesture || navGesture || seekDraft || panPointers.size ||
-        viewportDirty.size || transformGhosts || tonalGhosts || identityGhosts ||
+        project.events.length || gesture || roll.navigating() || seekDraft || panPointers.size ||
+        viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() ||
         recoveryBusy || recoveryQueued || recoveryTimer || !recovery ||
         transport.snapshot().state !== 'idle') return null;
     const r = recovery.snapshot();
     if (!r.available || r.conflict || r.pending || r.current) return null;
-    return {view,tool};
+    return {view:roll.view,tool};
   }, saved => {
     if (['note','curve','select','erase','pan'].includes(saved.tool)) setTool(saved.tool);
     if (['start','span','low','range'].every(k => Number.isFinite(saved.view?.[k]))) {
@@ -1949,7 +1584,7 @@ if(tonnetzLink){
   loadingRevision++;
   afterReplacement({queue:false});restoreGuideDisplay();
   if(!$('rhythm-snap').checked)$('rhythm-snap').click();
-  setView({...fitAllMedia(),span:Math.max(.25,durationCache*1.07)},{explicit:true});
+  roll.fit();setView({...roll.view,span:Math.max(.25,durationCache*1.07)},{explicit:true});
   const names=readTracks(doc.tracks).map(t=>t.name);
   setTimeout(()=>status((names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1)+' are':names[0]+' is')+' ready. Press Play.'),0);
  }catch(error){
