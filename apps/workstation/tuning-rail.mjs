@@ -197,11 +197,13 @@ export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onTog
   if(!t){box.replaceChildren();return;}
   const selected=new Set(r.scaleIndices??Array.from({length:t.size},(_,i)=>i));
   const members=r.tuningRef.members;
-  box.style.setProperty('--rail-columns',String(t.size<=12?6:t.size<=24?8:10));
+  // Note names such as vvBb need wider buttons than degree numbers.
+  const long=t.family==='just'?0:Math.max(...members.map(x=>[...R.memberName(x)??''].length));
+  box.style.setProperty('--rail-columns',String(t.size<=12||long>3?6:t.size<=24||long>2?8:10));
   box.replaceChildren(...members.slice(0,R.MAX_RAIL_NOTES).map((member,i)=>{
    const cents=R.centsOf(member.interval),on=selected.has(i);
-   const name=t.family==='just'?(member.label??String(i)):String(i);
-   const b=el('button',name,{type:'button','aria-pressed':String(on),'data-degree':String(i),title:'Degree '+i+' · '+cents.toFixed(1)+'¢'+(t.family==='just'&&member.label?' · '+member.label:'')+(i===0?' · root':'')});
+   const label=R.memberLabel(member),name=label??String(i);
+   const b=el('button',name,{type:'button','aria-pressed':String(on),'data-degree':String(i),title:'Degree '+i+' · '+cents.toFixed(1)+'¢'+(label?' · '+label:'')+(i===0?' · root':'')});
    if(i===0)b.classList.add('root-degree');
    b.addEventListener('click',()=>{
     const now=new Set(R.readRail(host.snapshot().value.project.context).scaleIndices??members.map((_,k)=>k));
