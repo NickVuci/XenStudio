@@ -6,7 +6,7 @@ XenStudio (formerly XenRoll) is a browser-based piano roll for writing, tuning, 
 
 ## Run locally
 
-With Node.js 22 or newer and Python 3, run `npm ci` followed by `npm start`. Open the printed URL. The editor source lives in [apps/workstation](apps/workstation/README.md). Run `npm run build` to produce a portable, self-contained `dist/workstation/index.html` that opens offline. How to test and ship a change: [AGENTS.md](AGENTS.md).
+With Node.js 22 or newer and Python 3, run `npm ci` followed by `npm start`. Open the printed URL. The editor source lives in [apps/workstation](apps/workstation/README.md), and the piano roll, which works on any page, in [xenroll](xenroll/README.md). Run `npm run build` to produce a portable, self-contained `dist/workstation/index.html` that opens offline. How to test and ship a change: [AGENTS.md](AGENTS.md).
 
 ## Compatibility
 
