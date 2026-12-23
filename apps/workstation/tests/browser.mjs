@@ -1,8 +1,14 @@
+// The piano roll and the app around it in real browsers. Strict: a pull request that touches the
+// piano roll or the musical model waits for it in Chromium, and it runs in all three browsers at night.
+//   npm run test:roll       the piano roll and panels, a few minutes
+//   npm run test:renders    long audio renders instead (nightly; run generate-xensound-projects.mjs first)
+//   XEN_BROWSERS=chromium,firefox,webkit    which browsers (default chromium, the only one that gets the
+//                                           full scenario at the end)
 import {editCommand,openCommands,muteDrawing,seekTo} from './reveal-helper.mjs';
 import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
 import assert from 'node:assert/strict';
-import {engines} from './engines.mjs';
+import {engines,likeChromium} from './engines.mjs';
 import {openRhythmRail,openLaneLevels,openLaneExact} from './rhythm-rail-helpers.mjs';
 import {verifyEvaluation} from './evaluation-browser.mjs';
 import {verifySoundPCM,verifySoundProjectSet,verifySoundUI} from './sound-browser.mjs';
@@ -80,53 +86,36 @@ async function loadEmpty(p){
  await p.locator('#file').setInputFiles({name:'empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(wire({events:[]})))});
  await p.locator('#status').filter({hasText:'Project loaded.'}).waitFor();
 }
+const selected=engines(),renders=process.argv.includes('--renders'),failed=[];
+// Every suite runs, whatever happened to the one before it, so one run shows everything that is wrong.
+async function each(name,browser,suites){
+  for(const suite of suites){
+    try{await suite(browser,url);console.log('OK '+name+' '+suite.name);}
+    catch(error){failed.push(name+' '+suite.name);console.error('FAILED '+name+' '+suite.name,error);}
+  }
+}
 let browser;
 const close=(actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<tol,actual+' != '+expected);
 try{
-  browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
-  await verifySoundPCM(browser,url);await verifyChunkedExport(browser,url);await verifyCostForecast(browser,url);await verifySoundProjectSet(browser,url);await verifySoundUI(browser,url);await verifyInstrumentPanel(browser,url);await verifyClassicInstrument(browser,url);await verifyStudioProjects(browser,url);
-  await verifyTouchAudioUnlock(playwright,url);
-  await verifyIndexedRecovery(browser,url);
-  await verifyNativeCanvas(browser,url);
-  await verifyFileRecoveryHost(browser,url);
-  await verifyTonalHost(browser,url);await verifyTuningRail(browser,url);await verifyNoteNames(browser,url);await verifyRhythmRail(browser,url);await verifyRhythmReferences(browser,url);await verifyRhythmTempo(browser,url);await verifyRhythmEditing(browser,url);await verifyRhythmSnap(browser,url);await verifyTouchNavigation(browser,url);await verifySystems(browser,url);await verifyGuides(browser,url);await verifyTracks(browser,url);await verifyMidiExport(browser,url);await verifyIdentityHost(browser,url);await verifyTransformHost(browser,url);await verifyIntegratedWorkflows(browser,url);await measureInteractionLatency(browser,url,'chromium');
-  await verifyEvaluation(browser,url,{listening:true});
-  for(const name of engines().filter(name=>name!=='chromium')){ // Chromium above always runs
-    const other=await playwright[name].launch({headless:true});
-    try {
-      await verifySoundPCM(other,url);
-      await verifySoundProjectSet(other,url);
-      await verifySoundUI(other,url);
-      await verifyInstrumentPanel(other,url);
-      await verifyIndexedRecovery(other,url);
-      console.log('IndexedDB engine verified: '+name);
-      await verifyNativeCanvas(other,url);
-      console.log('Native canvas engine verified: '+name);
-      await verifyFileRecoveryHost(other,url);
-      console.log('File/recovery host engine verified: '+name);
-      await verifyTonalHost(other,url);
-      console.log('Tonal host engine verified: '+name);
-      await verifyTuningRail(other,url);
-      await verifyRhythmRail(other,url);
-      await verifyRhythmReferences(other,url);
-      await verifyRhythmTempo(other,url);
-      await verifyRhythmEditing(other,url);
-      await verifyRhythmSnap(other,url);
-      await verifySystems(other,url);await verifyGuides(other,url);
-      await verifyMidiExport(other,url);
-      console.log('MIDI export engine verified: '+name);
-      await verifyIdentityHost(other,url);
-      console.log('Identity host engine verified: '+name);
-      await verifyTransformHost(other,url);
-      console.log('Transform host engine verified: '+name);
-      await verifyIntegratedWorkflows(other,url);
-      console.log('Integrated workflows engine verified: '+name);
-      await measureInteractionLatency(other,url,name);
-      await verifyEvaluation(other,url);
-    } finally {
-      await other.close();
-    }
+  for(const name of selected.filter(name=>name!=='chromium')){
+    const other=likeChromium(await playwright[name].launch({headless:true}));
+    try{await each(name,other,renders?[verifySoundPCM,verifySoundProjectSet]:[
+      verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,
+      verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifySystems,verifyGuides,
+      verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
+      function interactionLatency(b,url){return measureInteractionLatency(b,url,name);},verifyEvaluation]);
+    }finally{await other.close();}
   }
+  if(selected.includes('chromium'))browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
+  if(browser&&renders)await each('chromium',browser,[verifySoundPCM,verifyChunkedExport,verifyCostForecast,verifySoundProjectSet]);
+  else if(browser){
+  await each('chromium',browser,[verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,
+    function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
+    verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,verifyNoteNames,
+    verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifySystems,
+    verifyGuides,verifyTracks,verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
+    function interactionLatency(b,url){return measureInteractionLatency(b,url,'chromium');},
+    function evaluation(b,url){return verifyEvaluation(b,url,{listening:true});}]);
   // The actual launcher's URL resolves all shared engine modules and provides MIME types.
   for(const path of ['apps/workstation/app.mjs','public/xen-tune-core.browser.js',
     'packages/xen-audio/index.mjs','packages/xen-music/index.mjs']){
@@ -1431,6 +1420,8 @@ try{
     console.log('ACCEPTANCE B02.6e 9,14,18 PASS preceding nonlinear preview and recovery browser assertions');
   }
   console.log('PASS: browser drawing, polyphony, curve audition, move, resize, delete, pan/zoom, save/load, invalid import, playback, seek, pause/stop, touch drawing/selection and cancellation.');
+  }
+  if(failed.length){console.error('\nFAILED: '+failed.join(', '));process.exitCode=1;}
 }finally{
   if(browser)await browser.close();
   if(server.exitCode===null&&server.signalCode===null){const exited=once(server,'exit');server.kill();await exited;}

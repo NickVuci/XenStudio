@@ -117,6 +117,7 @@ export async function verifyRhythmReferences(browser,url){
   assert.equal(await undo(),'Undo: Mute subdivision of lane main');assert.equal(await toggle('main','click').getAttribute('aria-pressed'),'mixed');
   // Strip: click a beat to accent it, again to silence it; drag to offset.
   const beat=strip.locator('.rhythm-strip-tick[data-beat="1/1"]');
+  await strip.scrollIntoViewIfNeeded();   // the level rows just used may have scrolled it away
   const box=await beat.boundingBox(),sbox=await strip.boundingBox();
   await page.mouse.click(box.x+box.width/2,sbox.y+sbox.height/2);
   assert.equal(await undo(),'Undo: Accent beat 2 of main');

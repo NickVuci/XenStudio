@@ -1,0 +1,75 @@
+name: Nightly
+# Everything too slow for a push. It reports and never blocks: a red run means main needs a look.
+#   endurance: thousands of random edits, undos, saves and loads checked against an independent
+#              model, and the largest projects the file format allows
+#   browsers:  the piano roll, panels and long audio renders in Chromium, Firefox and WebKit, and the
+#              one-file app opened from disk
+# Pull requests that change this file run it, so it can be tried before it is merged.
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/nightly.yml', '.github/actions/**']
+permissions:
+  contents: read
+concurrency:
+  group: nightly-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  endurance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:endurance
+      - name: Largest projects
+        if: ${{ !cancelled() }}
+        run: node apps/workstation/tests/persistence-capacity.mjs
+      - name: Test projects, checked without the app's own code
+        if: ${{ !cancelled() }}
+        run: node apps/workstation/tests/generate-mvp-projects.mjs && node apps/workstation/tests/verify-mvp-projects.mjs
+
+  browsers:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      XEN_BROWSERS: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/browser
+        with:
+          browser: ${{ matrix.browser }}
+      - name: Sound runs in real time here
+        run: node apps/workstation/tests/native-audio-probe.mjs
+      - run: npm run build
+      - run: node apps/workstation/tests/generate-xensound-projects.mjs
+      - name: Piano roll and panels
+        run: npm run test:roll
+      - name: Long audio renders
+        if: ${{ !cancelled() }}
+        run: npm run test:renders
+      - name: The one-file app, opened from disk
+        if: ${{ !cancelled() }}
+        run: node apps/workstation/tests/portable.mjs
+      - name: Project to sound, measured
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        run: node apps/workstation/tests/model-to-audio-browser.mjs

@@ -7,14 +7,19 @@
   "type": "module",
   "scripts": {
     "prepare": "node scripts/stage-dependencies.mjs",
-    "build": "node apps/workstation/scripts/build-release.mjs",
-    "test": "node --test apps/workstation/tests/*.test.mjs",
     "start": "python3 apps/workstation/serve.py",
-    "release:workstation": "npm run build"
+    "build": "node apps/workstation/scripts/build-release.mjs",
+    "build:site": "node apps/workstation/scripts/build-site.mjs",
+    "test": "node --test apps/workstation/tests/*.test.mjs",
+    "test:smoke": "node apps/workstation/tests/smoke.mjs",
+    "test:roll": "node apps/workstation/tests/browser.mjs",
+    "test:renders": "node apps/workstation/tests/browser.mjs --renders",
+    "test:endurance": "node --test apps/workstation/tests/*.nightly.mjs"
   },
   "devDependencies": {
     "@nickvuci/xensound": "git+https://github.com/NickVuci/XenSound.git#19e34977b5b2f333d53f33895d346b777557d43e",
     "esbuild": "0.21.5",
+    "playwright": "1.63.0",
     "xen-tune-core": "git+https://github.com/NickVuci/XenCore.git#fd693ed5260cdcd7e234dca5b1e921ba3cf848a1"
   }
 }

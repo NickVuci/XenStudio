@@ -57,7 +57,8 @@ export async function verifyChunkedExport(browser, url, {log = console.log} = {}
     log('Chunked export: ' + JSON.stringify(results));
     assert.ok(dry.sameLength && racks.sameLength && wet.sameLength, 'same WAV length');
     assert.ok(dry.rms > 1e-3 && racks.rms > 1e-3 && wet.rms > 1e-3, 'the fixtures are audible');
-    assert.ok(dry.defaultMaxLsb <= 1, 'the app exports upfront: its default export equals upfront within 1 LSB (got ' + dry.defaultMaxLsb + ')');
+    assert.ok(dry.defaultMaxLsb <= 1, 'the app exports upfront: its default export equals upfront within 1 LSB (got ' + dry.defaultMaxLsb +
+      '). Known and intermittent: one note renders differently. See Known issue in XenSound docs/STATUS.md.');
     if (suspend) assert.ok(dry.chunkedMs < dry.upfrontMs, 'chunked export is faster on the dense fixture');
     // Known issue (XenSound 0.3.0): reported, not asserted, while the app exports upfront.
     const chunkedLsb = Math.max(dry.maxLsb, dry.repeatMaxLsb, racks.maxLsb);
