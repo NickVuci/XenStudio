@@ -1,10 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as m from '../../../packages/xen-math/index.mjs';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as r from '../../../packages/xen-rhythm/index.mjs';
-import {createPitchDocument,encodePitchDocument,decodePitchDocument} from '../pitch-document.mjs';
-import {createPitchWorkstationSession} from '../pitch-workstation-session.mjs';
+import * as m from 'xencore';
+import * as music from 'xencore/music';
+import * as r from 'xencore/rhythm';
+import {createPitchDocument,encodePitchDocument,decodePitchDocument,createPitchWorkstationSession,proposeTonalContext} from 'xencore/project';
 import {drawCommand,moveCommand,resizeCommand,inspectorCommand} from '../canvas-host.mjs';
 import {groupBounds} from '../selection.mjs';
 const cents=f=>1200*Math.log2(f),near=(a,b,e=1e-8)=>assert.ok(Math.abs(a-b)<=e,a+' != '+b);
@@ -84,4 +83,20 @@ test('partial inspector edits never inverse-project untouched coordinates or rec
  const changed=inspectorCommand(p.document,p.realized.events[0],{start:t(1)},{snap:true,guideBeats:new Map([[t(1),'1/1']])});
  assert.deepEqual(changed,{kind:'set-event',id:'bound',start:'1/1'});
  const moved=commit(h,changed).document.project.events[0];assert.equal(moved.durationBeats,e.durationBeats);assert.deepEqual(moved.offsets,e.offsets);
+});
+test('tonal canvas group translation is numerical, keeps absolute identity and horizontal no-op, finite bounds reject',()=>{
+ const root=proposeTonalContext(null,{kind:'add-root',rootId:'R',hz:240}).context;
+ const c=proposeTonalContext(root,{kind:'create',spec:{referenceId:'finite',kind:'ratios',newRoot:false,rootId:'R',period:'',members:'a 1/1\nb 5/4',mode:'',transpose:'1/1'}}).context;
+ const free=music.createSecondsEvent({id:'free',start:1,duration:1,amplitude:.2,pitchCurve:[{offsetSeconds:0,pitch:cents(290)},{offsetSeconds:.5,pitch:cents(290)+60}]});
+ const doc=createPitchDocument({project:music.createPitchContourProject({context:c,events:[free]})}),h=createPitchWorkstationSession(doc);
+ h.configure({snapSource:'tonal',pitchTargets:'all',pitchVisible:'none'});
+ const orig=h.snapshot().realized.events,anchor=orig[0].pitchCurve[0].pitch,bounds=groupBounds(orig);
+ const opts={pitchSource:'tonal',pitchSnap:(p,min,max)=>h.snap(p,min,max).pitch};
+ const horizontal=h.prepare(moveCommand(doc,orig,anchor,bounds,.25,0,{...opts,vertical:false}));
+ assert.equal(horizontal.realized.events[0].pitchCurve[0].pitch,anchor);
+ const vertical=h.prepare(moveCommand(doc,orig,anchor,bounds,0,35,{...opts,horizontal:false}));
+ near(vertical.realized.events[0].pitchCurve[0].pitch,cents(300));near(vertical.realized.events[0].pitchCurve[1].pitch,cents(300)+60);
+ assert.equal(music.isPitchAnchoredContour(vertical.document.project.events[0]),false);
+ assert.equal(h.commit(vertical),true);
+ h.configure({pitchTargets:'none'});assert.throws(()=>moveCommand(doc,orig,anchor,bounds,0,35,opts),/eligible/);
 });

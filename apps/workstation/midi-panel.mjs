@@ -1,6 +1,6 @@
 // MIDI export menu beside Save/Load (B.08.1). Reads the current document,
 // never edits it. All MIDI logic lives in midi-export.mjs.
-import {exportMidi,midiAvailability,describeReport,DEFAULT_BEND,BEND_RANGES} from './midi-export.mjs';
+import {exportMidi,midiAvailability,describeReport,DEFAULT_BEND,BEND_RANGES} from 'xencore/project';
 
 const MODE_HELP={
  mpe:'Each note on its own channel with pitch bend: exact pitches and glides. Use an MPE synth (Surge XT, Vital, Pigments…) in Bitwig, Live or Reaper.',

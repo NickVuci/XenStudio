@@ -1,7 +1,6 @@
 // The piano roll and the app around it in real browsers. Strict: a pull request that touches the
 // piano roll or the musical model waits for it in Chromium, and it runs in all three browsers at night.
 //   npm run test:roll       the piano roll and panels, a few minutes
-//   npm run test:renders    long audio renders instead (nightly; run generate-xensound-projects.mjs first)
 //   XEN_BROWSERS=chromium,firefox,webkit    which browsers (default chromium, the only one that gets the
 //                                           full scenario at the end)
 import {editCommand,openCommands,muteDrawing,seekTo} from './reveal-helper.mjs';
@@ -11,9 +10,8 @@ import assert from 'node:assert/strict';
 import {engines,likeChromium} from './engines.mjs';
 import {openRhythmRail,openLaneLevels,openLaneExact} from './rhythm-rail-helpers.mjs';
 import {verifyEvaluation} from './evaluation-browser.mjs';
-import {verifySoundPCM,verifySoundProjectSet,verifySoundUI} from './sound-browser.mjs';
-import {verifyChunkedExport} from './export-chunked-browser.mjs';
-import {verifyCostForecast} from './cost-forecast-browser.mjs';
+import {verifySoundUI} from './sound-browser.mjs';
+import {verifyOverload} from './overload-browser.mjs';
 import {verifyTouchAudioUnlock} from './touch-audio-browser.mjs';
 import {verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects} from './instrument-browser.mjs';
 import {verifyIndexedRecovery} from './indexed-recovery-browser.mjs';
@@ -86,7 +84,7 @@ async function loadEmpty(p){
  await p.locator('#file').setInputFiles({name:'empty.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(wire({events:[]})))});
  await p.locator('#status').filter({hasText:'Project loaded.'}).waitFor();
 }
-const selected=engines(),renders=process.argv.includes('--renders'),failed=[];
+const selected=engines(),failed=[];
 // Every suite runs, whatever happened to the one before it, so one run shows everything that is wrong.
 async function each(name,browser,suites){
   for(const suite of suites){
@@ -99,7 +97,7 @@ const close=(actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<tol,actua
 try{
   for(const name of selected.filter(name=>name!=='chromium')){
     const other=likeChromium(await playwright[name].launch({headless:true}));
-    try{await each(name,other,renders?[verifySoundPCM,verifySoundProjectSet]:[
+    try{await each(name,other,[
       verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,
       verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifySystems,verifyGuides,
       verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
@@ -107,19 +105,18 @@ try{
     }finally{await other.close();}
   }
   if(selected.includes('chromium'))browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
-  if(browser&&renders)await each('chromium',browser,[verifySoundPCM,verifyChunkedExport,verifyCostForecast,verifySoundProjectSet]);
-  else if(browser){
-  await each('chromium',browser,[verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,
+  if(browser){
+  await each('chromium',browser,[verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
     function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
     verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,verifyNoteNames,
     verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifySystems,
     verifyGuides,verifyTracks,verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
     function interactionLatency(b,url){return measureInteractionLatency(b,url,'chromium');},
     function evaluation(b,url){return verifyEvaluation(b,url,{listening:true});}]);
-  // The actual launcher's URL resolves all shared engine modules and provides MIME types.
-  for(const path of ['apps/workstation/app.mjs','public/xen-tune-core.browser.js',
-    'packages/xen-audio/index.mjs','packages/xen-music/index.mjs']){
-    const response=await fetch(new URL('/'+path,url));
+  // The actual launcher finds both libraries and provides MIME types.
+  const libraries=await (await fetch(url)).text().then(page=>JSON.parse(/<script type="importmap">(.*?)<\/script>/.exec(page)[1]).imports);
+  for(const path of ['/apps/workstation/app.mjs',libraries['xencore'],libraries['xencore/project'],libraries['@nickvuci/xensound/engine']]){
+    const response=await fetch(new URL(path,url));
     assert.equal(response.status,200,path);
     assert.match(response.headers.get('content-type'),/javascript/i,path);
     assert.equal(response.headers.get('cache-control'),'no-store');
@@ -127,7 +124,7 @@ try{
   }
   const failure=await browser.newPage();
   // Model a misconfigured host (dependency missing or blocked by browser).
-  await failure.route('**/packages/xen-music/index.mjs',route=>route.fulfill({
+  await failure.route('**/xencore/packages/xen-music/index.mjs',route=>route.fulfill({
     status:404,contentType:'text/plain',body:'Missing dependency'
   }));
   await failure.goto(url);

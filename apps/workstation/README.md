@@ -57,11 +57,10 @@ On Windows, use `py` instead of `python` if necessary.
 
 The status must change from Loading workstation to Ready. If the whole interface
 is inert, check the startup error shown below the canvas and the browser
-developer console (F12, Console). Do not open index.html directly as a file,
-or serve only apps/workstation. The shared engines live under public/ and
-packages/. After updating branches, reload the page and stop any previous
-server using the same port. A generic server is also acceptable if it serves the
-whole repository and uses JavaScript MIME types for .js and .mjs files.
+developer console (F12, Console). Do not open index.html directly as a file or
+with another server: this launcher tells the browser where XenCore and XenSound
+are, in node_modules/ (run `npm ci` once). After updating branches, reload the
+page and stop any previous server using the same port.
 
 ## Controls
 
@@ -137,8 +136,8 @@ Playback uses a 250 ms rolling horizon, a 25 ms pump and a 50 ms initial lead.
 The engine schedules against the processing clock; the cursor follows the audible
 clock. The scheduler pauses on missed notes, voice-capacity errors or context
 interruptions. Resume explicitly using Play. Backgrounding the page pauses it.
-Normal note attack/release and project file format are unchanged. Run transport
-tests with `npm --prefix packages/xen-transport test`.
+Normal note attack/release and project file format are unchanged. The transport
+and its tests are in XenCore.
 
 ## B.01.8b editing and recovery
 

@@ -3,10 +3,10 @@ import {openCommands} from './reveal-helper.mjs';
 // the actual production host and database; no direct host mutation hooks.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import * as m from '../../../packages/xen-math/index.mjs';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as rhythm from '../../../packages/xen-rhythm/index.mjs';
-import {createPitchDocument,encodePitchDocument,decodePitchDocument} from '../pitch-document.mjs';
+import * as m from 'xencore';
+import * as music from 'xencore/music';
+import * as rhythm from 'xencore/rhythm';
+import {createPitchDocument,encodePitchDocument,decodePitchDocument} from 'xencore/project';
 const ratio=(n,d=1n)=>m.normalizeIntervalValue(m.makeRationalExpr(m.BigRational.from(n,d)));
 const simple=JSON.parse(encodePitchDocument(createPitchDocument({project:music.createPitchContourProject({events:[music.createSecondsEvent({id:'plain',start:0,duration:3,amplitude:.2,pitchCurve:[{offsetSeconds:0,pitch:1200*Math.log2(330)}]})]})})));
 function mixed(){

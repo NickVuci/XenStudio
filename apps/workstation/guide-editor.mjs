@@ -1,15 +1,16 @@
 // Each added guide is a real stored reference. Edits use the same dependency
 // checks and exact interval constructors as the main rail.
-import * as math from '../../packages/xen-math/index.mjs';
-import * as T from './tuning-rail-model.mjs';
-import {proposeTonalContext} from './tonal-reference.mjs';
-import {affectedDependencies} from './event-identity.mjs';
+import * as math from 'xencore';
+import {
+  describeTuning,mosModes,periodText,centsOf,parsePeriod,intervalSpecText,tuningSpec,JI_PRESETS,TEMPERAMENT_PRESETS,presetMappingKey,
+  proposeTonalContext,affectedDependencies
+} from 'xencore/project';
 
 const families={equal:'Equal division',just:'Just intonation',mos:'MOS scale',temperament:'Temperament'};
 const cache=new WeakMap();
 export function describeSystem(ref){
  if(!ref)return null;
- if(ref.source.kind==='tuning')return T.describeTuning(ref);
+ if(ref.source.kind==='tuning')return describeTuning(ref);
  if(!ref.period||!/^mos-\d+$/.test(ref.id))return null;
  if(cache.has(ref))return cache.get(ref);
  const result=readMos(ref);
@@ -27,23 +28,23 @@ function readMos(ref){
   const [L,s]=recipe.weights.map(w=>math.parseFraction(w));
   const rotation=Number(degrees[0].id.slice(2));
   if(large+small>64||L.den!==1n||s.den!==1n||L.num>64n||s.num<1n||L.num<=s.num)return null;
-  const mode=T.mosModes(large,small).find(x=>x.rotation===rotation);
+  const mode=mosModes(large,small).find(x=>x.rotation===rotation);
   if(mode?.steps!==degrees.map(d=>d.outgoing).join(''))return null;
-  return {family:'mos',large,small,largeWeight:Number(L.num),smallWeight:Number(s.num),rotation,period:T.periodText(ref.period),label:recipe.pattern.notation};
+  return {family:'mos',large,small,largeWeight:Number(L.num),smallWeight:Number(s.num),rotation,period:periodText(ref.period),label:recipe.pattern.notation};
  }
  const n=ref.members.length;
  if(n<2||n>64)return null;
- const p=T.centsOf(ref.period),points=ref.members.map(m=>T.centsOf(m.interval));
+ const p=centsOf(ref.period),points=ref.members.map(m=>centsOf(m.interval));
  const steps=points.map((v,i)=>(points[i+1]??p)-v),lo=Math.min(...steps),hi=Math.max(...steps);
  if(!(lo>0&&hi-lo>1e-7))return null;
  const pattern=steps.map(x=>Math.abs(x-hi)<1e-7?'L':Math.abs(x-lo)<1e-7?'s':'?').join('');
  const large=pattern.split('L').length-1,small=n-large;
  if(pattern.includes('?'))return null;
- const mode=T.mosModes(large,small).find(x=>x.steps===pattern);
+ const mode=mosModes(large,small).find(x=>x.steps===pattern);
  if(!mode)return null;
  for(let s=1;s<=64;s++){
   const L=Math.round(s*hi/lo);
-  if(L<=64&&Math.abs(L*lo-s*hi)<1e-6)return {family:'mos',large,small,largeWeight:L,smallWeight:s,rotation:mode.rotation,period:T.periodText(ref.period),label:large+'L '+small+'s'};
+  if(L<=64&&Math.abs(L*lo-s*hi)<1e-6)return {family:'mos',large,small,largeWeight:L,smallWeight:s,rotation:mode.rotation,period:periodText(ref.period),label:large+'L '+small+'s'};
  }
  return null;
 }
@@ -61,14 +62,14 @@ function propose(c,old,values){
   if(c.bindings.some(b=>b.referenceId!==id&&b.rootId===rootId))throw Error('Use Advanced references to change this shared root.');
   context=proposeTonalContext(c,{kind:'root-hz',rootId,hz:rootHz}).context;
  }
- const root={rootId,newRoot:!old,...(!old?{rootHz}:{})},period=T.parsePeriod(values.period);
+ const root={rootId,newRoot:!old,...(!old?{rootHz}:{})},period=parsePeriod(values.period);
  let spec;
  if(family==='mos'){
   const {large,small,largeWeight,smallWeight,rotation}=values;
   if(+large + +small>64||+largeWeight<=+smallWeight)throw Error('Choose at most 64 steps and a larger L than s.');
-  spec={...root,referenceId:id,kind:'mos',large,small,largeWeight,smallWeight,rotation,period:T.specText(period)};
+  spec={...root,referenceId:id,kind:'mos',large,small,largeWeight,smallWeight,rotation,period:intervalSpecText(period)};
  }else {
-  spec=T.tuningSpec(values,period,root,id);
+  spec=tuningSpec(values,period,root,id);
  }
  const plan=proposeTonalContext(context,old?{kind:'replace',spec,continuity:true}:{kind:'create',spec});
  return {plan,id};
@@ -109,14 +110,14 @@ export function createGuideEditor({host,commit,onDone,onAdvanced}){
   const period=field('Period','period',info.period||'2/1');
   if(family==='equal')number('Divisions','divisions',info.divisions??22);
   if(family==='just'||family==='temperament'){
-   const presets=family==='just'?T.JI_PRESETS:T.TEMPERAMENT_PRESETS;
+   const presets=family==='just'?JI_PRESETS:TEMPERAMENT_PRESETS;
    const select=field('Preset','preset',info.preset||(!old?presets[0].id:'custom'),{tag:'select',items:[['custom','Custom'],...presets.map(p=>[p.id,p.label])]});
    const fields=family==='just'?[field('Ratios','ratios',info.ratios??presets[0].ratios,{tag:'textarea'})]:
     [field('Generator','generator',info.generator??presets[0].generator),number('Notes','count',info.count??12),number('Below root','down',info.down??3,0,511)];
-   if(!old&&family==='temperament')mappingKey=T.presetMappingKey(select.value);
+   if(!old&&family==='temperament')mappingKey=presetMappingKey(select.value);
    fields[0].oninput=()=>{select.value='custom';mappingKey='';};
    select.onchange=()=>{
-    if(family==='temperament')mappingKey=T.presetMappingKey(select.value);
+    if(family==='temperament')mappingKey=presetMappingKey(select.value);
     const preset=presets.find(p=>p.id===select.value);
     if(!preset)return;
     for(const el of fields)el.value=preset[el.name];
@@ -131,7 +132,7 @@ export function createGuideEditor({host,commit,onDone,onAdvanced}){
    function fill(){
     modes.replaceChildren();
     if(!a.checkValidity()||!b.checkValidity()||+a.value + +b.value>64)return;
-    for(const mode of T.mosModes(+a.value,+b.value))modes.add(new Option(mode.label,mode.rotation));
+    for(const mode of mosModes(+a.value,+b.value))modes.add(new Option(mode.label,mode.rotation));
    }
    a.oninput=b.oninput=fill;fill();
    if(old)modes.value=String(info.rotation);

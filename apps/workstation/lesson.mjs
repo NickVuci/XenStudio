@@ -1,10 +1,7 @@
 // Only an embedded, same-origin lesson can opt into the lesson adapter.
-import {hzToPitch,pitchToHz} from '../../packages/xen-math/index.mjs';
-import {createPitchContourProject,createBeatEvent} from '../../packages/xen-music/index.mjs';
-import {createPitchDocument,decodePitchDocument} from './pitch-document.mjs';
-import {planMetre} from './rhythm-rail-model.mjs';
-import {planRail} from './tuning-rail-model.mjs';
-import {readTracks,trackOf} from './tracks-document.mjs';
+import {hzToPitch,pitchToHz} from 'xencore';
+import {createPitchContourProject,createBeatEvent} from 'xencore/music';
+import {createPitchDocument,decodePitchDocument,planMetre,planRail,readTracks,trackOf} from 'xencore/project';
 
 export function lessonKey(id,frame){
  return frame && ['ji-melody','ji-chord','ji-lab'].includes(id) ? id : null;

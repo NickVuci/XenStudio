@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createNote,createEvent} from '../../../packages/xen-music/index.mjs';
-import {hzToPitch} from '../../../packages/xen-math/index.mjs';
-import {MIN_PITCH,MAX_PITCH} from '../pitch-range.mjs';
+import {hzToPitch} from 'xencore';
+import {createNote,createEvent} from 'xencore/music';
+import {MIN_PITCH,MAX_PITCH} from 'xencore/project';
 import {selectionRect,segmentIntersectsRect,eventIntersectsRect,marqueeIds,groupBounds,groupShift,previewGroup} from '../selection.mjs';
 const note=(id,start,pitch,duration=1)=>createNote({id,start,pitch,duration});
 const a=note('a',0,9000),b=note('b',2,9500);

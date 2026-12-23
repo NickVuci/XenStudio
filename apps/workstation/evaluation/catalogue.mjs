@@ -1,5 +1,5 @@
-import {intervalValueKey} from '../../../packages/xen-math/index.mjs';
-import {encodePitchDocument} from '../pitch-document.mjs';
+import {intervalValueKey} from 'xencore';
+import {encodePitchDocument} from 'xencore/project';
 
 export const CATALOGUE_VERSION = 1;
 const check = (id, expected, observe) => ({id, expected, observe});

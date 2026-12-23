@@ -1,6 +1,6 @@
 // Pure geometry and group transform helpers. Coordinates are seconds / absolute cents.
-import {shiftedEvent} from '../../packages/xen-music/index.mjs';
-import {MIN_PITCH,MAX_PITCH} from './pitch-range.mjs';
+import {shiftedEvent} from 'xencore/music';
+import {MIN_PITCH,MAX_PITCH} from 'xencore/project';
 export function selectionRect(t1,p1,t2,p2){
   if(![t1,p1,t2,p2].every(Number.isFinite))throw new RangeError('Invalid selection bounds.');
   return {left:Math.min(t1,t2),right:Math.max(t1,t2),low:Math.min(p1,p2),high:Math.max(p1,p2)};

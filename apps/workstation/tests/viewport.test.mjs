@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createNote,createEvent} from '../../../packages/xen-music/index.mjs';
-import {hzToPitch} from '../../../packages/xen-math/index.mjs';
+import {hzToPitch} from 'xencore';
+import {createNote,createEvent} from 'xencore/music';
 import {viewportFromRanges,viewportRanges,fitEvents} from '../viewport.mjs';
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' != '+b);
 test('exact viewport conversions, boundaries, and invalid drafts',()=>{

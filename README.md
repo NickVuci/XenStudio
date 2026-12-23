@@ -14,9 +14,9 @@ Every push to `main` that passes its check goes live at `https://nickvuci.github
 
 ## Updating dependencies
 
-package.json pins both repositories by Git commit (`git+https://github.com/NickVuci/<repo>.git#<commit>`). Installation stages their shared ES modules under ignored paths in `packages/` and `public/` for source browser imports. Edit those modules in their owning repositories. To upgrade, change the commit in package.json, run `npm install` and commit both manifests. The editor and sound engine always use one copy of the XenCore math library.
+XenCore and XenSound are ordinary npm packages, installed from their Git repositories at the versions pinned in package.json. `npm run libraries` moves both to their newest releases, and `npm run libraries -- ../XenCore ../XenSound` tries copies of your own. The editor and the sound engine always share one XenCore.
 
-XenSound is used only through its five public entry points in `packages/xen-audio/`: `index.mjs`, `instruments.mjs`, `synthesis.mjs`, `offline.mjs` and `analysis.mjs` (`apps/workstation/tests/xensound-api.test.mjs` enforces this). Measurement and A/B listening renders pass `outputLimiter: false`; the WAV export keeps XenSound's output stage, so it sounds like playback, and trims its delay.
+Measurement and A/B listening renders pass `outputLimiter: false`; the WAV export keeps XenSound's output stage, so it sounds like playback, and trims its delay.
 
 Every instrument plays on XenSound's hybrid engine, apart from the plain reference sine. The pickers offer the reference sine and the hybrid bank, whose Classic and Spectral families keep the older presets under their original IDs. A project saved with an older instrument (subtractive, additive, FM, PM or sample) opens and saves byte for byte. XenSound converts it to its hybrid patch when it plays. Opening such an instrument in the Instrument panel shows that conversion, and applying it stores the hybrid instrument under the same ID as one undoable edit.
 

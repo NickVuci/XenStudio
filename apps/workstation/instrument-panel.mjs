@@ -6,17 +6,16 @@
 // instance (every event using it changes) or to give the selection a new instance. Previews use their
 // own cancellation group ("sound-preview") and the same engines as playback; closing the panel, loading
 // a project or Stop cancels them.
-import * as S from '../../packages/xen-audio/instruments.mjs';
-import * as X from '../../packages/xen-audio/synthesis.mjs';
-import {powerSpectrum} from '../../packages/xen-audio/analysis.mjs';
-import {createXenAudioEngine} from '../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../packages/xen-audio/offline.mjs';
-import * as M from '../../packages/xen-math/index.mjs';
-import {toAudioEvents} from '../../packages/xen-music/index.mjs';
-import * as D from './sound-document.mjs';
+import * as M from 'xencore';
+import {toAudioEvents} from 'xencore/music';
+import {instrumentFor,addAssetManifest,addInstrument,assignInstrument,setDefaultInstrument,projectEventIds,readRail,ratioText} from 'xencore/project';
+import {createXenAudioEngine} from '@nickvuci/xensound/engine';
+import * as S from '@nickvuci/xensound/instruments';
+import * as X from '@nickvuci/xensound/synthesis';
+import {offlineAdapter} from '@nickvuci/xensound/offline';
+import {powerSpectrum} from '@nickvuci/xensound/analysis';
+import {definitionAvailable,convertInstrument,editInstrument} from '@nickvuci/xensound/project';
 import * as L from './instrument-library.mjs';
-import {projectEventIds} from './pitch-document.mjs';
-import {readRail, ratioText} from './tuning-rail-model.mjs';
 
 const $ = id => globalThis.document.getElementById(id);
 const HY = 'xs.hybrid';
@@ -234,13 +233,13 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       return {kind, id, instance: inst, name: inst.name, definition: inst.definition, values: inst.values, presetId: inst.presetOrigin?.presetId ?? null};
     }
     if (kind === 'draft') { const d = library.draft; return {kind, id: 'draft', name: d.name, definition: d.definition, values: d.values, presetId: d.basePresetId, draftOf: d}; }
-    const inst = selected.length ? null : D.instrumentFor(sound, null);
+    const inst = selected.length ? null : instrumentFor(sound, null);
     return {kind: 'default', id: null, instance: inst, name: inst?.name ?? BASIC, definition: inst?.definition ?? null, values: inst?.values ?? null, presetId: inst?.presetOrigin?.presetId ?? null};
   }
   function load(value, {quiet = false} = {}) {
     if (dirty() && !quiet) notice('Unsaved edits to ' + working.name + ' are kept as a draft (Library › Restore draft).');
     const r = convertRetired(resolveChoice(value), quiet);
-    const available = r.definition && D.definitionAvailable(r.definition);
+    const available = r.definition && definitionAvailable(r.definition);
     working = available ? {...r, baseValues: r.values} : r.values ? {...r, unavailable: true, values: null, baseValues: null} : {...r, values: null, baseValues: null};
     if (working.values === null) working.definition = available ? r.definition : working.definition;
     slots = {A: working.values, B: null}; active = 'A';
@@ -290,7 +289,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
 
   // ---- Sync with the project (assignment, choices) -----------------------------------------------------
   function usersOf(sound, instanceId) {
-    return projectEventIds(getDocument().project).filter(id => D.instrumentFor(sound, id)?.instanceId === instanceId);
+    return projectEventIds(getDocument().project).filter(id => instrumentFor(sound, id)?.instanceId === instanceId);
   }
   function sync(sound, selected) {
     const previous = choice.value;
@@ -306,10 +305,10 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     choice.replaceChildren(...options);
     const keep = [...choice.options].some(o => o.value === previous);
     choice.value = keep ? previous : 'default';
-    const instance = selected.length ? (new Set(selected.map(id => D.instrumentFor(sound, id))).size === 1 ? D.instrumentFor(sound, selected[0]) : null) : D.instrumentFor(sound, null);
-    const distinct = new Set(selected.map(id => D.instrumentFor(sound, id)));
+    const instance = selected.length ? (new Set(selected.map(id => instrumentFor(sound, id))).size === 1 ? instrumentFor(sound, selected[0]) : null) : instrumentFor(sound, null);
+    const distinct = new Set(selected.map(id => instrumentFor(sound, id)));
     const assignment = distinct.size > 1 ? 'Mixed instruments (' + distinct.size + ')' : instance?.name ?? BASIC;
-    const defaultName = D.instrumentFor(sound, null)?.name ?? BASIC;
+    const defaultName = instrumentFor(sound, null)?.name ?? BASIC;
     $('sound-assignment').textContent = selected.length ? 'Selection (' + selected.length + '): ' + assignment + ' · Default: ' + defaultName : 'Project default: ' + assignment;
     // Reload the working patch only when it is clean (never discard edits because the project changed).
     const key = choice.value + '|' + JSON.stringify(selected);
@@ -343,16 +342,16 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     const values = working?.values, definition = working?.definition, base = working?.preset ?? presetById(working?.presetId);
     commit(sound => {
       let next = sound, assigned = plan.reuse ?? plan.update ?? null;
-      if (plan.update) next = working.converted ? D.convertInstrument(next, plan.update, values) : D.editInstrument(next, plan.update, values);
+      if (plan.update) next = working.converted ? convertInstrument(next, plan.update, values) : editInstrument(next, plan.update, values);
       if (plan.add) {
         assigned = uniqueId(sound);
-        if (sample) next = D.addAssetManifest(next, sample.manifest);
+        if (sample) next = addAssetManifest(next, sample.manifest);
         const source = base && base.definition.id === definition.id && base.definition.version === definition.version
           ? {...base, values} : {definition, values};
-        next = D.addInstrument(next, S.instantiate(source, {instanceId: assigned, name: working.name}));
+        next = addInstrument(next, S.instantiate(source, {instanceId: assigned, name: working.name}));
       }
       if (!next && !assigned) return next;
-      return plan.selected.length ? D.assignInstrument(next, plan.selected, assigned) : D.setDefaultInstrument(next, assigned);
+      return plan.selected.length ? assignInstrument(next, plan.selected, assigned) : setDefaultInstrument(next, assigned);
     }, (plan.selected.length ? 'Assign ' : 'Set default: ') + plan.label + (plan.update ? ' (updated shared instrument)' : ''));
     if (plan.add || plan.update) {
       // The applied patch becomes the clean baseline; the draft is no longer needed.
@@ -394,7 +393,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
   async function preview(mode = previewMode.value, candidate = previewInstrument()) {
     const request = ++previewRevision;
     await audio.prepare({retryResume: true});
-    if (candidate && !D.definitionAvailable(candidate.definition)) throw new Error(candidate.name + ' is unavailable.');
+    if (candidate && !definitionAvailable(candidate.definition)) throw new Error(candidate.name + ' is unavailable.');
     if (candidate?.definition.id === 'xs.sample') {
       if (working?.presetId === 'xs.sample-reference') await generatedSample();
       else throw new Error('Preview sample instruments from Properties › Advanced sound.');

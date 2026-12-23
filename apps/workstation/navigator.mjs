@@ -1,5 +1,5 @@
 import {MIN_TIME_SPAN,MIN_PITCH_RANGE} from './viewport.mjs';
-import {MIN_PITCH,MAX_PITCH} from './pitch-range.mjs';
+import {MIN_PITCH,MAX_PITCH} from 'xencore/project';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // No hidden padding. Retain the existing timeline extent across view changes.
 // Explicit fitting may reset the retained extent; a drag freezes its domain.

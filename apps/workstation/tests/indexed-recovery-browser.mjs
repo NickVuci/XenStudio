@@ -7,9 +7,8 @@ export async function verifyIndexedRecovery(browser,url){
   await Promise.all([a.goto(pageUrl),b.goto(pageUrl)]);
   const init=async name=>{
    const {openRecoveryDatabase,createIndexedRecoveryStore}=await import('/apps/workstation/indexed-recovery-store.mjs');
-   const {createTransactionalRecovery}=await import('/apps/workstation/transactional-recovery.mjs');
-   const {createPitchDocument}=await import('/apps/workstation/pitch-document.mjs');
-   const {createPitchContourProject,createSecondsEvent}=await import('/packages/xen-music/index.mjs');
+   const {createTransactionalRecovery,createPitchDocument}=await import('xencore/project');
+   const {createPitchContourProject,createSecondsEvent}=await import('xencore/music');
    const db=await openRecoveryDatabase({name}),store=createIndexedRecoveryStore(db);
    const recovery=await createTransactionalRecovery({store,now:()=>42});
    const doc=n=>createPitchDocument({project:createPitchContourProject({events:[createSecondsEvent({id:'a',start:0,duration:1,amplitude:.2,pitchCurve:[{offsetSeconds:0,pitch:10000+n}]})]})});
@@ -25,8 +24,7 @@ export async function verifyIndexedRecovery(browser,url){
   const second=await winner.evaluate(async()=>{const x=window.__indexedTest;x.recovery.queue(x.doc(3),true);await x.recovery.flush();return JSON.parse(await x.store.read());});
   assert.equal(second.generation,2);assert.ok(second.previous);
   const restored=await loser.evaluate(async()=>{const x=window.__indexedTest;
-   const {createPitchDocumentSession}=await import('/apps/workstation/pitch-document-session.mjs');
-   const {restorePitchRecovery}=await import('/apps/workstation/pitch-recovery-session.mjs');
+   const {createPitchDocumentSession,restorePitchRecovery}=await import('xencore/project');
    const r=await x.createTransactionalRecovery({store:x.store,now:()=>43}),h=createPitchDocumentSession(x.doc(9));
    const out=await restorePitchRecovery(h,r,'previous');return {restored:out.restored,acknowledged:out.acknowledged,generation:r.snapshot().generation,pitch:h.snapshot().value.project.events[0].event.pitchCurve[0].pitch};});
   assert.equal(restored.restored,true);assert.equal(restored.acknowledged,true);assert.equal(restored.generation,3);assert.equal(restored.pitch,race[0]?10001:10002);
@@ -36,12 +34,10 @@ export async function verifyIndexedRecovery(browser,url){
   // explicitly restore it, then publish a complete new mixed document.
   const mixed=await loser.evaluate(async()=>{
    const x=window.__indexedTest;
-   const m=await import('/packages/xen-math/index.mjs');
-   const music=await import('/packages/xen-music/index.mjs');
-   const rhythm=await import('/packages/xen-rhythm/index.mjs');
-   const {createPitchDocument,encodePitchDocument,decodePitchDocument}=await import('/apps/workstation/pitch-document.mjs');
-   const {createPitchDocumentSession}=await import('/apps/workstation/pitch-document-session.mjs');
-   const {restorePitchRecovery,queuePitchRecovery}=await import('/apps/workstation/pitch-recovery-session.mjs');
+   const m=await import('xencore');
+   const music=await import('xencore/music');
+   const rhythm=await import('xencore/rhythm');
+   const {createPitchDocument,encodePitchDocument,decodePitchDocument,createPitchDocumentSession,restorePitchRecovery,queuePitchRecovery}=await import('xencore/project');
    const v=(n,d=1n)=>m.normalizeIntervalValue(m.makeRationalExpr(m.BigRational.from(n,d)));
    const context=(a,b)=>{
     const tuning=m.createTuningReference({id:'t',rootHz:240,period:v(2n),members:[{id:'a',interval:a},{id:'b',interval:b}]});

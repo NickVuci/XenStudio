@@ -1,13 +1,10 @@
 // A Tonnetz link carries bounded pitch and rhythm data. Build an ordinary XenStudio
 // project here so the sender never has to reproduce our project file format.
-import {degreePitchIdentity,hzToPitch} from '../../packages/xen-math/index.mjs';
-import {createBeatEvent,createPitchContourProject,reconstructPitchContour} from '../../packages/xen-music/index.mjs';
-import {instantiate} from '../../packages/xen-audio/instruments.mjs';
-import {bankEntry} from '../../packages/xen-audio/synthesis.mjs';
-import {createPitchDocument} from './pitch-document.mjs';
-import {emptySound} from './sound-document.mjs';
-import {planMetre} from './rhythm-rail-model.mjs';
-import {nameRailMembers,planRail,ratioText,RAIL_SCALE,RAIL_TUNING} from './tuning-rail-model.mjs';
+import {degreePitchIdentity,hzToPitch} from 'xencore';
+import {createBeatEvent,createPitchContourProject,reconstructPitchContour} from 'xencore/music';
+import {createPitchDocument,emptySound,planMetre,nameRailMembers,planRail,ratioText,RAIL_SCALE,RAIL_TUNING} from 'xencore/project';
+import {instantiate} from '@nickvuci/xensound/instruments';
+import {bankEntry} from '@nickvuci/xensound/synthesis';
 
 const integer=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
 const beat=ticks=>ticks%2 ? ticks+'/2' : (ticks/2)+'/1';

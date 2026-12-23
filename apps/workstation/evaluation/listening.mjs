@@ -1,9 +1,9 @@
-import {createXenAudioEngine} from '../../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../../packages/xen-audio/offline.mjs';
-import {instantiate} from '../../../packages/xen-audio/instruments.mjs';
-import {bankEntry} from '../../../packages/xen-audio/synthesis.mjs';
+import {createEvent,createProject,toAudioEvents} from 'xencore/music';
+import {createXenAudioEngine} from '@nickvuci/xensound/engine';
+import {instantiate} from '@nickvuci/xensound/instruments';
+import {bankEntry} from '@nickvuci/xensound/synthesis';
+import {offlineAdapter} from '@nickvuci/xensound/offline';
 const presetOf = id => bankEntry(id).preset;
-import {createEvent, createProject, toAudioEvents} from '../../../packages/xen-music/index.mjs';
 
 const seconds = 5;
 const rate = 48000;

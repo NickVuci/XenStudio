@@ -1,8 +1,7 @@
-import * as S from '../../packages/xen-audio/instruments.mjs';
-import * as X from '../../packages/xen-audio/synthesis.mjs';
-import * as D from './sound-document.mjs';
-import {projectEventIds} from './pitch-document.mjs';
-import {hasProjectAsset, playableInstrument, projectSoundReport} from './sound-playback.mjs';
+import {instrumentFor,setDefaultInstrument,assignInstrument,projectEventIds} from 'xencore/project';
+import * as S from '@nickvuci/xensound/instruments';
+import * as X from '@nickvuci/xensound/synthesis';
+import {definitionAvailable,editInstrument,sampleZones,hasProjectAsset,playableInstrument,projectSoundReport} from '@nickvuci/xensound/project';
 import {createSoundEditor} from './sound-editor.mjs';
 import {createInstrumentPanel} from './instrument-panel.mjs';
 
@@ -41,7 +40,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
   const level = $('sound-level'), assetChoice = $('sound-locate-choice');
   const current = () => document().sound;
   const ids = () => [...selection()];
-  const defaultInstance = sound => D.instrumentFor(sound, null);
+  const defaultInstance = sound => instrumentFor(sound, null);
   const editor = createSoundEditor({audio, document, selection, commit, notice, uniqueId});
   const panel = createInstrumentPanel({audio, document, selection, commit, notice, uniqueId, generatedSample});
 
@@ -56,7 +55,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
   function pickerInstance() {
     const selected = ids(), sound = current();
     if (!selected.length) return defaultInstance(sound);
-    const instances = new Set(selected.map(id => D.instrumentFor(sound, id)));
+    const instances = new Set(selected.map(id => instrumentFor(sound, id)));
     return instances.size === 1 ? instances.values().next().value : null;
   }
 
@@ -65,7 +64,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
     panel.sync(sound, selected);
     const instance = pickerInstance();
     const gain = instance?.values['output.level'];
-    $('sound-level-form').hidden = !instance || !D.definitionAvailable(instance.definition) || !Number.isFinite(gain);
+    $('sound-level-form').hidden = !instance || !definitionAvailable(instance.definition) || !Number.isFinite(gain);
     if (!$('sound-level-form').hidden) {
       const reference = presets.get(instance.presetOrigin?.presetId)?.values['output.level'] || 1;
       level.max = String(Math.min(12, 20 * Math.log10(8 / reference)));
@@ -123,15 +122,15 @@ export function createSoundControls({audio, document, selection, commit, notice}
     const instance = pickerInstance();
     if (!instance || !Number.isFinite(level.valueAsNumber)) return;
     const gain = Number(level.dataset.reference) * 10 ** (level.valueAsNumber / 20);
-    commit(sound => D.editInstrument(sound, instance.instanceId, {'output.level': Math.min(8, gain)}), 'Set level: ' + instance.name);
+    commit(sound => editInstrument(sound, instance.instanceId, {'output.level': Math.min(8, gain)}), 'Set level: ' + instance.name);
   }));
 
   $('sound-use-default').addEventListener('click', action(() => {
     const unavailable = new Set([...loss.unavailableInstruments.map(item => item.instanceId), ...loss.missingAssets.flatMap(item => item.instanceIds)]);
     commit(sound => {
-      const affected = projectEventIds(document().project).filter(id => unavailable.has(D.instrumentFor(sound, id)?.instanceId));
-      const next = unavailable.has(sound.defaultInstrument) ? D.setDefaultInstrument(sound, null) : sound;
-      return D.assignInstrument(next, affected, null);
+      const affected = projectEventIds(document().project).filter(id => unavailable.has(instrumentFor(sound, id)?.instanceId));
+      const next = unavailable.has(sound.defaultInstrument) ? setDefaultInstrument(sound, null) : sound;
+      return assignInstrument(next, affected, null);
     }, 'Use default for affected events');
   }));
   $('sound-locate').addEventListener('click', () => $('sound-asset-file').click());
@@ -150,7 +149,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
   function startDraw(hz, eventId, trackInstrument, level = 1) {
     const sound = current();
     const assigned = !eventId && trackInstrument ? sound?.instruments[trackInstrument] : null;
-    const instrument = assigned && D.definitionAvailable(assigned.definition) ? assigned : playableInstrument(sound, eventId);
+    const instrument = assigned && definitionAvailable(assigned.definition) ? assigned : playableInstrument(sound, eventId);
     const groupId = 'draw', revision = audio.groupRevision(groupId);
     let voice, target = hz, finishedAt = null, cancelled = false, started, timer;
     const isCurrent = () => !cancelled && audio.groupRevision(groupId) === revision;
@@ -181,7 +180,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
       await audio.prepare({retryResume: true});
       if (!isCurrent()) return;
       if (instrument) {
-        if (D.sampleZones(instrument).some(zone => !hasProjectAsset(sound, zone.assetId)))
+        if (sampleZones(instrument).some(zone => !hasProjectAsset(sound, zone.assetId)))
           throw new Error('Locate the sample asset before auditioning.');
         await audio.prepareInstruments([instrument]);
       }

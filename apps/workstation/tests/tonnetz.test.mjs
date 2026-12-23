@@ -1,11 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {tonnetzDocument} from '../tonnetz.mjs';
-import {encodePitchDocument,decodePitchDocument} from '../pitch-document.mjs';
-import {trackOf} from '../tracks-document.mjs';
-import * as R from '../tuning-rail-model.mjs';
-import {realizePitchContourProject} from '../../../packages/xen-music/index.mjs';
-import {pitchToHz} from '../../../packages/xen-math/index.mjs';
+import {pitchToHz} from 'xencore';
+import {realizePitchContourProject} from 'xencore/music';
+import {encodePitchDocument,decodePitchDocument,trackOf,anchorName,guideLabelFor,readRail,memberName,planRail} from 'xencore/project';
 
 const link=data=>'#tonnetz='+encodeURIComponent(JSON.stringify(data));
 test('22edo degrees, inversion, exact beat lengths and repeated chords survive export',()=>{
@@ -70,13 +68,13 @@ test('version 3 names the pitch targets and gives each voice a track',()=>{
  assert.deepEqual(doc.tracks.map(t=>[t.name,t.tuning]),[['Lower','scale'],['Upper','scale']]);
  const hz=[...events].map(e=>261.6255653*2**((Number(e.pitchAnchor.position.memberId.slice(5))+72*Number(e.pitchAnchor.position.periodIndex))/72));
  assert.deepEqual(hz.map(x=>Math.round(72*Math.log2(x/261.6255653))),[0,-42,42,65,72]);
- assert.deepEqual(events.map(e=>R.anchorName(context,e.pitchAnchor)),['C','F','G','B\uE303','C']);
- assert.deepEqual(R.guideLabelFor(context,{referenceId:'scale',memberId:'step-65'}),{text:'B\uE303',index:65,root:false,family:'equal',referenceId:'tuning',named:true});
- assert.equal(R.guideLabelFor(context,{referenceId:'tuning',memberId:'step-1'}).text,'1\\72');
+ assert.deepEqual(events.map(e=>anchorName(context,e.pitchAnchor)),['C','F','G','B\uE303','C']);
+ assert.deepEqual(guideLabelFor(context,{referenceId:'scale',memberId:'step-65'}),{text:'B\uE303',index:65,root:false,family:'equal',referenceId:'tuning',named:true});
+ assert.equal(guideLabelFor(context,{referenceId:'tuning',memberId:'step-1'}).text,'1\\72');
  // Saving keeps every name, and the tuning rail still knows the tuning.
- const again=decodePitchDocument(encodePitchDocument(doc)).project.context,rail=R.readRail(again);
+ const again=decodePitchDocument(encodePitchDocument(doc)).project.context,rail=readRail(again);
  assert.equal(rail.tuning.label,'72-EDO');assert.deepEqual(rail.scaleIndices,[0,7,30,42,65]);
- assert.equal(R.anchorName(again,events[1].pitchAnchor),'F');
+ assert.equal(anchorName(again,events[1].pitchAnchor),'F');
 });
 test('version 3 rejects unnamed steps, missing roots and unsafe input',()=>{
  for(const rest of [{voices:[['Lower',[[0,2,1]]]]},{targets:[[7,'D']]},{targets:[[0,'C'],[0,'D']]},{targets:[[0,'']]},{targets:[[0,'C\u0000']]},{targets:[[0,'x'.repeat(33)]]},
@@ -85,8 +83,8 @@ test('version 3 rejects unnamed steps, missing roots and unsafe input',()=>{
 });
 test('names survive a new root and a new scale, and go when the tuning changes',()=>{
  const {context}=tonnetzDocument(voicesLink()).project,equal=divisions=>({family:'equal',divisions}),custom=indices=>({kind:'custom',indices});
- const names=c=>c.collection.references.find(r=>r.id==='tuning').members.flatMap(x=>R.memberName(x)??[]);
- const plan=target=>R.planRail(context,{rootHz:261.6255653,period:'2/1',tuning:equal(72),scale:custom([0,7,30,42,65]),...target});
+ const names=c=>c.collection.references.find(r=>r.id==='tuning').members.flatMap(x=>memberName(x)??[]);
+ const plan=target=>planRail(context,{rootHz:261.6255653,period:'2/1',tuning:equal(72),scale:custom([0,7,30,42,65]),...target});
  assert.equal(plan({}),null,'the named tuning is still the same tuning');
  const before=['C','D\uE313','F','G','B\uE303'];
  assert.deepEqual(names(plan({rootHz:440}).context),before);

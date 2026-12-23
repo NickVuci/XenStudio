@@ -4,14 +4,12 @@
 // common translation. Oracles are literal values or the both-off result.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as music from '../../../packages/xen-music/index.mjs';
-import * as r from '../../../packages/xen-rhythm/index.mjs';
-import {createPitchDocument} from '../pitch-document.mjs';
-import {createPitchWorkstationSession} from '../pitch-workstation-session.mjs';
+import * as music from 'xencore/music';
+import * as r from 'xencore/rhythm';
+import {createPitchDocument,createPitchWorkstationSession} from 'xencore/project';
+import {editingState,snapState} from '../rhythm-wording.mjs';
 import {moveCommand,resizeCommand} from '../canvas-host.mjs';
 import {groupBounds} from '../selection.mjs';
-import {editingState} from '../rhythm-editing-model.mjs';
-import {snapState} from '../rhythm-editing-model.mjs';
 
 const grid=r.createReferenceCollection([{id:'main',grid:r.createReferenceGrid({period:4,levels:[r.equalReferenceLevel(4,4,{id:'pulse',parentId:'cycle'})]})}]);
 const pulse=[{gridId:'main',levelId:'pulse'}];

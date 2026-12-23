@@ -1,11 +1,12 @@
-import * as S from '../../packages/xen-audio/instruments.mjs';
-import * as X from '../../packages/xen-audio/synthesis.mjs';
-import {intervalValueKey} from '../../packages/xen-math/index.mjs';
-import {createXenAudioEngine} from '../../packages/xen-audio/index.mjs';
-import {offlineAdapter} from '../../packages/xen-audio/offline.mjs';
-import {powerSpectrum} from '../../packages/xen-audio/analysis.mjs';
+import {intervalValueKey} from 'xencore';
+import {instrumentFor,makeUnique,setRouting,setMix,setExpression} from 'xencore/project';
+import {createXenAudioEngine} from '@nickvuci/xensound/engine';
+import * as S from '@nickvuci/xensound/instruments';
+import * as X from '@nickvuci/xensound/synthesis';
+import {offlineAdapter} from '@nickvuci/xensound/offline';
+import {powerSpectrum} from '@nickvuci/xensound/analysis';
+import {editInstrument,definitionAvailable} from '@nickvuci/xensound/project';
 const SR = 48000;
-import * as D from './sound-document.mjs';
 
 const $ = id => document.getElementById(id);
 const presets = new Map([...S.BUILTIN_PRESETS, ...X.HYBRID_PRESETS].map(preset => [preset.presetId, preset]));
@@ -95,7 +96,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     return node;
   }
   function edit(instance, changes, name) {
-    commit(sound => D.editInstrument(sound, instance.instanceId, changes, {name}), 'Edit ' + instance.name);
+    commit(sound => editInstrument(sound, instance.instanceId, changes, {name}), 'Edit ' + instance.name);
   }
   function updateCost() {
     const output = $('sound-cost');
@@ -221,13 +222,13 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     const sound = doc.sound, instances = Object.values(sound?.instruments ?? {});
     root.replaceChildren();
     if (!instances.length) { root.append(element('p', 'Choose an instrument preset to edit its parameters.')); return; }
-    const preferred = D.instrumentFor(sound, selected[0])?.instanceId;
+    const preferred = instrumentFor(sound, selected[0])?.instanceId;
     const id = instances.some(instance => instance.instanceId === instanceChoice) ? instanceChoice : preferred ?? instances[0].instanceId;
     const chooser = select(instances.map(instance => [instance.instanceId, instance.name]), id);
     chooser.addEventListener('change', () => { instanceChoice = chooser.value; sync(true); });
     root.append(label('Project instrument', chooser));
     const instance = sound.instruments[id];
-    if (!D.definitionAvailable(instance.definition)) { root.append(element('p', 'Instrument definition unavailable.')); return; }
+    if (!definitionAvailable(instance.definition)) { root.append(element('p', 'Instrument definition unavailable.')); return; }
     const def = S.getDefinition(instance.definition.id, instance.definition.version);
     const preset = presets.get(instance.presetOrigin?.presetId);
     const name = input('text', instance.name, {required: true, maxLength: 200});
@@ -252,7 +253,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     }
     if (selected.length) root.append(button('Make unique for selection', action(() => {
       const next = uniqueId(sound);
-      commit(value => D.makeUnique(value, selected, id, next), 'Make unique: ' + instance.name);
+      commit(value => makeUnique(value, selected, id, next), 'Make unique: ' + instance.name);
     })));
     const references = doc.project.context?.collection.references ?? [];
     const spectral = instance.values.spectrum ? 'spectrum'
@@ -272,7 +273,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     })), measured);
     if (sound.mix) {
       const route = select([['', 'Direct'], ...sound.mix.buses.map(bus => [bus.busId, bus.busId])], sound.routing[id] ?? '');
-      root.append(form('Set output routing', () => commit(value => D.setRouting(value, id, route.value || null), 'Route ' + instance.name),
+      root.append(form('Set output routing', () => commit(value => setRouting(value, id, route.value || null), 'Route ' + instance.name),
         label('Output bus', route)));
     }
   }
@@ -281,7 +282,7 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     const mix = sound?.mix;
     mixRoot.replaceChildren();
     const busId = input('text', 'bus' + ((mix?.buses.length ?? 0) + 1), {required: true, maxLength: 64});
-    const applyMix = (next, message) => commit(value => D.setMix(value, next), message);
+    const applyMix = (next, message) => commit(value => setMix(value, next), message);
     const box = details('Mixer', form('Add bus', () => applyMix({
       buses: [...(mix?.buses ?? []), {busId: busId.value, inserts: []}], returns: mix?.returns ?? []
     }, 'Add mixer bus'), label('New bus ID', busId)));
@@ -320,9 +321,9 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
     const panel = $('sound-expression');
     panel.hidden = selected.length !== 1;
     if (panel.hidden || !panel.open) return;
-    const [id] = selected, sound = doc.sound, inst = D.instrumentFor(sound, id);
+    const [id] = selected, sound = doc.sound, inst = instrumentFor(sound, id);
     const stored = sound?.events[id]?.expression;
-    const accepted = inst && D.definitionAvailable(inst.definition) ? X.expressionTargets(S.getDefinition(inst.definition.id, inst.definition.version)) : [];
+    const accepted = inst && definitionAvailable(inst.definition) ? X.expressionTargets(S.getDefinition(inst.definition.id, inst.definition.version)) : [];
     const target = select(Object.keys(X.TARGETS).map(key =>
       [key, textForTarget(key) + (accepted.includes(key) ? '' : ' (inactive)')]), laneTarget);
     target.addEventListener('change', () => { laneTarget = target.value; expressionEditor(doc, selected); });
@@ -335,12 +336,12 @@ export function createSoundEditor({audio, document: getDocument, selection, comm
       const automation = {...stored?.automation};
       if (next) automation[laneTarget] = next;
       else delete automation[laneTarget];
-      return D.setExpression(value, id, {...stored, automation});
+      return setExpression(value, id, {...stored, automation});
     }, (next ? 'Set ' : 'Remove ') + textForTarget(laneTarget) + ' lane');
     const modulators = stored?.modulators ?? [];
     const modConfig = multiline(JSON.stringify(modulators, null, 2));
     const modType = select(options(X.MODULATOR_TYPES));
-    const saveMods = next => commit(value => D.setExpression(value, id, {...stored, modulators: next}), 'Edit event modulation');
+    const saveMods = next => commit(value => setExpression(value, id, {...stored, modulators: next}), 'Edit event modulation');
     expressionRoot.replaceChildren(
       form('Apply lane', () => saveLane({timeBase: bases.value, interpolation: law.value, mode: mode.value,
         knots: knots.value.trim().split(/\n+/).map(line => {

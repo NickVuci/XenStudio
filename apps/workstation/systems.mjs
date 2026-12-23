@@ -1,10 +1,8 @@
 /* eslint-env browser */
 import {simpleRhythm} from './simple-rhythm.mjs';
-import {readGuides,tonalStyleKeys} from './guides-document.mjs';
+import {readGuides,tonalStyleKeys,tonalStyleKey,readLane,signatureLabel,planAddLane} from 'xencore/project';
 import {guideColor} from './guides-panel.mjs';
 import {createGuideEditor,describeSystem} from './guide-editor.mjs';
-import {tonalStyleKey} from './guides-document.mjs';
-import {readLane,signatureLabel,planAddLane} from './rhythm-lanes-model.mjs';
 
 export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,status}) {
  const $=id=>document.getElementById(id);

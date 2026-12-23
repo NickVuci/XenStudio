@@ -1,8 +1,7 @@
-import {createBeatEvent, createSecondsEvent, createPitchContourProject, reconstructPitchContour} from '../../../packages/xen-music/index.mjs';
-import {degreePitchIdentity} from '../../../packages/xen-math/index.mjs';
-import {createConstantTempoMap, createTempoMap, createReferenceCollection, createReferenceGrid, equalReferenceLevel} from '../../../packages/xen-rhythm/index.mjs';
-import {createPitchDocument} from '../pitch-document.mjs';
-import {proposeTonalContext} from '../tonal-reference.mjs';
+import {degreePitchIdentity} from 'xencore';
+import {createBeatEvent,createSecondsEvent,createPitchContourProject,reconstructPitchContour} from 'xencore/music';
+import {createConstantTempoMap,createTempoMap,createReferenceCollection,createReferenceGrid,equalReferenceLevel} from 'xencore/rhythm';
+import {createPitchDocument,proposeTonalContext} from 'xencore/project';
 
 const note = (id, start, duration, points, amplitude = .10) => createSecondsEvent({
   id, start, duration, amplitude,

@@ -6,27 +6,25 @@ For people and coding assistants. If something here stops being true, fix it in 
 
 The app around the piano roll: panels, menus, transport controls, files and recovery, the instrument
 browser, the microphone, lessons and Tonnetz links. This is the place for fast iteration, so its own check
-is short. It builds on [XenCore](https://github.com/NickVuci/XenCore) (maths, music, rhythm, playback
-position) and [XenSound](https://github.com/NickVuci/XenSound) (everything you hear).
+is short. Everything underneath comes from two libraries with strict tests of their own:
 
-Two things live here only until they move out. **They are strict:** other people's saved work and every
-future use of the roll depend on them.
+- [XenCore](https://github.com/NickVuci/XenCore): maths, music, rhythm, playback position, and the project
+  itself: its file format, every edit, undo, recovery, tracks, guides, tuning and MIDI export.
+- [XenSound](https://github.com/NickVuci/XenSound): everything you hear, including how a project plays and
+  how it exports to WAV.
 
-- **The musical model, going to XenCore:** `pitch-envelope`, `pitch-document`, `pitch-document-session`,
-  `pitch-workstation-session`, `native-canvas-edit`, `rhythm-document`, `tracks-document`,
-  `guides-document`, `sound-document`, `pitch-adapter`, `pitch-range`, `tonal-reference`,
-  `event-identity`, `pitch-transform`, `tempo-editor`, `transactional-recovery`,
-  `pitch-recovery-session`, `midi-export` and every `*-model`.
-- **The piano roll, going to its own XenRoll repository:** `canvas-host`, `selection`, `precision`,
-  `viewport`, `navigator`, and the drawing, gestures, selection and keys in `app`.
+One thing lives here only until it moves to its own XenRoll repository, and **it is strict**: the piano
+roll. That is `canvas-host`, `selection`, `precision`, `viewport`, `navigator` and `guide-style`, and the
+drawing, gestures, selection and keys in `app`.
 
-Modules are in `apps/workstation/`. Don't add musical logic to a panel: put it in the model, or in XenCore.
+Modules are in `apps/workstation/`. Don't add musical logic to a panel: put it in XenCore. Words, colours
+and sizes belong here.
 
 ## What it may import
 
-XenCore through each package's `index.mjs`, and XenSound through its five entry points (a test enforces
-this). Both are copied in at install from the commits pinned in `package.json`; never edit the copies in
-`packages/` and `public/`. No npm package at run time.
+XenCore as `xencore`, `xencore/music`, `xencore/rhythm`, `xencore/transport` and `xencore/project`.
+XenSound as `@nickvuci/xensound/engine`, `/instruments`, `/synthesis`, `/offline`, `/analysis` and
+`/project`. Nothing else in them can be imported. No other npm package at run time.
 
 Two doors are open to the outside. Keep both working: lessons frame `/XenStudio/?xen-lesson=<id>` and call
 `openXenStudioLesson`, and other pages link to `/XenStudio/#tonnetz=…`
@@ -36,7 +34,7 @@ Two doors are open to the outside. Keep both working: lessons frame `/XenStudio/
 
 ```sh
 npm ci
-npm test                                  # Node tests, about 10 seconds
+npm test                                  # Node tests, a few seconds
 npm run build:site && npm run test:smoke  # the built app in Chromium, a few seconds
 npm run test:roll                         # the strict piano-roll suite, several minutes
 ```
@@ -49,8 +47,16 @@ The browser tests need `npx playwright install chromium` once.
   at <https://nickvuci.github.io/XenStudio/>, for lessons too, in about a minute. Nothing else to do.
 - **A change to a strict file: open a pull request** and merge when both of its checks are green. The
   second one is the piano-roll suite.
-- **Every night** the slow checks run: endurance, long audio renders, Firefox and WebKit. They never block a
-  push. If the last run is red, look at it before starting something new.
+- **Every night** the piano-roll suite runs in Chromium, Firefox and WebKit, with the one-file app opened
+  from disk. It never blocks a push. If the last run is red, look at it before starting something new.
 
-To pick up a newer XenCore or XenSound, change its commit in `package.json`, run `npm install`, commit
-both manifests and open a pull request.
+## Change a library too
+
+```sh
+npm run libraries                            # move to the newest release of XenCore and XenSound
+npm run libraries -- ../XenCore ../XenSound  # or try your own copies first; npm ci undoes this
+```
+
+The first one changes `package.json` and `package-lock.json`: test, commit both and open a pull request.
+When something needs a change in XenCore or XenSound, make it there, try it here with the second line, and
+release it there first.

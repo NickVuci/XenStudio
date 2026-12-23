@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {lessonKey,lessonDocument,lessonNotes} from '../lesson.mjs';
-import {encodePitchDocument} from '../pitch-document.mjs';
-import {createPitchWorkstationSession} from '../pitch-workstation-session.mjs';
+import {encodePitchDocument,createPitchWorkstationSession} from 'xencore/project';
 
 const tuning={referenceHz:240,equave:'2/1',scale:['1/1','5/4','3/2','7/4']};
 test('lesson routes require a recognized exercise and an embedding frame',()=>{

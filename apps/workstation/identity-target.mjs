@@ -1,7 +1,7 @@
 // Shared DOM target picker. Empty selections are deliberate; exact aliases
 // remain separate nominal options. No automatic nearest-member selection.
-import {intervalValueKey} from '../../packages/xen-math/index.mjs';
-import {exactIntervalLabel} from './tonal-reference.mjs';
+import {intervalValueKey} from 'xencore';
+import {exactIntervalLabel} from 'xencore/project';
 export const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 export function selectField(label,options,{value='',id}={}){
  const l=el('label',label),input=el('select',undefined,id?{id}:{});
