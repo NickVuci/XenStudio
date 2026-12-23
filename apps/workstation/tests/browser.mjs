@@ -8,7 +8,7 @@ import {editCommand,openCommands,muteDrawing,seekTo} from './reveal-helper.mjs';
 import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
 import assert from 'node:assert/strict';
-import {engines,withoutSoundButton} from './engines.mjs';
+import {engines,likeChromium} from './engines.mjs';
 import {openRhythmRail,openLaneLevels,openLaneExact} from './rhythm-rail-helpers.mjs';
 import {verifyEvaluation} from './evaluation-browser.mjs';
 import {verifySoundPCM,verifySoundProjectSet,verifySoundUI} from './sound-browser.mjs';
@@ -91,7 +91,7 @@ let browser;
 const close=(actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<tol,actual+' != '+expected);
 try{
   for(const name of selected.filter(name=>name!=='chromium')){
-    const other=withoutSoundButton(await playwright[name].launch({headless:true}));
+    const other=likeChromium(await playwright[name].launch({headless:true}));
     try {
       if(renders){await verifySoundPCM(other,url);await verifySoundProjectSet(other,url);continue;}
       await verifySoundUI(other,url);
