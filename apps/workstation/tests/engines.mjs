@@ -8,10 +8,13 @@ export function engines() {
   return known.filter(name => list.includes(name));
 }
 
-// Firefox and WebKit, like phones, show a Turn on sound button over the middle of the roll until it is
-// pressed. The suites test what lies under it, so there the app's check at load is answered "sound may
-// start by itself", as it is in the Chromium runs. touch-audio-browser.mjs tests the button.
-export function withoutSoundButton(browser) {
+// Firefox and WebKit differ from the Chromium runs in two ways that are not what the suites test:
+// - Like phones, they show a Turn on sound button over the middle of the roll until it is pressed. The
+//   app's check at load is answered "sound may start by itself", as it is in Chromium. The button has its
+//   own test, touch-audio-browser.mjs.
+// - WebKit reports a layout notice as a page error. "ResizeObserver loop completed" only means that a
+//   resize needed one more frame.
+export function likeChromium(browser) {
   const newContext = browser.newContext.bind(browser);
   browser.newContext = async options => {
     const context = await newContext(options);
@@ -23,6 +26,9 @@ export function withoutSoundButton(browser) {
         if (check) { check = false; Object.defineProperty(made, 'state', {value: 'running'}); }
         return made;
       }});
+      window.addEventListener('error', e => {
+        if (e.message?.startsWith('ResizeObserver loop')) { e.preventDefault(); e.stopImmediatePropagation(); }
+      });
     });
     return context;
   };

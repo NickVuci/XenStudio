@@ -16,6 +16,9 @@ export async function verifyTransformHost(browser,url){
  const fill=(id,v)=>q('transform-'+id).fill(v);
  async function save(){const p=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await p).path(),'utf8'));}
  async function preview(){await menu('transform-controls');await q('transform-prepare').click();const error=await q('transform-error').textContent();assert.ok(await q('transform-preview').isVisible(),`Preview failed: ${error}; operation=${await q('transform-kind').inputValue()}; source=${await q('transform-source-state').textContent()}; event=${await q('transform-event').inputValue()}; knot=${await q('transform-knot').inputValue()}`);}
+ // Escape closes the whole selection menu, preview included. Ask the page itself: in WebKit, Playwright
+ // looks only at the innermost disclosure and still calls the preview visible.
+ const gone=id=>page.waitForFunction(id=>!document.getElementById(id).checkVisibility(),id);
  async function apply(){await q('transform-apply').click();await q('transform-preview').waitFor({state:'hidden'});}
  try{
   const c=proposeTonalContext(null,{kind:'create',spec:{kind:'ratios',referenceId:'ji',rootId:'R',newRoot:true,rootHz:240,period:'2/1',members:'a 1/1\nb 5/4\nc 10/8'}}).context;
@@ -40,7 +43,7 @@ export async function verifyTransformHost(browser,url){
   const exact=await save();assert.equal(exact.music.events[0].pitch.anchor.kind,'interval');assert.equal(exact.music.events[0].pitch.anchor.interval,'2:-3/1;3:1/1;5:1/1');near(exact.music.events[1].pitch.knots[0].pitch,cents(450));assert.deepEqual(exact.rhythm,initial.rhythm);assert.deepEqual(exact.music.events.map(e=>e.time),initial.music.events.map(e=>e.time));
   await choice('kind','ed');await fill('period','3/1');await fill('divisions','13');await fill('steps','-7');await preview();await apply();
   const ed=await save();near(ed.music.events[1].pitch.knots[0].pitch,cents(450*3**(-7/13)));
-  await choice('kind','cents');await fill('cents','-37.125');await preview();await q('transform-apply').press('Escape');await q('transform-preview').waitFor({state:'hidden'});assert.deepEqual(await save(),ed);
+  await choice('kind','cents');await fill('cents','-37.125');await preview();await q('transform-apply').press('Escape');await gone('transform-preview');assert.deepEqual(await save(),ed);
   await preview();await q('transform-apply').press('Enter');const translated=await save();assert.deepEqual(translated.music.events[0].pitch.anchor,ed.music.events[0].pitch.anchor);near(translated.music.events[0].pitch.displacementCents,ed.music.events[0].pitch.displacementCents-37.125);
   await q('undo').click();await q('undo').click();await q('undo').click();assert.deepEqual(await save(),initial);
   await menu('tonal-panel');await q('tonal-snap-source').selectOption('tonal');
