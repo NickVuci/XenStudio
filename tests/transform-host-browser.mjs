@@ -4,7 +4,7 @@ import * as m from 'xencore';
 import * as music from 'xencore/music';
 import * as rhythm from 'xencore/rhythm';
 import {createPitchDocument,encodePitchDocument,proposeTonalContext} from 'xencore/project';
-import {reveal,editCommand,muteDrawing} from './reveal-helper.mjs';
+import {reveal,editCommand,muteDrawing,openMenu} from './reveal-helper.mjs';
 const cents=f=>1200*Math.log2(f),near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<=tol,a+' != '+b);
 export async function verifyTransformHost(browser,url){
  const page=await browser.newPage({viewport:{width:1100,height:850},acceptDownloads:true}),errors=[];
@@ -13,7 +13,7 @@ export async function verifyTransformHost(browser,url){
  // Saving or clicking the roll dismisses the selection menu.
  async function choice(id,v){await menu('transform-controls');await q('transform-'+id).selectOption(v);}
  const fill=(id,v)=>q('transform-'+id).fill(v);
- async function save(){const p=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await p).path(),'utf8'));}
+ async function save(){const p=page.waitForEvent('download');await openMenu(page);await q('save').click();return JSON.parse(await readFile(await (await p).path(),'utf8'));}
  async function preview(){await menu('transform-controls');await q('transform-prepare').click();const error=await q('transform-error').textContent();assert.ok(await q('transform-preview').isVisible(),`Preview failed: ${error}; operation=${await q('transform-kind').inputValue()}; source=${await q('transform-source-state').textContent()}; event=${await q('transform-event').inputValue()}; knot=${await q('transform-knot').inputValue()}`);}
  // Escape closes the whole selection menu, preview included. Ask the page itself: in WebKit, Playwright
  // looks only at the innermost disclosure and still calls the preview visible.

@@ -1,4 +1,4 @@
-import {editCommand} from './reveal-helper.mjs';
+import {editCommand,openMenu} from './reveal-helper.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createPitchContourProject,createSecondsEvent} from 'xencore/music';
@@ -29,6 +29,7 @@ export async function verifySoundUI(browser, url) {
       const open = await page.locator('#sound-picker').evaluate(node => node.open);
       if (open) await page.locator('#sound-picker').evaluate(node => { node.open = false; });
       const download = page.waitForEvent('download');
+      await openMenu(page);
       await page.locator('#save').click();
       const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
       if (open) await page.locator('#sound-picker').evaluate(node => { node.open = true; });
@@ -42,7 +43,8 @@ export async function verifySoundUI(browser, url) {
     };
     await load(bare);
     await editCommand(page,'select-all');
-    await page.locator('#sound-picker > summary').click();
+    await openMenu(page);
+      await page.locator('#sound-picker > summary').click();
     await page.locator('#sound-choice').selectOption('preset:xs.additive-harmonic');
     await page.locator('#sound-apply').click();
     await page.locator('#sound-assignment').filter({hasText: 'Harmonic partials'}).waitFor();

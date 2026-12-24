@@ -33,6 +33,6 @@ await mkdir(out,{recursive:true});
 await writeFile(new URL('index.html',out),standalone);
 await writeFile(new URL('version.txt',out),commit+'\n');
 await writeFile(new URL('LICENSE.txt',out),license);
-await copyFile(new URL('src/SECOR-SIGNS-OFL.txt',top),new URL('SECOR-SIGNS-OFL.txt',out));
+for(const name of ['SECOR-SIGNS-OFL.txt','FONTS-OFL.txt'])await copyFile(new URL('src/'+name,top),new URL(name,out));
 await writeFile(new URL('README.txt',out),'XenStudio, the whole app in one file.\n\nOpen index.html in a browser. It needs no server, connection or installation.\nTo keep your work, save it as a file: the automatic working copy depends on the browser\'s storage.\n\nhttps://github.com/NickVuci/XenStudio\n');
 console.log('Built dist/xenstudio/index.html ('+Buffer.byteLength(standalone)+' bytes).');

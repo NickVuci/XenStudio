@@ -1,4 +1,4 @@
-import {editCommand,seekTo} from './reveal-helper.mjs';
+import {editCommand,seekTo,openMenu} from './reveal-helper.mjs';
 // XenSound Studio — Instrument panel in a real browser: Browse (search, filters, keyboard, explicit play,
 // auto-audition off), Play (macros, A/B, level), Edit (signal flow, sources, modulation matrix, effects),
 // apply semantics (one undo step, shared-instance choice), Library (Save As, export/import, drafts),
@@ -38,7 +38,8 @@ export async function verifyInstrumentPanel(browser, url) {
         const open = await page.locator('#sound-picker').evaluate(node => node.open);
         if (open) await page.locator('#sound-picker').evaluate(node => { node.open = false; });
         const download = page.waitForEvent('download');
-        await page.locator('#save').click();
+        await openMenu(page);
+      await page.locator('#save').click();
         const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
         if (open) await page.locator('#sound-picker').evaluate(node => { node.open = true; });
         return saved;
@@ -50,6 +51,7 @@ export async function verifyInstrumentPanel(browser, url) {
         if (open) await page.locator('#sound-picker').evaluate(node => { node.open = true; });
       };
       const q = id => page.locator('#' + id);
+      await openMenu(page);
       await page.locator('#sound-picker > summary').click();
       await q('instrument-results').waitFor();
 
@@ -161,6 +163,7 @@ export async function verifyInstrumentPanel(browser, url) {
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('xen-workstation-instrument-library-v1')).draft?.values.macro3 === 0.33);
       await page.reload();
       await page.locator('#status').filter({hasText: 'Ready.'}).waitFor();
+      await openMenu(page);
       await page.locator('#sound-picker > summary').click();
       await q('instrument-tab-library').click();
       await q('instrument-restore-draft').click();
@@ -171,8 +174,10 @@ export async function verifyInstrumentPanel(browser, url) {
         await q('instrument-preview-mode').selectOption(mode);
         await q('sound-preview').click();
       }
-      assert.equal(await page.locator('#sound-picker > summary').evaluate(e => getComputedStyle(e, '::after').content), '"Close"', 'the header says how to close it');
-      await page.locator('#sound-picker > summary').click();
+      if (viewport.width > 600) {
+        assert.equal(await page.locator('#sound-picker > summary').evaluate(e => getComputedStyle(e, '::after').content), '"Close"', 'the header says how to close it');
+        await page.locator('#sound-picker > summary').click();
+      } else await q('sheet-close').click();
       assert.equal(await page.locator('#sound-picker').evaluate(d => d.open), false);
       assert.deepEqual(errors, []);
       console.log('Instrument panel verified at ' + viewport.width + ' px');
@@ -198,6 +203,7 @@ export async function verifyClassicInstrument(browser, url) {
       const open = await page.locator('#sound-picker').evaluate(node => node.open);
       if (open) await page.locator('#sound-picker').evaluate(node => { node.open = false; });
       const download = page.waitForEvent('download');
+      await openMenu(page);
       await page.locator('#save').click();
       const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
       if (open) await page.locator('#sound-picker').evaluate(node => { node.open = true; });
@@ -206,7 +212,8 @@ export async function verifyClassicInstrument(browser, url) {
     assert.deepEqual((await save()).sound, JSON.parse(text).sound, 'the classic instrument saves unchanged');
     await page.locator('#play').click();
     await page.locator('#playback-status').filter({hasText: 'Playback finished.'}).waitFor();
-    await page.locator('#sound-picker > summary').click();
+    await openMenu(page);
+      await page.locator('#sound-picker > summary').click();
     await page.locator('#sound-choice').selectOption('instance:organ');
     await page.locator('#instrument-dirty').filter({hasText: 'Converted to hybrid'}).waitFor();
     await page.locator('#sound-apply').click();
@@ -235,6 +242,7 @@ export async function verifyStudioProjects(browser, url) {
       await page.locator('#file').setInputFiles({name: project.name + '.json', mimeType: 'application/json', buffer: Buffer.from(project.wire)});
       await page.locator('#status').filter({hasText: 'Project loaded.'}).waitFor();
       const download = page.waitForEvent('download');
+      await openMenu(page);
       await page.locator('#save').click();
       const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
       assert.deepEqual(saved.sound, JSON.parse(project.wire).sound, project.name + ' sound round trip');

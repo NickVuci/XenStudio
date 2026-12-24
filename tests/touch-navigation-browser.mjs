@@ -1,3 +1,4 @@
+import {openMenu,showBars} from './reveal-helper.mjs';
 import assert from 'node:assert/strict';
 
 // Chromium's multi-contact API exercises real pointer capture and cancellation.
@@ -22,7 +23,7 @@ export async function verifyTouchNavigation(browser,url){
   await q('#status').filter({hasText:'Ready.'}).waitFor();
   assert.equal(await q('#sync-delay').inputValue(),'110');
   assert.match(await q('#sync-info').textContent(),/Extra delay: 110 ms/);
-  await q('#more-menu > summary').tap();
+  await openMenu(page);await q('#more-menu > summary').tap();
   await q('#audio-sync > summary').tap();
   await q('#reset-sync').tap();
   await page.addInitScript(()=>{
@@ -36,6 +37,7 @@ export async function verifyTouchNavigation(browser,url){
   await page.goto(url);
   await q('#status').filter({hasText:'Ready.'}).waitFor();
   assert.equal(await q('#sync-delay').inputValue(),'0');
+  await showBars(page);
   const bar=await q('#time-navigator').boundingBox();
   assert.ok(bar.width>150);
   for(const id of ['view-start','time-in','time-out','view-end']){
@@ -72,7 +74,7 @@ export async function verifyTouchNavigation(browser,url){
     assert.equal(await q('.event').count(),0);
     assert.ok(await q('#undo').isDisabled());
     if(focus)await q('#exit-focus').tap();
-    await q('#view-menu').tap();await q('#reset-camera').tap();
+    await openMenu(page);await q('#view-menu').tap();await q('#reset-camera').tap();
    }
   }
   assert.equal(await page.evaluate(()=>__drawStarts.length),0,'simultaneous pinch must stay silent');

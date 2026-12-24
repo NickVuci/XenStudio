@@ -7,6 +7,8 @@
   <meta name="xencore-build" content="source-unidentified">
   <link rel="stylesheet" href="./node_modules/xenroll/src/xenroll.css">
   <link rel="stylesheet" href="./src/style.css">
+  <link rel="stylesheet" href="./src/fonts.css">
+  <link rel="stylesheet" href="./src/phone.css">
 </head>
 <body>
   <main>
@@ -16,6 +18,7 @@
         <svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>
       </a>
       <a class="app-link" href="https://generalizedtonnetz.nickvuci.com/" target="_blank" rel="noopener" aria-label="Open Generalized Tonnetz in a new tab" title="Generalized Tonnetz (new tab)">Tonnetz<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+      <p class="phone-title phone-only"><strong>XenStudio</strong><span id="phone-state"></span></p>
       <button id="scroll-back" title="Scroll menu left" aria-label="Scroll menu left">‹</button>
       <div id="commands" tabindex="0" aria-label="Workstation menu" role="region">
       <div class="toolbar primary-strip">
@@ -142,6 +145,7 @@
             </div>
           </details>
       </div>
+      <a class="app-link phone-only" href="https://generalizedtonnetz.nickvuci.com/" target="_blank" rel="noopener">Tonnetz</a>
       <button type="button" id="view-menu" popovertarget="view-tools">View</button><p id="hint" class="hint">Drag a horizontal note at any pitch.</p>
       <details id="more-menu">
         <summary>More<span id="recovery-indicator"></span></summary>
@@ -167,6 +171,7 @@
     </div>
       <button id="scroll-forward" title="Scroll menu right" aria-label="Scroll menu right">›</button>
       <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
+      <button id="phone-menu" type="button" class="phone-only" aria-label="Menu" aria-expanded="false" aria-controls="commands" title="Files, editing, view and settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M5 11h2v2H5zM11 11h2v2h-2zM17 11h2v2h-2z"/></svg></button>
     </div>
     <div class="mixer-row">
       <div id="track-strip" role="group" aria-label="Track mixer"></div>
@@ -178,6 +183,7 @@
         <button id="paste-notes" type="button" title="Paste at playhead on this track · Ctrl/Cmd+V">Paste</button>
         <button id="duplicate-notes" type="button" title="Duplicate after selection · Ctrl/Cmd+D">Duplicate</button>
         <button id="quick-delete" type="button">Delete</button>
+        <button id="quick-edit" type="button" class="phone-only">Edit</button>
         <button id="deselect" type="button" aria-label="Deselect" title="Deselect · Escape"><span>Deselect</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13" stroke="currentColor" stroke-width="1.6"/></svg></button>
       </div>
     </div>
@@ -261,6 +267,7 @@
 
         <label class="position-field">Time <input id="seek" type="number" min="0" step="any" value="0" aria-label="Playback position in seconds">s</label>
         <output id="position" for="seek" class="sr-only">0.00 s</output>
+        <label class="phone-only"><input id="phone-bars" type="checkbox"> Show overview bars</label>
         <button id="center-playhead" title="Center time view on playhead">Center playhead</button>
         </div>
     </div>
@@ -440,6 +447,7 @@ fifth 3/2</textarea></label>
             <div class="systems-group">
               <button id="add-rhythm" type="button" popovertarget="new-beat" aria-label="Add rhythm" title="Add rhythm" aria-describedby="rhythm-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <div id="beat-list"></div>
+              <button id="phone-tempo" type="button" class="phone-only" aria-label="Tempo and rhythm" hidden></button>
               <span class="lane-label">Rhythm lane</span>
               <span id="rhythm-rail-summary" hidden></span>
             </div>
@@ -608,6 +616,11 @@ fifth 3/2</textarea></label>
         <button>Add</button>
       </form>
       <button id="more-beat" aria-controls="rhythm-rail-body">Advanced</button>
+    </div>
+    <div id="sheet-tabs" class="phone-only" role="group" aria-label="Panels">
+      <strong>Menu</strong>
+      <button type="button" data-sheet-tab="tuning">Tuning</button><button type="button" data-sheet-tab="rhythm">Rhythm</button><button type="button" data-sheet-tab="track">Track</button><button type="button" data-sheet-tab="sound">Sound</button>
+      <button id="sheet-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     </div>
     <footer class="roll-controls" aria-label="Playback and editing">
       <div class="transport-buttons" role="group" aria-label="Playback controls">

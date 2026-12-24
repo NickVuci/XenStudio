@@ -4,14 +4,14 @@ import * as m from 'xencore';
 import * as music from 'xencore/music';
 import * as rhythm from 'xencore/rhythm';
 import {createPitchDocument,encodePitchDocument,proposeTonalContext} from 'xencore/project';
-import {reveal,editCommand,muteDrawing} from './reveal-helper.mjs';
+import {reveal,editCommand,muteDrawing,openMenu} from './reveal-helper.mjs';
 const cents=f=>1200*Math.log2(f),near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<=tol,a+' != '+b);
 export async function verifyIdentityHost(browser,url){
  const page=await browser.newPage({viewport:{width:1100,height:850},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const q=id=>page.locator('#'+id),menu=async id=>{await reveal(page,id);if(id!=='selection-menu'&&await q(id).evaluate(el=>!!el.closest('#selection-menu'))&&!await q('selection-menu').evaluate(el=>el.open))await menu('selection-menu');if(!await q(id).evaluate(e=>e.open))await q(id).locator(':scope > summary').click();};
- async function save(){const editing=await q('selection-menu').evaluate(m=>m.open);const d=page.waitForEvent('download');await q('save').click();if(editing)await menu('selection-menu');return JSON.parse(await readFile(await (await d).path(),'utf8'));}
- async function select(id){if(await q('selection-menu').evaluate(el=>el.open))await q('selection-menu').locator(':scope > summary').click();await page.locator('#draw-tool').click();await page.locator('[data-tool=select]').click();await q('canvas').scrollIntoViewIfNeeded();const hit=await page.locator('[data-event-id="'+id+'"]').evaluate(el=>{const p=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};});await page.mouse.click(hit.x,hit.y);await menu('selection-menu');}
+ async function save(){const editing=await q('selection-menu').evaluate(m=>m.open);const d=page.waitForEvent('download');await openMenu(page);await q('save').click();if(editing)await menu('selection-menu');return JSON.parse(await readFile(await (await d).path(),'utf8'));}
+ async function select(id){if(await q('selection-menu').evaluate(el=>el.open)){await openMenu(page);await q('selection-menu').locator(':scope > summary').click();}await page.locator('#draw-tool').click();await page.locator('[data-tool=select]').click();await q('canvas').scrollIntoViewIfNeeded();const hit=await page.locator('[data-event-id="'+id+'"]').evaluate(el=>{const p=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};});await page.mouse.click(hit.x,hit.y);await menu('selection-menu');}
  async function degree(ref,member){await q('identity-target-kind').selectOption('degree');await q('identity-target-reference').selectOption(ref);await q('identity-target-member').selectOption(member);}
  async function preview(){await q('identity-preview-bind').click();await q('identity-preview').waitFor();}
  async function apply(){await q('identity-apply').click();await q('identity-preview').waitFor({state:'hidden'});}

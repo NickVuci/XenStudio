@@ -5,7 +5,7 @@ import * as m from 'xencore';
 import * as music from 'xencore/music';
 import * as rhythm from 'xencore/rhythm';
 import {createPitchDocument,encodePitchDocument} from 'xencore/project';
-import {reveal,editCommand,muteDrawing} from './reveal-helper.mjs';
+import {reveal,editCommand,muteDrawing,openMenu} from './reveal-helper.mjs';
 const ratio=(n,d=1n)=>m.normalizeIntervalValue(m.makeRationalExpr(m.BigRational.from(n,d)));
 const cents=f=>1200*Math.log2(f),near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<=tol,a+' != '+b);
 export async function verifyTonalHost(browser,url){
@@ -16,7 +16,7 @@ export async function verifyTonalHost(browser,url){
  const field=(id,value)=>q('tonal-'+id).fill(String(value));
  const choice=(id,value)=>q('tonal-'+id).selectOption(value);
  const box=(r,f,m)=>page.locator('[data-tonal-reference="'+r+'"][data-tonal-field="'+f+'"]'+(m?'[data-tonal-member="'+m+'"]':':not([data-tonal-member])'));
- async function save(){const d=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
+ async function save(){const d=page.waitForEvent('download');await openMenu(page);await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
  async function load(data){await q('file').setInputFiles({name:'tonal.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await q('status').filter({hasText:'Project loaded.'}).waitFor();}
  async function add(id,kind,values){
   await menu('tonal-panel');await menu('tonal-create');await field('reference-id',id);await choice('kind',kind);

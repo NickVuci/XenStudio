@@ -1,3 +1,4 @@
+import {openMenu} from './reveal-helper.mjs';
 // B.07.7 Lanes in the Rhythm bar (was B.07.3 References): one lane per grid
 // with signature and subdivision chips, Show/Snap/Click saved in the project,
 // aligned strips (accent clicks, drag offset), add/duplicate/rename/remove,
@@ -13,7 +14,7 @@ export async function verifyRhythmReferences(browser,url){
  const card=id=>page.locator('.rhythm-grid-card[data-grid="'+id+'"]'),action=(id,a)=>page.locator('[data-grid-action="'+a+'"][data-grid="'+id+'"]');
  const chip=(id,kind)=>page.locator('.rhythm-lane[data-grid="'+id+'"] [data-lane-chip="'+kind+'"]'),toggle=(id,kind)=>page.locator('[data-lane-toggle="'+kind+'"][data-grid="'+id+'"]');
  const pop=page.locator('.rhythm-lane-pop'),radio=name=>pop.getByRole('radio',{name,exact:true});
- async function save(){const d=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
+ async function save(){const d=page.waitForEvent('download');await openMenu(page);await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
  async function load(doc){await q('file').setInputFiles({name:'references.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});await q('status').filter({hasText:'Project loaded.'}).waitFor();}
  const grid=(doc,id)=>doc.rhythm.grids.find(e=>e.id===id)?.grid;
  const undo=()=>q('undo').getAttribute('aria-label');
@@ -297,7 +298,7 @@ async function verifyLaneReview(browser,url){
  const q=id=>page.locator('#'+id),card=id=>page.locator('.rhythm-grid-card[data-grid="'+id+'"]');
  const chip=(id,kind)=>page.locator('.rhythm-lane[data-grid="'+id+'"] [data-lane-chip="'+kind+'"]'),toggle=(id,kind)=>page.locator('[data-lane-toggle="'+kind+'"][data-grid="'+id+'"]');
  const pop=page.locator('.rhythm-lane-pop'),undo=()=>q('undo').getAttribute('aria-label');
- async function save(){const d=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
+ async function save(){const d=page.waitForEvent('download');await openMenu(page);await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
  async function load(doc){await q('file').setInputFiles({name:'review.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});await q('status').filter({hasText:'Project loaded.'}).waitFor();}
  try{
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();

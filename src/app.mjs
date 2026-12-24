@@ -147,7 +147,7 @@ function updateDocumentUI(){
   }
   $('edit-action').textContent=h.lastAction??'No editing actions';
   // The longest text is mirrored in .document-state-sizer (index.html) to keep the toolbar height fixed.
-  $('save').classList.toggle('dirty',h.dirty);
+  $('save').classList.toggle('dirty',h.dirty);$('phone-state').textContent=h.dirty?'Not saved':'';
   $('document-state').textContent=h.dirty?'Unsaved changes':'No changes since export/load';
   window.removeEventListener('beforeunload',protectUnload);
   if(h.dirty&&!testing)window.addEventListener('beforeunload',protectUnload);
@@ -574,12 +574,12 @@ function syncClipboard(){
  const bar=$('clipboard-tools');
  // Keep the canvas geometry fixed until release, even on a wrapping phone layout.
  if(roll.busy)return;
- bar.hidden=!n&&!roll.canPaste&&!canSelect;
+ bar.hidden=!n&&!roll.canPaste&&!canSelect;bar.dataset.selected=String(n>0);
  const count=n?n+' selected':canSelect?(touchSelection.matches?'Tap notes or drag a box':'Click notes or drag a box'):'';
  if($('quick-count').textContent!==count)$('quick-count').textContent=count;
  $('quick-count').hidden=!count;
  $('quick-select').hidden=!!n||!canSelect;
- for(const id of ['copy-notes','duplicate-notes','quick-delete','deselect']){
+ for(const id of ['copy-notes','duplicate-notes','quick-delete','quick-edit','deselect']){
   $(id).hidden=$(id).disabled=!n;
  }
  $('paste-notes').hidden=$('paste-notes').disabled=!roll.canPaste;
@@ -1121,7 +1121,9 @@ function commitGuide(proposal,id,editing){
 }
 
 import {installSystems} from './systems.mjs';
+import {installPhone} from './phone.mjs';
 refreshSystems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,focus:toggleCanvasFocus,status});
+installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail});
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.
