@@ -169,7 +169,7 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
   const view=$('view-tools'),width=parseFloat(getComputedStyle(view).width);
   view.style.right=Math.max(8,Math.min(innerWidth-width-8,innerWidth-$('view-menu').getBoundingClientRect().right))+'px';
  });
- for(const id of ['select-all','delete'])$(id).addEventListener('click',()=>{$('selection-menu').open=false;});
+ for(const id of ['select-all','select-all-tracks','delete'])$(id).addEventListener('click',()=>{$('selection-menu').open=false;});
  function align(menu){
   if(menu.id==='sound-picker')return;
   const x=menu.querySelector('summary').getBoundingClientRect().left;

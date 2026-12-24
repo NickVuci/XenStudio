@@ -1078,3 +1078,8 @@ main.canvas-focus .roll-controls{position:relative}
 #tracks-list .track-row[data-voice]{box-shadow:inset 3px 0 0 var(--voice)}
 #tracks-list .track-row[data-voice][data-active=true]{border-color:var(--voice);background:color-mix(in srgb,var(--voice) 7%,var(--panel))}
 #tracks-list .track-row[data-voice] input[type=radio]{accent-color:var(--voice)}
+
+/* The pitch limits show one decimal, and the exact number while they are edited. */
+.pitch-bound[data-short]:not(:focus-within) input{color:transparent}
+.pitch-bound[data-short]::after{content:attr(data-short) " Hz";position:absolute;inset:0 4px 0 0;display:flex;align-items:center;justify-content:flex-end;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+.pitch-bound:focus-within::after{content:none}

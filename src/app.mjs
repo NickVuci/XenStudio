@@ -14,7 +14,7 @@ import {snapCollectionTime} from 'xencore/rhythm';
 import {createXenTransport,MAX_STANDALONE_METRONOME_SECONDS} from 'xencore/transport';
 import {
   formatTempoEditor,parseTempoEditor,createPitchDocument,encodePitchDocument,projectEventIds,createPitchWorkstationSession,
-  nativeEventId,readTracks,trackRootHz,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,tonalStyleKey,tonalStyleKeys,
+  nativeEventId,readTracks,eventsOf,withTrackChange,trackRootHz,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,tonalStyleKey,tonalStyleKeys,
   createTransactionalRecovery,queuePitchRecovery,laneChoiceChange,withGuideChange
 } from 'xencore/project';
 import {createXenAudioEngine,MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
@@ -379,7 +379,7 @@ roll.on('notes',()=>{
   $('delete').disabled=roll.selection.size===0;tracksPanel?.sync();syncClipboard();
   $('selection-menu').hidden=!project.events.length;
   if(!project.events.length)$('selection-menu').open=false;
-  $('select-all').disabled=!project.events.length;$('fit-selection').disabled=!roll.selection.size;
+  $('select-all').disabled=$('select-all-tracks').disabled=!project.events.length;$('select-all-tracks').hidden=readTracks(canonical().tracks).length<2;$('fit-selection').disabled=!roll.selection.size;
   $('selection').textContent=roll.selection.size===0?'No selection':roll.selection.size===1?
     '1 event selected':roll.selection.size+' events selected';
   $('cycle-selection').hidden=!roll.overlapping;
@@ -564,6 +564,11 @@ function updateToolHint(){
  $('hint').textContent=tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
 const syncDrawTool=installDrawTools(setTool);
+/** Every note on the active track, since the others can't be picked by hand either, or on all tracks when asked for. */
+function selectNotes({everyTrack=false}={}){
+ const d=canonical(),ids=projectEventIds(d.project);
+ roll.setTool('select');roll.select(everyTrack?ids:eventsOf(d.tracks,tracksPanel.active().id,ids));
+}
 function syncClipboard(){
  const n=roll.selection.size,canSelect=roll.tool==='select'&&project.events.length>0;
  const bar=$('clipboard-tools');
@@ -579,9 +584,10 @@ function syncClipboard(){
  }
  $('paste-notes').hidden=$('paste-notes').disabled=!roll.canPaste;
 }
-for(const [id,act] of [['copy-notes',roll.copy],['paste-notes',roll.paste],['duplicate-notes',roll.duplicate],['quick-select',roll.selectAll],['quick-delete',roll.delete],['deselect',()=>roll.select([])]])onToolTap($(id),act);
+for(const [id,act] of [['copy-notes',roll.copy],['paste-notes',roll.paste],['duplicate-notes',roll.duplicate],['quick-select',()=>selectNotes()],['quick-delete',roll.delete],['deselect',()=>roll.select([])]])onToolTap($(id),act);
 $('delete').addEventListener('click',roll.delete);
-$('select-all').addEventListener('click',roll.selectAll);
+$('select-all').addEventListener('click',()=>selectNotes());
+$('select-all-tracks').addEventListener('click',()=>selectNotes({everyTrack:true}));
 onToolTap($('undo'),()=>changeHistory('undo'));
 onToolTap($('redo'),()=>changeHistory('redo'));
 $('play').addEventListener('click',()=>{roll.cancel();void play();});
@@ -632,6 +638,7 @@ document.addEventListener('keydown',e=>{
     if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}return;}
     if(e.key.toLowerCase()==='f'&&e.shiftKey){e.preventDefault();if(!e.repeat)toggleCanvasFocus();return;}
   }
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='a'){e.preventDefault();if(!e.repeat)selectNotes({everyTrack:e.shiftKey});return;}
   roll.key(e);
 });
 for(const [id,fn] of Object.entries({'time-left':()=>roll.pan({time:-.4}),'time-right':()=>roll.pan({time:.4}),'time-in':()=>roll.zoom({time:.65}),'time-out':()=>roll.zoom({time:1/.65}),
@@ -643,12 +650,13 @@ function syncViewportFields(force=false){
   if(!force&&key===viewportKey)return;
   const r=viewportRanges(view);
   for(const [id,name] of rangeFields)if(force||!viewportDirty.has(id))$(id).value=String(Number(r[name].toPrecision(12)));
+  for(const [id,name] of rangeFields.slice(2))if(force||!viewportDirty.has(id))$(id).parentNode.dataset.short=Number(r[name].toFixed(r[name]<1000?1:0));
   if(force)viewportDirty.clear();viewportKey=key;
   updateRangeActions();
 }
 function updateRangeActions(){document.querySelector('.viewport-apply').hidden=!viewportDirty.size;}
 for(const [id] of rangeFields){
-  $(id).addEventListener('input',()=>{viewportDirty.add(id);updateRangeActions();});
+  $(id).addEventListener('input',()=>{viewportDirty.add(id);delete $(id).parentNode.dataset.short;updateRangeActions();});
   $(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('viewport-form').requestSubmit();}else if(e.key==='Escape'){e.preventDefault();syncViewportFields(true);focusRoll();}});
 }
 $('reset-view').addEventListener('click',()=>syncViewportFields(true));
@@ -768,10 +776,16 @@ document.addEventListener('visibilitychange',()=>{
     if(active)playbackStatus('Playback paused while hidden.');
   }else wakeIfVisible();
 });
-soundControls=createSoundControls({audio,document:canonical,selection:()=>roll.selection,
-  commit(transform,label){
+/** The track that the Instrument panel is about when nothing is selected, with its notes. None in a plain project, where that is the project default. */
+function soundTrack(){
+ const d=canonical(),list=readTracks(d.tracks),on=tracksPanel?.active();
+ return on&&(list.length>1||on.instrument)?{...on,events:eventsOf(d.tracks,on.id,projectEventIds(d.project))}:null;
+}
+soundControls=createSoundControls({audio,document:canonical,selection:()=>roll.selection,track:soundTrack,
+  // `track` also gives a track that instrument, in the same undo step.
+  commit(transform,label,track=null){
     roll.cancel();stopPlayback();
-    if(host.editSound(transform,label)){evaluation?.command('sound-edit');applyHistory();editNotice(label+'.');}
+    if(track?host.editTracks(t=>withTrackChange(t,{kind:'set',id:track.id,field:'instrument',value:track.instrument}),label,transform):host.editSound(transform,label)){evaluation?.command('sound-edit');applyHistory();editNotice(label+'.');}
     else evaluation?.observe('ineffective');
   },notice:status});
 identityEditor=createEventIdentityEditor(host,{

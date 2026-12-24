@@ -346,7 +346,7 @@ export function createRhythmReferences({snapshot,edit,run,choose,geometry=()=>nu
  // ---- Add a lane -----------------------------------------------------------------
  function renderAdd(){
   const d=doc(),grids=d.rhythm?.grids??[],against=$('rhythm-poly-against'),was=against.value;
-  against.replaceChildren(el('option','beats (enter below)',{value:''}),...grids.map(e=>el('option','bar of '+e.id+' ('+formatExact(e.grid.period)+' ♩)',{value:e.id})));
+  against.replaceChildren(el('option','a number of beats',{value:''}),...grids.map(e=>el('option','bar of '+e.id+' ('+formatExact(e.grid.period)+' ♩)',{value:e.id})));
   against.value=grids.some(e=>e.id===was)?was:'';
   syncSpan();
   $('rhythm-add-duplicate').disabled=!grids.some(e=>e.id===selected());

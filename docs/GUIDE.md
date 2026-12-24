@@ -9,7 +9,7 @@ Switching apps or tabs stops playback. When you return, XenStudio tries to resto
 ## Notes
 
 - **Draw.** Hold **Draw**, slide up to **Note**, **Curve** or **Select** and let go, or tap it and tap a choice. The keys are N, C and V. A note is held at one pitch. A curve follows your hand.
-- **Select.** Tap notes or drag a box around them. With a mouse, hold Shift to add to the selection. Drag a selected note to move everything selected. Drag either end to stretch it, curve and all.
+- **Select.** Tap notes or drag a box around them. With a mouse, hold Shift to add to the selection. Drag a selected note to move everything selected. Drag either end to stretch it, curve and all. **Select all** (Ctrl or Cmd+A) takes the track you are on, and **Edit → All tracks** (with Shift) takes every track.
 - **Erase.** Tap **Erase** (E), then tap notes or sweep across them. Dragging with the right mouse button erases without changing tools. One sweep is one step to undo.
 - **Copy**, **Duplicate** and **Delete** appear with a selection, and **Paste** once something is copied. Paste puts the notes at the playhead on the active track and moves the playhead behind them. Duplicate repeats the selection right after itself. With Ctrl or Cmd the keys are C, V and D.
 - With something selected, **Edit** has exact numbers for a single note, **Transform pitch** (by an exact ratio, by steps of an equal division, by cents, or to the nearest lines) and **Pitch identity**. A note starts out as a plain pitch. Binding it to a degree of a tuning or to an interval makes it follow when that tuning changes.
@@ -55,7 +55,7 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 
 **Instrument** opens a panel beside the roll. **Browse** searches the bank of 114 instruments: arrow keys move, Enter chooses, Space plays the highlighted one. **Play** has four main controls, the level and an A/B comparison. **Edit** has the sources, filter, effects and modulation. **Library** keeps your own patches in this browser and moves them in and out as files. **Mix** has buses, effects and expression for a selected note.
 
-**Assign to selection** gives the selected notes the instrument. With nothing selected, **Set project default** gives it to every note without one of its own. If you edit an instrument that several notes share, choose between **Update shared instrument** and **Apply to selection as new instance**.
+**Assign to selection** gives the selected notes the instrument. With nothing selected, the panel is about the track you are on: it opens on that track's instrument, and **Set for** the track changes it, for the notes already there too. **Set project default** gives it to every note without one of its own. A project with one plain track has only that default. If you edit an instrument that several notes share, choose between **Update shared instrument** and **Apply to selection as new instance**. In **Browse**, *light*, *moderate* and *heavy* say how much work an instrument is for your device.
 
 If a project uses a sample that isn't here, **Locate asset…** takes the file and checks that it is the right one.
 
