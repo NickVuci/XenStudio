@@ -4,6 +4,8 @@ Open it at <https://nickvuci.github.io/XenStudio/>. Nothing has to be installed.
 
 The piano roll starts empty: pitch goes up, time goes right, and a note can have any pitch and any start. Tunings are listed down the left side and rhythms along the bottom. Each has a **+** to add one, an eye that shows its lines and a padlock that makes notes snap to them. The two are independent: a hidden tuning still snaps while it is locked.
 
+Switching apps or tabs stops playback. When you return, XenStudio tries to restore sound. If **Turn on sound** appears, tap it, then press **Play** when you’re ready. Your edits stay in place.
+
 ## Notes
 
 - **Draw.** Hold **Draw**, slide up to **Note**, **Curve** or **Select** and let go, or tap it and tap a choice. The keys are N, C and V. A note is held at one pitch. A curve follows your hand.

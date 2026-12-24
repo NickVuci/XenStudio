@@ -76,6 +76,19 @@ export async function verifyTouchAudioUnlock(playwright, url, {log = console.log
     await stroke(1500, -40);
     await page.waitForTimeout(1000);
     r.after = await state();
+    // Restore a cached page after the activation window expires. The simulated phone
+    // blocks automatic resume, so a tap must open a working graph in this same page.
+    await page.waitForTimeout(1100);
+    await page.evaluate(async()=>{
+      window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+      await window.__audioContexts.at(-1).suspend();
+      window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+    });
+    await page.waitForFunction(()=>window.__audioContexts.at(-1).state==='closed',null,{timeout:5000});
+    await page.locator('#enable-sound').tap();
+    await page.waitForFunction(()=>window.__audioContexts.at(-1).state==='running' &&
+      window.__audioContexts.at(-1).currentTime>0 && document.getElementById('enable-sound').hidden);
+    r.returned = await state();
   } finally { await browser.close(); }
   log('Touch audio: ' + JSON.stringify(r));
   assert.ok(r.arrival.button, 'the Turn on sound button is shown on arrival');

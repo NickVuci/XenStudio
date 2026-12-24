@@ -2,6 +2,7 @@ import {installDrawTools,onToolTap} from './draw-tools.mjs';
 import {tonnetzDocument} from './tonnetz.mjs';
 import {lessonKey,lessonDocument,lessonNotes} from './lesson.mjs';
 import {createMicrophone} from './microphone.mjs';
+import {soundRecovery} from './sound-recovery.mjs';
 import {takeEnd,playTakes} from './take-audio.mjs';
 import {hzToPitch,pitchToHz} from 'xencore';
 import {
@@ -215,13 +216,14 @@ const tapForSound=(()=>{
     const probe=new C(),needed=probe.state!=='running';probe.close?.().catch?.(()=>{});return needed;}
   catch{return true;}
 })();
+const wakeSound=soundRecovery(audio,syncSoundButton);
 function soundOn(){return audio.getStatus().state==='running';}
-function soundLocked(){return tapForSound&&!soundOn();}
+function soundLocked(){return (tapForSound||wakeSound.needsTap())&&!soundOn();}
 function syncSoundButton(){const b=$('enable-sound'),hide=!soundLocked();if(b.hidden!==hide)b.hidden=hide;}
 $('enable-sound').addEventListener('click',async()=>{
   // iPhone: play through the silent switch, as music apps do (Safari 17's Audio Session API).
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
-  try{await audio.prepare({retryResume:true});status('Sound is on.');}
+  try{await audio.prepare({retryResume:true});wakeSound.started();status('Sound is on.');}
   catch(e){status('Audio: '+e.message,true);}
   syncSoundButton();
 });
@@ -741,18 +743,23 @@ $('file').addEventListener('change',async()=>{
     afterReplacement();restoreGuideDisplay();void flushRecovery();status('Project loaded.');
   }catch(e){host.cancelLoad(token);if(request===loadingRevision)status('Load: '+e.message,true);}
 });
+function wakeIfVisible(){if(!document.hidden)wakeSound.enter();}
+window.addEventListener('pageshow',wakeIfVisible);
+window.addEventListener('focus',wakeIfVisible);
 window.addEventListener('pagehide',e=>{
+  wakeSound.leave();
   mic?.hide();
   void flushRecovery();stopPlayback();soundControls?.stopPreview();audio.stopAll();lesson?.silence();
   if(!e.persisted){transport.dispose();void audio.dispose().catch(()=>{});}
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
+    wakeSound.leave();
     mic?.hide();void flushRecovery();
     const active=['playing','starting'].includes(transport.snapshot().state);
     if(active)stopPlayback();soundControls?.stopPreview();audio.stopAll();lesson?.silence();
     if(active)playbackStatus('Playback paused while hidden.');
-  }
+  }else wakeIfVisible();
 });
 soundControls=createSoundControls({audio,document:canonical,selection:()=>roll.selection,
   commit(transform,label){
