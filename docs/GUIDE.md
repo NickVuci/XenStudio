@@ -16,6 +16,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 - The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
 - Tap a tuning, a rhythm, the tempo or the track you are on, and a card opens beside it with what is changed most. Each choice works at once. Hold − or + to run on. Tap anywhere else to close the card.
+- **Sound** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
 - **Notes move with the tuning** on a tuning's card says what notes tied to it do when it changes: go along, or keep their pitch.
 - The last lines of a card open everything there is: **Tuning**, **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each.
 - There are no tools to pick for notes. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.

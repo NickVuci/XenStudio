@@ -38,7 +38,24 @@ export async function verifyPhone(browser,url){
    await name.nth(1).tap();await card.waitFor();
    assert.equal(await card.locator('h2').textContent(),await name.nth(1).locator('span').textContent());
    const before=await q('tracks-list').locator('select[aria-label^=Instrument]').inputValue();
-   await card.getByLabel('Instrument',{exact:true}).selectOption({index:4});
+   // Sound opens a wall of every sound. A tap sets one, and the track plays with it.
+   const wall=q('sound-wall'),kindTab=text=>wall.getByRole('tab',{name:text,exact:true}).tap(),pickSound=text=>wall.getByRole('group').getByRole('button',{name:text,exact:true}).tap();
+   const plays=()=>q('tracks-list').locator('select[aria-label^=Instrument]').evaluate(s=>[s.selectedOptions[0].text,[...s.options].filter(o=>!o.value.startsWith('+')).map(o=>o.text)]);
+   const had=await plays();await card.locator('.card-open').tap();await wall.waitFor();assert.equal(await card.count(),0);
+   const at=await wall.boundingBox(),under=await q('play').boundingBox();assert.ok(at.x===0&&at.width===width&&at.y+at.height<=under.y,'the wall leaves the tracks and playback '+JSON.stringify(at));
+   await page.evaluate(()=>{window.__voices=0;const start=AudioScheduledSourceNode.prototype.start;AudioScheduledSourceNode.prototype.start=function(...a){window.__voices++;return start.apply(this,a);};const post=MessagePort.prototype.postMessage;MessagePort.prototype.postMessage=function(...a){window.__voices++;return post.apply(this,a);};});
+   await kindTab('Keys, mallets');
+   for(const b of await wall.locator('button').all()){await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();assert.ok(r.height>=40&&r.width>=44&&r.x>=0&&r.x+r.width<=width+.5,await b.textContent()+' '+JSON.stringify(r));}
+   await pickSound('Marimba');assert.equal((await plays())[0],'Marimba');assert.equal(await wall.locator('.sounds [aria-pressed=true]').textContent(),'Marimba');
+   await page.waitForFunction(()=>__voices>0,null,{timeout:3000});   // and it is heard
+   await pickSound('Kalimba');assert.deepEqual(await plays(),['Kalimba',[...had[1],'Kalimba']],'a sound that was only tried does not stay in the project');
+   await q('undo').tap();assert.equal((await plays())[0],'Marimba');await q('undo').tap();assert.deepEqual(await plays(),had);
+   // The other track's sound, from the same wall; and a sound by its name.
+   await name.nth(0).tap();await wall.getByRole('heading',{name:'Sound for '+await name.nth(0).locator('span').textContent()}).waitFor();
+   await wall.getByRole('button',{name:'Find a sound'}).tap();await wall.getByRole('searchbox').fill('harp');await pickSound('Harp');assert.equal((await plays())[0],'Harp');
+   await name.nth(1).tap();await kindTab('This song');await pickSound('Harp');assert.deepEqual((await plays())[1].filter(n=>n==='Harp').length,1,'both tracks share it');
+   await wall.getByRole('button',{name:'Done'}).tap();assert.equal(await wall.count(),0);
+   await name.nth(1).tap();await card.waitFor();
    assert.notEqual(await q('tracks-list').locator('select[aria-label^=Instrument]').inputValue(),before);
    await press('Rename, move or remove this track');await q('track-settings').waitFor();assert.equal(await card.count(),0);
    // Only that track's: another name turns the open sheet to that one.
@@ -189,5 +206,5 @@ export async function verifyPhone(browser,url){
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('Phone passed: one bar of tools, a card beside what was tapped, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, back to wide');
+ console.log('Phone passed: one bar of tools, a card beside what was tapped, a wall of sounds, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, back to wide');
 }
