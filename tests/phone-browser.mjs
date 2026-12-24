@@ -54,9 +54,9 @@ export async function verifyPhone(browser,url){
    const plus=await q('quick-track').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'adding a track stays in its row');
    assert.deepEqual(await canvas(),whole);
    // Every command of the wider page is in the top bar, and scrolls into reach. Edit is there while notes are selected.
-   const bar=await page.evaluate(()=>[...document.querySelectorAll('.command-line a,#commands .editing-strip button,#commands .editing-strip summary')]
+   const bar=await page.evaluate(()=>[...document.querySelectorAll('#commands .editing-strip button,#commands .editing-strip summary')]
     .filter(el=>!el.closest('details>div')&&el.checkVisibility({visibilityProperty:true})).map(el=>el.textContent.trim()));
-   for(const text of ['Tonnetz','Instrument','Edit','New','Save','Load','Export','View','More'])assert.ok(bar.some(b=>b.startsWith(text)),text+' is in the top bar: '+bar);
+   for(const text of ['Instrument','Edit','New','Save','Load','Export','View','More'])assert.ok(bar.some(b=>b.startsWith(text)),text+' is in the top bar: '+bar);
    for(const id of ['new-project','save','load','view-menu']){
     await q(id).scrollIntoViewIfNeeded();const b=await q(id).boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width&&b.height>=44,id+' '+JSON.stringify(b));
    }
@@ -66,11 +66,14 @@ export async function verifyPhone(browser,url){
     assert.ok(b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5,id+' '+JSON.stringify(b));
     await name.tap();
    }
+   assert.equal(await page.locator('.app-name').textContent(),'XenStudio');assert.ok(await page.locator('.app-name').isVisible());
+   await page.locator('#more-menu > summary').tap();assert.ok(await page.locator('#more-menu .app-link').isVisible(),'the Tonnetz is under More');
+   await page.locator('#more-menu > summary').tap();
    await q('deselect').tap();
    const saved=page.waitForEvent('download');await q('save').tap();await saved;
    // Instrument in the top bar opens and closes the Sound sheet.
    await page.locator('#sound-picker > summary').tap();await q('instrument-browse').waitFor();
-   assert.equal(await tab('sound').getAttribute('aria-pressed'),'true');
+   await page.locator('[data-sheet-tab=sound][aria-pressed=true]').waitFor({timeout:2000});
    await page.locator('#sound-picker > summary').tap();await q('sheet-tabs').waitFor({state:'hidden',timeout:2000});
    // The overview bars are off until asked for, and stay on.
    assert.ok(await q('time-navigator').isHidden());

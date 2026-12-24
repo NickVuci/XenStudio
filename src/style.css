@@ -994,15 +994,14 @@ main.canvas-focus .roll-controls{position:relative}
 @media(pointer:coarse){.track-channel button,.track-channel input{min-height:40px}}
 
 /* Keep site navigation outside the scrolling workstation commands. */
-.nv-home,.app-link{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:36px;border-radius:6px}
-.nv-home{width:36px}
+.nv-home{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-height:36px;border-radius:6px}
 .nv-home .mark{width:30px;height:auto}
-.app-link{gap:4px;padding-inline:6px;color:var(--accent);font-size:12px;font-weight:600;text-decoration:none}
-.nv-home:hover,.app-link:hover{background:var(--bg)}
+.nv-home:hover{background:var(--bg)}
+.app-name{flex:none;padding-right:8px;font:400 15px/1 "Montserrat","Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;white-space:nowrap}
+#commands .more-panel .app-link{display:flex;align-items:center;gap:6px;min-height:34px;border-top:1px solid var(--border);margin-top:4px;padding:4px 2px 0;color:var(--accent);font-weight:500;text-decoration:none}
 @media(max-width:520px){
  .command-line #focus-canvas{font-size:0;width:34px;padding:0}
  .command-line #focus-canvas::after{content:'⛶';font-size:19px}
- .app-link{padding-inline:2px}
 }
 
 /* Keep both mixer channels usable beside quick actions on landscape phones. */

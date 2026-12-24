@@ -95,6 +95,8 @@ It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy atta
 
 ## Generalized Tonnetz
 
+**More → Generalized Tonnetz** opens it in a new tab.
+
 In the [Generalized Tonnetz](https://generalizedtonnetz.nickvuci.com/), select **Progression**, tap triangles in order and choose **XenStudio**. The progression opens here as a **Bass** and a **Chords** track. These sessions have a recovery copy of their own, and the link always opens the original again, so save the project to keep your changes.
 
 Other pages can link the same way. The address is `https://nickvuci.github.io/XenStudio/#tonnetz=` followed by one of these as URI-encoded JSON:

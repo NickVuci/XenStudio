@@ -129,6 +129,9 @@ main #track-settings:popover-open{align-content:start;padding:4px 12px 14px}
 main #track-settings .track-heading{display:none}
 main #track-settings #tracks-list{max-height:none;overflow:visible}
 
+main .app-name{padding-right:2px;font-size:14px;letter-spacing:.06em}
+main #commands .more-panel .app-link{min-height:44px}
+
 /* The top bar's commands, as on the wider page, tall enough to tap */
 main:not(.canvas-focus) #commands{padding:0}
 main:not(.canvas-focus) #commands :is(.editing-strip,.file-actions)>:is(button,details>summary),main #scroll-back,main #scroll-forward{min-height:44px}
