@@ -471,7 +471,7 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
    Narrow screens: a full-height sheet. Either way the summary becomes the panel header (tap to close)
    and the audition/apply bar stays at the bottom. */
 :root{--instrument-width:400px}
-#commands #sound-picker[open]>summary{position:fixed;top:0;right:0;width:var(--instrument-width);z-index:31;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;background:var(--panel);color:var(--text);font-weight:650;border-left:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0}
+#commands #sound-picker[open]>summary{position:fixed;top:0;right:0;width:var(--instrument-width);z-index:31;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;background:var(--panel);color:var(--title,var(--text));font-weight:650;border-left:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0}
 #commands #sound-picker[open]>summary::after{content:"Close";box-sizing:border-box;width:auto;height:auto;transform:none;opacity:1;font-weight:400;color:var(--accent);border:1px solid var(--border);border-radius:5px;padding:4px 10px;min-height:36px;display:inline-flex;align-items:center}
 .sound-picker-body{position:fixed;top:44px;right:0;bottom:0;width:var(--instrument-width);z-index:30;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text);border-left:1px solid var(--border);padding:0 12px;display:flex;flex-direction:column;gap:8px;box-shadow:-6px 0 18px #0002}
 body:has(.sound-picker[open]){padding-right:var(--instrument-width)}
