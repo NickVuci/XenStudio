@@ -14,6 +14,25 @@ const presets=[...BUILTIN_PRESETS,...HYBRID_BANK.filter(e=>['Classic','Spectral'
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 
+const VOICES=6;
+/** Which of the palette's voice colours each track has, by its place in the list. One track alone has none. */
+export const trackVoices=list=>new Map(list.length>1?list.map((t,i)=>[t.id,String(i%VOICES+1)]):[]);
+const paint=(node,voice)=>{if(node.dataset.voice!==voice){if(voice)node.dataset.voice=voice;else delete node.dataset.voice;}};
+/** Gives each drawn note the colour of its track, and a note being drawn that of the active one. */
+export function createTrackColours(element){
+ let known=null,first,voices=new Map();
+ return (tracks,activeId)=>{
+  if(!known||known.tracks!==tracks){
+   const list=readTracks(tracks),colours=trackVoices(list);
+   known={tracks,colours};first=colours.get(list[0].id);
+   // The first track holds every note that no other track claims.
+   voices=new Map(list.slice(1).flatMap(t=>(t.events??[]).map(id=>[id,colours.get(t.id)])));
+  }
+  paint(element,known.colours.get(activeId));
+  for(const note of element.querySelectorAll('.xenroll-notes [data-event-id]'))paint(note.parentNode,voices.get(note.dataset.eventId)??first);
+ };
+}
+
 /** The pitch pairs a track's tuning stands for (the rail's tuning means its scale when there is one). */
 export function tuningPairs(context,key){
  const refs=context?.collection.references??[];
@@ -49,8 +68,9 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   if(next!==stripKey){
    stripKey=next;
    trackMix.retain(new Set(list.map(t=>t.id)));
+   const voices=trackVoices(list);
    strip.replaceChildren(...list.map((t,index)=>{
-    const group=el('div',null,{class:'track-channel',role:'group','aria-label':t.name});
+    const group=el('div',null,{class:'track-channel',role:'group','aria-label':t.name});paint(group,voices.get(t.id));
     const pick=el('button',String(index+1),{type:'button',class:'track-number',title:'Switch to '+t.name,'aria-label':'Switch to '+t.name});
     pick.onclick=()=>activate(t.id);
     const title=el('button',null,{type:'button',class:'track-title',title:'Track settings · '+t.name,'aria-label':'Settings for '+t.name,popovertarget:'track-settings'});
@@ -103,8 +123,9 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   const instruments=[['','Project default'],...Object.values(d.sound?.instruments??{}).map(i=>[i.instanceId,i.name??i.instanceId]),...presets.map((p,i)=>['+preset:'+i,'+ '+p.name])];
   syncStrip(list);
   $('tracks-active').textContent=active().name;
+  const voices=trackVoices(list);
   $('tracks-list').replaceChildren(...list.map((t,i)=>{
-   const row=el('div',null,{class:'track-row','data-track-id':t.id,'data-active':String(t.id===activeId)});
+   const row=el('div',null,{class:'track-row','data-track-id':t.id,'data-active':String(t.id===activeId)});paint(row,voices.get(t.id));
    const pick=el('input',null,{type:'radio',name:'active-track','aria-label':'Edit on '+t.name});pick.checked=t.id===activeId;
    pick.addEventListener('change',()=>activate(t.id));
    const name=el('input',null,{type:'text',value:t.name,maxlength:String(TRACK_LIMITS.name),'aria-label':'Name of '+t.name,spellcheck:'false'});

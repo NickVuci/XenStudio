@@ -18,6 +18,8 @@ The piano roll starts empty: pitch goes up, time goes right, and a note can have
 
 Tap a track's number to work on it, its name for its settings, and **+** for a new one with the same settings. **M** mutes it and the slider sets its level. Both last until you open another project, and they apply to WAV files too.
 
+With more than one track, each has its own colour, on its number and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
+
 A track has its own tuning, root, rhythm and instrument. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
 
 ## Tuning

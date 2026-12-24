@@ -55,6 +55,10 @@ export async function verifyTracks(browser,url){
   await page.locator('.track-row[data-track-id=t1] input[type=radio]').check();
   assert.equal(await q('tracks-active').textContent(),'Track 1');
   assert.equal(await page.locator('.event.other-track').count(),1);
+  const colour=(sel,property)=>page.locator(sel).evaluate((e,p)=>getComputedStyle(e)[p],property);
+  const bass=await colour('.event.other-track','stroke');
+  assert.equal(bass,await colour('.track-channel:nth-child(2) .track-number','color'),'a note has the colour of its track');
+  assert.notEqual(bass,await colour('.track-channel:nth-child(1) .track-number','backgroundColor'),'each track has its own colour');
   assert.ok(await page.locator('.tonal-guide[data-tonal-key=tuning]').count()>0);
   // Undo and redo of the active track's tuning also restore what is drawn and snapped to.
   await page.locator('.track-row[data-track-id=t1]').getByLabel('Tuning of Track 1').selectOption('edo22');
@@ -91,6 +95,7 @@ export async function verifyTracks(browser,url){
   await menu(true);
   await page.locator('.track-row[data-track-id=t2]').getByRole('button',{name:'Remove Bass'}).click();
   assert.equal(await page.locator('.track-row').count(),1);
+  assert.equal(await page.locator('[data-voice]').count(),0,'one track alone keeps the plain colour');
   await menu(false);
   await page.keyboard.press('Control+a');
   await q('copy-notes').click();

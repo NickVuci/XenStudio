@@ -3,11 +3,13 @@
 :root{color-scheme:light dark;
  --ground-start:#f7f4ec;--ground-end:#f7f4ec;--surface:#f7f4ec;--surface-raised:#fffdf8;--surface-sunk:#ece7db;
  --ink:#121933;--ink-muted:#565c70;--hairline:#dcd5c6;--blue:#1640c8;--on-blue:#fffdf8;--gold-ink:#7a5a1c;--alert:#b42a12;
- --burgundy:#6b1d34;--burgundy-ink:#6b1d34;--burgundy-wash:#faf2f3;--brand-blue:#1640c8;--gold:#b8892b}
+ --burgundy:#6b1d34;--burgundy-ink:#6b1d34;--burgundy-wash:#faf2f3;--brand-blue:#1640c8;--gold:#b8892b;
+ --voice-1:#3d5ba9;--voice-2:#2f7d6b;--voice-3:#a2562e;--voice-4:#6b4f9e;--voice-5:#963c8c;--voice-6:var(--gold-ink)}
 @media(prefers-color-scheme:dark){:root{
  --ground-start:#1e1f26;--ground-end:#283c63;--surface:#232d44;--surface-raised:#1e1f26;--surface-sunk:#181920;
  --ink:#f0f0f0;--ink-muted:#a8dadc;--hairline:#e9c56a5b;--blue:#a8dadc;--on-blue:#1e1f26;--gold-ink:#e9c46a;--alert:#ff8a6a;
- --burgundy:#f4a261;--burgundy-ink:#e9c46a;--burgundy-wash:#ffffff0a;--brand-blue:#86a3ff;--gold:#e9c46a}}
+ --burgundy:#f4a261;--burgundy-ink:#e9c46a;--burgundy-wash:#ffffff0a;--brand-blue:#86a3ff;--gold:#e9c46a;
+ --voice-1:#8aa2f0;--voice-2:#6cc0a8;--voice-3:#e0976a;--voice-4:#b49be6;--voice-5:#d98bd0}}
 :root{--bg:var(--surface);--panel:var(--surface-raised);--text:var(--ink);--muted:var(--ink-muted);--border:var(--hairline);
  --accent:var(--blue);--selected:var(--burgundy);--cursor:var(--gold-ink);--axis:var(--ink-muted);--grid:color-mix(in srgb,var(--ink-muted) 22%,transparent);
  --title:var(--burgundy-ink);--well:var(--surface-sunk);--record:var(--burgundy);--target:var(--gold-ink);accent-color:var(--accent)}
@@ -1061,3 +1063,18 @@ main.canvas-focus .roll-controls{position:relative}
 #math-tools output:empty{display:none}
 #overload-report p{margin:4px 0}#overload-list{max-height:9em;overflow:auto;margin:0 0 6px;padding-left:1.4em;font-size:12px;line-height:1.35}
 .editor{position:relative}.enable-sound{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:30;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:22px;background:var(--accent);color:var(--panel);border:none;font-weight:600;box-shadow:0 4px 14px #0003}.enable-sound[hidden]{display:none}
+
+/* With more than one track, each has a voice colour: its notes on the roll, its number and its settings.
+   A selected note is thicker as well, because some voices are close to the selection colour. */
+[data-voice="1"]{--voice:var(--voice-1)}[data-voice="2"]{--voice:var(--voice-2)}[data-voice="3"]{--voice:var(--voice-3)}[data-voice="4"]{--voice:var(--voice-4)}[data-voice="5"]{--voice:var(--voice-5)}[data-voice="6"]{--voice:var(--voice-6)}
+.xenroll-notes [data-voice]{--xenroll-accent:var(--voice)}
+#canvas[data-voice] .draft{stroke:var(--voice)}
+#canvas[data-voice] .event.selected{stroke-width:8}
+#canvas[data-voice] .event.other-track{opacity:.6}
+.track-channel[data-voice] .track-number{color:var(--voice)}
+.track-channel[data-voice] .track-number[aria-pressed=true]{background:var(--voice);color:var(--panel)}
+.track-channel[data-voice]:has(.track-number[aria-pressed=true]){border-color:var(--voice)}
+.track-channel[data-voice] input{accent-color:var(--voice)}
+#tracks-list .track-row[data-voice]{box-shadow:inset 3px 0 0 var(--voice)}
+#tracks-list .track-row[data-voice][data-active=true]{border-color:var(--voice);background:color-mix(in srgb,var(--voice) 7%,var(--panel))}
+#tracks-list .track-row[data-voice] input[type=radio]{accent-color:var(--voice)}
