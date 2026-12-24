@@ -793,7 +793,7 @@ try{
     await page.locator('#control-tooltip').filter({hasText:'Shift'}).waitFor();
     await page.keyboard.press('Escape');await page.locator('#control-tooltip').waitFor({state:'hidden'});
     // Keyboard-accessible descriptions, without changing the control's name.
-    await page.locator('#play').focus();await page.keyboard.press('Tab');
+    await page.locator('#play').focus();await page.keyboard.press('Shift+Tab');
     await page.locator('#control-tooltip').filter({hasText:'Home'}).waitFor();
     assert.equal(await page.locator('#stop').getAttribute('aria-describedby'),'control-tooltip');
     await page.locator('#canvas').scrollIntoViewIfNeeded();

@@ -40,15 +40,16 @@ main #pitch-stack #pitch-list{order:-1;flex:0 1 auto;height:auto;gap:2px}
 main #pitch-stack .guide-card,main #systems .guide-card{border:0;padding:0;background:none}
 main #pitch-stack .guide-card button{min-height:44px;font-family:"Secor Signs",var(--mono)}
 main #pitch-stack .guide-card .system-tag{padding:10px 0;font-weight:500}
-main #pitch-stack #add-tuning,main #systems #add-rhythm{width:40px;height:44px;border:0;background:none;color:var(--muted)}
-main #systems .guide-card button{min-height:44px;min-width:36px;padding:0 6px;font-weight:500}
+main #systems #add-rhythm{width:32px;height:44px;border:0;background:none;color:var(--muted)}
+main #pitch-stack #add-tuning{width:40px;height:44px;border:0;background:none;color:var(--muted)}
+main #systems .guide-card button{min-height:44px;min-width:32px;padding:0 4px;font-weight:500}
 main #systems .guide-card .system-tag{font-family:"Secor Signs",var(--mono);padding:0 8px;background:none;border:0}
 main :is(#pitch-stack,#systems) .guide-card button[aria-pressed=true]{background:none}
 main :is(#pitch-stack,#systems) .guide-card .system-tag[aria-expanded=true]{background:var(--quiet);box-shadow:none}
 main:not(.canvas-focus) .canvas-layout #systems{grid-area:3/1/4/-1;margin-top:var(--sheet);z-index:auto;height:46px}
 main #systems .systems-group{padding:0 2px;gap:0}
 main #systems #beat-list{order:-1;flex:0 1 auto;scrollbar-width:none}
-main #systems #phone-tempo{margin-left:auto;min-height:44px;align-items:center;border:0;background:none;color:var(--text);font:500 13px var(--mono)}
+main #systems #phone-tempo{min-height:44px;padding:0 8px 0 4px;align-items:center;border:0;background:none;color:var(--text);font:500 13px var(--mono)}
 #canvas .event{stroke-width:7}
 #canvas .event.selected{stroke-width:10}
 #canvas .handle{fill-opacity:.35;stroke-width:1}
@@ -70,26 +71,30 @@ main #clipboard-tools #deselect{width:38px;padding:0}
 /* Playback and tools */
 main:not(.canvas-focus) .roll-controls{flex:none;position:relative;border-width:1px 0 0;padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));gap:0;justify-content:stretch}
 main .roll-controls>div{gap:0}
-main .roll-controls .transport-buttons{flex:4 1 0}
-main .roll-controls .history-buttons{flex:2 1 0}
-main .roll-controls :is(.transport-button,.history-buttons button){flex:1;width:auto;min-width:0;min-height:48px;padding:0;border-color:transparent;background:none;color:var(--text)}
+main .roll-controls>div:not(#clipboard-tools){display:contents}
+main:not(.canvas-focus) .roll-controls{gap:4px;padding:5px 5px calc(8px + env(safe-area-inset-bottom,0px))}
+main .roll-controls :is(.transport-button,.history-buttons button,.tool-modes button){flex:1 1 0;width:auto;min-width:0;min-height:56px;padding:0}
+main .roll-controls :is(#stop,.history-buttons button){border-color:transparent;background:none;color:var(--text)}
 main .roll-controls .history-buttons button:disabled{color:var(--muted)}
-main .roll-controls :is(#play,#pause){border:1px solid var(--border);background:none;color:var(--text)}
-main .roll-controls :is(#play,#pause):disabled{display:none}
-main .roll-controls :is(#loop[aria-pressed=true],#mic.listening){background:var(--quiet);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
-main .roll-controls #mic.recording{background:var(--record);color:var(--panel)}
-main .roll-controls .tool-modes{flex:3.2 1 0;max-width:none;padding:0;background:none}
-main .roll-controls .tool-modes button{min-height:48px;min-width:0;padding:0 4px;font-size:13px}
-main .roll-controls #draw-tool{flex:2.2;gap:6px;border:1px solid var(--border)}
+main .roll-controls #undo svg{width:23px;height:23px}
+main .roll-controls :is(#play,#pause){flex:2 1 0}
+/* Draw is under the right thumb. */
+main .roll-controls #erase{order:1;flex:1.1 1 0;max-width:none}
+main .roll-controls #draw-tool{order:2;flex:2.5 1 0;gap:6px;border:1px solid var(--border)}
 main .roll-controls #draw-tool[aria-pressed=true]{border-color:var(--accent)}
+main.canvas-focus .roll-controls{gap:2px;padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
+main.canvas-focus .roll-controls :is(button,.transport-button){min-height:48px}
+main.canvas-focus .roll-controls #draw-tool small{font-size:13px}
+main #systems #play-options{gap:0}
+main #systems #play-options button{width:40px;min-height:44px;border-radius:2px}
+main #systems #phone-tempo{letter-spacing:-.04em}
 main .roll-controls #draw-tool>svg{display:block;flex:none}
 /* The button names the tool in hand. "Draw" is still in its accessible name. */
 main .roll-controls #draw-tool span{font-size:0}
-main .roll-controls #draw-tool small{font-size:13px;font-weight:600;opacity:1}
-main .roll-controls #erase{flex:1;max-width:none}
+main .roll-controls #draw-tool small{font-size:15px;font-weight:600;opacity:1}
 #draw-choices button{min-height:48px;font-size:15px}
 #draw-choices kbd{display:none}
-main:not(.canvas-focus)~#mic-panel,#mic-panel{bottom:72px}
+#mic-panel{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
 
 /* Messages stay off the controls. */
 main:not(.canvas-focus) #status{inset:calc(var(--above-roll,108px) + 30px) auto auto 50%}
@@ -179,9 +184,10 @@ main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hid
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .workspace{flex:none;height:70dvh}
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
 }
-@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i{display:none}}
+@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
 /* A short phone keeps its room for the notes. */
 @media(max-width:600px) and (max-height:700px){
 main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}
 main .command-line :is(.nv-home,#focus-canvas){min-height:34px}
+main:not(.canvas-focus) .roll-controls :is(.transport-button,.history-buttons button,.tool-modes button){min-height:48px}
 }

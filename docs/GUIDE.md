@@ -16,7 +16,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 - The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
 - **Tuning**, **Rhythm**, **Track** and **Sound** open as one sheet under the notes. Tap a tuning's or rhythm's name, the tempo or a track's name to open it, and switch with the tabs.
-- The bottom bar has playback, the drawing tool, **Erase** and undo. The drawing button shows the tool in hand: hold it and slide up, or tap it, for another.
+- The bottom bar has undo, playback, **Erase** and the drawing tool. The drawing button shows the tool in hand: hold it and slide up, or tap it, for another.
 - With notes selected, the row above it has **Copy**, **Duplicate** and **Delete**.
 - Two fingers pan and zoom. **View → Bars** brings back the bars that do the same, and the exact ends of the view.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
@@ -62,7 +62,7 @@ Open the Rhythm panel with a rhythm's name, or press **R**. ♩ is always one be
 - **Lanes.** Each rhythm is a lane with a time signature (or a number of pulses in a span), a subdivision, and **Show**, **Snap** and **Click**. In its strip, tap a beat to accent or silence it, and drag to shift the lane. **+ Pulses** adds a cross-rhythm such as 3:2. The arrow opens the same choices for bars, beats and subdivisions separately, and the swatch the lane's name and style. Below the lanes it says how often they all line up.
 - **Tempo.** One tempo, or a list of points with steps and ramps between them. The **Tempo lane** draws it lined up with the roll: drag a point, Alt+click to add one, Delete to remove it.
 - **Editing.** Notes are anchored to seconds, and stay where they are when the tempo changes, or to beats, and move with it. Here you choose which, for new notes and for the selection. **Quantize group onset** moves the selection to the nearest line, as one.
-- **Metronome.** How clicks that coincide sound, and a click without notes.
+- **Metronome.** The button in the lane turns it on. Here are how clicks that coincide sound, and a click without notes.
 
 Changing a lane never moves a note. Tuning and rhythm snap separately. With **Snap time** on, drawing fills whole cells of the grid.
 
@@ -79,7 +79,7 @@ If playback stutters, choose another profile under **More → Playback profile**
 ## Recording
 
 1. Add a tuning with the **+** on the left, or record free pitch without one.
-2. Choose a track and put the playhead where the take begins. Open the microphone next to the loop button. **Turn mic on** shows your pitch without recording. **Record** starts a take.
+2. Choose a track and put the playhead where the take begins. Open the microphone, next to the loop button in the rhythm lane. **Turn mic on** shows your pitch without recording. **Record** starts a take.
 3. Sing or play one line, with headphones on. The dot is your pitch, the ring is the target, and the reading says how many cents you are above or below. Quiet or unpitched moments leave gaps.
 4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. The faint line is what you sang and the strong one is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.
 5. **Original WAV** and **Tuned WAV** save the take. **Load audio** brings one back at the playhead, or at its own start time if XenStudio named the file.
@@ -94,6 +94,7 @@ It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy atta
 - **Recovery** keeps a working copy in this browser as you go. After a restart, **More → Recovery** offers the last copy or the one before. It isn't a backup: a browser can clear it. Save a file.
 - **File → Download WAV** renders the mix in stereo, up to five minutes and 4,096 notes.
 - **File → Download MIDI** writes a file for a DAW, and says what MIDI couldn't carry. **MIDI options** chooses MPE, one track per voice, or plain notes with tuning files. Set the synth's pitch-bend range to the one you exported with. [How each works](https://github.com/NickVuci/XenCore/blob/master/docs/MIDI_EXPORT.md).
+- The metronome, loop and microphone buttons are in the rhythm lane, above **Play**. In focus view they are in the bar at the bottom.
 - **L** or the loop button repeats the project from the start. A WAV has it once.
 
 ## Generalized Tonnetz

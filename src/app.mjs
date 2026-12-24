@@ -599,6 +599,7 @@ function toggleCanvasFocus(){
  else{for(const set of document.querySelectorAll('.menu-set[open]'))set.open=false;document.querySelector('main').classList.add('canvas-focus');}
  if(active)document.querySelector('.mixer-row').append($('clipboard-tools'));
  else document.querySelector('.roll-controls').prepend($('clipboard-tools'));
+ if(active)$('phone-tempo').before($('play-options'));else document.querySelector('.roll-controls').append($('play-options'));
  lesson?.focus(!active);
  button.setAttribute('aria-pressed',String(!active));$('exit-focus').hidden=active;
  focusRoll();
