@@ -1,5 +1,5 @@
 /* eslint-env browser */
-// Editing notes on a phone. The roll's hand tool does it with a finger, so there are no tools to pick. With notes chosen,
+// Editing notes on a phone. Note is the roll's hand tool there: it adds, chooses, moves and resizes. With notes chosen,
 // a row of keys takes the place of the rhythm row, and Move opens a second one above it. Looks are in phone.css.
 import {isPhone} from './phone.mjs';
 import {onToolTap} from './draw-tools.mjs';
@@ -7,10 +7,12 @@ import {onToolTap} from './draw-tools.mjs';
 const HOLD=420,REPEAT=130;
 /** `lesson` keeps the tools that its text names. */
 export function installNoteKeys({roll,lesson,phoneOnly}){
- const $=id=>document.getElementById(id),main=document.querySelector('main'),keys=$('note-keys'),pad=$('move-keys'),curve=$('curve-tool');
+ const $=id=>document.getElementById(id),main=document.querySelector('main'),keys=$('note-keys'),pad=$('move-keys');
  const bare=()=>isPhone()&&!lesson;
  const act={
-  shorter:()=>roll.stretch(-1),longer:()=>roll.stretch(1),several:()=>{roll.several=!roll.several;},copy:()=>roll.duplicate(),delete:()=>roll.delete(),
+  shorter:()=>roll.stretch(-1),longer:()=>roll.stretch(1),
+  // With Select, taps add to the chosen notes anyway. Turning that off goes back to Note.
+  several:()=>{if(roll.tool==='select')roll.setTool('hand');else roll.several=!roll.several;},copy:()=>roll.duplicate(),delete:()=>roll.delete(),
   move:()=>{pad.hidden=!pad.hidden;},done:()=>roll.select([]),
   up:()=>roll.nudge({steps:1}),down:()=>roll.nudge({steps:-1}),'octave-up':()=>roll.nudge({octaves:1}),'octave-down':()=>roll.nudge({octaves:-1}),
   earlier:()=>roll.nudge({lines:-1}),later:()=>roll.nudge({lines:1})
@@ -24,7 +26,7 @@ export function installNoteKeys({roll,lesson,phoneOnly}){
   onToolTap(b,()=>{if(held)held=false;else run();});
  }
  // The tap that chooses a note must not also press the key that appears under the finger.
- $('canvas').addEventListener('touchend',e=>{if(roll.tool==='hand'&&e.cancelable)e.preventDefault();},{passive:false});
+ $('canvas').addEventListener('touchend',e=>{if(bare()&&['hand','select'].includes(roll.tool)&&e.cancelable)e.preventDefault();},{passive:false});
  /** Bring the chosen notes above the keys, and on screen in time. */
  function reveal(){
   if(keys.hidden)return;
@@ -37,21 +39,20 @@ export function installNoteKeys({roll,lesson,phoneOnly}){
   if(down||along)roll.setView({...view,low:view.low-down*pixel.y/plot.height*view.range,start:Math.max(0,view.start+along*pixel.x/plot.width*view.span)},{explicit:true});
  }
  function sync(){
-  const on=bare()&&roll.selection.size>0&&roll.tool==='hand',opened=on&&keys.hidden;
+  const on=bare()&&roll.selection.size>0,opened=on&&keys.hidden;
   keys.hidden=!on;if(!on)return;
-  keys.querySelector('[data-key=several]').setAttribute('aria-pressed',String(roll.several));
+  keys.querySelector('[data-key=several]').setAttribute('aria-pressed',String(roll.several||roll.tool==='select'));
   keys.querySelector('[data-key=move]').setAttribute('aria-expanded',String(!pad.hidden));
   if(opened&&!roll.busy)reveal();
  }
  roll.on('notes',()=>{if(!roll.busy)sync();});
- // One tool on a phone, with curves as the other thing to draw. The wider page has its own again.
+ // On a phone Note does it all by hand. The wider page has the plain one.
  function settle({tool}={tool:roll.tool}){
   main.dataset.hands=String(bare());
-  if(bare()&&['note','select'].includes(tool)){roll.setTool('hand');return;}
+  if(bare()&&tool==='note'){roll.setTool('hand');return;}
   if(!bare()&&tool==='hand'){roll.setTool('note');return;}
-  curve.setAttribute('aria-pressed',String(tool==='curve'));sync();
+  sync();
  }
  roll.on('tool',settle);phoneOnly.addEventListener('change',()=>settle());
- onToolTap(curve,()=>roll.setTool(roll.tool==='hand'?'curve':'hand'));
  settle();
 }
