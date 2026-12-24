@@ -1,4 +1,4 @@
-// The Studio on a phone (src/phone.mjs, src/phone-card.mjs, src/phone.css): every control is in reach, what is changed
+// The Studio on a phone (src/phone.mjs, src/phone-card.mjs, src/rhythm-board.mjs, src/phone.css): every control is in reach, what is changed
 // most opens on a card beside it, whole panels open as one sheet, and nothing hangs over an edge.
 import assert from 'node:assert/strict';
 
@@ -104,13 +104,50 @@ export async function verifyPhone(browser,url){
    // The tap that closes a card draws no note.
    if(!await card.count())await tag('pitch').tap();
    const drawn=await page.locator('.event').count();await tapAway();assert.equal(await card.count(),0);assert.equal(await page.locator('.event').count(),drawn);
-   await tag('beat').tap();await cardFits('rhythm');
-   await press('3/4');assert.equal(await tag('beat').evaluate(b=>b.textContent),'3/4');
-   await press('3');assert.equal(await q('rhythm-subdivision').inputValue(),'3');
-   await card.getByRole('switch',{name:'Snap time'}).tap();assert.ok(!await q('rhythm-snap').isChecked());
-   await card.getByRole('switch',{name:'Snap time'}).tap();
-   await card.getByRole('switch',{name:'Show the lines'}).tap();assert.equal(await page.locator('.rhythm-guide').count(),0);
-   await card.getByRole('switch',{name:'Show the lines'}).tap();
+   // Every rhythm at once: rows or a wheel, for the same rhythms and with the same settings.
+   {
+   const board=q('rhythm-board'),key=text=>board.getByRole('button',{name:text,exact:true}).tap();
+   const boardFits=async what=>{
+    const b=await board.boundingBox(),row=await q('systems').boundingBox(),mixer=await page.locator('.mixer-row').boundingBox();
+    assert.ok(b.x>=0&&b.x+b.width<=width&&b.y>=mixer.y+mixer.height-1&&Math.abs(b.y+b.height-row.y)<1.5,what+' '+JSON.stringify(b));
+    assert.ok(await board.evaluate(e=>e.scrollWidth<=e.clientWidth),what+' has no sideways scroll');
+    for(const control of await board.locator('button:not(.cell)').all()){const r=await control.boundingBox();assert.ok(r.height>=44&&r.width>=40&&r.x>=0&&r.x+r.width<=width,what+' '+await control.textContent()+' '+JSON.stringify(r));}
+   };
+   const hits=n=>board.locator('.lane').nth(n).locator('.cell:not(.again)').evaluateAll(all=>all.map(c=>c.dataset.hit).join(''));
+   const chips=()=>page.locator('#beat-list .system-tag').allTextContents(),undoLabel=()=>q('undo').getAttribute('aria-label');
+   await tag('beat').tap();await boardFits('one rhythm');
+   await key('More settings');await key('3');assert.equal(await q('rhythm-subdivision').inputValue(),'3');await key('None');
+   await key('Steps down');assert.deepEqual(await chips(),['3/4']);await q('undo').tap();assert.deepEqual(await chips(),['4/4']);
+   await tag('beat').tap();assert.equal(await board.count(),0,'the same rhythm again closes it');
+   // A polyrhythm is two taps, is drawn at once, and is one edit.
+   const lines=()=>page.locator('.rhythm-guide').count(),linesBefore=await lines(),last=await undoLabel();
+   await q('add-rhythm').tap();assert.ok(await q('new-beat').isHidden());await boardFits('the numbers');
+   await key('Add 3');assert.deepEqual(await chips(),['4/4','3 in 4']);assert.ok(await lines()>linesBefore);await boardFits('two rhythms');
+   await q('undo').tap();assert.deepEqual(await chips(),['4/4']);assert.equal(await undoLabel(),last,'one edit');await q('redo').tap();
+   // Its bar is the first one's bar, also when that changes, until it has a bar of its own.
+   await key('Rhythm 4/4');await key('Steps up');assert.deepEqual(await chips(),['5/4','3 in 5']);await key('Steps down');
+   await key('Rhythm 3');await key('Own bar');assert.deepEqual(await chips(),['4/4','3/4']);await key('Same bar');assert.deepEqual(await chips(),['4/4','3 in 4']);
+   for(let n=0;n<5;n++)await key('Steps up');
+   for(let n=0;n<5;n++)await key('Hits down');
+   assert.equal(await hits(1),'10010010');
+   await key('Step 2 of 8, silent');assert.equal(await hits(1),'11010010');await key('Step 2 of 8, played');assert.equal(await hits(1),'12010010');
+   await key('Step 2 of 8, accented');assert.equal(await hits(1),'10010010');
+   // Hear starts sound by itself, lights the steps, and gives way to Play.
+   await key('Hear');await board.locator('.cell.lit').first().waitFor();await key('Rhythm 4/4');await board.getByRole('button',{name:'Stop',exact:true}).waitFor();
+   await q('play').tap();await board.getByRole('button',{name:'Hear',exact:true}).waitFor();assert.equal(await board.locator('.lit').count(),0);await q('stop').tap();
+   // The wheel is remembered. A tap changes a step, and going around a ring turns it.
+   await key('Wheel');await boardFits('the wheel');assert.equal(await board.locator('.dot').count(),12);await key('Done');await tag('beat').tap();
+   const w=await board.locator('.wheel').boundingBox(),ring=await board.locator('.ring').nth(1).evaluate(c=>c.r.baseVal.value),cx=w.x+w.width/2,cy=w.y+w.height/2;
+   await page.touchscreen.tap(cx,cy-ring);assert.equal(await board.locator('.dot').nth(4).getAttribute('data-hit'),'2');
+   await page.mouse.move(cx,cy-ring);await page.mouse.down();
+   for(let a=0;a<=90;a+=9)await page.mouse.move(cx+ring*Math.sin(a*Math.PI/180),cy-ring*Math.cos(a*Math.PI/180));
+   await page.mouse.up();
+   assert.match(await undoLabel(),/Offset/);const at=await board.locator('.dot').nth(4).evaluate(c=>[c.cx.baseVal.value,c.cy.baseVal.value]);
+   assert.ok(Math.abs(at[0]-ring)<.01&&Math.abs(at[1])<.01,'two steps of eight are a quarter turn '+at);
+   await key('Rows');await key('Rhythm 8');await key('Remove');assert.deepEqual(await chips(),['4/4']);await q('undo').tap();assert.equal((await chips()).length,2);
+   await key('Rhythm 8');await key('More settings');await key('All rhythm settings');await tab('rhythm').waitFor();assert.equal(await board.count(),0);
+   await q('sheet-close').tap();while((await chips()).length>1)await q('undo').tap();
+   }
    await q('phone-tempo').tap();if(await card.locator('h2').textContent().catch(()=>'')!=='Tempo')await q('phone-tempo').tap();
    await cardFits('tempo');await press('Tempo up by 10');await press('Tempo down');assert.match(await q('phone-tempo').textContent(),/109$/);
    await page.keyboard.press('Escape');assert.equal(await card.count(),0);
@@ -216,5 +253,5 @@ export async function verifyPhone(browser,url){
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('Phone passed: one bar of tools, a card beside what was tapped, a wall of sounds, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, back to wide');
+ console.log('Phone passed: one bar of tools, a card beside what was tapped, a wall of sounds, rhythms as rows and on a wheel, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, back to wide');
 }

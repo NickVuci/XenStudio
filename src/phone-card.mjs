@@ -1,8 +1,8 @@
 /* eslint-env browser */
-// The card on a phone: tap a tuning, a rhythm, the tempo or the chosen track, and what is changed most opens beside it.
+// The card on a phone: tap a tuning, the tempo or the chosen track, and what is changed most opens beside it.
 // Nothing to type and nothing to apply. It makes the same edits as the panels, which its last line opens for the rest.
 import {
-  readLane,planLane,planTempo,isConstantMap,formatExact,signatureLabel,METRES,SUBDIVISION_CHOICES,subdivisionChoiceId,subdivisionLabel,
+  planTempo,isConstantMap,formatExact,
   JI_PRESETS,TEMPERAMENT_PRESETS,NOTE_NAMES,noteToHz,nearestNote,RAIL_TUNING,MAX_RAIL_NOTES
 } from 'xencore/project';
 import {describeSystem,planSystem} from './guide-editor.mjs';
@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,name,text,attrs={})=>{const n=document.createElement(tag);if(name)n.className=name;if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const HOLD=420,REPEAT=110;
 
-export function createPhoneCard({host,commit,tuning,rhythm,openPitch,openBeat,status,onChange}){
+export function createPhoneCard({host,commit,tuning,rhythm,openPitch,status,onChange}){
  const doc=()=>host.snapshot().value;
  let box=null,open=null,live=[],showSheet=()=>{},showSounds=()=>{},follow=true,busy=false;
 
@@ -115,23 +115,6 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,openBeat,st
   if(plan?.confirm){close();rhythm.open('references');}
   rhythm.run(plan);
  }
- function beatCard(id){
-  const lane=()=>{const found=doc().rhythm?.grids.find(g=>g.id===id);return found&&readLane(found.grid);},first=lane();
-  if(first?.mode!=='signature')return null;
-  const metre=()=>lane().top+'/'+lane().bottom,sub=()=>subdivisionChoiceId(lane().sub);
-  const metres=METRES.filter(m=>m.id!=='free').map(m=>[m.id,m.id]),subs=SUBDIVISION_CHOICES.filter(c=>!['5','6'].includes(c.id)||c.id===sub()).map(c=>[c.id,c.label.replace('÷','')]);
-  if(!metres.some(([m])=>m===metre()))metres.push([metre(),signatureLabel(first)]);
-  if(sub()==='custom')subs.push(['custom',subdivisionLabel(first.sub)]);
-  const show=()=>chip('beat',id)?.querySelector('[data-action=show]');
-  return {title:'Rhythm',anchor:()=>chip('beat',id),alive:()=>lane()?.mode==='signature',parts:[
-   row('Time signature',choices('Time signature',metres,'repeat(auto-fit,minmax(48px,1fr))',metre,m=>{const [top,bottom]=m.split('/').map(Number);run(planLane(doc(),id,{top,bottom}));}),{under:true}),
-   row('Each beat split into',choices('Subdivision',subs,'repeat(auto-fit,minmax(50px,1fr))',sub,value=>{
-    const c=SUBDIVISION_CHOICES.find(x=>x.id===value);if(c)run(planLane(doc(),id,{sub:c.count?{count:c.count}:c.weights?{weights:c.weights}:null}));
-   }),{under:true}),
-   flick('Show the lines',()=>show()?.getAttribute('aria-pressed')==='true',()=>show()?.click()),
-   flick('Snap time',()=>$('rhythm-snap').checked,()=>$('rhythm-snap').click()),
-   more('All rhythm settings',()=>openBeat(id,true))]};
- }
  function tempoCard(){
   const steady=()=>{const map=doc().project.tempoMap;return !!map&&isConstantMap(map);};
   if(!steady())return null;
@@ -153,7 +136,7 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,openBeat,st
    row('Sound',sound,{under:true}),list('Tuning'),list('Rhythm'),
    more('Instrument browser and sound editor',()=>showSheet('sound')),more('Rename, move or remove this track',()=>showSheet('track'))]};
  }
- const makers={pitch:pitchCard,beat:beatCard,tempo:tempoCard,track:trackCard};
+ const makers={pitch:pitchCard,tempo:tempoCard,track:trackCard};
  const chip=(kind,id)=>[...$(kind+'-list').children].find(c=>c.dataset.id===id);
 
  // ---- The card itself ----------------------------------------------------

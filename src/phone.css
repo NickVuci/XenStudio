@@ -250,3 +250,64 @@ main #phone-card .card-switch[aria-checked=true]::after{background:radial-gradie
 main #phone-card select{width:100%;min-height:50px;padding:0 10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:600 16px var(--font)}
 main #phone-card .card-more{display:block;width:100%;padding:0;border:0;color:var(--accent);font-size:14px;text-align:left}
 }
+
+/* Every rhythm at once, as rows or on a wheel (rhythm-board.mjs). It stands on the rhythm row, over the notes. */
+@media(max-width:600px){
+main #rhythm-board{position:fixed;z-index:50;left:0;right:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text);border-top:1px solid var(--border);box-shadow:0 -8px 24px #0a163022;font:500 13px/1.2 var(--font);user-select:none;-webkit-user-select:none}
+main #rhythm-board button{min-width:0;min-height:44px;margin:0;padding:0 8px;border:0;border-radius:3px;background:color-mix(in srgb,var(--accent) 11%,var(--panel));color:var(--text);font:600 14px/1.1 var(--font);touch-action:manipulation}
+main #rhythm-board button:is([aria-pressed=true],[aria-expanded=true]){background:var(--accent);color:var(--on-blue)}
+main #rhythm-board header{position:sticky;top:0;z-index:1;display:flex;flex:none;flex-wrap:nowrap;align-items:center;gap:5px;padding:5px 6px;background:var(--panel)}
+main #rhythm-board header button{padding:0 11px}
+main #rhythm-board .views{display:flex;flex:1}
+main #rhythm-board .views button{flex:0 1 auto;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted)}
+main #rhythm-board .views button[aria-pressed=true]{border-color:var(--title);background:none;color:var(--title)}
+main #rhythm-board .hear{display:flex;align-items:center;gap:7px}
+main #rhythm-board .hear svg{width:15px;height:15px}
+main #rhythm-board .rows{display:grid;flex:none;gap:4px;padding:2px 6px 4px}
+main #rhythm-board .lane{display:grid;grid-template-columns:56px minmax(0,1fr);gap:5px}
+main #rhythm-board .who{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:0;border-left:5px solid var(--lane);background:none;color:var(--text);font:600 17px/1 var(--mono);overflow:hidden}
+main #rhythm-board .who[aria-pressed=true]{background:color-mix(in srgb,var(--lane) 18%,var(--panel));color:var(--text)}
+main #rhythm-board .who small{color:var(--muted);font:500 10px/1 var(--font);white-space:nowrap}
+main #rhythm-board .cells{position:relative;height:50px;overflow:hidden;border-radius:3px;background:var(--well)}
+main #rhythm-board .cells p{margin:17px 10px}
+main #rhythm-board .cell{position:absolute;top:3px;bottom:3px;min-height:0;padding:0;background:color-mix(in srgb,var(--lane) 62%,var(--panel))}
+main #rhythm-board .cell[data-hit="0"]{background:color-mix(in srgb,var(--lane) 13%,var(--panel))}
+main #rhythm-board .cell[data-hit="2"]{background:var(--lane)}
+main #rhythm-board .cell.again{opacity:.38}
+main #rhythm-board .cell.lit{outline:3px solid var(--text);outline-offset:-3px;opacity:1}
+main #rhythm-board .around{display:flex;flex:none;align-items:center;padding:0 6px 6px}
+main #rhythm-board .names{display:grid;flex:none;gap:5px;max-height:240px;overflow:auto}
+main #rhythm-board .names button{width:58px;padding:0 3px;border-left:5px solid var(--lane);font:600 15px/1 var(--mono);overflow:hidden}
+main #rhythm-board .names button[aria-pressed=true]{background:color-mix(in srgb,var(--lane) 24%,var(--panel));color:var(--text)}
+main #rhythm-board .wheel{display:block;flex:none;margin:0 auto;touch-action:none}
+main #rhythm-board .ring{fill:none;stroke:var(--lane);stroke-width:2;opacity:.45}
+main #rhythm-board .ring.on{stroke-width:4;opacity:1}
+main #rhythm-board .dot{fill:var(--lane);stroke:var(--panel);stroke-width:2}
+main #rhythm-board .dot[data-hit="0"]{fill:var(--panel);stroke:var(--lane)}
+main #rhythm-board .dot.lit{stroke:var(--text);stroke-width:4}
+main #rhythm-board .hand{stroke:var(--text);stroke-width:2;stroke-linecap:round;opacity:.75}
+main #rhythm-board .hub circle{fill:var(--accent)}
+main #rhythm-board .hub path{fill:var(--on-blue)}
+main #rhythm-board .top{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:2 4}
+main #rhythm-board .set{display:grid;flex:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:6px 10px 4px;border-top:1px solid var(--border)}
+main #rhythm-board .set .wide{grid-column:1/-1}
+main #rhythm-board .set>div>span{display:block;margin-bottom:4px;color:var(--muted);font-size:12px}
+main #rhythm-board .step{display:grid;grid-template-columns:minmax(44px,48px) minmax(28px,1fr) minmax(44px,48px);align-items:center}
+main #rhythm-board .step button{padding:0;font-size:21px}
+main #rhythm-board .step output{text-align:center;font:600 20px/1 var(--mono)}
+main #rhythm-board .seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:4px}
+main #rhythm-board .seg button{min-width:40px;padding:0 3px;font-size:12.5px}
+main #rhythm-board .seg .drop{color:var(--alert)}
+main #rhythm-board :is(.fold,.fold[aria-expanded=true],.all){grid-column:1/-1;padding:0;background:none;color:var(--accent);text-align:left}
+main #rhythm-board .how{flex:none;padding:6px 10px 10px;border-top:1px solid var(--border)}
+main #rhythm-board .how p{margin:0 0 7px;font-size:14px}
+main #rhythm-board .how div{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+main #rhythm-board .how button{padding:0;font:600 17px/1 var(--mono)}
+}
+@media(max-width:360px){
+main #rhythm-board header{gap:3px}
+main #rhythm-board header button{padding:0 7px;font-size:13px}
+main #rhythm-board .seg button{font-size:11.5px}
+main #rhythm-board .set{gap:6px}
+main #rhythm-board .how div{grid-template-columns:repeat(5,1fr)}
+}
