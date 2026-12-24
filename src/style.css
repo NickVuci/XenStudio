@@ -559,7 +559,7 @@ figure{margin:0}figcaption{font-size:11px}
 .track-heading strong{color:var(--title);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .track-heading button{font-size:18px;min-width:36px;padding:0}
 #track-settings p{margin:0}.tracks-list{display:grid;gap:6px;max-height:min(60vh,520px);overflow:auto}
-.track-row{display:grid;gap:4px;padding:6px;border:1px solid var(--border);border-radius:5px}.track-row[data-active=true]{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.track-row{display:grid;gap:4px;padding:6px;border:1px solid var(--border);border-radius:5px}
 .track-head{display:flex;align-items:center;gap:6px}.track-head input[type=text]{flex:1;min-width:0;min-height:32px}.track-head input[type=radio]{width:18px;height:18px}
 .track-defaults{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.track-defaults select{min-width:0;min-height:32px}
 .track-tools{display:flex;gap:4px;justify-content:flex-end}.track-tools button{min-height:30px;padding:3px 8px}
@@ -848,15 +848,12 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 /* Compact track mixer, with a labelled two-column layout on narrow screens. */
 #tracks-list{display:flex;flex-direction:column;gap:8px;max-height:55dvh}
 #tracks-list .track-row{padding:9px 11px;gap:7px;border-radius:8px}
-#tracks-list .track-row[data-active=true]{background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
 #tracks-list .track-defaults{grid-template-columns:1fr .7fr 1fr 1.2fr;gap:8px}
 #tracks-list label{display:grid;min-width:0;gap:3px;color:var(--muted);font-size:11px}
-#tracks-list :is(select,input:not([type=radio])){font:13px var(--font);min-width:0;width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:5px}
+#tracks-list :is(select,input){font:13px var(--font);min-width:0;width:100%;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:5px}
 #tracks-list .track-head input[type=text]{border-color:transparent;font-weight:600;background:transparent}
-#tracks-list .track-head input[type=radio]{accent-color:var(--accent)}
 #tracks-list .track-count{white-space:nowrap;font-size:11px}
 #tracks-list .track-tools button{min-width:32px;font-size:12px}
-#tracks-add{background:var(--accent);color:var(--panel)}
 #tracks-message:empty{display:none}
 @media(max-width:600px){#tracks-list .track-defaults{grid-template-columns:repeat(2,minmax(0,1fr))}#tracks-list .track-defaults input{min-height:40px}}
 #tracks-list .track-head{flex-wrap:wrap}
@@ -1075,8 +1072,7 @@ main.canvas-focus .roll-controls{position:relative}
 .track-channel[data-voice]:has(.track-number[aria-pressed=true]){border-color:var(--voice)}
 .track-channel[data-voice] input{accent-color:var(--voice)}
 #tracks-list .track-row[data-voice]{box-shadow:inset 3px 0 0 var(--voice)}
-#tracks-list .track-row[data-voice][data-active=true]{border-color:var(--voice);background:color-mix(in srgb,var(--voice) 7%,var(--panel))}
-#tracks-list .track-row[data-voice] input[type=radio]{accent-color:var(--voice)}
+#tracks-list .track-row[data-voice]{border-color:var(--voice);background:color-mix(in srgb,var(--voice) 7%,var(--panel))}
 
 /* The pitch limits show one decimal, and the exact number while they are edited. */
 .pitch-bound[data-short]:not(:focus-within) input{color:transparent}

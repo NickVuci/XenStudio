@@ -24,7 +24,7 @@ export async function verifyTracks(browser,url){
   await q('rail-extra-value').fill('22');await page.locator('#rail-extra-add button[type=submit]').click();
   await q('tuning-rail-close').click();
   // Track 2 uses 22-EDO.
-  await menu(true);await q('tracks-add').click();
+  await q('quick-track').click();await menu(true);
   assert.equal(await q('tracks-active').textContent(),'Track 2');
   const row=page.locator('.track-row[data-track-id=t2]');
   await row.getByLabel('Tuning of Track 2').selectOption('edo22');
@@ -51,8 +51,12 @@ export async function verifyTracks(browser,url){
   assert.equal((await save()).tracks.find(t=>t.id==='t2').events,undefined,'undo removes the note and its membership together');
   await q('redo').click();
   // Back on Track 1, Bass's note is faded and its 12-EDO tuning returns when chosen.
-  await menu(true);await page.locator('.track-row[data-track-id=t1]').getByLabel('Tuning of Track 1').selectOption('tuning');
-  await page.locator('.track-row[data-track-id=t1] input[type=radio]').check();
+  // Its settings are all that the panel shows. Another track's name turns the open panel to that track.
+  await menu(true);assert.deepEqual(await page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId)),['t2']);
+  await page.getByLabel('Settings for Track 1',{exact:true}).click();
+  assert.ok(await q('track-settings').isVisible());
+  assert.deepEqual(await page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId)),['t1']);
+  await page.getByLabel('Tuning of Track 1').selectOption('tuning');
   assert.equal(await q('tracks-active').textContent(),'Track 1');
   assert.equal(await page.locator('.event.other-track').count(),1);
   const colour=(sel,property)=>page.locator(sel).evaluate((e,p)=>getComputedStyle(e)[p],property);
@@ -90,13 +94,13 @@ export async function verifyTracks(browser,url){
   assert.equal(await page.locator('.event.other-track').count(),0);
   const saved=await save();
   assert.deepEqual(saved.tracks,[{id:'t1',name:'Track 1',tuning:'tuning'},{id:'t2',name:'Bass',tuning:'edo22'}]);
-  await load({...saved,tracks:undefined});assert.equal(await page.locator('.track-row').count(),1);
+  await load({...saved,tracks:undefined});assert.equal(await page.locator('.track-channel').count(),1);
   await load(saved);
   assert.equal(await page.getByLabel('Volume of Bass').inputValue(),'100');
-  assert.equal(await page.locator('.track-row').count(),2);
-  await menu(true);
+  assert.equal(await page.locator('.track-channel').count(),2);
+  await page.getByLabel('Switch to Bass').click();await menu(true);
   await page.locator('.track-row[data-track-id=t2]').getByRole('button',{name:'Remove Bass'}).click();
-  assert.equal(await page.locator('.track-row').count(),1);
+  assert.equal(await page.locator('.track-channel').count(),1);assert.ok(await q('track-settings').isHidden());
   assert.equal(await page.locator('[data-voice]').count(),0,'one track alone keeps the plain colour');
   await menu(false);
   await page.keyboard.press('Control+a');
