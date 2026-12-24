@@ -37,13 +37,13 @@ jobs:
         with:
           browser: ${{ matrix.browser }}
       - name: Sound runs in real time here
-        run: node apps/workstation/tests/native-audio-probe.mjs
+        run: node tests/native-audio-probe.mjs
       - run: npm run build
       - name: The whole app
         run: npm run test:studio
       - name: The one-file app, opened from disk
         if: ${{ !cancelled() }}
-        run: node apps/workstation/tests/portable.mjs
+        run: node tests/portable.mjs
       - name: Project to sound, measured
         if: ${{ !cancelled() && matrix.browser == 'chromium' }}
-        run: node apps/workstation/tests/model-to-audio-browser.mjs
+        run: node tests/model-to-audio-browser.mjs
