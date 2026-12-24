@@ -58,6 +58,7 @@ export async function verifyTransformHost(browser,url){
   await q('undo').click();assert.deepEqual(await save(),quantized);await q('redo').click();assert.deepEqual(await save(),retuned);
   await page.locator('#recovery-status[data-state=saved]').waitFor();await page.reload();await q('status').filter({hasText:'Ready.'}).waitFor();await page.locator('#recovery-status[data-state=restore]').waitFor();await menu('recovery-menu');await q('restore-recovery').click();await q('status').filter({hasText:'Working copy restored.'}).waitFor();assert.deepEqual(await save(),retuned);
   await page.setViewportSize({width:390,height:844});await editCommand(page,'select-all');await menu('transform-controls');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const top=id=>q(id).evaluate(e=>e.getBoundingClientRect().top);assert.ok(await top('transform-kind')>await top('transform-count'),'the form opens below its heading, not over the note fields');
   assert.deepEqual(errors,[]);console.log('B03.6f transform host passed: mixed exact transpose, nonoctave ED, cents, keyboard cancel/apply, group quantize, explicit detach/retune, stale previews, undo, v5 recovery, narrow layout');
  }finally{await page.close();}
 }
