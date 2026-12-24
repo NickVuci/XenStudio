@@ -145,7 +145,9 @@ export async function verifySystems(browser,url){
   await q('[aria-controls=more-menu]').click();
   await q('#beat-list .system-tag').first().click();
   await q('#pitch-list .system-tag').first().click();
-  await checkTuning();
+  assert.equal(await q('#phone-card h2').textContent(),'Tuning');
+  await q('#phone-card .card-more').click();
+  assert.ok(await q('#tuning-rail-panel').isVisible()&&await q('#phone-card').count()===0);
   assert.ok(await q('#rhythm-rail-body').isHidden());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);

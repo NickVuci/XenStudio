@@ -1120,9 +1120,10 @@ function commitGuide(proposal,id,editing){
 import {installSystems} from './systems.mjs';
 import {installPhone} from './phone.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
-refreshSystems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,focus:toggleCanvasFocus,status});
+const systems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,focus:toggleCanvasFocus,status});
 installAxisLabels(roll);
-installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail});
+refreshSystems=systems.refresh;
+installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

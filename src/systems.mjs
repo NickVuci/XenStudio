@@ -4,6 +4,7 @@ import {readGuides,tonalStyleKeys,tonalStyleKey,readLane,signatureLabel,planAddL
 import {guideColor} from './guides-panel.mjs';
 import {installMenu} from './menu.mjs';
 import {isPhone} from './phone.mjs';
+import {createPhoneCard} from './phone-card.mjs';
 import {createGuideEditor,describeSystem} from './guide-editor.mjs';
 
 export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,status}) {
@@ -11,7 +12,9 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
  let activePitch=null,activeBeat=null;
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
  const editor=createGuideEditor({host,commit,onDone:openPitch,onAdvanced:id=>openPitch(id,true)});
+ const card=createPhoneCard({host,commit,tuning:pitch,rhythm,openPitch,openBeat,status,onChange:()=>refresh()});
  function openPitch(id,advanced=false){
+  card.close();
   editor.close();
   if(rhythm.expanded())rhythm.toggle();
   if(!pitch.expanded())pitch.toggle();
@@ -24,6 +27,7 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
   panel.scrollTop=0;
  }
  function openBeat(id,advanced=false){
+  card.close();
   quick.close();
   if(pitch.expanded())pitch.toggle();
   rhythm.open('references');
@@ -63,13 +67,13 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
    b.setAttribute('aria-expanded',String(id===active));
    b.setAttribute('aria-label',b.title);
    b.dataset.muted=String(hidden);
-   b.onclick=()=>id===active?rail.toggle():open(id);
-   const card=document.createElement('div');
-   card.className='guide-card';card.dataset.id=id;card.style.setProperty('--swatch',color);
-   card.append(b,control(kind,id,label,'show',!hidden),control(kind,id,label,'snap',locked));
-   box.append(card);
-   if(prior===id)(action?card.querySelector('[data-action='+action+']'):b).focus({preventScroll:true});
-   if(id===active||(!active&&index===entries.length-1&&!prior))box.scrollLeft=card.offsetLeft;
+   b.onclick=()=>{if(isPhone()&&!rail.expanded()&&card.toggle(kind,id))return;if(id===active)rail.toggle();else open(id);};
+   const chip=document.createElement('div');
+   chip.className='guide-card';chip.dataset.id=id;chip.style.setProperty('--swatch',color);
+   chip.append(b,control(kind,id,label,'show',!hidden),control(kind,id,label,'snap',locked));
+   box.append(chip);
+   if(prior===id)(action?chip.querySelector('[data-action='+action+']'):b).focus({preventScroll:true});
+   if(id===active||(!active&&index===entries.length-1&&!prior))box.scrollLeft=chip.offsetLeft;
   }
  }
  function refresh(){
@@ -101,8 +105,9 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
   if(!pitch.expanded()||!selected)activePitch=null;
   if(!rhythm.expanded()||!beats.some(b=>b.id===activeBeat))activeBeat=null;
   for(const row of $('guides-tonal').children)row.classList.toggle('current-guide',!!a&&row.dataset.guideId===a);
-  list('pitch',tones,a,openPitch,pitch);
-  list('beat',beats,rhythm.expanded()?activeBeat:null,openBeat,rhythm);
+  list('pitch',tones,a??card.shows('pitch'),openPitch,pitch);
+  list('beat',beats,rhythm.expanded()?activeBeat:card.shows('beat'),openBeat,rhythm);
+  card.sync();
  }
  const watch=new MutationObserver(refresh);
  for(const id of ['rhythm-panel','tuning-rail'])watch.observe($(id),{attributes:true,attributeFilter:['data-expanded']});
@@ -171,5 +176,5 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
   else tap=now;
  },true);
  refresh();
- return refresh;
+ return {refresh,card};
 }

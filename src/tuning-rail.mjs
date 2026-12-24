@@ -3,18 +3,19 @@
 // undoable reference transaction; notes bound to the old tuning are never
 // moved without an explicit choice.
 import {
-  affectedDependencies,dependencyOptions,JI_PRESETS,TEMPERAMENT_PRESETS,NOTE_NAMES,PERIOD_PRESETS,periodName,EDO_CHIPS,readRail,planRail,
+  affectedDependencies,JI_PRESETS,TEMPERAMENT_PRESETS,NOTE_NAMES,PERIOD_PRESETS,periodName,EDO_CHIPS,readRail,planRail,
   railSelection,noteLabel,noteToHz,parsePeriod,MAX_RAIL_NOTES,presetMappingKey,scaleIndices,mosOptions,mosModes,scaleLabel,RAIL_TUNING,
   RAIL_SCALE,describeTuning,planExtraTuning,memberName,centsOf,memberLabel,NAMED_SCALES_12,nearestNote,parseIntervalText,guideLabelFor
 } from 'xencore/project';
 import {installTuningTools} from './tuning-tools.mjs';
+import {answerFor} from './guide-editor.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const FAMILIES=[['off','Off'],['equal','Equal'],['just','Just'],['temperament','Temperament']];
 
 export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onToggle=()=>{}}){
  const rail=$('tuning-rail'),panel=$('tuning-rail-panel'),addButton=$('add-tuning');
- let lastContext,lastSettings=-1,pending=null;
+ let lastContext,lastSettings=-1,pending=null,answer=null;
  const draft={rootHz:220,period:'2/1',customPeriod:false,family:'off',divisions:12,jiPreset:JI_PRESETS[0].id,ratios:JI_PRESETS[0].ratios,
   mappingKey:'meantone',temperamentPreset:TEMPERAMENT_PRESETS[0].id,generator:TEMPERAMENT_PRESETS[0].generator,count:TEMPERAMENT_PRESETS[0].count,down:TEMPERAMENT_PRESETS[0].down,scale:null};
 
@@ -92,6 +93,7 @@ export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onTog
   try{
    onBegin();
    const affected=affectedDependencies(before.value.project,proposal);
+   if(affected.length&&answer){commit(before,proposal,answerFor(before.value.project,proposal,answer),label+(answer==='follow'?' (notes follow)':' (notes keep pitch)'),!!now.tuningRef);return;}
    if(affected.length){pending={before,proposal,affected,label,wasTuned:!!now.tuningRef};showPending();return;}
    commit(before,proposal,proposal.options,label,!!now.tuningRef);
   }catch(e){message(e.message,true);adopt();render();}
@@ -116,8 +118,7 @@ export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onTog
  function resolvePending(mode){
   const p=pending;if(!p)return;pending=null;$('rail-dependencies').hidden=true;
   try{
-   const choices=p.affected.map(a=>a.canRetain?{eventId:a.eventId,kind:'retain',mode}:{eventId:a.eventId,kind:'detach'});
-   const options=dependencyOptions(p.before.value.project,p.proposal,choices);
+   const options=answerFor(p.before.value.project,p.proposal,mode);
    commit(p.before,p.proposal,options,p.label+(mode==='follow'?' (notes follow)':' (notes keep pitch)'),p.wasTuned);
   }catch(e){message(e.message,true);adopt();render();}
  }
@@ -299,8 +300,18 @@ export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onTog
   Object.assign(draft,{family:'just',period:'2/1',customPeriod:false,jiPreset:'',ratios,scale:null});
   apply('Odd-limit diamond');
  }});
+ // The same choices for the phone's card, which has asked already what tied notes do: 'follow' or 'preserve'.
+ function change(patch,mode){
+  answer=mode;
+  try{
+   if(patch.rootHz)setRoot(patch.rootHz);
+   else if(patch.divisions)setDivisions(patch.divisions);
+   else if(patch.preset){const list=$(draft.family==='just'?'rail-ji-preset':'rail-temp-preset');list.value=patch.preset;list.dispatchEvent(new Event('change'));}
+   else if(patch.family)$('rail-family').querySelector('[data-value='+patch.family+']').click();
+  }finally{answer=null;}
+ }
  setExpanded(false);sync(true);
- return Object.freeze({sync:()=>sync(),cancel:cancelPending,toggle:()=>setExpanded(!expanded(),{focus:true}),expanded,
+ return Object.freeze({change,sync:()=>sync(),cancel:cancelPending,toggle:()=>setExpanded(!expanded(),{focus:true}),expanded,
   addOctave(divisions){
    if(!readRail(host.snapshot().value.project.context).tuning){
     draft.family='equal';draft.period='2/1';draft.customPeriod=false;draft.divisions=divisions;draft.scale=null;
