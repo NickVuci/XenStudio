@@ -31,7 +31,7 @@ import {createRhythmRail} from './rhythm-rail.mjs';
 import {createRhythmReferences} from './rhythm-references.mjs';
 import {createRhythmTempo} from './rhythm-tempo.mjs';
 import {createGuidesPanel} from './guides-panel.mjs';
-import {createTracksPanel,tuningPairs} from './tracks-panel.mjs';
+import {createTracksPanel,createTrackColours,tuningPairs} from './tracks-panel.mjs';
 import {createTransformEditor} from './transform-editor.mjs';
 import {createEventIdentityEditor} from './event-identity-editor.mjs';
 import {openRecoveryDatabase,createIndexedRecoveryStore} from './indexed-recovery-store.mjs';
@@ -369,7 +369,9 @@ roll.on('seek',({phase,time})=>{
  if(resume){try{if(time<playbackEnd())void transport.play(project);}catch(e){playbackStatus(e.message,true);}}
 });
 // Every panel that shows the selection or the notes follows the roll.
+const colourTracks=createTrackColours(roll.element);
 roll.on('notes',()=>{
+  colourTracks(host.snapshot().value.tracks,tracksPanel?.active().id);
   soundControls?.sync();
   $('delete').disabled=roll.selection.size===0;tracksPanel?.sync();syncClipboard();
   $('selection-menu').hidden=!project.events.length;
