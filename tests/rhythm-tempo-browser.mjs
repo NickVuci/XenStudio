@@ -4,7 +4,7 @@
 // drafts, limits and reload. Tempo edits never move seconds-anchored notes.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {seekTo,openMenu} from './reveal-helper.mjs';
+import {seekTo} from './reveal-helper.mjs';
 import {openRhythmRail} from './rhythm-rail-helpers.mjs';
 const MAP='xen-tempo-map-v1';
 const tempo=(points,startSeconds='0/1')=>({format:MAP,startSeconds,points:points.map(([beat,bpm,interpolation])=>({beat,bpm,interpolation}))});
@@ -18,7 +18,7 @@ export async function verifyRhythmTempo(browser,url){
  const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const q=id=>page.locator('#'+id),row=(i,f)=>page.locator('[data-point-row="'+i+'"] [data-field="'+f+'"]'),point=i=>page.locator('.tempo-point[data-point-index="'+i+'"]');
- async function save(){const d=page.waitForEvent('download');await openMenu(page);await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
+ async function save(){const d=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
  async function load(doc){await q('file').setInputFiles({name:'tempo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});await q('status').filter({hasText:'Project loaded.'}).waitFor();}
  const seek=t=>seekTo(page,t);
  const undoLabel=()=>q('undo').getAttribute('aria-label');

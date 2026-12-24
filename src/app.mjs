@@ -147,7 +147,7 @@ function updateDocumentUI(){
   }
   $('edit-action').textContent=h.lastAction??'No editing actions';
   // The longest text is mirrored in .document-state-sizer (index.html) to keep the toolbar height fixed.
-  $('save').classList.toggle('dirty',h.dirty);$('phone-state').textContent=h.dirty?'Not saved':'';
+  $('save').classList.toggle('dirty',h.dirty);
   $('document-state').textContent=h.dirty?'Unsaved changes':'No changes since export/load';
   window.removeEventListener('beforeunload',protectUnload);
   if(h.dirty&&!testing)window.addEventListener('beforeunload',protectUnload);
@@ -579,7 +579,7 @@ function syncClipboard(){
  if($('quick-count').textContent!==count)$('quick-count').textContent=count;
  $('quick-count').hidden=!count;
  $('quick-select').hidden=!!n||!canSelect;
- for(const id of ['copy-notes','duplicate-notes','quick-delete','quick-edit','deselect']){
+ for(const id of ['copy-notes','duplicate-notes','quick-delete','deselect']){
   $(id).hidden=$(id).disabled=!n;
  }
  $('paste-notes').hidden=$('paste-notes').disabled=!roll.canPaste;

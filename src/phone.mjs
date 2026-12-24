@@ -1,7 +1,7 @@
 /* eslint-env browser */
 // The Studio on a phone: up to 600 px wide. Its looks are in phone.css. Nothing here has a control of its own that the
-// wider page lacks. The same panels open as one sheet between the piano roll and the bottom bars, one at a time, and the
-// menus are behind one button.
+// wider page lacks. The same panels open as one sheet between the piano roll and the bottom bars, one at a time. The commands
+// stay in the top bar, in the order the page has them.
 import {formatExact} from 'xencore/project';
 
 const $=id=>document.getElementById(id);
@@ -13,14 +13,13 @@ const BARS_KEY='nv:studio:phone-bars';
 const number=text=>{const [a,b=1]=String(text).split('/').map(Number);return a/b;};
 
 export function installPhone({roll,host,tuning,rhythm}){
- const main=document.querySelector('main'),sound=$('sound-picker'),tracks=$('track-settings'),view=$('view-tools');
- let menu=false,shown='';
+ const main=document.querySelector('main'),sound=$('sound-picker'),tracks=$('track-settings');
+ let shown='';
  const panels={
   tuning:{open:tuning.expanded,set:on=>{if(tuning.expanded()!==on)tuning.toggle();}},
   rhythm:{open:rhythm.expanded,set:on=>{if(rhythm.expanded()!==on)rhythm.toggle();}},
   track:{open:()=>tracks.matches(':popover-open'),set:on=>on?tracks.showPopover():tracks.hidePopover()},
-  sound:{open:()=>sound.open,set:on=>{sound.open=on;}},
-  menu:{open:()=>menu,set:on=>{menu=on;}}
+  sound:{open:()=>sound.open,set:on=>{sound.open=on;}}
  };
  /** Show what is open. When a second one has just opened, it takes the place of the first. */
  function sync(){
@@ -30,7 +29,6 @@ export function installPhone({roll,host,tuning,rhythm}){
   shown=next;
   for(const name of open)if(name!==next)panels[name].set(false);
   main.dataset.sheet=next;
-  $('phone-menu').setAttribute('aria-expanded',String(next==='menu'));
   for(const b of $('sheet-tabs').querySelectorAll('[data-sheet-tab]'))b.setAttribute('aria-pressed',String(b.dataset.sheetTab===next));
   measure();
  }
@@ -53,23 +51,12 @@ export function installPhone({roll,host,tuning,rhythm}){
  const sizes=new ResizeObserver(measure);
  for(const part of [$('systems'),document.querySelector('.roll-controls'),document.querySelector('.mixer-row')])sizes.observe(part);
  // Track settings stay open while the roll is used, like the other sheets. Elsewhere a tap outside closes them.
- function arrange(){tracks.popover=isPhone()?'manual':'auto';menu=false;sync();}
+ function arrange(){tracks.popover=isPhone()?'manual':'auto';sync();}
  narrow.addEventListener('change',arrange);
 
  for(const b of $('sheet-tabs').querySelectorAll('[data-sheet-tab]'))b.onclick=()=>show(b.dataset.sheetTab);
- $('sheet-close').onclick=()=>{const back=shown==='menu'?$('phone-menu'):$('canvas');show('');back.focus({preventScroll:true});};
- $('phone-menu').onclick=()=>show(menu?'':'menu');
+ $('sheet-close').onclick=()=>{show('');$('canvas').focus({preventScroll:true});};
  $('phone-tempo').onclick=()=>show(rhythm.expanded()?'':'rhythm');
- $('quick-edit').onclick=()=>{show('menu');$('selection-menu').open=true;$('selection-menu').scrollIntoView({block:'nearest'});};
- // A command from the menu has done its work once it is tapped. What opens inside the menu stays.
- $('commands').addEventListener('click',e=>{
-  if(isPhone()&&menu&&e.target.closest('#new-project,#save,#load,#select-all,#select-all-tracks,#delete'))show('');
- });
- view.addEventListener('beforetoggle',e=>{if(isPhone()&&e.newState==='open'&&menu)show('');});
- document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||!isPhone()||!menu)return;
-  e.preventDefault();show('');$('phone-menu').focus({preventScroll:true});
- });
 
  // Two fingers pan and zoom, so the overview bars and the exact ends of the view are off until asked for.
  const bars=$('phone-bars');

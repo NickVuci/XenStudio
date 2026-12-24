@@ -10,12 +10,12 @@ Switching apps or tabs stops playback. When you return, XenStudio tries to resto
 
 Everything below works the same on a narrow screen. Only the places differ.
 
-- **⋯** has the files, editing, view and settings. *Not saved* beside the name means there are changes that aren't in a file yet.
+- The top bar has every command. Slide it sideways, or use **‹** and **›**, to reach them all. *Save* has a dot when there are changes that aren't in a file yet.
 - Tap a track's name to work on it, and again for its settings.
 - **Tuning**, **Rhythm**, **Track** and **Sound** open as one sheet under the notes. Tap a tuning's or rhythm's name, the tempo or a track's name to open it, and switch with the tabs.
 - The bottom bar has playback, the drawing tool, **Erase** and undo. The drawing button shows the tool in hand: hold it and slide up, or tap it, for another.
-- With notes selected, the row above it has **Copy**, **Duplicate**, **Delete** and **Edit**.
-- Two fingers pan and zoom. **⋯ → View → Show overview bars** brings back the bars that do the same, and the exact ends of the view.
+- With notes selected, the row above it has **Copy**, **Duplicate** and **Delete**.
+- Two fingers pan and zoom. **View → Show overview bars** brings back the bars that do the same, and the exact ends of the view.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
 
 ## Notes

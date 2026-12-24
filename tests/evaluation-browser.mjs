@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {openRhythmRail} from './rhythm-rail-helpers.mjs';
 import {parseReport} from '../src/evaluation/report.mjs';
 import {readFile} from 'node:fs/promises';
-import {reveal,editCommand,openCommands,muteDrawing,openMenu} from './reveal-helper.mjs';
+import {reveal,editCommand,openCommands,muteDrawing} from './reveal-helper.mjs';
 
 export async function verifyEvaluation(browser, url, {portable = false, listening = false} = {}) {
   const context = await browser.newContext({viewport:{width:1100,height:850},acceptDownloads:true});
@@ -39,9 +39,9 @@ export async function verifyEvaluation(browser, url, {portable = false, listenin
     const start = async test => {
       await l('test-case').selectOption(test);
       // Properties is an overlay since eb6a367; a previous case may have left it open over the test controls.
-      if (await l('selection-menu').evaluate(node => node.open)) { await openMenu(lab); await l('selection-menu').locator(':scope > summary').click(); }
+      if (await l('selection-menu').evaluate(node => node.open)) await l('selection-menu').locator(':scope > summary').click();
       // So is the Instrument panel (XenSound Studio): a side panel or sheet that a previous case may have left open.
-      if (await l('sound-picker').evaluate(node => node.open)) { await openMenu(lab); await l('sound-picker').locator(':scope > summary').click(); }
+      if (await l('sound-picker').evaluate(node => node.open)) await l('sound-picker').locator(':scope > summary').click();
       await l('test-start').click();
       await l('test-title').waitFor();
     };
@@ -121,7 +121,7 @@ export async function verifyEvaluation(browser, url, {portable = false, listenin
     await lab.setViewportSize({width:360,height:820});
     await start('UX-FIT');
     assert.ok(await lab.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await openMenu(lab);await l('view-menu').click();await l('fit').click();await completed();
+    await l('view-menu').click();await l('fit').click();await completed();
     await openCommands(lab);await l('report-feedback').click();
     await l('feedback-actual').fill('Could not find viewport controls at first.');
     const defect = await l('feedback-dialog').locator('button[type=submit]').evaluate(el => el.textContent);

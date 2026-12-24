@@ -48,19 +48,30 @@ export async function verifyPhone(browser,url){
    // What can be done with a selection takes the place of the rhythm row, and moves nothing.
    await q('draw-tool').tap();await page.locator('[data-tool=select]').tap();
    await q('quick-select').tap();
-   for(const id of ['copy-notes','duplicate-notes','quick-delete','quick-edit','deselect']){
+   for(const id of ['copy-notes','duplicate-notes','quick-delete','deselect']){
     const b=await q(id).boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width+.5,id+' '+JSON.stringify(b));
    }
    const plus=await q('quick-track').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'adding a track stays in its row');
    assert.deepEqual(await canvas(),whole);
-   await q('quick-edit').tap();await q('transform-controls').waitFor();
-   await q('sheet-close').tap();await q('deselect').tap();
-   // Everything else is behind the menu button.
-   await q('phone-menu').tap();
-   for(const id of ['new-project','save','load','view-menu'])assert.ok(await q(id).isVisible(),id);
+   // Every command of the wider page is in the top bar, and scrolls into reach. Edit is there while notes are selected.
+   const bar=await page.evaluate(()=>[...document.querySelectorAll('.command-line a,#commands .editing-strip button,#commands .editing-strip summary')]
+    .filter(el=>!el.closest('details>div')&&el.checkVisibility({visibilityProperty:true})).map(el=>el.textContent.trim()));
+   for(const text of ['Tonnetz','Instrument','Edit','New','Save','Load','Export','View','More'])assert.ok(bar.some(b=>b.startsWith(text)),text+' is in the top bar: '+bar);
+   for(const id of ['new-project','save','load','view-menu']){
+    await q(id).scrollIntoViewIfNeeded();const b=await q(id).boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width&&b.height>=44,id+' '+JSON.stringify(b));
+   }
+   for(const id of ['selection-menu','midi-menu','more-menu']){
+    const name=q(id).locator(':scope > summary');await name.tap();
+    const b=await q(id).locator(':scope > div').first().boundingBox();
+    assert.ok(b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5,id+' '+JSON.stringify(b));
+    await name.tap();
+   }
+   await q('deselect').tap();
    const saved=page.waitForEvent('download');await q('save').tap();await saved;
-   assert.ok(await q('save').isHidden(),'saving closes the menu');
-   await openCommands(page);await q('master-volume').waitFor();await fits('the menu');
+   // Instrument in the top bar opens and closes the Sound sheet.
+   await page.locator('#sound-picker > summary').tap();await q('instrument-browse').waitFor();
+   assert.equal(await tab('sound').getAttribute('aria-pressed'),'true');
+   await page.locator('#sound-picker > summary').tap();await q('sheet-tabs').waitFor({state:'hidden',timeout:2000});
    // The overview bars are off until asked for, and stay on.
    assert.ok(await q('time-navigator').isHidden());
    await q('view-menu').tap();await q('phone-bars').check();
@@ -68,10 +79,10 @@ export async function verifyPhone(browser,url){
    await page.reload();await q('time-navigator').waitFor();
    // A wider window is the desktop again, with nothing left behind.
    await page.setViewportSize({width:1000,height:700});
-   assert.ok(await q('save').isVisible()&&await q('phone-menu').isHidden()&&await q('sheet-tabs').isHidden());
+   assert.ok(await q('save').isVisible()&&await q('sheet-tabs').isHidden());
    assert.equal(await q('track-settings').getAttribute('popover'),'auto');
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('Phone passed: one bar of tools, one sheet at a time, menu, selection row, bar ruler, overview bars, back to wide');
+ console.log('Phone passed: one bar of tools, one sheet at a time, every command in the top bar, selection row, bar ruler, overview bars, back to wide');
 }

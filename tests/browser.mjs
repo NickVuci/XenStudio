@@ -3,7 +3,7 @@
 //   npm run test:roll       the piano roll and panels, a few minutes
 //   XEN_BROWSERS=chromium,firefox,webkit    which browsers (default chromium, the only one that gets the
 //                                           full scenario at the end)
-import {editCommand,muteDrawing,openCommands,openMenu,seekTo,showBars} from './reveal-helper.mjs';
+import {editCommand,muteDrawing,openCommands,seekTo,showBars} from './reveal-helper.mjs';
 import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
 import {verifyPhone} from './phone-browser.mjs';
@@ -867,14 +867,14 @@ try{
   assert.equal(await touch.locator('#delete').isEnabled(),true);
   assert.deepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   console.log('PASS touch single-event selection with current canvas geometry and unchanged event paths.');
-  await openMenu(touch);await touch.locator('#selection-menu > summary').tap();
-  await openMenu(touch);await touch.locator('#transform-controls > summary').tap();await touch.locator('#transform-kind').selectOption('cents');await touch.locator('#transform-cents').fill('37.125');
+  await touch.locator('#selection-menu > summary').tap();
+  await touch.locator('#transform-controls > summary').tap();await touch.locator('#transform-kind').selectOption('cents');await touch.locator('#transform-cents').fill('37.125');
   await touch.locator('#transform-prepare').tap();await touch.locator('#transform-preview').waitFor();
   assert.ok(await touch.locator('[data-transform-ghost]').count()>0);await touch.locator('#transform-cancel').tap();assert.equal(await touch.locator('[data-transform-ghost]').count(),0);
   await touch.locator('#transform-prepare').tap();await touch.locator('#transform-apply').tap();assert.notDeepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   await touch.locator('#undo').tap();assert.deepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   await openCommands(touch,'selection-menu');
-  await openMenu(touch);await touch.locator('#transform-controls > summary').tap();await openMenu(touch);await touch.locator('#selection-menu > summary').tap();console.log('PASS touch transformation preview, cancel, apply and undo.');
+  await touch.locator('#transform-controls > summary').tap();await touch.locator('#selection-menu > summary').tap();console.log('PASS touch transformation preview, cancel, apply and undo.');
   await editCommand(touch,'delete',true);
   assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),1);
   await touch.locator('#play').tap();
@@ -887,7 +887,7 @@ try{
   // The previous two CI attempts timed out here. Settle the scroll from
   // the canvas to the toolbar before the trusted tap; never synthesize a
   // click or substitute a desktop action for the touch export.
-  await openMenu(touch);await touch.locator('#save').scrollIntoViewIfNeeded();
+  await touch.locator('#save').scrollIntoViewIfNeeded();
   await touch.evaluate(async()=>{
     let stable=0,prior='';
     for(let frame=0;frame<120;frame++){
@@ -951,7 +951,7 @@ try{
   assert.notEqual(await touch.locator('#view').textContent(),pinchBefore);
   assert.deepEqual(touchErrors,[]);
   // Touch axis controls, exact ranges, fitting and ruler seeking must not edit music.
-  await openMenu(touch);await touch.locator('#view-menu').tap();await touch.locator('#fit').tap();
+  await touch.locator('#view-menu').tap();await touch.locator('#fit').tap();
   const touchLayout=await touch.evaluate(()=>{
     const c=document.querySelector('#canvas').getBoundingClientRect(),p=document.querySelector('.pitch-axis-controls').getBoundingClientRect(),t=document.querySelector('.time-axis-controls').getBoundingClientRect();
     return {overflow:document.documentElement.scrollWidth>innerWidth,canvasHeight:c.height,axisLeft:p.right<=c.left+.5,timeAbove:t.bottom<=c.top+.5};
@@ -961,7 +961,7 @@ try{
   assert.notEqual(await touch.locator('#view').textContent(),axisBefore);
   const pitchBefore=await touch.locator('#view').textContent();await touch.locator('#axis-plus').tap();
   assert.notEqual(await touch.locator('#view').textContent(),pitchBefore);
-  await openMenu(touch);await touch.locator('#view-menu').tap();await touch.locator('#fit').tap();
+  await touch.locator('#view-menu').tap();await touch.locator('#fit').tap();
   for(const [id,value] of [['view-start',0],['view-end',8],['view-low',110],['view-high',880]])await touch.locator('#'+id).fill(String(value));
   await touch.locator('#apply-view').tap();
   assert.match(await touch.locator('#view').textContent(),/0–8 s/);
@@ -971,7 +971,7 @@ try{
   await stroke([rp(.1),rp(.2),rp(.25)]);
   close(Number.parseFloat(await touch.locator('#position').textContent()),2,.05);
   await touch.locator('#stop').tap();
-  const navDownload=touch.waitForEvent('download');await openMenu(touch);await touch.locator('#save').tap();
+  const navDownload=touch.waitForEvent('download');await touch.locator('#save').tap();
   const navFile=view(JSON.parse(await readFile(await (await navDownload).path(),'utf8')));
   assert.deepEqual(navFile,touchFile);
   assert.deepEqual(touchErrors,[]);

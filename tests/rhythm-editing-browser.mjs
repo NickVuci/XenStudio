@@ -1,4 +1,4 @@
-import {editCommand,openMenu} from './reveal-helper.mjs';
+import {editCommand} from './reveal-helper.mjs';
 // B.07.5 Editing section and inspector: explicit seconds/beats/mixed state,
 // stored beats (read-only), a reason for every disabled action and the
 // consequence of every enabled one, the New-notes chip, and unchanged
@@ -14,7 +14,7 @@ export async function verifyRhythmEditing(browser,url){
  const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const q=id=>page.locator('#'+id),text=id=>q(id).textContent();
- async function save(){const d=page.waitForEvent('download');await openMenu(page);await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
+ async function save(){const d=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
  async function pick(id){const b=await page.locator('[data-hit-id="'+id+'"]').boundingBox();await page.mouse.click(b.x+b.width/2,b.y+b.height/2);}
  try{
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();

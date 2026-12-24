@@ -1,4 +1,3 @@
-import {openMenu} from './reveal-helper.mjs';
 // B.07.2 rhythm rail below the piano roll: collapsed by default, view-only
 // layout, quick tempo/metre/subdivision through the single commit path,
 // independent session functions, keyboard, confirmation and narrow layouts.
@@ -14,7 +13,7 @@ export async function verifyRhythmRail(browser,url){
  const page=await browser.newPage({viewport:{width:1280,height:850},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const q=id=>page.locator('#'+id);
- async function save(){const d=page.waitForEvent('download');await openMenu(page);await q('save').click();return readFile(await (await d).path(),'utf8');}
+ async function save(){const d=page.waitForEvent('download');await q('save').click();return readFile(await (await d).path(),'utf8');}
  // Everything a layout change must leave alone (R-011).
  const observe=()=>page.evaluate(()=>{const v=id=>document.getElementById(id);
   return {undo:v('undo').getAttribute('aria-label'),redo:v('redo').getAttribute('aria-label'),dirty:v('document-state').textContent,selection:v('selection').textContent,

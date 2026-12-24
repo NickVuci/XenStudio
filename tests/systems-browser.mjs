@@ -1,4 +1,3 @@
-import {openCommands} from './reveal-helper.mjs';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
@@ -138,12 +137,13 @@ export async function verifySystems(browser,url){
   await q("#simple-rhythm .lane-title button").click();
   // The phone layout has a check of its own in phone-browser.mjs; its panels hold the same editors.
   await page.setViewportSize({width:390,height:844});
-  await openCommands(page);
+  assert.ok(await q('#scroll-forward').isVisible());
+  await q('#more-menu > summary').click();
   await q('#recovery-menu > summary').click();
   assert.ok(await q('#recovery-message').isVisible());
   const panel=await q('.more-panel').boundingBox();
   assert.ok(panel.x>=0&&panel.x+panel.width<=390);
-  await q('#sheet-close').click();
+  await q('#more-menu > summary').click();
   await q('#beat-list .system-tag').first().click();
   await q('#pitch-list .system-tag').first().click();
   await checkTuning();

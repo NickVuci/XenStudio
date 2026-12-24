@@ -3,23 +3,16 @@
 // (buses, mixer, expression). Open whichever holds the element.
 export async function reveal(page,id){
  if(id==='recovery-menu')await openCommands(page);
- else if(await page.locator('#'+id).evaluate(el=>!!el.closest('#commands')&&!el.closest('#sound-picker')))await openMenu(page);
  const where=await page.locator('#'+id).evaluate(el=>({rail:!!el.closest('#tuning-rail-panel'),railOpen:document.getElementById('tuning-rail').dataset.expanded==='true',
   picker:!!el.closest('#sound-picker'),pickerOpen:document.getElementById('sound-picker').open,
   mix:!!el.closest('#instrument-mix'),mixHidden:document.getElementById('instrument-mix').hidden}));
  if(where.rail&&!where.railOpen){await page.locator('#add-tuning').click();await page.locator('#pitch-settings').click();}
- if(where.picker&&!where.pickerOpen){await openMenu(page);await page.locator('#sound-picker > summary').click();}
+ if(where.picker&&!where.pickerOpen)await page.locator('#sound-picker > summary').click();
  if(where.mix&&where.mixHidden)await page.locator('#instrument-tab-mix').click();
 }
 
 // Follow the normal disclosure path, including when a previous action closed it.
-// On a phone the commands are behind one button.
-export async function openMenu(page){
- const button=page.locator('#phone-menu');
- if(await button.isVisible()&&await button.getAttribute('aria-expanded')!=='true')await button.click();
-}
 export async function openCommands(page,id='more-menu'){
- await openMenu(page);
  const menu=page.locator('#'+id);
  if(!await menu.evaluate(element=>element.open))await menu.locator(':scope > summary').click();
 }
@@ -37,7 +30,7 @@ export async function muteDrawing(page){
 // Seek lives in the View popover. Return to the roll after committing it.
 export async function seekTo(page,seconds){
  const input=page.locator('#seek'),menu=page.locator('#view-menu');
- if(!await input.isVisible()){await openMenu(page);await menu.click();}
+ if(!await input.isVisible())await menu.click();
  await input.fill(String(seconds));
  await input.press('Enter');
  if(await input.isVisible())await menu.click();
