@@ -20,6 +20,9 @@ in XenCore. Words, colours and sizes belong here. Something new on the roll, lik
 belongs here, as an [overlay or a lane](https://github.com/NickVuci/XenRoll#drawing-on-it) that the app adds. It
 only goes into XenRoll if every page would want it.
 
+Colours come from the Nick Vuci palette at the top of `src/style.css`, light and dark. Use its names, like
+`--accent`, `--title` or `--alert`, not a colour of your own.
+
 ## What it may import
 
 XenCore as `xencore`, `xencore/music`, `xencore/rhythm`, `xencore/transport` and `xencore/project`.

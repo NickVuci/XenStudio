@@ -62,7 +62,7 @@ If playback stutters, choose another profile under **More → Playback profile**
 1. Add a tuning with the **+** on the left, or record free pitch without one.
 2. Choose a track and put the playhead where the take begins. Open the microphone next to the loop button. **Turn mic on** shows your pitch without recording. **Record** starts a take.
 3. Sing or play one line, with headphones on. The dot is your pitch, the ring is the target, and the reading says how many cents you are above or below. Quiet or unpitched moments leave gaps.
-4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. Blue is what you sang and orange is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.
+4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. The faint line is what you sang and the strong one is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.
 5. **Original WAV** and **Tuned WAV** save the take. **Load audio** brings one back at the playhead, or at its own start time if XenStudio named the file.
 
 Takes stay in this tab. Save them as WAV before you close it: project files, recovery and MIDI don't have them. **Export** does include them in its WAV. Each take gets a track of its own. There is room for eight, up to two minutes each. Closing or hiding the page stops the recording.

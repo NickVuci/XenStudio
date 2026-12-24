@@ -143,13 +143,13 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       labelAt=now;
       out.textContent=label;
     }
-    const color=draft?'var(--cursor)':'var(--accent)';
+    const color=draft?'var(--record)':'var(--accent)';
     const {x:sx,y:sy}=pixel;
     const dot=(v,r,fill,stroke)=>node('ellipse',{cx:px,cy:v,rx:r*sx,ry:r*sy,fill,stroke,
       'stroke-width':2,'vector-effect':'non-scaling-stroke'});
     if (goal) {
       const gy=y(hzToPitch(goal));
-      if (gy>=top&&gy<=bottom) layer.append(dot(gy,8,'none','var(--selected)'));
+      if (gy>=top&&gy<=bottom) layer.append(dot(gy,8,'none','var(--target)'));
     }
     layer.append(node('line',{x1:plot.left,x2:plot.right,y1:dy,y2:dy,stroke:color,opacity:.6,'stroke-dasharray':'4 4'}),
       dot(dy,5,color,'var(--panel)'));
@@ -178,7 +178,7 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       const alpha=t.muted ? .18 : t.track===track().id ? 1 : .48;
       const w=t===draft?Math.max(0,position()-t.start):t.raw.length/t.rate;
       const left=x(t.start), right=x(t.start+w);
-      const color=t===draft?'var(--cursor)':'var(--accent)';
+      const color=t===draft?'var(--record)':'var(--accent)';
       layer.append(node('rect',{x:left,y:plot.bottom-5,width:Math.max(0,right-left),height:4,fill:color,opacity:.7*alpha}));
       path(t,t.trace??t.points,color,alpha*(t.tuned ? .46 : 1),2.3);
       if (t.tuned) path(t,t.tuned,'var(--selected)',alpha,2.5);
@@ -317,7 +317,7 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
       selected.key=key;selected.amount=amount;
       tune(selected);
       note(!key||!amount?'Original audio.':selected.tuned?
-        'Blue shows your input. Orange shows the corrected pitch.':'No voiced pitch to retune.');
+        'The faint line is your input. The strong one is the corrected pitch.':'No voiced pitch to retune.');
     }
     defaultKey=key;defaultAmount=amount;
     update();curves.redraw();
