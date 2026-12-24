@@ -558,7 +558,7 @@ function seek(t){
 touchSelection.addEventListener('change',updateToolHint);
 function updateToolHint(){
  const {tool}=roll;
- $('hint').textContent=tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
+ $('hint').textContent=tool==='hand'?'Tap to add a note or choose one. Drag a note to move it.':tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
 const syncDrawTool=installDrawTools(setTool);
 /** Every note on the active track, since the others can't be picked by hand either, or on all tracks when asked for. */
@@ -571,7 +571,8 @@ function syncClipboard(){
  const bar=$('clipboard-tools');
  // Keep the canvas geometry fixed until release, even on a wrapping phone layout.
  if(roll.busy)return;
- bar.hidden=!n&&!roll.canPaste&&!canSelect;bar.dataset.selected=String(n>0);
+ // The hand tool has keys of its own for the chosen notes (note-keys.mjs).
+ bar.hidden=roll.tool==='hand'?!!n||!roll.canPaste:!n&&!roll.canPaste&&!canSelect;bar.dataset.selected=String(n>0);
  const count=n?n+' selected':canSelect?(touchSelection.matches?'Tap notes or drag a box':'Click notes or drag a box'):'';
  if($('quick-count').textContent!==count)$('quick-count').textContent=count;
  $('quick-count').hidden=!count;
@@ -1034,7 +1035,7 @@ if (!testing && !lessonId && typeof __XENCORE_BUILD__ !== 'undefined') {
     if (!r.available || r.conflict || r.pending || r.current) return null;
     return {view:roll.view,tool:roll.tool};
   }, saved => {
-    if (['note','curve','select','erase','pan'].includes(saved.tool)) setTool(saved.tool);
+    if (['note','curve','select','erase','pan','hand'].includes(saved.tool)) setTool(saved.tool);
     if (['start','span','low','range'].every(k => Number.isFinite(saved.view?.[k]))) {
       setView(saved.view,{explicit:true});
     }
@@ -1118,12 +1119,14 @@ function commitGuide(proposal,id,editing){
 }
 
 import {installSystems} from './systems.mjs';
-import {installPhone} from './phone.mjs';
+import {installPhone,narrow} from './phone.mjs';
+import {installNoteKeys} from './note-keys.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
 const systems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,focus:toggleCanvasFocus,status});
 installAxisLabels(roll);
 refreshSystems=systems.refresh;
 installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
+installNoteKeys({roll,lesson:!!lessonId,phoneOnly:narrow});
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

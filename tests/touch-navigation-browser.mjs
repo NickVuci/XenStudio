@@ -1,9 +1,10 @@
 import {showBars} from './reveal-helper.mjs';
 import assert from 'node:assert/strict';
 
-// Chromium's multi-contact API exercises real pointer capture and cancellation.
+// Chromium's multi-contact API exercises real pointer capture and cancellation. Just wider than a phone, where the tools
+// are; a phone has the hand tool instead (phone-browser.mjs).
 export async function verifyTouchNavigation(browser,url){
- const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+ const page=await browser.newPage({viewport:{width:620,height:844},hasTouch:true,isMobile:true});
  const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  const q=s=>page.locator(s);
@@ -105,7 +106,7 @@ export async function verifyTouchNavigation(browser,url){
   assert.equal(await q('.event').count(),0);
   await q('#redo').tap();
   assert.equal(await q('.event').count(),1);
-  for(const [width,height] of [[390,844],[844,390],[320,640]]){
+  for(const [width,height] of [[620,844],[844,390],[601,640]]){
    await page.setViewportSize({width,height});
    const bar=await q('.roll-controls').boundingBox();
    assert.ok(bar&&bar.y+bar.height===height);
@@ -116,7 +117,7 @@ export async function verifyTouchNavigation(browser,url){
   await q('#exit-focus').tap();
   await q('#undo').tap();
   assert.equal(await q('.event').count(),0);
-  await page.setViewportSize({width:390,height:844});
+  await page.setViewportSize({width:620,height:844});
   await q('#focus-canvas').tap();
   const centre=async selector=>{
    const rect=await q(selector).boundingBox();

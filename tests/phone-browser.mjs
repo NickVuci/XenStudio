@@ -17,12 +17,12 @@ export async function verifyPhone(browser,url){
    await fits('the page');
    const whole=await canvas();
    assert.ok(whole.width>=width-1&&whole.height>height*(height>700?.6:.52),'the roll has the room: '+JSON.stringify(whole));
-   // Playback, Draw, Erase and history stay in one bar, inside the screen, tall enough to hit.
-   for(const id of ['play','stop','loop','mic','draw-tool','erase','undo','redo']){
+   // Playback, Curve and history stay in one bar, inside the screen, tall enough to hit.
+   for(const id of ['play','stop','loop','mic','curve-tool','undo','redo']){
     const b=await q(id).boundingBox();
     assert.ok(b&&b.x>=0&&b.x+b.width<=width+.5&&b.height>=44,id+' '+JSON.stringify(b));
    }
-   assert.ok(await q('pause').isHidden());
+   assert.ok(await q('pause').isHidden()&&await q('draw-tool').isHidden()&&await q('erase').isHidden(),'no tools to pick');
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
    // A track's name chooses it, and opens its settings once it is chosen.
    const name=page.locator('.track-title');
@@ -80,7 +80,7 @@ export async function verifyPhone(browser,url){
    const held=await steps();assert.ok(held>=from+2,'held '+from+' to '+held);
    await q('undo').tap();assert.equal(await steps(),from);
    // The tap that closes a card draws no note.
-   await q('draw-tool').tap();await page.locator('[data-tool=note]').tap();await tag('pitch').tap();if(!await card.count())await tag('pitch').tap();
+   if(!await card.count())await tag('pitch').tap();
    const drawn=await page.locator('.event').count();await tapAway();assert.equal(await card.count(),0);assert.equal(await page.locator('.event').count(),drawn);
    await tag('beat').tap();await cardFits('rhythm');
    await press('3/4');assert.equal(await tag('beat').evaluate(b=>b.textContent),'3/4');
@@ -112,18 +112,42 @@ export async function verifyPhone(browser,url){
    }
    await q('sheet-close').tap();
    assert.ok(await q('sheet-tabs').isHidden());assert.deepEqual(await canvas(),whole);
-   // What can be done with a selection takes the place of the rhythm row, and moves nothing.
-   await q('draw-tool').tap();await page.locator('[data-tool=select]').tap();
-   await q('quick-select').tap();
-   for(const id of ['copy-notes','duplicate-notes','quick-delete','deselect']){
-    const b=await q(id).boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width+.5,id+' '+JSON.stringify(b));
+   // Notes are edited by hand: tap to add, choose and let go; drag to move. Keys for the chosen ones take the place of the
+   // rhythm row and move nothing. Every gesture has its check in XenRoll; here it is that the app uses them.
+   const keys=q('note-keys'),pressKey=name=>keys.locator('[data-key='+name+']').tap(),bass=()=>page.locator('.event:not(.other-track)'),count=async()=>{await q('fit').evaluate(b=>b.click());return page.locator('.event').count();};
+   const middle=async n=>{const r=await bass().nth(n).boundingBox();return [r.x+r.width/2,r.y+r.height/2];},fingers=await page.context().newCDPSession(page);
+   const drag=async([x,y],dx,dy)=>{const t=(type,points)=>fingers.send('Input.dispatchTouchEvent',{type,touchPoints:points});await t('touchStart',[{x,y}]);for(let i=1;i<=6;i++)await t('touchMove',[{x:x+dx*i/6,y:y+dy*i/6}]);await t('touchEnd',[]);};
+   const place=()=>bass().first().evaluate(e=>{const r=e.getBoundingClientRect();return [r.left,r.width,(r.top+r.bottom)/2].map(n=>Math.round(n*10)/10);});
+   assert.ok(await keys.isHidden());const home=await place();
+   await drag(await middle(0),4,-15);const up=await place();assert.ok(up[2]<home[2]&&up[2]>home[2]-12&&up[0]===home[0],'one step up, and no other way '+home+' '+up);
+   await q('undo').tap();assert.deepEqual(await place(),home);
+   await page.touchscreen.tap(...await middle(0));await keys.waitFor();
+   assert.equal(await page.locator('.event.selected').count(),1);assert.deepEqual(await canvas(),whole);assert.ok(await q('move-keys').isHidden());
+   await pressKey('move');assert.ok(await q('move-keys').isVisible());
+   for(const key of await keys.locator('button').all()){const b=await key.boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width+.5&&b.width>=41&&b.height>=44,await key.textContent()+' '+JSON.stringify(b));}
+   assert.ok((await bass().first().boundingBox()).y<(await keys.boundingBox()).y,'the chosen note is above the keys');
+   const seen=await place();
+   for(const [there,back,at] of [['up','down',2],['octave-up','octave-down',2],['later','earlier',0],['longer','shorter',1]]){
+    await pressKey(there);const now=await place();assert.ok(at===2?now[2]<seen[2]:now[at]>seen[at],there+' '+seen+' '+now);
+    await pressKey(back);await page.waitForTimeout(50);
    }
+   assert.equal((await place())[1],home[1]);
+   await pressKey('several');await page.touchscreen.tap(...await middle(1));assert.equal(await page.locator('.event.selected').count(),2);
+   const all=await count();await pressKey('copy');assert.equal(await count(),all+2);await pressKey('delete');assert.equal(await count(),all);assert.ok(await keys.isHidden());
+   const empty=async()=>{const r=await canvas();return [r.x+r.width-30,r.y+r.height*.62];};
+   await page.touchscreen.tap(...await empty());assert.equal(await count(),all+1);await pressKey('done');assert.ok(await keys.isHidden());
+   // Curve is the other thing to draw, until it is pressed again.
+   await q('curve-tool').tap();assert.equal(await q('curve-tool').getAttribute('aria-pressed'),'true');
+   const [cx,cy]=await empty();await drag([cx-40,cy+30],50,-20);assert.equal(await count(),all+2);await q('curve-tool').tap();assert.equal(await q('curve-tool').getAttribute('aria-pressed'),'false');
+   while(!await q('undo').isDisabled())await q('undo').tap();
+   await q('fit').evaluate(b=>b.click()).catch(()=>{});
    const plus=await q('quick-track').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'adding a track stays in its row');
    assert.deepEqual(await canvas(),whole);
+   await page.touchscreen.tap(...await middle(0));
    // Five tabs. The commands of the open one lie over the tracks, all in reach, and the notes stay where they are.
    const inside=async(what,el)=>{const b=await el.boundingBox();assert.ok(b&&b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5&&b.height>=44,what+' '+JSON.stringify(b));};
-   const count={'sound-menu':3,'file-menu':6,'selection-menu':6,'view-menu':8,'more-menu':5};
-   for(const [id,least] of Object.entries(count)){
+   const commandsIn={'sound-menu':3,'file-menu':6,'selection-menu':6,'view-menu':8,'more-menu':5};
+   for(const [id,least] of Object.entries(commandsIn)){
     const tab=page.locator('[aria-controls='+id+']');await inside(id,tab);await tab.tap();
     const commands=page.locator('#'+id+' > :is(button,label,a):visible, #'+id+' :is(#sound-picker,.menu-set) > summary:visible');
     assert.ok(await commands.count()>=least,id+' has '+await commands.count());
@@ -138,7 +162,7 @@ export async function verifyPhone(browser,url){
    }
    await fits('the menu');
    assert.equal(await page.locator('.app-name').textContent(),'XenStudio');assert.ok(await page.locator('.app-name').isVisible());
-   await q('deselect').tap();
+   await pressKey('done');
    const saved=page.waitForEvent('download');await q('save').tap();await saved;
    // Instrument, under Sound, opens and closes the Sound sheet.
    await page.locator('#sound-picker > summary').tap();await q('instrument-browse').waitFor();
@@ -152,6 +176,7 @@ export async function verifyPhone(browser,url){
    // A wider window is the desktop again, with nothing left behind.
    await page.setViewportSize({width:1000,height:700});
    assert.ok(await q('save').isVisible()&&await q('sheet-tabs').isHidden());
+   assert.ok(await q('draw-tool').isVisible()&&await q('erase').isVisible()&&await q('curve-tool').isHidden());
    assert.equal(await q('track-settings').getAttribute('popover'),'auto');
    // There a tuning opens its short form, which asks what the notes tied to it do.
    for(const [answer,root] of [['follow','440'],['preserve','330']]){
@@ -164,5 +189,5 @@ export async function verifyPhone(browser,url){
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('Phone passed: one bar of tools, a card beside what was tapped, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, back to wide');
+ console.log('Phone passed: one bar of tools, a card beside what was tapped, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, back to wide');
 }

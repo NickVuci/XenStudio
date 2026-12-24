@@ -806,7 +806,8 @@ try{
     console.log('PASS live frequency/time pointer tooltip, viewport bounds, control hover help, shortcut descriptions and keyboard focus.');
   }
   // Touch-only browser: actual touch events, no mouse emulation.
-  const touch=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,acceptDownloads:true});
+  // Just wider than a phone, where the tools are. A phone has the hand tool instead (phone-browser.mjs).
+  const touch=await browser.newPage({viewport:{width:620,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,acceptDownloads:true});
   const touchErrors=[];touch.on('pageerror',e=>touchErrors.push(e.message));
   await touch.goto(url);
   await touch.locator('#status').filter({hasText:'Ready.'}).waitFor();
