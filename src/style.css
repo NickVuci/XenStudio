@@ -555,7 +555,7 @@ main{padding:5px;gap:4px}
 .current-guide{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:6px;padding:7px}
 #rhythm-panel{grid-row:5}
 #rhythm-panel[data-expanded=false],#tuning-rail[data-expanded=false]{display:none}
-.canvas-layout{grid-template-rows:0 auto minmax(0,1fr) auto auto;height:var(--roll-height,calc(100dvh - 139px));min-height:390px}
+.canvas-layout{grid-template-rows:auto auto minmax(0,1fr) auto auto;height:var(--roll-height,calc(100dvh - 139px));min-height:390px}
 .canvas-layout .plot-shell{min-height:0}
 .canvas-layout #plot-shell #canvas{height:100%;min-height:0}
 /* Focus keeps the same controls in their own row, clear of the lowest notes. */
@@ -614,7 +614,7 @@ main.canvas-focus #canvas{outline:none}
 body:has(main.canvas-focus){padding:0}
 
 @media(min-width:651px){
- main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true]{grid-template-rows:0 auto minmax(max(240px,40dvh),1fr) auto auto;height:auto;min-height:var(--roll-height)}
+ main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true]{grid-template-rows:auto auto minmax(max(240px,40dvh),1fr) auto auto;height:auto;min-height:var(--roll-height)}
  main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true] #plot-shell #canvas{position:absolute;inset:0;height:100%}
 }
 
@@ -631,28 +631,28 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #axis-plus{bottom:calc(100% - var(--plot-top) + 3px)}
 #axis-minus{top:calc(100% - max(27px,var(--plot-bottom)) + 3px)}
 #axis-plus,#axis-minus{min-width:0;padding:0;min-height:24px;font-size:14px}
-#pitch-stack{grid-column:1;grid-row:2/4;display:flex;flex-direction:column;align-items:stretch;padding:4px;width:42px;position:relative;border-right:1px solid var(--border);background:var(--panel);gap:5px;min-height:0}
-#pitch-stack .lane-label,#pitch-stack .system-tag,#pitch-density{writing-mode:vertical-rl;transform:rotate(180deg);align-self:center}
-.lane-label{flex:none;color:var(--muted);font-size:11px;line-height:1.2;letter-spacing:.03em;white-space:nowrap}
-#pitch-stack .lane-label{margin-bottom:6px}
-#pitch-density{white-space:nowrap}
+/* The tunings: a row above the notes, so their names read across. */
+#pitch-stack{grid-area:1/1/2/-1;display:flex;align-items:center;gap:4px;height:38px;min-width:0;padding:0 4px;border-bottom:1px solid var(--border);background:var(--panel)}
+#pitch-stack #pitch-list{display:flex;flex:0 1 auto;align-items:center;height:100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
+#pitch-stack .guide-card{border:0;border-radius:0;padding:0;background:none}
+#pitch-stack .guide-card+.guide-card{margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
+#pitch-stack .guide-card button{min-height:32px;outline-offset:-2px}
+#pitch-stack .guide-card .system-tag{gap:8px;padding:0 6px 0 8px;font-size:13px;font-weight:600;white-space:nowrap}
+#pitch-stack .guide-card .system-tag[aria-expanded=true]{background:color-mix(in srgb,var(--swatch) 14%,var(--panel))}
+#pitch-stack .guide-card [data-action]{width:34px;padding:0}
+#pitch-stack .system-tag::before{flex:none;width:10px;height:10px;border-radius:2px}
+#pitch-density{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
+@media(max-height:600px){#pitch-stack{height:34px}}
 #pitch-stack #add-tuning,#systems #add-rhythm{display:grid;place-items:center;flex:none;align-self:center;width:32px;height:32px;min-height:0;min-width:0;padding:0;border-radius:7px}
 #pitch-stack #add-tuning:hover,#systems #add-rhythm:hover{border-color:var(--accent)}
 #pitch-stack button[popovertarget],#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
-#pitch-stack #pitch-list{display:flex;flex-direction:column;align-items:stretch;gap:5px;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain;position:relative;min-height:0;flex:1;height:0}
 #systems{display:flex;padding:0;min-width:0}
 #systems .systems-group{width:100%;gap:6px;padding:5px}
 #beat-list{flex:1;overscroll-behavior-x:contain}
 .guide-card{display:flex;align-items:center;flex:none;gap:1px;border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--panel)}
 .guide-card:has(.system-tag[aria-expanded=true]){border-color:var(--swatch);background:color-mix(in srgb,var(--swatch) 7%,var(--panel))}
 #systems .guide-card button,#pitch-stack .guide-card button{display:flex;align-items:center;justify-content:center;min-height:28px;padding:3px 5px;font-size:12px;border:0;background:none;box-shadow:none;gap:5px;border-radius:5px}
-#pitch-stack .guide-card{flex-direction:column;padding:1px;background:color-mix(in srgb,var(--swatch) 4%,var(--panel))}
-#pitch-stack .guide-card button{width:100%;padding:0;min-height:29px}
-#pitch-stack .guide-card .system-tag{padding:7px 0;white-space:nowrap;font-weight:600}
-#pitch-stack .system-tag::before{flex:none;width:7px;height:7px}
 #pitch-stack .system-tag[data-muted=true]::before{background:transparent;outline:1px solid var(--swatch)}
-#pitch-stack .guide-card:has([aria-expanded=true]){background:color-mix(in srgb,var(--swatch) 12%,var(--panel))}
-@media(pointer:coarse){#pitch-stack .guide-card [data-action]{min-height:34px}}
 #pitch-stack .system-tag[data-muted=true]{color:var(--muted)}
 .guide-card [data-action]{color:var(--muted)}
 #systems .guide-card button[aria-pressed=true],#pitch-stack .guide-card button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
@@ -801,10 +801,10 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 }
 @media(max-height:600px){
  main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true]:has(.simple-lane){
-  position:relative;grid-template-rows:0 auto minmax(0,1fr) auto auto;height:var(--roll-height);min-height:0
+  position:relative;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:var(--roll-height);min-height:0
  }
  .canvas-layout #rhythm-panel.simple-lane[data-expanded=true]{
-  position:absolute;grid-area:auto;left:44px;right:0;bottom:48px;max-height:calc(100% - 48px);overflow:auto;
+  position:absolute;grid-area:auto;left:0;right:0;bottom:48px;max-height:calc(100% - 48px);overflow:auto;
   display:flex;flex-direction:column;z-index:40;background:var(--panel);box-shadow:0 -3px 12px #142c451c
  }
  #tuning-rail-panel.simple-tuning{max-height:calc(var(--roll-height) - 48px);gap:2px}

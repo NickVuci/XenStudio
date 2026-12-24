@@ -43,7 +43,7 @@ export async function verifySystems(browser,url){
    assert.ok(minus.x+minus.width<=bar.x&&bar.x+bar.width<=plus.x);
   }
   await checkLanes();
-  const width=(await q('#pitch-stack').boundingBox()).width;
+  const row=(await q('#pitch-stack').boundingBox()).height;
   for(const [kind,key,n] of [['pitch','div',22],['pitch','div',31],['beat','beats',4],['beat','beats',3]]){
    await q('[popovertarget="new-'+kind+'"]').click();
    await q('[data-'+key+'="'+n+'"]').click();
@@ -124,9 +124,9 @@ export async function verifySystems(browser,url){
    await q('#tuning-rail-close').click();
   }
   assert.equal(await q('#pitch-list .system-tag').count(),5);
-  assert.equal((await q('#pitch-stack').boundingBox()).width,width);
-  assert.ok(width<=44);
-  assert.equal(await q('#pitch-list .system-tag').first().evaluate(e=>getComputedStyle(e).writingMode),'vertical-rl');
+  assert.equal((await q('#pitch-stack').boundingBox()).height,row);
+  assert.ok(row<=44);
+  assert.equal(await q('#pitch-list .system-tag').first().evaluate(e=>getComputedStyle(e).writingMode),'horizontal-tb');
   await page.setViewportSize({width:844,height:390});
   await checkLanes();
   const add=await q('#add-rhythm').boundingBox();

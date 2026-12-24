@@ -262,9 +262,9 @@
             <div id="pitch-navigator" role="group" aria-label="Pitch viewport navigator" data-axis="pitch"></div>
           <button type="button" aria-label="Zoom pitch out" id="axis-minus">−</button></div>
           <div class="systems-group" id="pitch-stack">
+              <div id="pitch-list"></div>
               <button id="add-tuning" type="button" popovertarget="new-pitch" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-              <small id="pitch-density" hidden>Zoom in for guides</small><div id="pitch-list"></div>
-              <span class="lane-label">Pitch lane</span>
+              <small id="pitch-density" hidden>Zoom in for guides</small>
               <span id="tuning-rail-summary" hidden></span>
             </div>
           <aside id="tuning-rail" class="tuning-rail" aria-label="Tuning and scale" data-expanded="false">
@@ -635,7 +635,7 @@ fifth 3/2</textarea></label>
       <div class="mic-row"><select id="mic-choose" aria-label="Recorded take"></select><button id="mic-mute" type="button">Mute</button></div>
     </div>
     <label class="mic-row">Pitch lock <select id="mic-target"><option value="">Off · original</option></select></label>
-    <small id="mic-hint" hidden>Add a tuning with + on the left to enable pitch lock.</small>
+    <small id="mic-hint" hidden>Add a tuning with + above the notes to enable pitch lock.</small>
     <label class="mic-row" id="mic-blend" hidden>Correction <input id="mic-strength" type="range" min="0" max="100" value="100" step="1"><output id="mic-percent">100%</output></label>
     <div id="mic-files" class="mic-row" hidden>
       <button id="mic-raw" type="button">Original WAV</button><button id="mic-wet" type="button">Tuned WAV</button><button id="mic-remove" type="button">Delete</button>

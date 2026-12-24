@@ -41,7 +41,9 @@ A track has its own tuning, root, rhythm and instrument. While you work on it, t
 
 ## Tuning
 
-Open the Tuning panel with a tuning's name, or press **T**.
+The tunings are in a row above the notes. Each has a name, which opens its settings, an eye that shows or hides its lines, and a lock that snaps notes to them. **+** adds one. **T** opens the Tuning panel too.
+
+Beside the notes, each line is named by its step. Where two tunings meet and there is no room for both names, `0\31+1` means one more.
 
 - **Root:** a note name and octave, or Hz.
 - **Period:** octave, tritave, fifth, or any exact interval such as `5/2` or `2^(19/12)`.
@@ -78,7 +80,7 @@ If playback stutters, choose another profile under **More → Playback profile**
 
 ## Recording
 
-1. Add a tuning with the **+** on the left, or record free pitch without one.
+1. Add a tuning with the **+** above the notes, or record free pitch without one.
 2. Choose a track and put the playhead where the take begins. Open the microphone, next to the loop button in the rhythm lane. **Turn mic on** shows your pitch without recording. **Record** starts a take.
 3. Sing or play one line, with headphones on. The dot is your pitch, the ring is the target, and the reading says how many cents you are above or below. Quiet or unpitched moments leave gaps.
 4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. The faint line is what you sang and the strong one is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.

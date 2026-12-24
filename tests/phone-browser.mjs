@@ -16,7 +16,7 @@ export async function verifyPhone(browser,url){
    const fits=async what=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight]),[true,true],what+' fits '+width);
    await fits('the page');
    const whole=await canvas();
-   assert.ok(whole.width>=width-41&&whole.height>height*.6,'the roll has the room: '+JSON.stringify(whole));
+   assert.ok(whole.width>=width-1&&whole.height>height*(height>700?.6:.52),'the roll has the room: '+JSON.stringify(whole));
    // Playback, Draw, Erase and history stay in one bar, inside the screen, tall enough to hit.
    for(const id of ['play','stop','loop','mic','draw-tool','erase','undo','redo']){
     const b=await q(id).boundingBox();
@@ -39,6 +39,12 @@ export async function verifyPhone(browser,url){
    const rows=()=>page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId));
    assert.deepEqual(await rows(),['t2']);await name.nth(0).tap();
    assert.ok(await q('track-settings').isVisible());assert.deepEqual(await rows(),['t1']);
+   // The tunings are in a row above the notes. A second one fits beside the first, and no step's name runs off the edge.
+   const inRow=async()=>{for(const b of await page.locator('#pitch-stack :is(.system-tag,[data-action],#add-tuning)').all()){const r=await b.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=width+.5&&r.y+r.height<=whole.y+1&&r.height>=44,'tuning row '+JSON.stringify(r));}};
+   await inRow();await q('add-tuning').tap();await page.locator('[data-div="12"]').tap();await page.locator('.degree-label').filter({hasText:'+1'}).first().waitFor({state:'attached'});
+   if(width>=390)await inRow();
+   assert.deepEqual(await page.locator('.degree-label').evaluateAll(l=>l.filter(x=>x.getBoundingClientRect().left<x.ownerSVGElement.getBoundingClientRect().left).map(x=>x.textContent)),[]);
+   await q('undo').tap();
    // One sheet at a time, with the roll and the bars around it.
    for(const [n,id] of [['tuning','tuning-rail-panel'],['rhythm','rhythm-panel'],['sound','instrument-browse'],['track','tracks-list']]){
     await tab(n).tap();await q(id).waitFor();
