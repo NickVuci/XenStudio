@@ -4,12 +4,12 @@ import * as m from 'xencore';
 import * as music from 'xencore/music';
 import * as rhythm from 'xencore/rhythm';
 import {createPitchDocument,encodePitchDocument,proposeTonalContext} from 'xencore/project';
-import {reveal,editCommand,muteDrawing} from './reveal-helper.mjs';
+import {reveal,editCommand,muteDrawing,openCommands} from './reveal-helper.mjs';
 const cents=f=>1200*Math.log2(f),near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<=tol,a+' != '+b);
 export async function verifyTransformHost(browser,url){
  const page=await browser.newPage({viewport:{width:1100,height:850},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const q=id=>page.locator('#'+id),menu=async id=>{await reveal(page,id);if(id!=='selection-menu'&&await q(id).evaluate(el=>!!el.closest('#selection-menu'))&&!await q('selection-menu').evaluate(el=>el.open))await menu('selection-menu');if(!await q(id).evaluate(e=>e.open))await q(id).locator(':scope > summary').click();};
+ const q=id=>page.locator('#'+id),menu=async id=>{await reveal(page,id);await openCommands(page,id);};
  // Saving or clicking the roll dismisses the selection menu.
  async function choice(id,v){await menu('transform-controls');await q('transform-'+id).selectOption(v);}
  const fill=(id,v)=>q('transform-'+id).fill(v);

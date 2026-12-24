@@ -9,7 +9,7 @@ import * as m from 'xencore';
 import * as music from 'xencore/music';
 import * as rhythm from 'xencore/rhythm';
 import {createPitchDocument,encodePitchDocument,proposeTonalContext} from 'xencore/project';
-import {reveal,editCommand,muteDrawing} from './reveal-helper.mjs';
+import {reveal,editCommand,muteDrawing,openCommands} from './reveal-helper.mjs';
 const cents=f=>1200*Math.log2(f),near=(a,b,tol=1e-9)=>assert.ok(Math.abs(a-b)<=tol,a+' != '+b);
 // Independent wire pitch: root + exact monzo key (+ period power) + displacement + offset.
 const keyCents=k=>k===''?0:k.split(';').reduce((c,t)=>{const [p,e]=t.split(':'),[n,d]=e.split('/').map(Number);return c+n/d*1200*Math.log2(Number(p));},0);
@@ -23,9 +23,9 @@ function pitches(w,e){
 export async function verifyIntegratedWorkflows(browser,url){
  const page=await browser.newPage({viewport:{width:1100,height:850},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
- const q=id=>page.locator('#'+id),menu=async id=>{await reveal(page,id);if(id!=='selection-menu'&&await q(id).evaluate(el=>!!el.closest('#selection-menu'))&&!await q('selection-menu').evaluate(el=>el.open))await menu('selection-menu');if(!await q(id).evaluate(e=>e.open))await q(id).locator(':scope > summary').click();};
+ const q=id=>page.locator('#'+id),menu=async id=>{await reveal(page,id);await openCommands(page,id);};
  async function save(){const d=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
- async function select(id){if(await q('selection-menu').evaluate(el=>el.open))await q('selection-menu').locator(':scope > summary').click();await page.locator('#draw-tool').click();await page.locator('[data-tool=select]').click();await q('canvas').scrollIntoViewIfNeeded();const hit=await page.locator('[data-event-id="'+id+'"]').evaluate(el=>{const p=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};});await page.mouse.click(hit.x,hit.y);await menu('selection-menu');}
+ async function select(id){await page.locator('#draw-tool').click();await page.locator('[data-tool=select]').click();await q('canvas').scrollIntoViewIfNeeded();const hit=await page.locator('[data-event-id="'+id+'"]').evaluate(el=>{const p=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};});await page.mouse.click(hit.x,hit.y);await menu('selection-menu');}
  // Saving or clicking the roll dismisses the selection menu.
  async function choice(id,v){await menu('transform-controls');await q('transform-'+id).selectOption(v);}
  const fill=(id,v)=>q('transform-'+id).fill(v);

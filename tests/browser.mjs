@@ -3,7 +3,7 @@
 //   npm run test:roll       the piano roll and panels, a few minutes
 //   XEN_BROWSERS=chromium,firefox,webkit    which browsers (default chromium, the only one that gets the
 //                                           full scenario at the end)
-import {editCommand,muteDrawing,openCommands,seekTo,showBars} from './reveal-helper.mjs';
+import {editCommand,followMenus,muteDrawing,openCommands,seekTo,showBars} from './reveal-helper.mjs';
 import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
 import {verifyPhone} from './phone-browser.mjs';
@@ -97,7 +97,7 @@ let browser;
 const close=(actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<tol,actual+' != '+expected);
 try{
   for(const name of selected.filter(name=>name!=='chromium')){
-    const other=likeChromium(await playwright[name].launch({headless:true}));
+    const other=likeChromium(await playwright[name].launch({headless:true}));await followMenus(other);
     try{await each(name,other,[
       verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,
       verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifySystems,verifyGuides,
@@ -107,6 +107,7 @@ try{
   }
   if(selected.includes('chromium'))browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
   if(browser){
+  await followMenus(browser);
   await each('chromium',browser,[verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
     function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
     verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,verifyNoteNames,
@@ -447,7 +448,7 @@ try{
   await page.locator('#event-hz').fill('317.25');await page.locator('#event-start').fill('1.125');
   await page.locator('#event-duration').fill('2.25');await page.locator('#event-gain').fill('.2');
   await page.locator('#apply-event').click();await page.locator('#status').filter({hasText:'Event updated.'}).waitFor();
-  await page.locator('#selection-menu > summary').click();
+  await page.locator('[aria-controls=selection-menu]').click();
   const changed=(await save()).events.find(e=>e.id===second);
   close(2**(changed.pitchCurve[0].pitch/1200),317.25,1e-7);
   assert.equal(changed.start,1.125);assert.equal(changed.duration,2.25);assert.equal(changed.amplitude,.2);
@@ -563,12 +564,12 @@ try{
     await load(distant);await page.locator('#stop').click();
     const layout=await page.evaluate(()=>{
       const commands=document.querySelector('#commands');
-      const files=commands.querySelector('.file-actions'),recovery=commands.querySelector('#more-menu #recovery-menu'),canvas=document.querySelector('#canvas').getBoundingClientRect();
+      const files=commands.querySelector('#file-menu'),recovery=commands.querySelector('#more-menu #recovery-menu'),canvas=document.querySelector('#canvas').getBoundingClientRect();
       const time=document.querySelector('.time-axis-controls').getBoundingClientRect(),pitch=document.querySelector('.pitch-axis-controls').getBoundingClientRect();
       const bottom=document.querySelector('.roll-controls');
-      return {grouped:['undo','redo','play','pause','stop'].every(id=>bottom.contains(document.getElementById(id)))&&['save','load','new-project','midi-menu'].every(id=>files.querySelector('#'+id))&&
+      return {grouped:['undo','redo','play','pause','stop'].every(id=>bottom.contains(document.getElementById(id)))&&['save','load','new-project','midi-export'].every(id=>files.querySelector('#'+id))&&
         ['restore-recovery','discard-recovery'].every(id=>recovery.querySelector('#'+id))&&
-        ['edit-action','document-state','recovery-status'].every(id=>commands.querySelector('#'+id)),
+        ['edit-action','document-state','recovery-status'].every(id=>document.querySelector('.command-line #'+id)),
         timeAbove:time.bottom<=canvas.top+.5,pitchLeft:pitch.right<=canvas.left+.5,
         overflow:document.documentElement.scrollWidth>innerWidth,canvasHeight:canvas.height,canvasTop:canvas.top};
     });
@@ -608,10 +609,10 @@ try{
     const [ax,ay,bx,by]=d.match(/-?\d+(?:\.\d+)?(?:e[+-]?\d+)?/gi).map(Number);
     const b=await box();await page.mouse.click(b.x+(ax+bx)/2*b.width/1000,b.y+(ay+by)/2*b.height/440);
     assert.equal(await page.locator('#fit-selection').isEnabled(),true);
-    await page.locator('#view-menu').click();await page.locator('#fit-selection').click();
+    await page.locator('[aria-controls=view-menu]').click();await page.locator('#fit-selection').click();
     assert.ok(await input('view-start')>9);assert.ok(await input('view-end')>11);
     assert.equal(await paths.count(),1);
-    await page.locator('#view-menu').click();await page.locator('#fit').click();assert.equal(await paths.count(),2);assert.equal(await input('view-start'),0);
+    await page.locator('[aria-controls=view-menu]').click();await page.locator('#fit').click();assert.equal(await paths.count(),2);assert.equal(await input('view-start'),0);
     assert.equal(await page.locator('#undo').isDisabled(),true);
     // Axis wheel navigation affects only its own coordinate.
     await page.locator('#canvas').scrollIntoViewIfNeeded();
@@ -623,7 +624,7 @@ try{
     await page.mouse.move(r.x+r.plotLeft*r.width/2000,r.y+r.height*.5);await page.mouse.wheel(0,-120);
     await page.waitForFunction(v=>Number(document.querySelector('#view-low').value)>v,oldPitch);
     close(await input('view-start'),oldTime,1e-8);
-    await page.locator('#view-menu').click();await page.locator('#fit').click();
+    await page.locator('[aria-controls=view-menu]').click();await page.locator('#fit').click();
     // Ruler seeks in Pan mode as well; drag preview and cancel restore position.
     await page.locator('#canvas').press('h');await page.locator('#canvas').scrollIntoViewIfNeeded();
     const ruler=async f=>{const r=await box();return {x:r.x+(r.plotLeft+r.plotWidth*f)*r.width/1000,y:r.y+12*r.height/440};};
@@ -660,7 +661,7 @@ try{
     const geometry=await page.evaluate(()=>{
       const c=document.querySelector('#canvas').getBoundingClientRect(),clip=document.querySelector('.xenroll-plot');
       return {gutter:Number(clip.getAttribute('x'))*c.width/1000,canvasWidth:c.width,canvasHeight:c.height,overflow:document.documentElement.scrollWidth>innerWidth,
-        panel:document.querySelector('#selection-menu').open,
+        panel:!!document.querySelector('.menu-set[open]'),
         reference:!!document.querySelector('#tuning-rail-panel #tonal-panel'),
         recovery:!document.querySelector('#recovery-menu').open};
     });
@@ -669,13 +670,13 @@ try{
     const viewport=page.viewportSize();
     await page.setViewportSize({width:1700,height:900});
     const compact=await page.evaluate(()=>{
-      const a=document.querySelector('.primary-strip'),b=document.querySelector('.editing-strip');
+      const a=document.querySelector('.command-line'),b=document.querySelector('#commands');
       const main=document.querySelector('.workspace'),editor=document.querySelector('.editor');
       const rect=e=>e.getBoundingClientRect();
       return {primaryHeight:rect(a).height,editingHeight:rect(b).height,
         fullWidth:Math.abs(rect(main).width-rect(editor).width)<2,
         overflow:document.documentElement.scrollWidth>innerWidth,
-        propertiesInToolbar:!!b.querySelector('#selection-menu')};
+        propertiesInToolbar:!!b.querySelector('#note-values')};
     });
     assert.ok(compact.primaryHeight<=48&&compact.editingHeight<=48,JSON.stringify(compact));
     assert.ok(compact.fullWidth&&!compact.overflow&&compact.propertiesInToolbar,JSON.stringify(compact));
@@ -698,21 +699,21 @@ try{
     close(await read('view-start'),oldTime,1e-8);
     const previousLow=await read('view-low');
     await page.locator('#fit-time').click();assert.equal(await read('view-start'),0);close(await read('view-low'),previousLow,1e-7);
-    const beforeTime=await read('view-end');await page.locator('#view-menu').click();await page.locator('#fit-pitch').click();close(await read('view-end'),beforeTime,1e-7);
-    if(!await page.locator('#seek').isVisible())await page.locator('#view-menu').click();
+    const beforeTime=await read('view-end');await page.locator('[aria-controls=view-menu]').click();await page.locator('#fit-pitch').click();close(await read('view-end'),beforeTime,1e-7);
+    if(!await page.locator('#seek').isVisible())await page.locator('[aria-controls=view-menu]').click();
     await page.locator('#seek').fill('20');await page.locator('#seek').press('Tab');
     await page.locator('#center-playhead').click();
     const start=await read('view-start'),end=await read('view-end');close((start+end)/2,20,1e-7);
     await page.locator('#stop').click();assert.equal(await page.locator('#position').textContent(),'0.00 s');
-    await page.locator('#view-menu').click();await page.locator('#reset-camera').click();close(await read('view-start'),0,1e-8);close(await read('view-end'),8,1e-8);
-    await page.locator('#view-menu').click();await page.locator('#fit').click();
+    await page.locator('[aria-controls=view-menu]').click();await page.locator('#reset-camera').click();close(await read('view-start'),0,1e-8);close(await read('view-end'),8,1e-8);
+    await page.locator('[aria-controls=view-menu]').click();await page.locator('#fit').click();
     await editCommand(page,'select-all');assert.match(await page.locator('#selection-summary').textContent(),/2 events/);
     assert.equal(await page.locator('#add-option').isHidden(),true,'desktop must use Shift without a redundant checkbox');
     assert.equal(await page.locator('#inspector').isHidden(),true);
-    const prior=await box();await page.locator('#selection-menu > summary').click();
-    assert.equal(await page.locator('#selection-menu .property-body').isVisible(),true);
+    const prior=await box();await page.locator('#note-values > summary').click();
+    assert.equal(await page.locator('#selection-summary').isVisible(),true);
     close((await box()).width,prior.width,1);
-    await page.locator('#selection-menu > summary').click();
+    await page.locator('#note-values > summary').click();
     await page.locator('#canvas').focus();await page.keyboard.press('Escape');
     assert.deepEqual(await saveDocument(),before);
     assert.equal(await page.locator('#undo').isDisabled(),true);
@@ -728,12 +729,12 @@ try{
     const before=await saveDocument(),height=(await box()).height;
     await page.locator('#focus-canvas').click();
     await page.waitForFunction(h=>document.querySelector('#canvas').getBoundingClientRect().height>h,height);
-    assert.equal(await page.locator('#selection-menu').isHidden(),true);
-    await page.keyboard.press('Shift+f');assert.equal(await page.locator('#selection-menu').isVisible(),true);
-    if(!await page.locator('#seek').isVisible())await page.locator('#view-menu').click();
+    assert.equal(await page.locator('#menu-tabs').isHidden(),true);
+    await page.keyboard.press('Shift+f');assert.equal(await page.locator('#menu-tabs').isVisible(),true);
+    if(!await page.locator('#seek').isVisible())await page.locator('[aria-controls=view-menu]').click();
     await page.locator('#seek').fill('5');await page.locator('#seek').press('Enter');
     assert.equal(await page.locator('#position').textContent(),'5.00 s');
-    if(!await page.locator('#seek').isVisible())await page.locator('#view-menu').click();
+    if(!await page.locator('#seek').isVisible())await page.locator('[aria-controls=view-menu]').click();
     await page.locator('#seek').fill('9');await page.locator('#seek').press('Escape');
     assert.equal(await page.locator('#position').textContent(),'5.00 s');
     await page.locator('#view-start').fill('3');await page.locator('#view-start').press('Escape');
@@ -755,10 +756,10 @@ try{
     await page.mouse.click(r.x+(ax+bx)/2*r.width/1000,r.y+(ay+by)/2*r.height/440);
     assert.equal(await page.locator('#pause').isEnabled(),true,'selection alone must not pause playback');
     await page.locator('#stop').click();
-    await page.locator('#selection-menu > summary').click();
+    await page.locator('[aria-controls=selection-menu]').click();
     await page.locator('#event-duration').fill('9');await page.locator('#event-duration').press('Escape');
     close(Number(await page.locator('#event-duration').inputValue()),2,1e-8);
-    await page.locator('#selection-menu > summary').click();
+    await page.locator('[aria-controls=selection-menu]').click();
     assert.deepEqual(await saveDocument(),before);
     assert.equal(await page.locator('#undo').isDisabled(),true);
     console.log('PASS focus canvas, shortcut reference, input cancel, preserved selection and non-disruptive selection during playback.');
@@ -867,14 +868,14 @@ try{
   assert.equal(await touch.locator('#delete').isEnabled(),true);
   assert.deepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   console.log('PASS touch single-event selection with current canvas geometry and unchanged event paths.');
-  await touch.locator('#selection-menu > summary').tap();
+  await touch.locator('[aria-controls=selection-menu]').tap();
   await touch.locator('#transform-controls > summary').tap();await touch.locator('#transform-kind').selectOption('cents');await touch.locator('#transform-cents').fill('37.125');
   await touch.locator('#transform-prepare').tap();await touch.locator('#transform-preview').waitFor();
   assert.ok(await touch.locator('[data-transform-ghost]').count()>0);await touch.locator('#transform-cancel').tap();assert.equal(await touch.locator('[data-transform-ghost]').count(),0);
   await touch.locator('#transform-prepare').tap();await touch.locator('#transform-apply').tap();assert.notDeepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   await touch.locator('#undo').tap();assert.deepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   await openCommands(touch,'selection-menu');
-  await touch.locator('#transform-controls > summary').tap();await touch.locator('#selection-menu > summary').tap();console.log('PASS touch transformation preview, cancel, apply and undo.');
+  await touch.locator('#transform-controls > summary').tap();await touch.locator('[aria-controls=selection-menu]').tap();console.log('PASS touch transformation preview, cancel, apply and undo.');
   await editCommand(touch,'delete',true);
   assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),1);
   await touch.locator('#play').tap();
@@ -887,7 +888,7 @@ try{
   // The previous two CI attempts timed out here. Settle the scroll from
   // the canvas to the toolbar before the trusted tap; never synthesize a
   // click or substitute a desktop action for the touch export.
-  await touch.locator('#save').scrollIntoViewIfNeeded();
+  await openCommands(touch,'file-menu');await touch.locator('#save').scrollIntoViewIfNeeded();
   await touch.evaluate(async()=>{
     let stable=0,prior='';
     for(let frame=0;frame<120;frame++){
@@ -951,7 +952,7 @@ try{
   assert.notEqual(await touch.locator('#view').textContent(),pinchBefore);
   assert.deepEqual(touchErrors,[]);
   // Touch axis controls, exact ranges, fitting and ruler seeking must not edit music.
-  await touch.locator('#view-menu').tap();await touch.locator('#fit').tap();
+  await touch.locator('[aria-controls=view-menu]').tap();await touch.locator('#fit').tap();
   const touchLayout=await touch.evaluate(()=>{
     const c=document.querySelector('#canvas').getBoundingClientRect(),p=document.querySelector('.pitch-axis-controls').getBoundingClientRect(),t=document.querySelector('.time-axis-controls').getBoundingClientRect();
     return {overflow:document.documentElement.scrollWidth>innerWidth,canvasHeight:c.height,axisLeft:p.right<=c.left+.5,timeAbove:t.bottom<=c.top+.5};
@@ -961,7 +962,7 @@ try{
   assert.notEqual(await touch.locator('#view').textContent(),axisBefore);
   const pitchBefore=await touch.locator('#view').textContent();await touch.locator('#axis-plus').tap();
   assert.notEqual(await touch.locator('#view').textContent(),pitchBefore);
-  await touch.locator('#view-menu').tap();await touch.locator('#fit').tap();
+  await touch.locator('[aria-controls=view-menu]').tap();await touch.locator('#fit').tap();
   for(const [id,value] of [['view-start',0],['view-end',8],['view-low',110],['view-high',880]])await touch.locator('#'+id).fill(String(value));
   await touch.locator('#apply-view').tap();
   assert.match(await touch.locator('#view').textContent(),/0–8 s/);
@@ -1019,7 +1020,7 @@ try{
   close(Number(await rhythmPage.locator('#event-duration').inputValue()),1,1e-8);
   await rhythmPage.locator('#file').setInputFiles({name:'one-grid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(wire(rf)))});
   await rhythmPage.locator('#status').filter({hasText:'Project loaded.'}).waitFor();
-  await rhythmPage.locator('#rhythm-snap').check();await rhythmPage.locator('#view-menu').click();await rhythmPage.locator('#reset-camera').click();
+  await rhythmPage.locator('#rhythm-snap').check();await rhythmPage.locator('[aria-controls=view-menu]').click();await rhythmPage.locator('#reset-camera').click();
   await rhythmPage.locator('#draw-tool').click();await rhythmPage.locator('[data-tool=note]').click();
   await rhythmPage.locator('#canvas').scrollIntoViewIfNeeded();
   const rb=await rhythmPage.locator('#canvas').boundingBox(),rp=await rhythmPage.locator('.xenroll-plot').evaluate(el=>({left:Number(el.getAttribute('x')),width:Number(el.getAttribute('width'))}));
@@ -1122,7 +1123,7 @@ try{
   await selectTripleSnap();
   await rhythmPage.locator('[data-rhythm-section=editing]').click();
   await rhythmPage.locator('#rhythm-new-anchor').selectOption('beats');
-  await rhythmPage.locator('#view-menu').click();await rhythmPage.locator('#reset-camera').click();await rhythmPage.locator('#draw-tool').click();await rhythmPage.locator('[data-tool=note]').click();
+  await rhythmPage.locator('[aria-controls=view-menu]').click();await rhythmPage.locator('#reset-camera').click();await rhythmPage.locator('#draw-tool').click();await rhythmPage.locator('[data-tool=note]').click();
   let xy=await coordinates();
   await rhythmPage.mouse.move(xy.x(4.08),xy.y(.47));await rhythmPage.mouse.down();await rhythmPage.mouse.move(xy.x(4.62),xy.y(.47),{steps:6});
   assert.equal(await rhythmPage.locator('.xenroll-notes .draft').count(),1);
@@ -1154,7 +1155,7 @@ try{
   await rhythmPage.locator('#file').setInputFiles({name:'nonlinear.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(wire(fixture)))});
   await rhythmPage.locator('#status').filter({hasText:'Project loaded.'}).waitFor();
   await selectTripleSnap();await rhythmPage.locator('#draw-tool').click();await rhythmPage.locator('[data-tool=select]').click();await editCommand(rhythmPage,'select-all');
-  await rhythmPage.locator('#view-menu').click();await rhythmPage.locator('#reset-camera').click();xy=await coordinates();
+  await rhythmPage.locator('[aria-controls=view-menu]').click();await rhythmPage.locator('#reset-camera').click();xy=await coordinates();
   const firstPath=rhythmPage.locator('[data-event-id="move-a"]'),secondPath=rhythmPage.locator('[data-event-id="move-b"]');
   const fbox=await firstPath.boundingBox(),oldSecond=await secondPath.getAttribute('d');
   const t=beat=>4/3*Math.log1p(3*beat/4),dx=xy.dx(t(4/3)-t(.5));
@@ -1250,7 +1251,7 @@ try{
     assert.ok(await p.locator('.rhythm-guide[data-grid-ids~="duples"]').count()>0);
     assert.equal(await target('triples','pulse','snap').isChecked(),true);assert.equal(await target('triples','pulse','click').isChecked(),true);log(3,'independent visibility');
     await section('editing');
-    await q('rhythm-snap').uncheck();await q('rhythm-new-anchor').selectOption('seconds');await q('view-menu').click();await q('reset-camera').click();
+    await q('rhythm-snap').uncheck();await q('rhythm-new-anchor').selectOption('seconds');await q('view-menu-tab').click();await q('reset-camera').click();
     await p.locator('#draw-tool').click();await p.locator('[data-tool=note]').click();
     let pos=await xy();
     for(const [a,b,y] of [[.17,.49,.55],[.91,1.27,.4]]){
@@ -1341,7 +1342,7 @@ try{
     // full trajectories, invalid transaction, history, reload and recovery.
     const mixed={...audioFixture,music:{...audioFixture.music,events:[...audioFixture.music.events,
       {anchor:'beats',id:'warp',startBeat:'1/1',durationBeats:'2/1',amplitude:.1,pitchCurve:[{offsetBeats:'0/1',pitch:9400},{offsetBeats:'1/1',pitch:9800},{offsetBeats:'2/1',pitch:9600}]}]}};
-    await load(mixed);await q('view-menu').click();await q('reset-camera').click();
+    await load(mixed);await q('view-menu-tab').click();await q('reset-camera').click();
     const fixed=p.locator('[data-event-id="held"]'),warp=p.locator('[data-event-id="warp"]');
     const oldFixed=await fixed.getAttribute('d'),oldWarp=await warp.getAttribute('d');
     await section('tempo');

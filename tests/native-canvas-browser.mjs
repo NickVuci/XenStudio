@@ -26,9 +26,9 @@ export async function verifyNativeCanvas(browser,url){
   await q('canvas').scrollIntoViewIfNeeded();await page.locator('#draw-tool').click();await page.locator('[data-tool=select]').click();
   const hit=await path().evaluate(el=>{const p=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};});
   await page.mouse.click(hit.x,hit.y);
-  await q('selection-menu').locator(':scope > summary').click();
+  await q('note-values').locator('summary').click();
   await q('inspector').waitFor();
-  await q('selection-menu').locator(':scope > summary').click();
+  await q('note-values').locator('summary').click();
   const grip=await page.locator('[data-resize-id="bound"]').boundingBox(),prior=await path().getAttribute('d');
   await page.mouse.move(grip.x+grip.width/2,grip.y+grip.height/2);await page.mouse.down();await page.mouse.move(grip.x+grip.width/2+30,grip.y+grip.height/2,{steps:8});
   await page.waitForFunction(old=>document.querySelector('[data-event-id="bound"]').getAttribute('d')!==old,prior);
@@ -47,9 +47,7 @@ export async function verifyNativeCanvas(browser,url){
   const movePreview=await path().getAttribute('d');await page.mouse.up();assert.equal(await path().getAttribute('d'),movePreview);
   const moved=await save();assert.notEqual(moved.music.events[0].time.startBeat,a.time.startBeat);
   assert.equal(moved.music.events[0].time.durationBeats,a.time.durationBeats);assert.deepEqual(moved.music.events[0].pitch,a.pitch);
-  await q('selection-menu').locator(':scope > summary').click();
   await q('event-gain').fill('.35');await q('event-gain').press('Enter');
-  await q('selection-menu').locator(':scope > summary').click();
   const gain=await save();assert.equal(gain.music.events[0].amplitude,.35);assert.deepEqual(gain.music.events[0].pitch,a.pitch);assert.deepEqual(gain.music.events[0].time,moved.music.events[0].time);
   await q('undo').click();assert.deepEqual(await save(),moved);await q('redo').click();assert.deepEqual(await save(),gain);
   await openRhythmRail(page);await page.locator('[data-rhythm-section=editing]').click();assert.equal(await q('rhythm-seconds').isDisabled(),true);

@@ -1,7 +1,7 @@
 /* eslint-env browser */
 // The Studio on a phone: up to 600 px wide. Its looks are in phone.css. Nothing here has a control of its own that the
-// wider page lacks. The same panels open as one sheet between the piano roll and the bottom bars, one at a time. The commands
-// stay in the top bar, in the order the page has them.
+// wider page lacks. The same panels open as one sheet between the piano roll and the bottom bars, one at a time. The menu
+// (menu.mjs) has the page's own tabs and commands.
 import {formatExact} from 'xencore/project';
 
 const $=id=>document.getElementById(id);

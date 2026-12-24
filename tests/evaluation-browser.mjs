@@ -33,13 +33,13 @@ export async function verifyEvaluation(browser, url, {portable = false, listenin
     const l = id => lab.locator('#' + id);
     const menu = async id => {
       await reveal(lab, id);
-      if (id !== 'selection-menu' && await l(id).evaluate(node => !!node.closest('#selection-menu')) && !await l('selection-menu').evaluate(node => node.open)) await menu('selection-menu');
+      if (id !== 'selection-menu' && await l(id).evaluate(node => !!node.closest('#selection-menu')) && !await l('selection-menu').evaluate(node => !node.hidden)) await menu('selection-menu');
       if (!await l(id).evaluate(node => node.open)) await l(id).locator(':scope > summary').click();
     };
     const start = async test => {
       await l('test-case').selectOption(test);
       // Properties is an overlay since eb6a367; a previous case may have left it open over the test controls.
-      if (await l('selection-menu').evaluate(node => node.open)) await l('selection-menu').locator(':scope > summary').click();
+      if (await l('selection-menu').evaluate(node => !node.hidden)) await lab.locator('[aria-controls=selection-menu]').click();
       // So is the Instrument panel (XenSound Studio): a side panel or sheet that a previous case may have left open.
       if (await l('sound-picker').evaluate(node => node.open)) await l('sound-picker').locator(':scope > summary').click();
       await l('test-start').click();

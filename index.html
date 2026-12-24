@@ -18,21 +18,12 @@
         <svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>
       </a>
       <span class="app-name">XenStudio</span>
-      <button id="scroll-back" title="Scroll menu left" aria-label="Scroll menu left">‹</button>
-      <div id="commands" tabindex="0" aria-label="Workstation menu" role="region">
-      <div class="toolbar primary-strip">
-      <section class="document-controls" aria-label="Music tools">
-        <div class="buttons document-buttons">
-          <span class="document-state-box"><span id="document-state" class="subtle">No changes since export/load</span><span class="document-state-sizer subtle" aria-hidden="true">No changes since export/load</span></span>
-          <span id="recovery-status" class="sr-only" role="status">No recovery copy yet.</span>
-        </div>
-        <span id="edit-action" class="subtle sr-only" aria-live="polite">No editing actions</span>
-      </section>
-    </div>
-    <section class="toolbar editing-strip" aria-label="Editing">
-
-      <details id="sound-picker" class="sound-picker">
-        <summary>Instrument</summary>
+      <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
+      <!-- What is open is always one tab's commands, side by side. menu.mjs shows them; each .menu-set opens its settings below. -->
+      <div id="commands" role="region" aria-label="Workstation menu">
+        <div id="sound-menu" class="menu-pane" role="tabpanel" aria-label="Sound" hidden>
+          <details id="sound-picker" class="sound-picker">
+        <summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>Instrument</span></summary>
         <div class="sound-picker-body" role="region" aria-label="Instrument panel">
           <div id="instrument-resize" class="instrument-resize" role="separator" aria-orientation="vertical" aria-label="Resize instrument panel" tabindex="0"></div>
           <div class="instrument-head">
@@ -68,15 +59,31 @@
           </div>
         </div>
       </details>
-
-      <details id="selection-menu" class="properties" hidden>
-        <summary>Edit</summary>
-        <div class="property-body">
-          <div class="buttons selection-actions" role="group" aria-label="Selection actions">
-        <button id="select-all" type="button" disabled title="Ctrl/Command+A">Select all</button><button id="select-all-tracks" type="button" disabled hidden title="Ctrl/Command+Shift+A">All tracks</button><button id="delete" type="button" disabled>Delete</button><button id="cycle-selection" type="button" hidden>Next overlap</button>
-        <span id="selection" class="subtle">No selection</span>
-      </div>
-          <section class="property-section" aria-label="Selection properties"><h2 id="properties-heading" class="visually-hidden">Selection</h2>
+          <label class="volume-label">Volume <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
+          <label class="mc check"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="wide">Hear notes while drawing</span><span class="short">Hear notes</span><input id="audition" type="checkbox" checked aria-label="Hear notes while drawing"></label>
+        </div>
+        <div id="file-menu" class="menu-pane" role="tabpanel" aria-label="File" hidden>
+          <button id="new-project" type="button" class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7ZM12 10v6M9 13h6"/></svg><span>New</span></button>
+          <button id="save" type="button" class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg><span>Save</span></button>
+          <button id="load" type="button" class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V6h6l2 2.500h10V19Z"/></svg><span>Load</span></button>
+          <input id="file" type="file" accept=".json,application/json" hidden>
+          <button id="export-audio" type="button" class="mc" aria-label="Download WAV" title="Stereo WAV · 48 kHz · 16-bit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h2l2-6 3 13 3-15 3 11 2-3h3"/></svg><span class="wide">Download WAV</span><span class="short">WAV</span></button>
+          <button id="midi-export" type="button" class="mc" aria-label="Download MIDI"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3ZM9 5v8M15 5v8M9 13v6M15 13v6"/></svg><span class="wide">Download MIDI</span><span class="short">MIDI</span></button>
+          <details id="midi-options" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg><span>MIDI options</span></summary><div class="menu-body"><fieldset><legend>Export MIDI for a DAW</legend>
+                <label><input type="radio" name="midi-mode" value="mpe" checked> MPE</label>
+                <label><input type="radio" name="midi-mode" value="split"> Split tracks</label>
+                <label><input type="radio" name="midi-mode" value="tuning"> Notes + tuning files</label>
+              </fieldset>
+              <p id="midi-mode-help" class="subtle"></p>
+              <label id="midi-bend-row">Pitch-bend range <select id="midi-bend"></select></label>
+              <p id="midi-result" role="status"></p></div></details>
+        </div>
+        <div id="selection-menu" class="menu-pane" role="tabpanel" aria-label="Edit" hidden>
+          <button id="select-all" type="button" class="mc" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8M8 9h5M8 15h6"/></svg><span>Select all</span></button>
+          <button id="select-all-tracks" type="button" class="mc" disabled hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>All tracks</span></button>
+          <button id="delete" type="button" class="mc" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Delete</span></button>
+          <button id="cycle-selection" type="button" class="mc" aria-label="Next overlap" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h11v11H4ZM9 8V4h11v11h-5"/></svg><span class="wide">Next overlap</span><span class="short">Next</span></button>
+          <details id="note-values" class="menu-set"><summary class="mc" aria-label="Note values"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 7 20M17 4l-2 16M4 9h17M3 15h17"/></svg><span class="wide">Note values</span><span class="short">Values</span></summary><div class="menu-body"><p id="selection" class="sr-only">No selection</p>
             <p id="selection-summary" class="subtle">No events selected.</p>
     <form id="inspector" class="inspector" aria-label="Selected event inspector" hidden>
       <strong id="inspector-title">Selected event</strong>
@@ -87,9 +94,9 @@
       <button id="apply-event" type="submit">Apply</button><button id="reset-event" type="button">Reset</button>
       <span id="event-stored" class="subtle event-stored"></span>
       <span id="event-relative" class="subtle"></span>
-    </form>
-    <section id="transform-panel" class="identity-panel transform-panel" hidden aria-label="Pitch transformations">
- <details id="transform-controls"><summary>Transform pitch</summary>
+    </form></div></details>
+          <section id="transform-panel" class="identity-panel transform-panel" hidden aria-label="Pitch transformations">
+ <details id="transform-controls" class="menu-set"><summary class="mc" aria-label="Transform pitch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17h5v-5h5V7h6M17 4l3 3-3 3"/></svg><span class="wide">Transform pitch</span><span class="short">Transform</span></summary><div class="menu-body">
  <p id="transform-count" class="subtle"></p><p id="transform-source-state" class="subtle"></p>
  <div id="transform-fields">
  <label>Operation <select id="transform-kind"><option value="interval">Exact interval</option><option value="ed">Equal division steps</option><option value="convert">Convert degrees to intervals</option><option value="cents">Numerical cents</option><option value="quantize">Quantize group by knot</option><option value="retune">Retune each knot (shape change)</option></select></label>
@@ -102,9 +109,9 @@
  </div>
  <button type="button" id="transform-prepare">Preview transformation</button>
  <section id="transform-preview" hidden aria-label="Transformation preview"><p id="transform-summary" role="status"></p><p id="transform-viewport-note" class="subtle" role="status"></p><div id="transform-report"></div><button id="transform-apply" type="button">Apply preview</button><button id="transform-cancel" type="button">Cancel</button></section>
- <p id="transform-error" role="status" class="subtle"></p></details></section>
-    <section id="identity-panel" class="identity-panel" hidden aria-label="Musical pitch identity">
-      <details id="identity-controls"><summary>Pitch identity</summary>
+ <p id="transform-error" role="status" class="subtle"></p></div></details></section>
+          <section id="identity-panel" class="identity-panel" hidden aria-label="Musical pitch identity">
+      <details id="identity-controls" class="menu-set"><summary class="mc" aria-label="Pitch identity"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></svg><span class="wide">Pitch identity</span><span class="short">Identity</span></summary><div class="menu-body">
         <p id="identity-summary" class="subtle"></p>
         <p class="subtle">Binding is optional. Choose a specific root or nominal member, not the nearest guide.</p>
         <div id="identity-single">
@@ -119,56 +126,38 @@
           <button id="identity-apply" type="button">Apply preview</button><button id="identity-cancel" type="button">Cancel</button>
         </section>
         <p id="identity-error" role="status" class="subtle"></p>
-      </details>
+      </div></details>
     </section>
-          </section>
         </div>
-      </details>
-      <div class="buttons file-actions" role="group" aria-label="Project files">
-          <button id="new-project" type="button">New</button><button id="save" type="button">Save</button><button id="load" type="button">Load</button>
-          <input id="file" type="file" accept=".json,application/json" hidden>
-          <details id="midi-menu"><summary>Export</summary>
-            <div class="midi-panel" role="group" aria-label="Export">
-              <button id="export-audio" type="button" title="Stereo WAV · 48 kHz · 16-bit">Download WAV</button>
-              <details id="midi-options"><summary>MIDI options</summary>
-              <fieldset><legend>Export MIDI for a DAW</legend>
-                <label><input type="radio" name="midi-mode" value="mpe" checked> MPE</label>
-                <label><input type="radio" name="midi-mode" value="split"> Split tracks</label>
-                <label><input type="radio" name="midi-mode" value="tuning"> Notes + tuning files</label>
-              </fieldset>
-              <p id="midi-mode-help" class="subtle"></p>
-              <label id="midi-bend-row">Pitch-bend range <select id="midi-bend"></select></label>
-              </details>
-              <button id="midi-export" type="button">Download MIDI</button>
-              <p id="midi-result" role="status"></p>
-            </div>
-          </details>
-      </div>
-      <button type="button" id="view-menu" popovertarget="view-tools">View</button><p id="hint" class="hint">Drag a horizontal note at any pitch.</p>
-      <details id="more-menu">
-        <summary>More<span id="recovery-indicator"></span></summary>
-        <div class="more-panel">
-          <label class="volume-label">Volume <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
-        <label><input id="audition" type="checkbox" checked> Hear notes while drawing</label>
-        <label><input id="follow-playhead" type="checkbox"> Follow playhead</label>
-        <details name="more-options" id="audio-profile"><summary>Playback profile</summary><div class="sync-panel"><label>Profile <select id="profile-choice"></select></label><p id="profile-description" class="subtle"></p><button id="calibrate-device" type="button">Calibrate this device</button><p id="profile-info" role="status" class="subtle"></p><p id="playback-load" role="status" class="subtle">Audio load: not playing.</p><div id="overload-report" hidden><p id="overload-summary"></p><ol id="overload-list" class="subtle"></ol></div></div></details>
-        <details name="more-options" id="audio-sync"><summary>Audio sync</summary><div class="sync-panel"><p>Pause to adjust the line. If it arrives early, increase the delay. If it arrives late, reduce it or use a negative value. This browser remembers your setting.</p><label>Extra delay (ms) <input id="sync-delay" type="number" min="-1000" max="1000" step="1" value="0"></label><button id="apply-sync" type="button">Apply</button><button id="reset-sync" type="button">Reset</button><p id="sync-info" role="status" class="subtle">Audio not initialized.</p></div></details>
-          <details name="more-options" id="recovery-menu"><summary>Recovery</summary>
-            <div class="recovery-panel"><p id="recovery-message"></p>
+        <div id="view-menu" class="menu-pane" role="tabpanel" aria-label="View" hidden>
+          <button id="fit" type="button" class="mc" title="F: fit all"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><span>Fit all</span></button>
+          <button id="fit-pitch" type="button" class="mc" aria-label="Fit pitch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg><span class="wide">Fit pitch</span><span class="short">Pitch</span></button>
+          <button id="fit-selection" type="button" class="mc" aria-label="Fit selection" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></svg><span class="wide">Fit selection</span><span class="short">Selection</span></button>
+          <button id="reset-camera" type="button" class="mc" aria-label="Reset view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.200M4 4v5h5"/></svg><span class="wide">Reset view</span><span class="short">Reset</span></button>
+          <button id="center-playhead" type="button" class="mc" aria-label="Center playhead"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v4l-4 4-4-4ZM12 11v10"/></svg><span class="wide">Center playhead</span><span class="short">Playhead</span></button>
+          <label class="mc check"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M11 12h10M17 8l4 4-4 4"/></svg><span class="wide">Follow playhead</span><span class="short">Follow</span><input id="follow-playhead" type="checkbox" aria-label="Follow playhead"></label>
+          <label class="mc check phone-only"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M4 4v12M8 16h7M8 11h11M8 6h5"/></svg><span class="wide">Show overview bars</span><span class="short">Bars</span><input id="phone-bars" type="checkbox" aria-label="Show overview bars"></label>
+          <label class="position-field">Time <input id="seek" type="number" min="0" step="any" value="0" aria-label="Playback position in seconds">s</label>
+        <output id="position" for="seek" class="sr-only">0.00 s</output>
+        </div>
+        <div id="more-menu" class="menu-pane" role="tabpanel" aria-label="More" hidden>
+          <details id="audio-profile" class="menu-set"><summary class="mc" aria-label="Playback profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0M12 16l4-5"/></svg><span class="wide">Playback profile</span><span class="short">Profile</span></summary><div class="menu-body"><div class="sync-panel"><label>Profile <select id="profile-choice"></select></label><p id="profile-description" class="subtle"></p><button id="calibrate-device" type="button">Calibrate this device</button><p id="profile-info" role="status" class="subtle"></p><p id="playback-load" role="status" class="subtle">Audio load: not playing.</p><div id="overload-report" hidden><p id="overload-summary"></p><ol id="overload-list" class="subtle"></ol></div></div></div></details>
+          <details id="audio-sync" class="menu-set"><summary class="mc" aria-label="Audio sync"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2"/></svg><span class="wide">Audio sync</span><span class="short">Sync</span></summary><div class="menu-body"><div class="sync-panel"><p>Pause to adjust the line. If it arrives early, increase the delay. If it arrives late, reduce it or use a negative value. This browser remembers your setting.</p><label>Extra delay (ms) <input id="sync-delay" type="number" min="-1000" max="1000" step="1" value="0"></label><button id="apply-sync" type="button">Apply</button><button id="reset-sync" type="button">Reset</button><p id="sync-info" role="status" class="subtle">Audio not initialized.</p></div></div></details>
+          <details id="recovery-menu" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6ZM9 12l2 2 4-4"/></svg><span>Recovery</span></summary><div class="menu-body"><div class="recovery-panel"><p id="recovery-message"></p>
               <label id="recovery-source-label" hidden>Recovery copy <select id="recovery-source"></select></label><button id="restore-recovery" type="button" hidden>Restore working copy</button><button id="discard-recovery" type="button" hidden>Discard recovery</button><button id="export-recovery-raw" type="button" hidden>Export captured raw records</button><button id="reopen-recovery" type="button" hidden>Reconnect recovery</button>
-            </div>
-          </details>
-          <details name="more-options" id="shortcuts" class="shortcuts"><summary>Shortcuts</summary><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning panel</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></details>
-          <a class="app-link" href="https://generalizedtonnetz.nickvuci.com/" target="_blank" rel="noopener" aria-label="Open Generalized Tonnetz in a new tab" title="Generalized Tonnetz (new tab)">Generalized Tonnetz<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+            </div></div></details>
+          <details id="shortcuts" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></summary><div class="menu-body"><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning panel</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></div></details>
+          <a class="app-link mc" href="https://generalizedtonnetz.nickvuci.com/" target="_blank" rel="noopener" aria-label="Open Generalized Tonnetz in a new tab" title="Generalized Tonnetz (new tab)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 18h16ZM12 4v14M8 11h8"/></svg><span class="wide">Generalized Tonnetz</span><span class="short">Tonnetz</span></a>
           <div id="evaluation-links" class="evaluation-links" aria-label="Evaluation tools" hidden>
       <a id="open-test-mode" target="_blank" rel="noopener">Test Mode</a>
       <button id="report-feedback" type="button">Report feedback</button>
     </div>
         </div>
-      </details>
-    </section>
-    </div>
-      <button id="scroll-forward" title="Scroll menu right" aria-label="Scroll menu right">›</button>
+        <span id="recovery-status" class="sr-only" role="status">No recovery copy yet.</span>
+        <span id="edit-action" class="subtle sr-only" aria-live="polite">No editing actions</span>
+        <p id="hint" hidden></p>
+      </div>
+      <span id="document-state" class="subtle">No changes</span>
       <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
     </div>
     <div class="mixer-row">
@@ -255,19 +244,6 @@
         <input id="sound-asset-file" type="file" accept="audio/*,.f32,.f32le" hidden>
       </label>
     </section>
-    <div id="view-tools" popover>          <div class="fit-controls" role="group" aria-label="View controls">
-
-            <button id="fit" title="F: fit all">Fit all</button><button id="fit-pitch" aria-label="Fit pitch">Fit pitch</button>
-          <button id="fit-selection" disabled>Fit selection</button><button id="reset-camera" type="button" title="Reset time and pitch view">Reset view</button>
-          </div>
-      <div class="jump-row">
-
-        <label class="position-field">Time <input id="seek" type="number" min="0" step="any" value="0" aria-label="Playback position in seconds">s</label>
-        <output id="position" for="seek" class="sr-only">0.00 s</output>
-        <label class="phone-only"><input id="phone-bars" type="checkbox"> Show overview bars</label>
-        <button id="center-playhead" title="Center time view on playhead">Center playhead</button>
-        </div>
-    </div>
     <div class="workspace">
       <section class="editor" aria-label="Pitch and time editor">
         <button id="enable-sound" type="button" class="enable-sound" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>Turn on sound</button>

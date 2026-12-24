@@ -11,13 +11,13 @@ export async function verifySystems(browser,url){
   await page.goto(url);
   await q('#status').filter({hasText:'Ready.'}).waitFor();
   assert.ok(await q('#selection-menu').isHidden());
-  assert.ok(await q('#scroll-forward').isHidden());
   assert.ok(await q('#master-volume').isHidden());
-  await q('#more-menu > summary').click();
+  await q('[aria-controls=sound-menu]').click();
   assert.ok(await q('#master-volume').isVisible());
+  await q('[aria-controls=more-menu]').click();
   await q('#audio-sync summary').click();
   assert.ok(await q('#sync-delay').isVisible());
-  await q('#view-menu').click();
+  await q('[aria-controls=view-menu]').click();
   assert.ok(await q('#master-volume').isHidden());
   assert.ok(await q('#seek').isVisible());
   await q('#reset-camera').click();
@@ -137,13 +137,12 @@ export async function verifySystems(browser,url){
   await q("#simple-rhythm .lane-title button").click();
   // The phone layout has a check of its own in phone-browser.mjs; its panels hold the same editors.
   await page.setViewportSize({width:390,height:844});
-  assert.ok(await q('#scroll-forward').isVisible());
-  await q('#more-menu > summary').click();
+  await q('[aria-controls=more-menu]').click();
   await q('#recovery-menu > summary').click();
   assert.ok(await q('#recovery-message').isVisible());
-  const panel=await q('.more-panel').boundingBox();
+  const panel=await q('#recovery-menu .menu-body').boundingBox();
   assert.ok(panel.x>=0&&panel.x+panel.width<=390);
-  await q('#more-menu > summary').click();
+  await q('[aria-controls=more-menu]').click();
   await q('#beat-list .system-tag').first().click();
   await q('#pitch-list .system-tag').first().click();
   await checkTuning();

@@ -23,7 +23,7 @@ export async function verifyTouchNavigation(browser,url){
   await q('#status').filter({hasText:'Ready.'}).waitFor();
   assert.equal(await q('#sync-delay').inputValue(),'110');
   assert.match(await q('#sync-info').textContent(),/Extra delay: 110 ms/);
-  await q('#more-menu > summary').tap();
+  await q('[aria-controls=more-menu]').tap();
   await q('#audio-sync > summary').tap();
   await q('#reset-sync').tap();
   await page.addInitScript(()=>{
@@ -74,7 +74,7 @@ export async function verifyTouchNavigation(browser,url){
     assert.equal(await q('.event').count(),0);
     assert.ok(await q('#undo').isDisabled());
     if(focus)await q('#exit-focus').tap();
-    await q('#view-menu').tap();await q('#reset-camera').tap();
+    await q('[aria-controls=view-menu]').tap();await q('#reset-camera').tap();
    }
   }
   assert.equal(await page.evaluate(()=>__drawStarts.length),0,'simultaneous pinch must stay silent');
