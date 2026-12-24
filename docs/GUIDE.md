@@ -15,7 +15,6 @@ The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**.
 Everything below works the same on a narrow screen. Only the places differ.
 
 - The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
-- Tap a track's name to work on it, and again for its settings.
 - **Tuning**, **Rhythm**, **Track** and **Sound** open as one sheet under the notes. Tap a tuning's or rhythm's name, the tempo or a track's name to open it, and switch with the tabs.
 - The bottom bar has playback, the drawing tool, **Erase** and undo. The drawing button shows the tool in hand: hold it and slide up, or tap it, for another.
 - With notes selected, the row above it has **Copy**, **Duplicate** and **Delete**.
@@ -34,9 +33,9 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 ## Tracks
 
-Tap a track's number to work on it, its name for its settings, and **+** for a new one with the same settings. The panel shows one track at a time; tap another name to turn to that one. **M** mutes it and the slider sets its level. Both last until you open another project, and they apply to WAV files too.
+Tap a track to work on it, tap it again for its settings, and tap **+** for a new one with the same settings. The panel shows one track at a time; tap another to turn to that one. Drag up or down on a track for its level: its colour stands as high as the level is. The speaker mutes it. Level and mute last until you open another project, and they apply to WAV files too.
 
-With more than one track, each has its own colour, on its number and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
+With more than one track, each has its own colour, on its block and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 
 A track has its own tuning, root, rhythm and instrument. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
 

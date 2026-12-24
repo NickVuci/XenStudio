@@ -17,20 +17,11 @@ main:not(.canvas-focus) .command-line{flex:none;height:48px;padding:0 2px 0 8px;
 main .command-line .nv-home{width:44px;min-height:44px}
 main .command-line .nv-home .mark{width:40px}
 main .command-line #focus-canvas{width:44px;min-height:44px;padding:0;border:0;background:none;align-items:center;justify-content:center}
-main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:60px;padding:0 2px 0 8px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
-main:not(.canvas-focus) .mixer-row #track-strip{flex:0 1 auto;max-width:none;gap:4px;scrollbar-width:none}
-main .track-channel{width:112px;grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:30px 24px;gap:0 2px;padding:0;border:0;background:none}
-main .track-channel .track-number{display:none}
-main .track-channel .track-title{grid-area:1/1;min-height:30px;justify-content:flex-start;gap:6px;padding:0 4px;width:100%;font-size:13px;font-weight:500;color:var(--text)}
-main .track-channel .track-title::before{content:"";flex:none;width:10px;height:10px;background:var(--voice,var(--accent))}
-main .track-channel:has(.track-number[aria-pressed=true]) .track-title{background:var(--quiet);box-shadow:inset 0 -2px 0 var(--accent)}
-main .track-channel .track-title small{display:none}
-main .track-channel:has(.track-mute[aria-pressed=true]) .track-title span{opacity:.5;text-decoration:line-through}
-main .track-channel input[type=range]{grid-area:2/1;height:24px;min-height:0;width:100%}
-main .track-channel .track-mute{grid-area:1/2/3/3;min-height:54px;font-weight:500;color:var(--muted);background:none;border:0}
-main .track-channel .track-mute[aria-pressed=true]{color:var(--panel);background:var(--burgundy)}
-main .track-channel:only-child{width:200px}
-main .track-channel:first-child:nth-last-child(2),main .track-channel:first-child:nth-last-child(2)~.track-channel{width:150px}
+main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:68px;padding:0 2px 0 4px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
+main:not(.canvas-focus) .mixer-row #track-strip{flex:1;max-width:none;gap:4px;scrollbar-width:none}
+main .track-channel{flex:1 0 82px;min-width:0;max-width:200px;height:60px}
+main .track-channel::before{border-top:2px solid var(--c)}
+main .track-channel .track-title{padding:4px 4px 6px 7px;font-size:12px}
 main #quick-track{width:36px;flex:none;padding:0;min-height:44px;border:0;background:none;color:var(--muted)}
 
 /* The piano roll */
@@ -141,16 +132,17 @@ main .command-line #focus-canvas{grid-area:1/4;min-height:40px}
 main #menu-tabs{grid-area:2/1/3/-1;gap:0;background:var(--well)}
 main #menu-tabs button{flex:1;min-height:44px;padding:0;color:var(--text);font-weight:500}
 main #menu-tabs button[aria-selected=true]{color:var(--accent);background:var(--panel);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
+#save.dirty::after{top:17px;right:calc(50% - 17px)}
 /* The words beside the name say it here. */
 main .command-line:has(#save.dirty) #file-menu-tab::after{content:none}
-main:not(.canvas-focus) #commands{position:absolute;inset:100% 0 auto;z-index:24;height:59px;margin:0;padding:0 2px;border:0;background:var(--panel);overflow-y:hidden}
+main:not(.canvas-focus) #commands{position:absolute;inset:100% 0 auto;z-index:24;height:67px;margin:0;padding:0 2px;border:0;background:var(--panel);overflow-y:hidden}
 main #commands[data-open=false]{z-index:auto;visibility:hidden;pointer-events:none}
 main #commands[data-open=false] .sound-picker-body{visibility:visible;pointer-events:auto}
 .menu-pane{gap:0;align-items:stretch}
 .menu-pane>*,.menu-pane>* .menu-set{flex:1 0 auto}
 .menu-pane .wide{display:none}
 .menu-pane .short{display:inline}
-.mc{flex-direction:column;justify-content:center;gap:5px;min-width:40px;min-height:59px;padding:0 2px;font-size:11px}
+.mc{flex-direction:column;justify-content:center;gap:5px;min-width:40px;min-height:67px;padding:0 2px;font-size:11px}
 .menu-pane .ic{width:22px;height:22px}
 .menu-pane .volume-label{flex:1 1 130px;padding:0 12px}
 .menu-pane .volume-label input{flex:1;width:60px;height:44px}
@@ -162,7 +154,7 @@ main #commands[data-open=false] .sound-picker-body{visibility:visible;pointer-ev
 
 /* The Instrument panel is inside its command, which opens and closes the sheet. */
 main #commands #sound-picker[open]>.sound-picker-body{padding:0 12px}
-main #commands #sound-picker[open]>summary{position:relative;width:auto;min-height:59px;padding:0 2px;justify-content:center;border:0;font-weight:inherit;color:var(--accent);background:var(--quiet)}
+main #commands #sound-picker[open]>summary{position:relative;width:auto;min-height:67px;padding:0 2px;justify-content:center;border:0;font-weight:inherit;color:var(--accent);background:var(--quiet)}
 main[data-sheet=sound] #commands,main[data-sheet=sound] #commands[data-open=false]{z-index:51}
 main #commands #sound-picker[open]>summary::after{content:none}
 
@@ -188,3 +180,8 @@ main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hid
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
 }
 @media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i{display:none}}
+/* A short phone keeps its room for the notes. */
+@media(max-width:600px) and (max-height:700px){
+main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}
+main .command-line :is(.nv-home,#focus-canvas){min-height:34px}
+}

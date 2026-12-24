@@ -11,7 +11,6 @@ import {HYBRID_BANK} from '@nickvuci/xensound/synthesis';
 import {describeSystem} from './guide-editor.mjs';
 // Quick picks: the reference sine and the Classic and Spectral hybrid patches (the full bank is in the Instrument panel).
 const presets=[...BUILTIN_PRESETS,...HYBRID_BANK.filter(e=>['Classic','Spectral'].includes(e.family)&&e.preset.values['a.mode']!=='sample').map(e=>e.preset)];
-import {isPhone} from './phone.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 
@@ -39,6 +38,20 @@ export function tuningPairs(context,key){
  const refs=context?.collection.references??[];
  const ref=key===RAIL_TUNING?refs.find(r=>r.id===RAIL_SCALE)??refs.find(r=>r.id===RAIL_TUNING):refs.find(r=>r.id===key);
  return ref?ref.members.map(m=>({referenceId:ref.id,memberId:m.id})):null;
+}
+
+/** Dragging up or down anywhere on a track changes its level, a percent for each pixel. A press that moves is not a click. */
+function dragLevel(group,read,write){
+ let from=null,moved=false;
+ group.addEventListener('pointerdown',e=>{moved=false;from=e.isPrimary&&!e.button?{y:e.clientY,level:read()}:null;});
+ group.addEventListener('pointermove',e=>{
+  if(!from||!e.isPrimary)return;
+  const up=from.y-e.clientY;
+  if(!moved){if(Math.abs(up)<6)return;moved=true;group.setPointerCapture(e.pointerId);group.dataset.dragging='true';}
+  write(Math.max(0,Math.min(100,Math.round(from.level+up))));
+ });
+ for(const end of ['pointerup','pointercancel'])group.addEventListener(end,()=>{from=null;delete group.dataset.dragging;});
+ group.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation();}},true);
 }
 
 export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,recording=()=>null,onError=()=>{}}){
@@ -70,17 +83,17 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
    stripKey=next;
    trackMix.retain(new Set(list.map(t=>t.id)));
    const voices=trackVoices(list);
-   strip.replaceChildren(...list.map((t,index)=>{
+   strip.replaceChildren(...list.map(t=>{
     const group=el('div',null,{class:'track-channel',role:'group','aria-label':t.name});paint(group,voices.get(t.id));
-    const pick=el('button',String(index+1),{type:'button',class:'track-number',title:'Switch to '+t.name,'aria-label':'Switch to '+t.name});
-    pick.onclick=()=>activate(t.id);
-    const title=el('button',null,{type:'button',class:'track-title',title:'Track settings · '+t.name,'aria-label':'Settings for '+t.name,popovertarget:'track-settings'});
+    // The whole block is the track: its name chooses it, and opens its settings once it is chosen. Settings that are open
+    // already stay open, and turn to this track.
+    const title=el('button',null,{type:'button',class:'track-title',popovertarget:'track-settings'});
     const value=el('small');
     title.append(el('span',t.name),value);
-    // There is no number to tap on a phone: the name chooses the track, and opens its settings once it is chosen.
-    // Settings that are open already stay open, and turn to this track.
-    title.onclick=e=>{if(t.id!==activeId&&(isPhone()||$('track-settings').matches(':popover-open')))e.preventDefault();activate(t.id);};
-    const mute=el('button','M',{type:'button',class:'track-mute','aria-label':'Mute '+t.name});
+    title.onclick=e=>{if(t.id!==activeId)e.preventDefault();activate(t.id);};
+    const mute=el('button',null,{type:'button',class:'track-mute','aria-label':'Mute '+t.name});
+    mute.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path class="track-on" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="track-off" d="m16 9 5 6m0-6-5 6"/></svg>';
+    // For the keyboard and screen readers. A pointer drags the block itself.
     const volume=el('input',null,{type:'range',min:0,max:100,'aria-label':'Volume of '+t.name});
     function refresh(){
      const state=trackMix.read(t.id);
@@ -88,12 +101,14 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
      mute.title=(state.muted?'Unmute ':'Mute ')+t.name;
      volume.value=state.volume;
      volume.setAttribute('aria-valuetext',state.volume+'%');
+     group.style.setProperty('--level',state.volume+'%');
      value.textContent=state.muted?'Muted':state.volume+'%';
     }
     mute.onclick=()=>{trackMix.set(t.id,{muted:!trackMix.read(t.id).muted});refresh();};
     volume.oninput=()=>{trackMix.set(t.id,{volume:volume.valueAsNumber});refresh();};
+    dragLevel(group,()=>trackMix.read(t.id).volume,level=>{trackMix.set(t.id,{volume:level});refresh();});
     refresh();
-    group.append(pick,title,mute,volume);
+    group.append(title,mute,volume);
     return group;
    }));
    shown=null;
@@ -102,7 +117,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   shown=activeId;
   list.forEach((t,i)=>{
    const group=strip.children[i],selected=t.id===activeId;
-   group.firstChild.setAttribute('aria-pressed',String(selected));
+   const title=group.firstChild,does=(selected?'Settings for ':'Switch to ')+t.name;
+   title.setAttribute('aria-pressed',String(selected));title.setAttribute('aria-label',does);title.title=does+' · Drag up or down for its level';
    if(selected)group.scrollIntoView({block:'nearest',inline:'nearest'});
   });
  }
