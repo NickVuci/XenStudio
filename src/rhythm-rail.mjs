@@ -139,10 +139,12 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
  $('rhythm-new-anchor').addEventListener('change',()=>{view=Object.freeze({...view,newAnchor:$('rhythm-new-anchor').value});render();onFunctions('newAnchor');});
  $('rhythm-anchor-chip').addEventListener('click',()=>{open('editing');$('rhythm-new-anchor').focus({preventScroll:true});});
  $('rhythm-coincidence').addEventListener('change',()=>{view=Object.freeze({...view,coincidence:$('rhythm-coincidence').value});onFunctions('coincidence');});
+ $('metronome').onclick=()=>$('rhythm-click').click();
  $('rhythm-click-end').addEventListener('change',()=>{view=Object.freeze({...view,clickEnd:$('rhythm-click-end').valueAsNumber});onFunctions('clickEnd');});
  function writeInputs(){
   const d=doc(),grids=(d.rhythm?.grids.length??0)>0,mapped=!!d.project.tempoMap;
   for(const [kind,id] of Object.entries({guides:'rhythm-show',snap:'rhythm-snap',click:'rhythm-click'})){$(id).checked=view[kind];$(id).disabled=!grids;}
+  $('metronome').setAttribute('aria-pressed',String(view.click));$('metronome').disabled=!grids;
   $('rhythm-coincidence').disabled=!grids;$('rhythm-coincidence').value=view.coincidence;
   $('rhythm-new-anchor').disabled=!mapped;$('rhythm-new-anchor').value=view.newAnchor;
   $('rhythm-click-only').disabled=!view.click;$('rhythm-click-only').checked=view.clickOnly;

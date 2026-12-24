@@ -420,8 +420,15 @@ fifth 3/2</textarea></label>
             <div class="systems-group">
               <button id="add-rhythm" type="button" popovertarget="new-beat" aria-label="Add rhythm" title="Add rhythm" aria-describedby="rhythm-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <div id="beat-list"></div>
+              <!-- What playback does with the rhythm. In focus view these are in the bar below (app.mjs). -->
+              <div id="play-options" role="group" aria-label="Playback options">
+                <button id="metronome" type="button" class="transport-button" aria-label="Metronome" aria-pressed="false" title="Metronome"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5ZM12 16l6-11M6.500 15h11"/></svg></button>
+                <button id="loop" type="button" class="transport-button" aria-label="Loop project" aria-pressed="false" title="Loop project · L"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 4 4-4 4M19 7H7a4 4 0 0 0-4 4v2m6 8-4-4 4-4M5 17h12a4 4 0 0 0 4-4v-2"/></svg></button>
+                <button id="mic" type="button" class="transport-button" popovertarget="mic-panel" title="Microphone and recordings" aria-label="Microphone and recordings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
+          </button>
+              </div>
               <button id="phone-tempo" type="button" class="phone-only" aria-label="Tempo and rhythm" hidden></button>
-              <span class="lane-label">Rhythm lane</span>
               <span id="rhythm-rail-summary" hidden></span>
             </div>
           </div>
@@ -595,21 +602,17 @@ fifth 3/2</textarea></label>
       <button id="sheet-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
     </div>
     <footer class="roll-controls" aria-label="Playback and editing">
+      <div class="history-buttons" role="group" aria-label="Edit history">
+        <button id="undo" type="button" disabled title="Ctrl/Command+Z"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg><span>Undo</span></button><button id="redo" type="button" disabled title="Ctrl/Command+Shift+Z"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg><span>Redo</span></button>
+      </div>
       <div class="transport-buttons" role="group" aria-label="Playback controls">
+          <button id="stop" type="button" class="transport-button" aria-label="Stop" title="Stop and return to beginning · Home"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
           <button id="play" type="button" class="transport-button" aria-label="Play" title="Play · Space toggles play/pause"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><path d="M7 4v16l14-8z"/></svg></button>
           <button id="pause" type="button" disabled class="transport-button" aria-label="Pause" title="Pause · Space toggles play/pause"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
-          <button id="stop" type="button" class="transport-button" aria-label="Stop" title="Stop and return to beginning · Home"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
-          <button id="loop" type="button" class="transport-button" aria-label="Loop project" aria-pressed="false" title="Loop project · L"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 4 4-4 4M19 7H7a4 4 0 0 0-4 4v2m6 8-4-4 4-4M5 17h12a4 4 0 0 0 4-4v-2"/></svg></button>
-          <button id="mic" type="button" class="transport-button" popovertarget="mic-panel" title="Microphone and recordings" aria-label="Microphone and recordings">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
-          </button>
         </div>
       <div class="buttons tool-modes" role="group" aria-label="Drawing tool">
         <button type="button" id="draw-tool" aria-controls="draw-choices" aria-expanded="false" aria-pressed="true" data-help="Tap or hold and slide to choose Note, Curve or Select"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M3 9v6M21 9v6"/></svg><span>Draw<small>Note</small></span><i aria-hidden="true"></i></button>
         <button type="button" id="erase" aria-label="Erase" aria-pressed="false" data-help="Tap or sweep across notes on the active track · E"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14 14 3l7 7-10 11H8zM8 9l7 7M11 21h10"/></svg><span>Erase</span></button>
-      </div>
-      <div class="history-buttons" role="group" aria-label="Edit history">
-        <button id="undo" type="button" disabled title="Ctrl/Command+Z"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg><span>Undo</span></button><button id="redo" type="button" disabled title="Ctrl/Command+Shift+Z"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg><span>Redo</span></button>
       </div>
     </footer>
     <span id="pointer-readout" class="sr-only" aria-label="Pointer coordinates"></span>

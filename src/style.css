@@ -635,7 +635,6 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #pitch-stack .lane-label,#pitch-stack .system-tag,#pitch-density{writing-mode:vertical-rl;transform:rotate(180deg);align-self:center}
 .lane-label{flex:none;color:var(--muted);font-size:11px;line-height:1.2;letter-spacing:.03em;white-space:nowrap}
 #pitch-stack .lane-label{margin-bottom:6px}
-#systems .lane-label{margin-right:6px}
 #pitch-density{white-space:nowrap}
 #pitch-stack #add-tuning,#systems #add-rhythm{display:grid;place-items:center;flex:none;align-self:center;width:32px;height:32px;min-height:0;min-width:0;padding:0;border-radius:7px}
 #pitch-stack #add-tuning:hover,#systems #add-rhythm:hover{border-color:var(--accent)}
@@ -704,8 +703,7 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 .roll-controls{display:flex;align-items:center;justify-content:center;gap:16px;min-width:0;padding:3px 5px;border:1px solid var(--border);border-radius:9px;background:var(--panel);position:sticky;bottom:0;z-index:21}
 .roll-controls>div{display:flex;align-items:center;flex-wrap:nowrap;gap:3px}
 .roll-controls button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:0 10px;font-size:12px;font-weight:550;border-radius:6px;touch-action:manipulation}
-.roll-controls .transport-button{padding:0;width:35px}
-.roll-controls #play{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.roll-controls .transport-button{padding:0;width:52px}
 .roll-controls .tool-modes button{min-width:66px}
 .roll-controls .history-buttons button{border-color:transparent;color:var(--title)}
 .roll-controls #redo svg{transform:scaleX(-1)}
@@ -732,7 +730,7 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #mic.listening,#mic-listen[aria-pressed=true]{color:var(--panel);background:var(--accent)}
 #mic.recording,#mic-record{color:var(--panel);background:var(--record);border-color:var(--record)}
 #mic.recording::after{background:var(--panel)}
-#mic-panel{color:var(--text);background:var(--panel);border:1px solid var(--border);box-shadow:0 6px 28px #13294729;border-radius:12px;padding:12px;position:fixed;inset:auto 0 calc(56px + env(safe-area-inset-bottom)) 0;margin:auto;width:min(368px,96vw);max-height:calc(95dvh - 58px);overflow:auto;font-size:13px}
+#mic-panel{color:var(--text);background:var(--panel);border:1px solid var(--border);box-shadow:0 6px 28px #13294729;border-radius:12px;padding:12px;position:fixed;inset:auto 0 calc(116px + env(safe-area-inset-bottom)) 0;margin:auto;width:min(368px,96vw);max-height:calc(95dvh - 58px);overflow:auto;font-size:13px}
 #mic-panel:popover-open{display:grid;gap:10px}
 #mic-panel [hidden]{display:none}
 .mic-row{display:flex;align-items:center;gap:8px;min-width:0}
@@ -848,7 +846,6 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #quick-delete{color:var(--alert)}
 #deselect svg{display:none}
 #quick-track{font-size:19px;color:var(--accent);flex:none}
-#loop[aria-pressed=true]{background:var(--accent);color:var(--panel)}
 main.canvas-focus .roll-controls{position:relative}
 .canvas-focus #clipboard-tools{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 8px);justify-content:center;background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:0 2px 8px #15244220;padding:3px}
 @media(max-width:760px){
@@ -991,3 +988,24 @@ summary.mc::-webkit-details-marker{display:none}
 .menu-body dl{gap:7px 12px}
 main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--accent)}
 @media(max-width:520px){.command-line #focus-canvas{font-size:0;padding:0}}
+
+/* Play, Draw and Undo are what the hands go back to, so they are big. Playback options are in the rhythm lane above. */
+@media(min-width:601px){
+ .roll-controls{gap:8px;padding:6px}
+ .roll-controls button,.roll-controls .transport-button{min-height:46px}
+ .roll-controls :is(#undo,#redo,#erase){min-width:84px}
+ .roll-controls #draw-tool{min-width:120px}
+ .roll-controls .tool-modes{padding:0;gap:8px;background:none}
+ .roll-controls .tool-modes button:not([aria-pressed=true]){border-color:var(--border)}
+ .roll-controls :is(#play,#pause){width:112px}
+}
+.roll-controls :is(#play,#pause){border-color:var(--text);background:var(--text);color:var(--panel)}
+.roll-controls :is(#play,#pause):disabled{display:none}
+.roll-controls :is(#play,#pause) svg{width:24px;height:24px}
+#play-options{display:flex;flex:none;gap:2px;margin-left:auto}
+#play-options button,#play-options button[aria-pressed=true]{width:40px;min-height:32px;padding:0;border:0;border-radius:7px;background:none;color:var(--text);box-shadow:none}
+#play-options button:hover{background:var(--bg)}
+#play-options :is(button[aria-pressed=true],#mic.listening){background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+#play-options #mic.recording{background:var(--record);color:var(--panel)}
+.roll-controls #play-options{margin:0}
+#systems #play-options #mic:not(.listening,.recording){background:none;color:var(--text)}
