@@ -1,6 +1,7 @@
 /* eslint-env browser */
 // The Studio on a phone: up to 600 px wide. Its looks are in phone.css. Nothing here has a control of its own that the
-// wider page lacks. The same panels open as one sheet between the piano roll and the bottom bars, one at a time. The menu
+// wider page lacks. What is changed most opens on a card beside what was tapped (phone-card.mjs). The whole panels open as
+// one sheet between the piano roll and the bottom bars, one at a time. The menu
 // (menu.mjs) has the page's own tabs and commands.
 import {formatExact} from 'xencore/project';
 
@@ -12,7 +13,7 @@ export const isPhone=()=>!!narrow?.matches;
 const BARS_KEY='nv:studio:phone-bars';
 const number=text=>{const [a,b=1]=String(text).split('/').map(Number);return a/b;};
 
-export function installPhone({roll,host,tuning,rhythm}){
+export function installPhone({roll,host,tuning,rhythm,card}){
  const main=document.querySelector('main'),sound=$('sound-picker'),tracks=$('track-settings');
  let shown='';
  const panels={
@@ -23,10 +24,10 @@ export function installPhone({roll,host,tuning,rhythm}){
  };
  /** Show what is open. When a second one has just opened, it takes the place of the first. */
  function sync(){
-  if(!isPhone()){main.removeAttribute('data-sheet');shown='';return;}
+  if(!isPhone()){main.removeAttribute('data-sheet');shown='';card.close();return;}
   const open=Object.keys(panels).filter(name=>panels[name].open());
   const next=open.find(name=>name!==shown)??open[0]??'';
-  shown=next;
+  shown=next;if(next)card.close();
   for(const name of open)if(name!==next)panels[name].set(false);
   main.dataset.sheet=next;
   for(const b of $('sheet-tabs').querySelectorAll('[data-sheet-tab]'))b.setAttribute('aria-pressed',String(b.dataset.sheetTab===next));
@@ -56,7 +57,13 @@ export function installPhone({roll,host,tuning,rhythm}){
 
  for(const b of $('sheet-tabs').querySelectorAll('[data-sheet-tab]'))b.onclick=()=>show(b.dataset.sheetTab);
  $('sheet-close').onclick=()=>{show('');$('canvas').focus({preventScroll:true});};
- $('phone-tempo').onclick=()=>show(rhythm.expanded()?'':'rhythm');
+ $('phone-tempo').onclick=()=>{if(rhythm.expanded()||!card.toggle('tempo'))show(rhythm.expanded()?'':'rhythm');};
+ card.onSheet(show);
+ // A track that is chosen already opens its card. Bubbling, so that a drag for the level is not a tap.
+ $('track-strip').addEventListener('click',e=>{
+  if(!isPhone()||e.defaultPrevented||shown==='track'||!e.target.closest('.track-title'))return;
+  e.preventDefault();card.toggle('track');
+ });
 
  // Two fingers pan and zoom, so the overview bars and the exact ends of the view are off until asked for.
  const bars=$('phone-bars');

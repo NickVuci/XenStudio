@@ -3,7 +3,7 @@
 import * as math from 'xencore';
 import {
   describeTuning,mosModes,periodText,centsOf,parsePeriod,intervalSpecText,tuningSpec,JI_PRESETS,TEMPERAMENT_PRESETS,presetMappingKey,
-  proposeTonalContext,affectedDependencies
+  proposeTonalContext,affectedDependencies,dependencyOptions
 } from 'xencore/project';
 
 const families={equal:'Equal division',just:'Just intonation',mos:'MOS scale',temperament:'Temperament'};
@@ -73,6 +73,17 @@ function propose(c,old,values){
  }
  const plan=proposeTonalContext(context,old?{kind:'replace',spec,continuity:true}:{kind:'create',spec});
  return {plan,id};
+}
+
+/** What to do with the notes tied to a tuning that changes: they 'follow' it, or 'preserve' their pitch. */
+export function answerFor(project,plan,mode){
+ const choices=affectedDependencies(project,plan).map(a=>a.canRetain?{eventId:a.eventId,kind:'retain',mode}:{eventId:a.eventId,kind:'detach'});
+ return dependencyOptions(project,plan,choices);
+}
+/** Change some of an added tuning's values and leave the others. Returns what commit() takes. */
+export function planSystem(project,ref,patch,mode){
+ const {plan,id}=propose(project.context,ref,{rootHz:ref.rootHz,...describeSystem(ref),...patch});
+ return {plan:affectedDependencies(project,plan).length?{context:plan.context,options:answerFor(project,plan,mode)}:plan,id};
 }
 
 export function createGuideEditor({host,commit,onDone,onAdvanced}){
@@ -149,9 +160,20 @@ export function createGuideEditor({host,commit,onDone,onAdvanced}){
     const d=host.snapshot().value;
     if(old&&!d.project.context?.collection.references.includes(old))throw Error('This reference changed. Reopen it before editing.');
     const {plan,id}=propose(d.project.context,old,{family,mappingKey,...Object.fromEntries(new FormData(form))});
-    if(affectedDependencies(d.project,plan).length)throw Error('Bound notes need a retuning choice. Use Advanced references.');
-    commit(plan,id,!!old);
-    close();onDone(id);
+    const save=ready=>{commit(ready,id,!!old);close();onDone(id);};
+    const tied=affectedDependencies(d.project,plan).length;
+    if(!tied){save(plan);return;}
+    // The notes tied to this tuning have two ways to go. Neither is taken without asking.
+    error.textContent=tied+(tied===1?' note is':' notes are')+' tied to this tuning.';
+    actions.replaceChildren(...[['follow','Move with tuning'],['preserve','Keep pitch']].map(([mode,text])=>{
+     const b=document.createElement('button');b.type='button';b.dataset.tied=mode;b.textContent=text;
+     b.onclick=()=>{try{
+      if(host.snapshot().value!==d)throw Error('The project changed. Reopen this tuning first.');
+      save({context:plan.context,options:answerFor(d.project,plan,mode)});
+     }catch(err){error.textContent=err.message;}};
+     return b;
+    }));
+    actions.firstChild.focus({preventScroll:true});
    }catch(err){error.textContent=err.message;}
   };
  }

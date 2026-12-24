@@ -190,3 +190,30 @@ main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}
 main .command-line :is(.nv-home,#focus-canvas){min-height:34px}
 main:not(.canvas-focus) .roll-controls :is(.transport-button,.history-buttons button,.tool-modes button){min-height:48px}
 }
+
+/* The card beside what was tapped (phone-card.mjs). The notes keep their place behind it. */
+@media(max-width:600px){
+main #phone-card{position:fixed;z-index:50;width:min(372px,calc(100vw - 16px));padding:4px 16px 6px;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text);border:1px solid var(--border);box-shadow:0 16px 44px #0a163045;font:500 15px/1.3 var(--font)}
+main [data-card]{outline:2px solid var(--accent);outline-offset:-2px}
+main #phone-card header{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-right:-10px}
+main #phone-card h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--title);font:600 25px/1.15 "Cormorant Garamond",Georgia,serif}
+main #phone-card button{min-width:48px;min-height:48px;margin:0;padding:0 4px;border:1px solid var(--border);background:none;color:var(--text);font:600 15px/1.1 var(--font);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+main #phone-card button:active{background:var(--quiet)}
+main #phone-card .card-close{flex:none;border:0;font-size:24px}
+main #phone-card .card-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;min-height:56px;padding:4px 0}
+main #phone-card .card-row+.card-row{border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+main #phone-card .card-row.under{grid-template-columns:minmax(0,1fr);gap:8px;padding:9px 0 10px}
+main #phone-card .card-row small{display:block;color:var(--muted);font:12px var(--mono)}
+main #phone-card .card-step{display:flex;align-items:center;gap:4px}
+main #phone-card .card-step button{font-size:22px;font-weight:500;padding:0}
+main #phone-card .card-step .far{font-size:14px;font-weight:600;color:var(--muted)}
+main #phone-card output{min-width:58px;text-align:center;font:500 22px/1 "Secor Signs",var(--mono);font-variant-numeric:tabular-nums}
+main #phone-card .card-choices{display:grid;grid-template-columns:var(--columns);gap:4px}
+main #phone-card .card-choices button{font-size:14px;font-variant-numeric:tabular-nums}
+main #phone-card .card-choices button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--on-blue)}
+main #phone-card .card-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:0;border:0;background:none;font-weight:500;text-align:left}
+main #phone-card .card-switch::after{content:"";flex:none;width:52px;height:31px;border-radius:16px;background:radial-gradient(circle at 15.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--muted)}
+main #phone-card .card-switch[aria-checked=true]::after{background:radial-gradient(circle at 36.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--accent)}
+main #phone-card select{width:100%;min-height:50px;padding:0 10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:600 16px var(--font)}
+main #phone-card .card-more{display:block;width:100%;padding:0;border:0;color:var(--accent);font-size:14px;text-align:left}
+}
