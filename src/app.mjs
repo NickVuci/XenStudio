@@ -347,7 +347,7 @@ roll.on('timeline',({end,whole})=>{$('time-domain-end').textContent=fmt(end)+' s
 roll.on('notice',({message,error,edit})=>status(message,error,{edit}));
 roll.on('editstart',()=>stopPlayback());
 roll.on('edit',committed);
-roll.on('tool',({tool})=>{syncDrawTool(tool);updateToolHint();});
+roll.on('tool',({tool})=>{syncDrawTool(tool==='hand'?'note':tool);updateToolHint();});
 roll.on('clipboard',()=>syncClipboard());
 roll.on('pointer',({time,pitch,note})=>{
  $('pointer-readout').textContent=time.toFixed(4)+' s · '+hz(pitch).toFixed(4)+' Hz'+fromRoot(pitch)+(note?' · Duration '+note.duration.toFixed(4)+' s':'');
@@ -564,15 +564,17 @@ const syncDrawTool=installDrawTools(setTool);
 /** Every note on the active track, since the others can't be picked by hand either, or on all tracks when asked for. */
 function selectNotes({everyTrack=false}={}){
  const d=canonical(),ids=projectEventIds(d.project);
- roll.setTool('select');roll.select(everyTrack?ids:eventsOf(d.tracks,tracksPanel.active().id,ids));
+ if(roll.tool!=='hand')roll.setTool('select');
+ roll.select(everyTrack?ids:eventsOf(d.tracks,tracksPanel.active().id,ids));
 }
 function syncClipboard(){
  const n=roll.selection.size,canSelect=roll.tool==='select'&&project.events.length>0;
  const bar=$('clipboard-tools');
  // Keep the canvas geometry fixed until release, even on a wrapping phone layout.
  if(roll.busy)return;
- // The hand tool has keys of its own for the chosen notes (note-keys.mjs).
- bar.hidden=roll.tool==='hand'?!!n||!roll.canPaste:!n&&!roll.canPaste&&!canSelect;bar.dataset.selected=String(n>0);
+ // On a phone the chosen notes have keys of their own (note-keys.mjs).
+ const keys=n>0&&document.querySelector('main').dataset.hands==='true';
+ bar.hidden=keys||!n&&!roll.canPaste&&!canSelect;bar.dataset.selected=String(n>0);
  const count=n?n+' selected':canSelect?(touchSelection.matches?'Tap notes or drag a box':'Click notes or drag a box'):'';
  if($('quick-count').textContent!==count)$('quick-count').textContent=count;
  $('quick-count').hidden=!count;

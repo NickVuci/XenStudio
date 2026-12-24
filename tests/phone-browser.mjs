@@ -17,12 +17,17 @@ export async function verifyPhone(browser,url){
    await fits('the page');
    const whole=await canvas();
    assert.ok(whole.width>=width-1&&whole.height>height*(height>700?.6:.52),'the roll has the room: '+JSON.stringify(whole));
-   // Playback, Curve and history stay in one bar, inside the screen, tall enough to hit.
-   for(const id of ['play','stop','loop','mic','curve-tool','undo','redo']){
+   // Playback, Draw, Erase and history stay in one bar, inside the screen, tall enough to hit.
+   for(const id of ['play','stop','loop','mic','draw-tool','erase','undo','redo']){
     const b=await q(id).boundingBox();
     assert.ok(b&&b.x>=0&&b.x+b.width<=width+.5&&b.height>=44,id+' '+JSON.stringify(b));
    }
-   assert.ok(await q('pause').isHidden()&&await q('draw-tool').isHidden()&&await q('erase').isHidden(),'no tools to pick');
+   assert.ok(await q('pause').isHidden());
+   // The bar that was chosen for a phone, from the left. Play and Draw are the big ones, and Draw is under the right thumb.
+   const across=await page.locator('.roll-controls button:visible').evaluateAll(all=>all.map(b=>[b.id,b.getBoundingClientRect()]).sort((a,b)=>a[1].x-b[1].x).map(([id,r])=>[id,r.width]));
+   assert.deepEqual(across.map(([id])=>id),['undo','redo','stop','play','erase','draw-tool']);
+   for(const big of ['play','draw-tool'])assert.ok(across.every(([id,w])=>['play','draw-tool'].includes(id)||w*1.4<Object.fromEntries(across)[big]),big+' is big '+JSON.stringify(across));
+   assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
    // A track's name chooses it, and opens its settings once it is chosen.
    const name=page.locator('.track-title');
@@ -153,9 +158,14 @@ export async function verifyPhone(browser,url){
    const all=await count();await pressKey('copy');assert.equal(await count(),all+2);await pressKey('delete');assert.equal(await count(),all);assert.ok(await keys.isHidden());
    const empty=async()=>{const r=await canvas();return [r.x+r.width-30,r.y+r.height*.62];};
    await page.touchscreen.tap(...await empty());assert.equal(await count(),all+1);await pressKey('done');assert.ok(await keys.isHidden());
-   // Curve is the other thing to draw, until it is pressed again.
-   await q('curve-tool').tap();assert.equal(await q('curve-tool').getAttribute('aria-pressed'),'true');
-   const [cx,cy]=await empty();await drag([cx-40,cy+30],50,-20);assert.equal(await count(),all+2);await q('curve-tool').tap();assert.equal(await q('curve-tool').getAttribute('aria-pressed'),'false');
+   // The drawing button still has curves, and Select for a box around notes. Erase works as it did.
+   const tool=async name=>{await q('draw-tool').tap();await page.locator('[data-tool='+name+']').tap();};
+   await tool('curve');assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Curve');
+   const [cx,cy]=await empty();await drag([cx-40,cy+30],50,-20);assert.equal(await count(),all+2);
+   await tool('select');const plot=await canvas();await drag([plot.x+70,plot.y+plot.height*.7],150,plot.height*.22);
+   assert.ok(await page.locator('.event.selected').count()>1,'a box chooses');await keys.waitFor();assert.ok(await q('clipboard-tools').isHidden());
+   await pressKey('done');await q('erase').tap();const total=await count();await page.touchscreen.tap(...await middle(0));assert.equal(await count(),total-1);
+   await q('erase').tap();await tool('note');assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    while(!await q('undo').isDisabled())await q('undo').tap();
    await q('fit').evaluate(b=>b.click()).catch(()=>{});
    const plus=await q('quick-track').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'adding a track stays in its row');
@@ -193,7 +203,7 @@ export async function verifyPhone(browser,url){
    // A wider window is the desktop again, with nothing left behind.
    await page.setViewportSize({width:1000,height:700});
    assert.ok(await q('save').isVisible()&&await q('sheet-tabs').isHidden());
-   assert.ok(await q('draw-tool').isVisible()&&await q('erase').isVisible()&&await q('curve-tool').isHidden());
+   assert.ok(await q('draw-tool').isVisible()&&await q('erase').isVisible()&&await keys.isHidden());
    assert.equal(await q('track-settings').getAttribute('popover'),'auto');
    // There a tuning opens its short form, which asks what the notes tied to it do.
    for(const [answer,root] of [['follow','440'],['preserve','330']]){

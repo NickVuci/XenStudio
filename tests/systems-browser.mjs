@@ -26,10 +26,9 @@ export async function verifySystems(browser,url){
    const footer=q('.roll-controls');
    assert.equal(await q('[data-tool=pan]').count(),0);
    assert.deepEqual(await footer.locator('button').evaluateAll(bs=>bs.map(b=>b.id||b.dataset.tool)),
-    ['undo','redo','stop','play','pause','draw-tool','erase','curve-tool']);
-   assert.ok(await q('#curve-tool').isHidden(),'for phones only');
+    ['undo','redo','stop','play','pause','draw-tool','erase']);
    assert.ok(await footer.evaluate(f=>{
-    const r=f.getBoundingClientRect(),buttons=[...f.querySelectorAll('button:not(:disabled:is(#play,#pause),#curve-tool)')].map(b=>b.getBoundingClientRect());
+    const r=f.getBoundingClientRect(),buttons=[...f.querySelectorAll('button:not(:disabled:is(#play,#pause))')].map(b=>b.getBoundingClientRect());
     return r.bottom<=innerHeight&&r.top>=document.getElementById('systems').getBoundingClientRect().bottom-1
       &&buttons.every(b=>b.width>0&&b.left>=0&&b.right<=innerWidth&&Math.abs(b.top-buttons[0].top)<1);
    }),'all the controls fit below the lanes on one line');

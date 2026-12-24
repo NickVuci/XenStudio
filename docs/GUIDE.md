@@ -19,9 +19,9 @@ Everything below works the same on a narrow screen. Only the places differ.
 - **Sound** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
 - **Notes move with the tuning** on a tuning's card says what notes tied to it do when it changes: go along, or keep their pitch.
 - The last lines of a card open everything there is: **Tuning**, **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each.
-- There are no tools to pick for notes. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.
+- **Note** does it all by hand. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.
 - With notes selected, the keys above the bottom bar make them **Shorter** or **Longer**, **Copy** them to right after themselves, or **Delete** them. **Select more** lets you tap others too. **Move** opens keys for a step or an octave up or down and a grid line earlier or later. Hold a key to repeat.
-- The bottom bar has undo, playback and **Curve**, which draws curves until you tap it again.
+- The bottom bar has undo, playback, **Erase** and the drawing tool. The drawing button shows the tool in hand: hold it and slide up, or tap it, for **Curve** or for **Select**, which draws a box around notes.
 - Two fingers pan and zoom. **View → Bars** brings back the bars that do the same, and the exact ends of the view.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
 
