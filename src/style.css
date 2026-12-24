@@ -819,13 +819,27 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #tuning-rail-panel .rail-foot:has(#rail-others:empty){display:none}
 
 /* Independent track controls stay reachable while the command bar scrolls. */
-#track-strip{display:flex;gap:5px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
-.track-channel{flex:none;display:flex;align-items:center;gap:4px;padding:2px 6px 2px 2px;border:1px solid var(--border);background:var(--panel);border-radius:8px}
-.track-channel:has(button:first-child[aria-pressed=true]){border-color:var(--accent)}
-.track-channel button{font-size:12px;line-height:1.15;min-height:36px;min-width:34px;padding:2px 4px;border-color:transparent}
-.track-channel .track-title{width:clamp(60px,9vw,132px);text-align:left;padding-inline:2px}
-.track-channel .track-title:hover span{text-decoration:underline}
-.track-channel .track-number{min-width:30px;color:var(--accent);font-weight:650}
+#track-strip{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
+/* A track is a fader: its colour stands as high as its level. */
+.track-channel{--c:var(--voice,var(--accent));position:relative;flex:0 1 auto;width:180px;min-width:128px;height:44px;overflow:hidden;background:var(--well);border-radius:6px;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.track-channel::before{content:"";position:absolute;inset:auto 0 0;height:var(--level);background:color-mix(in srgb,var(--c) 34%,transparent);border-top:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-sizing:border-box}
+.track-channel:has(.track-title[aria-pressed=true])::before{background:color-mix(in srgb,var(--c) 55%,transparent)}
+.track-channel:has(.track-title[aria-pressed=true])::after{content:"";position:absolute;inset:0;border:2px solid var(--c);border-radius:inherit;pointer-events:none}
+.track-channel:has(.track-mute[aria-pressed=true])::before{border-color:var(--muted);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 34%,transparent) 0 3px,transparent 3px 8px)}
+.track-channel button,.track-channel button[aria-pressed=true]{position:absolute;margin:0;border:0;background:none;box-shadow:none;color:var(--text)}
+.track-channel .track-title{inset:0;width:100%;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:6px 50px 6px 9px;text-align:left;font:500 13px/1.2 "Montserrat",Arial,sans-serif;cursor:pointer}
+.track-channel .track-title[aria-pressed=true]{font-weight:700}
+.track-channel .track-title small{font:500 11px/1.2 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+.track-channel:has(.track-mute[aria-pressed=true]) .track-title span{opacity:.6}
+.track-channel[data-dragging],.track-channel[data-dragging] button{cursor:ns-resize}
+/* 44 by 44 px to press, drawn a little smaller. */
+.track-channel .track-mute,.track-channel .track-mute[aria-pressed=true]{right:0;bottom:0;width:44px;height:44px;min-height:0;padding:0;border:4px solid transparent;border-radius:9px;background:color-mix(in srgb,var(--panel) 62%,transparent) padding-box}
+.track-channel .track-mute:hover{background-color:var(--panel)}
+.track-channel .track-mute[aria-pressed=true]{color:var(--panel);background-color:var(--burgundy)}
+.track-mute svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.track-mute[aria-pressed=true] .track-on,.track-mute[aria-pressed=false] .track-off{display:none}
+.track-channel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none;accent-color:var(--c)}
+.track-channel:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
 #clipboard-tools{flex:none;margin-inline-start:auto;gap:3px}
@@ -850,13 +864,6 @@ main.canvas-focus .roll-controls{position:relative}
  #clipboard-tools button,#quick-count{padding-inline:2px;font-size:11px}
 }
 @media(max-width:375px){.roll-controls .tool-modes button{font-size:10px;padding:0}.roll-controls .transport-button,.roll-controls .history-buttons button{width:25px}}
-.track-channel span,.track-channel small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.track-channel small{font-size:10px;font-weight:500;font-variant-numeric:tabular-nums}
-.track-channel button[aria-pressed=true]{background:var(--accent);color:var(--panel);box-shadow:none}
-.track-channel .track-mute{background:var(--bg);border-color:var(--border);font-weight:650}
-.track-channel .track-mute[aria-pressed=true]{background:var(--burgundy);border-color:var(--burgundy);color:var(--panel)}
-.track-channel input{width:clamp(64px,10vw,130px);height:36px;margin:0;accent-color:var(--accent);touch-action:pan-y}
-@media(pointer:coarse){.track-channel button,.track-channel input{min-height:40px}}
 
 /* Keep site navigation outside the scrolling workstation commands. */
 .nv-home{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;min-height:36px;border-radius:6px}
@@ -874,21 +881,10 @@ main.canvas-focus .roll-controls{position:relative}
  #clipboard-tools #deselect{width:34px}
  #deselect svg{display:block;margin:auto}
  #deselect span{display:none}
- .track-channel input{width:clamp(65px,calc(50vw - 321px),105px)}
- .track-channel .track-title{width:60px}
-}
-@media(max-width:360px){
- .track-channel:not(:focus-within):not(:active) .track-title small{display:none}
 }
 /* Two full channels alongside the add button on a phone. */
 @media(max-width:540px){
  .mixer-row #track-strip{max-width:calc(100% - 38px)}
- .track-channel{display:grid;grid-template-columns:30px minmax(0,1fr) 31px;grid-template-rows:22px 23px;gap:0 3px;width:clamp(129px,calc(50vw - 29px),210px);padding:2px}
- .track-channel .track-number,.track-channel .track-mute{grid-row:1/3;min-width:0;padding:0}
- .track-channel .track-mute{grid-column:3}
- .track-channel .track-title{display:flex;align-items:center;justify-content:space-between;gap:2px;width:100%;min-height:22px;padding:0 2px;font-size:11px}
- .track-title small{flex:none;font-size:9px;color:var(--muted)}
- .track-channel input{grid-column:2;width:100%;min-width:0;height:23px;min-height:0}
 }
 
 /* Draw and Erase stay beside the transport in both normal and focus views. */
@@ -934,10 +930,6 @@ main.canvas-focus .roll-controls{position:relative}
 #canvas[data-voice] .draft{stroke:var(--voice)}
 #canvas[data-voice] .event.selected{stroke-width:8}
 #canvas[data-voice] .event.other-track{opacity:.6}
-.track-channel[data-voice] .track-number{color:var(--voice)}
-.track-channel[data-voice] .track-number[aria-pressed=true]{background:var(--voice);color:var(--panel)}
-.track-channel[data-voice]:has(.track-number[aria-pressed=true]){border-color:var(--voice)}
-.track-channel[data-voice] input{accent-color:var(--voice)}
 #tracks-list .track-row[data-voice]{box-shadow:inset 3px 0 0 var(--voice)}
 #tracks-list .track-row[data-voice]{border-color:var(--voice);background:color-mix(in srgb,var(--voice) 7%,var(--panel))}
 

@@ -26,8 +26,13 @@ export async function verifyPhone(browser,url){
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
    // A track's name chooses it, and opens its settings once it is chosen.
    const name=page.locator('.track-title');
+   // Mute has room for a thumb, and does not choose the track.
+   const mute=page.locator('.track-mute').nth(1),target=await mute.boundingBox();
+   assert.ok(target.width>=44&&target.height>=44,'mute '+JSON.stringify(target));
+   for(const on of ['true','false']){await page.touchscreen.tap(target.x+3,target.y+3);assert.equal(await mute.getAttribute('aria-pressed'),on);}
+   assert.equal(await name.nth(0).getAttribute('aria-pressed'),'true');
    await name.nth(1).tap();
-   assert.equal(await page.locator('.track-number').nth(1).getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('.track-title').nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await q('track-settings').isHidden());
    await name.nth(1).tap();await q('track-settings').waitFor();
    // Only that track's: another name turns the open sheet to that one.

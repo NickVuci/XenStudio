@@ -11,7 +11,7 @@ export async function verifyTracks(browser,url){
  async function load(doc){await q('file').setInputFiles({name:'t.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});await q('status').filter({hasText:'Project loaded.'}).waitFor();}
  const menu=async open=>{
   if(await q('track-settings').isVisible()===open)return;
-  if(open)await page.locator('.track-channel:has([aria-pressed=true].track-number) .track-title').click();
+  if(open)await page.locator('.track-title[aria-pressed=true]').click();
   else await page.getByLabel('Close track settings').click();
  };
  try{
@@ -36,6 +36,13 @@ export async function verifyTracks(browser,url){
   await page.getByLabel('Switch to Track 1', {exact:true}).click();
   await page.getByLabel('Mute Bass', {exact:true}).click();
   await page.getByLabel('Volume of Bass').fill('35');
+  // Dragging up or down on a track changes its level, from the mute button too, and presses nothing.
+  for(const [part,by,level] of [['.track-title',20,'15'],['.track-mute',-20,'35']]){
+   const b=await page.locator('.track-channel').nth(1).locator(part).boundingBox(),x=b.x+(part==='.track-mute'?b.width/2:20),y=b.y+b.height/2;
+   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+by,{steps:4});await page.mouse.up();
+   assert.equal(await page.getByLabel('Volume of Bass').inputValue(),level);
+  }
+  assert.equal(await page.getByLabel('Mute Bass', {exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await q('tracks-active').textContent(),'Track 1');
   await page.getByLabel('Switch to Bass').click();
   assert.equal(await page.getByLabel('Mute Bass', {exact:true}).getAttribute('aria-pressed'),'true');
@@ -53,7 +60,7 @@ export async function verifyTracks(browser,url){
   // Back on Track 1, Bass's note is faded and its 12-EDO tuning returns when chosen.
   // Its settings are all that the panel shows. Another track's name turns the open panel to that track.
   await menu(true);assert.deepEqual(await page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId)),['t2']);
-  await page.getByLabel('Settings for Track 1',{exact:true}).click();
+  await page.getByLabel('Switch to Track 1',{exact:true}).click();
   assert.ok(await q('track-settings').isVisible());
   assert.deepEqual(await page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId)),['t1']);
   await page.getByLabel('Tuning of Track 1').selectOption('tuning');
@@ -61,8 +68,8 @@ export async function verifyTracks(browser,url){
   assert.equal(await page.locator('.event.other-track').count(),1);
   const colour=(sel,property)=>page.locator(sel).evaluate((e,p)=>getComputedStyle(e)[p],property);
   const bass=await colour('.event.other-track','stroke');
-  assert.equal(bass,await colour('.track-channel:nth-child(2) .track-number','color'),'a note has the colour of its track');
-  assert.notEqual(bass,await colour('.track-channel:nth-child(1) .track-number','backgroundColor'),'each track has its own colour');
+  assert.equal(bass,await colour('.track-channel:nth-child(2) input','accentColor'),'a note has the colour of its track');
+  assert.notEqual(bass,await colour('.track-channel:nth-child(1) input','accentColor'),'each track has its own colour');
   assert.ok(await page.locator('.tonal-guide[data-tonal-key=tuning]').count()>0);
   // Undo and redo of the active track's tuning also restore what is drawn and snapped to.
   await page.locator('.track-row[data-track-id=t1]').getByLabel('Tuning of Track 1').selectOption('edo22');
