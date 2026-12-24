@@ -7,7 +7,7 @@ import {formatExact} from 'xencore/project';
 
 const $=id=>document.getElementById(id);
 // Tests read other modules, which import this one, without a window.
-const narrow=globalThis.matchMedia?.('(max-width:600px)');
+export const narrow=globalThis.matchMedia?.('(max-width:600px)');
 /** Is this the phone layout? Lessons and focus view keep their own arrangement inside it. */
 export const isPhone=()=>!!narrow?.matches;
 const BARS_KEY='nv:studio:phone-bars';

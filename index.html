@@ -613,8 +613,28 @@ fifth 3/2</textarea></label>
       <div class="buttons tool-modes" role="group" aria-label="Drawing tool">
         <button type="button" id="draw-tool" aria-controls="draw-choices" aria-expanded="false" aria-pressed="true" data-help="Tap or hold and slide to choose Note, Curve or Select"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M3 9v6M21 9v6"/></svg><span>Draw<small>Note</small></span><i aria-hidden="true"></i></button>
         <button type="button" id="erase" aria-label="Erase" aria-pressed="false" data-help="Tap or sweep across notes on the active track · E"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14 14 3l7 7-10 11H8zM8 9l7 7M11 21h10"/></svg><span>Erase</span></button>
+        <button type="button" id="curve-tool" class="phone-only" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 18C12 18 12 6 22 6"/></svg><span>Curve</span></button>
       </div>
     </footer>
+    <div id="note-keys" role="group" aria-label="Chosen notes" hidden>
+     <div id="move-keys" role="group" aria-label="Move" hidden>
+      <button type="button" data-key="up" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>Up</span></button>
+      <button type="button" data-key="down" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg><span>Down</span></button>
+      <button type="button" data-key="octave-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v-8M8 15l4-4 4 4M8 9l4-4 4 4"/></svg><span>Octave up</span></button>
+      <button type="button" data-key="octave-down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v8M8 9l4 4 4-4M8 15l4 4 4-4"/></svg><span>Octave down</span></button>
+      <button type="button" data-key="earlier" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Earlier</span></button>
+      <button type="button" data-key="later" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>Later</span></button>
+     </div>
+     <div>
+      <button type="button" data-key="shorter" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h7M20 12h-4M19 9l-3 3 3 3M4 8v8"/></svg><span>Shorter</span></button>
+      <button type="button" data-key="longer" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M17 9l3 3-3 3M4 8v8"/></svg><span>Longer</span></button>
+      <button type="button" data-key="several" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9v7H4zM11 17h9v-7M17 3v6M14 6h6"/></svg><span>Select more</span></button>
+      <button type="button" data-key="copy" title="Copy after the chosen notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h11v11H8zM5 16V5h11"/></svg><span>Copy</span></button>
+      <button type="button" data-key="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg><span>Delete</span></button>
+      <button type="button" data-key="move" aria-expanded="false" aria-controls="move-keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Move</span></button>
+      <button type="button" data-key="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg><span>Done</span></button>
+     </div>
+    </div>
     <span id="pointer-readout" class="sr-only" aria-label="Pointer coordinates"></span>
     <span id="view" class="sr-only"></span>
     <span id="playback-status" class="sr-only" role="status">Stopped.</span>

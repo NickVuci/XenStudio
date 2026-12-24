@@ -11,7 +11,7 @@ export async function verifyIdentityHost(browser,url){
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const q=id=>page.locator('#'+id),menu=async id=>{await reveal(page,id);await openCommands(page,id);};
  async function save(){const editing=await q('selection-menu').evaluate(m=>!m.hidden);const d=page.waitForEvent('download');await q('save').click();if(editing)await menu('selection-menu');return JSON.parse(await readFile(await (await d).path(),'utf8'));}
- async function select(id){await page.locator('#draw-tool').click();await page.locator('[data-tool=select]').click();await q('canvas').scrollIntoViewIfNeeded();const hit=await page.locator('[data-event-id="'+id+'"]').evaluate(el=>{const p=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};});await page.mouse.click(hit.x,hit.y);await menu('selection-menu');}
+ async function select(id){if(await q('draw-tool').isVisible()){await q('draw-tool').click();await page.locator('[data-tool=select]').click();}await q('canvas').scrollIntoViewIfNeeded();const hit=await page.locator('[data-event-id="'+id+'"]').evaluate(el=>{const p=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:p.x,y:p.y};});await page.mouse.click(hit.x,hit.y);await menu('selection-menu');}
  async function degree(ref,member){await q('identity-target-kind').selectOption('degree');await q('identity-target-reference').selectOption(ref);await q('identity-target-member').selectOption(member);}
  async function preview(){await q('identity-preview-bind').click();await q('identity-preview').waitFor();}
  async function apply(){await q('identity-apply').click();await q('identity-preview').waitFor({state:'hidden'});}
