@@ -5,14 +5,25 @@ import {guideColor} from './guides-panel.mjs';
 import {installMenu} from './menu.mjs';
 import {isPhone} from './phone.mjs';
 import {createPhoneCard} from './phone-card.mjs';
+import {createRhythmBoard} from './rhythm-board.mjs';
 import {createGuideEditor,describeSystem} from './guide-editor.mjs';
 
-export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,status}) {
+export function installSystems({host,choice,commit,pitch,rhythm,lanes,sound,focus,status}) {
  const $=id=>document.getElementById(id);
  let activePitch=null,activeBeat=null;
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
  const editor=createGuideEditor({host,commit,onDone:openPitch,onAdvanced:id=>openPitch(id,true)});
- const card=createPhoneCard({host,commit,tuning:pitch,rhythm,openPitch,openBeat,status,onChange:()=>refresh()});
+ // On a phone a rhythm opens the board with all of them. Everything else that is tapped has a card of its own.
+ const beside=createPhoneCard({host,commit,tuning:pitch,rhythm,openPitch,status,onChange:()=>refresh()});
+ let showSheet=()=>{};
+ const board=createRhythmBoard({host,rhythm,sound,openAll:id=>openBeat(id,true),closeSheet:()=>showSheet(''),status,onChange:()=>refresh()});
+ const card=Object.freeze({...beside,
+  close(){beside.close();board.close();},
+  toggle(kind,id){if(kind==='beat'){beside.close();board.toggle(id);return true;}board.close();return beside.toggle(kind,id);},
+  shows:kind=>kind==='beat'?board.shows():beside.shows(kind),
+  onSheet(show){showSheet=show;beside.onSheet(show);}
+ });
+ $('add-rhythm').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();board.add();});
  function openPitch(id,advanced=false){
   card.close();
   editor.close();

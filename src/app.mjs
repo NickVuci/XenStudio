@@ -220,12 +220,13 @@ const wakeSound=soundRecovery(audio,syncSoundButton);
 function soundOn(){return audio.getStatus().state==='running';}
 function soundLocked(){return (tapForSound||wakeSound.needsTap())&&!soundOn();}
 function syncSoundButton(){const b=$('enable-sound'),hide=!soundLocked();if(b.hidden!==hide)b.hidden=hide;}
-$('enable-sound').addEventListener('click',async()=>{
+async function turnOnSound(){
   // iPhone: play through the silent switch, as music apps do (Safari 17's Audio Session API).
   try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
-  try{await audio.prepare({retryResume:true});wakeSound.started();status('Sound is on.');}
-  catch(e){status('Audio: '+e.message,true);}
-  syncSoundButton();
+  try{await audio.prepare({retryResume:true});wakeSound.started();}finally{syncSoundButton();}
+}
+$('enable-sound').addEventListener('click',async()=>{
+  try{await turnOnSound();status('Sound is on.');}catch(e){status('Audio: '+e.message,true);}
 });
 setInterval(syncSoundButton,500);syncSoundButton();
 function clickOnlyEnabled(){const v=rhythmView();return v.click&&v.clickOnly;}
@@ -1125,7 +1126,7 @@ import {installPhone,narrow} from './phone.mjs';
 import {installNoteKeys} from './note-keys.mjs';
 import {installSoundWall} from './sound-wall.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
-const systems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,focus:toggleCanvasFocus,status});
+const systems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
 installAxisLabels(roll);
 refreshSystems=systems.refresh;
 installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
