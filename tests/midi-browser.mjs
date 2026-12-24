@@ -27,10 +27,10 @@ export async function verifyMidiExport(browser,url){
  const q=id=>page.locator('#'+id);
  const {free,tuned}=fixtures();
  async function load(text,name){await q('file').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(text)});await q('status').filter({hasText:'Project loaded.'}).waitFor();}
- // The menu refreshes on its (asynchronous) toggle event.
+ // The options refresh on their (asynchronous) toggle event.
  async function openMenu(expectTuning){
-  await page.locator('#midi-menu > summary').click();
-  await page.waitForFunction(v=>document.querySelector('#midi-menu').open&&document.querySelector('input[name=midi-mode][value=tuning]').disabled===v,expectTuning);
+  await openCommands(page,'midi-options');
+  await page.waitForFunction(v=>document.querySelector('#midi-options').open&&document.querySelector('input[name=midi-mode][value=tuning]').disabled===v,expectTuning);
  }
  async function exportAs(mode){
   await openCommands(page,'midi-options');
@@ -40,11 +40,10 @@ export async function verifyMidiExport(browser,url){
  }
  try{
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();
-  // Empty project: menu opens, export is disabled with a reason.
+  // Empty project: export says why it can't.
   await openMenu(false);
-  assert.equal(await q('midi-export').isDisabled(),true);
   assert.match(await q('midi-mode-help').textContent(),/no notes/);
-  await page.locator('#midi-menu > summary').click();
+  await q('midi-export').click();await q('status').filter({hasText:/no notes/}).waitFor();
 
   await load(free,'free.json');
   await openMenu(true);
@@ -66,7 +65,7 @@ export async function verifyMidiExport(browser,url){
   await page.locator('input[name=midi-mode][value=mpe]').check();
   assert.equal(await q('midi-bend').inputValue(),'12','a chosen range is kept across modes');
 
-  await page.locator('#midi-menu > summary').click();
+  await page.locator('#midi-options > summary').click();
   await load(tuned,'tuned.json');
   await openMenu(false);
   assert.equal(await page.locator('input[name=midi-mode][value=tuning]').isDisabled(),false);

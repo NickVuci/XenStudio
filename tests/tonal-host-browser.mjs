@@ -5,14 +5,14 @@ import * as m from 'xencore';
 import * as music from 'xencore/music';
 import * as rhythm from 'xencore/rhythm';
 import {createPitchDocument,encodePitchDocument} from 'xencore/project';
-import {reveal,editCommand,muteDrawing} from './reveal-helper.mjs';
+import {reveal,editCommand,muteDrawing,openCommands} from './reveal-helper.mjs';
 const ratio=(n,d=1n)=>m.normalizeIntervalValue(m.makeRationalExpr(m.BigRational.from(n,d)));
 const cents=f=>1200*Math.log2(f),near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<=tol,a+' != '+b);
 export async function verifyTonalHost(browser,url){
  const page=await browser.newPage({viewport:{width:1100,height:850},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const q=id=>page.locator('#'+id);
- const menu=async id=>{await reveal(page,id);if(id!=='selection-menu'&&await q(id).evaluate(el=>!!el.closest('#selection-menu'))&&!await q('selection-menu').evaluate(el=>el.open))await menu('selection-menu');if(!await q(id).evaluate(el=>el.open))await q(id).locator(':scope > summary').click();};
+ const menu=async id=>{await reveal(page,id);await openCommands(page,id);};
  const field=(id,value)=>q('tonal-'+id).fill(String(value));
  const choice=(id,value)=>q('tonal-'+id).selectOption(value);
  const box=(r,f,m)=>page.locator('[data-tonal-reference="'+r+'"][data-tonal-field="'+f+'"]'+(m?'[data-tonal-member="'+m+'"]':':not([data-tonal-member])'));

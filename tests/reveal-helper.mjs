@@ -11,10 +11,35 @@ export async function reveal(page,id){
  if(where.mix&&where.mixHidden)await page.locator('#instrument-tab-mix').click();
 }
 
-// Follow the normal disclosure path, including when a previous action closed it.
+// The tabs work once the app has started, which matters just after a reload.
+const started=page=>page.waitForFunction(()=>!document.getElementById('commands')||document.getElementById('commands').dataset.open);
+// The commands are under five tabs, and some of them in settings that close by themselves. Before any action on one of
+// them, this opens its tab, and the settings it is in, as a person would. phone-browser.mjs and systems-browser.mjs check
+// that the tabs can be reached.
+export async function followMenus(browser){
+ const page=await browser.newPage(),locator=Object.getPrototypeOf(page.locator('body'));await page.close();
+ if(locator.followsMenus)return;
+ locator.followsMenus=true;
+ const open=async(target,settings)=>{
+  if(!await target.count())return;
+  await started(target.page());
+  const at=await target.first().evaluate(el=>({tab:el.closest('.menu-pane[hidden]')&&!el.closest('.sound-picker-body')?el.closest('.menu-pane').id:'',
+   set:el.closest('.menu-body')?.parentElement.open===false?el.closest('.menu-set').id:''}));
+  const press=target.page().locator('[aria-controls='+at.tab+']');
+  if(at.tab)await press.evaluate(tab=>tab.click());
+  if(at.set&&settings)await target.page().locator('#'+at.set+' > summary').evaluate(summary=>summary.click());
+ };
+ for(const action of ['click','tap','check','uncheck','fill','selectOption','press']){
+  const act=locator[action];
+  locator[action]=async function(...args){await open(this,true);return act.apply(this,args);};
+ }
+}
+
 export async function openCommands(page,id='more-menu'){
- const menu=page.locator('#'+id);
- if(!await menu.evaluate(element=>element.open))await menu.locator(':scope > summary').click();
+ await started(page);
+ const menu=page.locator('#'+id),tabbed=await menu.evaluate(element=>element.matches('.menu-pane'));
+ if(tabbed){if(await menu.evaluate(element=>element.hidden))await page.locator('[aria-controls='+id+']').click();}
+ else if(!await menu.evaluate(element=>element.open))await menu.locator(':scope > summary').click();
 }
 export async function editCommand(page,id,touch=false){
  await openCommands(page,'selection-menu');
@@ -24,16 +49,12 @@ export async function editCommand(page,id,touch=false){
 export async function muteDrawing(page){
  await openCommands(page);
  await page.locator('#audition').uncheck();
- await page.locator('#more-menu > summary').click();
 }
 
-// Seek lives in the View popover. Return to the roll after committing it.
 export async function seekTo(page,seconds){
- const input=page.locator('#seek'),menu=page.locator('#view-menu');
- if(!await input.isVisible())await menu.click();
- await input.fill(String(seconds));
- await input.press('Enter');
- if(await input.isVisible())await menu.click();
+ await openCommands(page,'view-menu');
+ await page.locator('#seek').fill(String(seconds));
+ await page.locator('#seek').press('Enter');
 }
 
 // The bars that pan and zoom, with the exact ends of the view, are a choice on a phone.

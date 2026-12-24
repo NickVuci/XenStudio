@@ -34,18 +34,9 @@ select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.toolbar
 /* B.01.9c/d: compact strips, axis-aligned viewport controls, persistent properties. */
 main{max-width:none;padding:8px;gap:6px;grid-template-columns:minmax(0,1fr);min-width:0}
 header{gap:8px}h1{font-size:18px}.toolbar{padding:4px;gap:5px;min-width:0}
-.primary-strip{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
 .document-controls,.transport{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}.document-buttons{gap:5px}
-#document-state{font-size:11px;line-height:1.25}
-/* Both document-state texts share one grid cell with an invisible copy of the
-   longest, so saving or editing never changes the toolbar height and never
-   moves the canvas under the pointer. Keep the sizer equal to the longest text. */
-.document-state-box{display:inline-grid;max-width:125px;font-size:11px;line-height:1.25}.document-state-box>*{grid-area:1/1}.document-state-sizer{visibility:hidden}.transport{justify-content:flex-start}
-#recovery-menu{position:relative;font-size:12px}summary{cursor:pointer;color:var(--accent)}#recovery-menu summary{padding:6px;border:1px solid var(--border);border-radius:4px;color:inherit}
-/* Reserve the indicator so a pending/error mark never re-wraps the toolbar and moves the canvas. */
-#recovery-indicator{display:inline-block;min-width:1ch;text-align:center}
-.recovery-panel{position:absolute;left:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:8px;width:260px;max-width:calc(100vw - 24px);box-shadow:0 5px 15px #0002}.recovery-panel p{margin:0 0 8px;overflow-wrap:anywhere}.recovery-panel button{margin:2px}.position-field input{width:82px}
-.editing-strip{display:flex;align-items:center;gap:4px 10px}.group-label{font-size:11px;color:var(--muted)}.selection-actions,.tool-options{border-left:1px solid var(--border);padding-left:8px}.editing-strip #hint{font-size:11px;flex:1 1 150px}
+summary{cursor:pointer;color:var(--accent)}
+.recovery-panel p{margin:0 0 8px;overflow-wrap:anywhere}.recovery-panel button{margin:2px}.position-field input{width:82px}
 .workspace{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:6px;min-width:0;align-items:start}
 .workspace:has(.properties:not([open])){grid-template-columns:minmax(0,1fr) 105px}
 .properties{background:var(--panel);border:1px solid var(--border);border-radius:6px;min-width:0}.properties>summary{padding:8px;font-weight:600;color:var(--text)}.property-body{padding:0 8px 8px}.property-section{border-top:1px solid var(--border);padding:8px 0}.property-section h2{font-size:12px;margin:0 0 6px}.property-section p{margin:4px 0;font-size:12px;overflow-wrap:anywhere}.reference,.inspector{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-items:center}.reference label,.inspector label{display:flex;flex-direction:column;align-items:stretch;font-size:11px;gap:2px;min-width:0}.reference label:has(input[type=checkbox]){flex-direction:row;align-items:center}.reference input[type=number],.reference input[type=text],.inspector input{width:100%;min-width:0}.reference #guide-info,.inspector #event-relative,.inspector strong,.inspector #retune{grid-column:1/-1}.reference #guide-info{font-size:11px}.inspector #event-relative{font-size:11px}
@@ -62,10 +53,10 @@ header{gap:8px}h1{font-size:18px}.toolbar{padding:4px;gap:5px;min-width:0}
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
 input[type=number],input[type=text],select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:5px;min-width:0}
 @media(min-width:601px){button{min-height:30px;padding:4px 7px}.toolbar label{min-height:30px}.reference input[type=number],.reference input[type=text],.reference select{min-height:30px}}
-@media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr)}.workspace:has(.properties:not([open])){grid-template-columns:minmax(0,1fr)}.property-body{display:grid;grid-template-columns:1fr 1fr;gap:10px}.primary-strip{justify-content:flex-start}}
-@media(max-width:600px){main{padding:5px;gap:4px}.toolbar{padding:4px;gap:4px}.toolbar label{min-height:40px}button{min-height:40px;padding:4px 6px;font-size:12px}.document-buttons,.transport{gap:4px}.document-buttons .document-state-box{max-width:100px}.recovery-panel{left:auto;right:0}.editing-strip #hint{flex-basis:100%;font-size:10px}.selection-actions,.tool-options{padding-left:4px}.canvas-layout{grid-template-columns:66px minmax(0,1fr)}.time-axis-controls{padding:3px;justify-content:flex-start}.time-axis-controls>.axis-bound{flex:1 1 45%}.axis-bound input{width:100%;min-height:34px}.pitch-axis-controls{padding:20px 3px 15px}.pitch-buttons button{min-width:25px;max-width:30px;padding:2px;font-size:10px}.pitch-nav-row{gap:2px}.timeline-overview{padding:3px 10px 3px 56px}#canvas{height:clamp(300px,53vh,540px)}.property-body{display:block}.status-bar{font-size:11px}.position-field input{width:72px}.fit-controls{padding:3px}.fit-controls button{font-size:11px}.viewport-apply button{font-size:10px}.volume-label input{width:65px}}
+@media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr)}.workspace:has(.properties:not([open])){grid-template-columns:minmax(0,1fr)}.property-body{display:grid;grid-template-columns:1fr 1fr;gap:10px}}
+@media(max-width:600px){main{padding:5px;gap:4px}.toolbar{padding:4px;gap:4px}.toolbar label{min-height:40px}button{min-height:40px;padding:4px 6px;font-size:12px}.document-buttons,.transport{gap:4px}.canvas-layout{grid-template-columns:66px minmax(0,1fr)}.time-axis-controls{padding:3px;justify-content:flex-start}.time-axis-controls>.axis-bound{flex:1 1 45%}.axis-bound input{width:100%;min-height:34px}.pitch-axis-controls{padding:20px 3px 15px}.pitch-buttons button{min-width:25px;max-width:30px;padding:2px;font-size:10px}.pitch-nav-row{gap:2px}.timeline-overview{padding:3px 10px 3px 56px}#canvas{height:clamp(300px,53vh,540px)}.property-body{display:block}.status-bar{font-size:11px}.position-field input{width:72px}.fit-controls{padding:3px}.fit-controls button{font-size:11px}.viewport-apply button{font-size:10px}.volume-label input{width:65px}}
 
-@media(max-width:600px){.recovery-panel{position:fixed;left:8px;right:8px;top:auto;width:auto;max-width:none}}
+
 
 /* B.01.9e interaction refinements */
 .transport-buttons{display:flex;align-items:center;gap:3px}.transport-button{display:grid;place-items:center;width:34px;padding:4px}.transport-button svg{display:block}.transport-button:disabled{opacity:.38}.transport-button:not(:disabled):hover{border-color:var(--accent)}.navigator-caption{display:grid;grid-template-columns:1fr auto 1fr;gap:4px;align-items:center;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.navigator-caption>span:last-child{text-align:right}.viewport-apply{display:flex;flex-direction:column;gap:3px}.viewport-apply button{min-height:27px}@media(max-width:600px){.transport-button{width:42px;min-height:42px}.navigator-caption{font-size:10px}.viewport-apply button{min-height:34px}}
@@ -73,7 +64,7 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
 /* Direct manipulation takes precedence over redundant desktop panning buttons. */
 @media(pointer:fine){.axis-pan-button{display:none}}
 #status.quiet,#status:not(.notice):not([data-error=true]){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
-.shortcuts{position:relative;font-size:11px}.shortcuts summary{padding:5px}.shortcut-panel{position:absolute;right:0;top:100%;z-index:25;width:290px;max-width:calc(100vw - 20px);background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:8px;box-shadow:0 5px 15px #0002}.shortcut-panel dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:5px}.shortcut-panel dd{margin:0;color:var(--muted)}.reference #apply-reference,.reference #reset-reference{font-size:11px;white-space:normal}.canvas-focus .workspace{grid-template-columns:minmax(0,1fr)!important}.canvas-focus #selection-menu{display:none}.canvas-focus #canvas{height:clamp(300px,73vh,1000px)}.canvas-focus #hint{display:none}.canvas-focus header span{display:none}@media(max-width:600px){.shortcut-panel{position:fixed;left:8px;right:8px;top:auto;width:auto;max-width:none}.canvas-focus #canvas{height:clamp(300px,64vh,700px)}}
+.shortcut-panel dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:5px}.shortcut-panel dd{margin:0;color:var(--muted)}.reference #apply-reference,.reference #reset-reference{font-size:11px;white-space:normal}.canvas-focus .workspace{grid-template-columns:minmax(0,1fr)!important}.canvas-focus #canvas{height:clamp(300px,73vh,1000px)}.canvas-focus header span{display:none}@media(max-width:600px){.canvas-focus #canvas{height:clamp(300px,64vh,700px)}}
 
 /* Pointer and control help never participate in editor layout or hit-testing. */
 .workstation-tooltip{position:fixed;z-index:100;pointer-events:none;user-select:none;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;box-shadow:0 2px 8px #0003;padding:6px 8px;font:12px/1.35 var(--font);max-width:min(280px,calc(100vw - 16px));overflow-wrap:anywhere}
@@ -138,7 +129,7 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
 .canvas-layout{grid-template-rows:auto auto auto}.fit-controls .pitch-zoom-group{display:flex;align-items:center;gap:3px;padding-right:6px;margin-right:3px;border-right:1px solid var(--border)}.pitch-zoom-group button{min-height:27px;min-width:27px;padding:3px 5px;font-size:11px}.pitch-zoom-group .axis-caption{padding:0 2px}.time-nav-group .timeline-domain[hidden]{display:none!important}@media(pointer:coarse){.pitch-zoom-group button{min-height:36px;min-width:30px}}@media(max-width:600px){.fit-controls .pitch-zoom-group{gap:2px;padding-right:4px}.pitch-zoom-group button{min-height:34px;min-width:27px}.time-nav-group .timeline-domain{font-size:9px}}
 
 /* Audio synchronization is a device setting, not a project or timeline edit. */
-#audio-sync{position:relative;font-size:11px}#audio-sync summary{padding:5px}.sync-panel{position:absolute;right:0;top:100%;z-index:35;width:265px;max-width:calc(100vw - 20px);padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:5px;box-shadow:0 5px 15px #0002}.sync-panel p{margin:0 0 6px;line-height:1.4}.sync-panel label{display:inline-flex;align-items:center;gap:4px}.sync-panel input{width:65px}.sync-panel button{margin:2px}.sync-panel #sync-info{margin-top:5px}@media(max-width:600px){.sync-panel{position:fixed;left:8px;right:8px;top:auto;width:auto;max-width:none}}
+.sync-panel p{margin:0 0 6px;line-height:1.4}.sync-panel label{display:inline-flex;align-items:center;gap:4px}.sync-panel input{width:65px}.sync-panel button{margin:2px}.sync-panel #sync-info{margin-top:5px}
 
 /* Explicit touch activation on the document export control. */
 #save{touch-action:manipulation}
@@ -159,7 +150,7 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
 
 .identity-panel{min-width:0;border-top:1px solid var(--border);padding-top:5px}.identity-panel label,.identity-target label{display:grid;gap:3px;font-size:11px;min-width:0}.identity-panel select,.identity-target select,.identity-target input{min-width:0;width:100%;max-width:100%;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:4px;font:inherit;color:inherit}.identity-target{display:grid;gap:4px}.identity-panel button{font-size:11px;white-space:normal;margin:3px 0}.dependency-row{border:1px solid var(--border);border-radius:4px;padding:5px;margin:5px 0;overflow-wrap:anywhere}.dependency-row label{display:grid;gap:3px}.identity-summary-text{font-size:12px;overflow-wrap:anywhere}.identity-preview-ghost{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}#identity-preview,#tonal-dependencies{border:1px solid var(--border);border-radius:4px;padding:5px;margin:5px 0}#identity-error[data-error=true]{color:var(--alert)}@media(max-width:600px){.identity-panel button,.identity-panel select,.identity-target input,.identity-target select{min-height:40px}}
 
-.transform-panel input:not([type=checkbox]){width:100%;max-width:100%;min-width:0;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:4px;color:inherit;font:inherit}.transform-panel label{margin:4px 0;overflow-wrap:anywhere}.transform-panel [hidden]{display:none!important}#transform-preview{border:1px solid var(--border);padding:5px;border-radius:4px;margin:5px 0;overflow-wrap:anywhere}#transform-error[data-error=true]{color:var(--alert)}.transform-preview-ghost{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:3 5;vector-effect:non-scaling-stroke;pointer-events:none}@media(max-width:600px){#commands .transform-panel :is(input:not([type=checkbox]),button,select){min-height:44px}}
+.transform-panel input:not([type=checkbox]){width:100%;max-width:100%;min-width:0;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:4px;color:inherit;font:inherit}.transform-panel label{margin:4px 0;overflow-wrap:anywhere}.transform-panel [hidden]{display:none!important}#transform-preview{border:1px solid var(--border);padding:5px;border-radius:4px;margin:5px 0;overflow-wrap:anywhere}#transform-error[data-error=true]{color:var(--alert)}.transform-preview-ghost{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:3 5;vector-effect:non-scaling-stroke;pointer-events:none}@media(max-width:600px){.transform-panel :is(input:not([type=checkbox]),button,select){min-height:44px}}
 
 /* XenSound controls share the workstation's native form styles. */
 .sound-picker { position: relative; }
@@ -397,36 +388,7 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
 /* Compact top controls: no persistent right-hand inspector column.
    Disclosures retain their original DOM IDs and document/session semantics. */
 .workspace,.workspace:has(.properties:not([open])){grid-template-columns:minmax(0,1fr)}
-.primary-strip{justify-content:space-between;gap:4px 10px}
-.primary-strip>header{flex:0 0 auto;align-items:center;gap:6px}
-.primary-strip>header h1{font-size:16px;white-space:nowrap}
-.primary-strip>header .subtle{font-size:11px;white-space:nowrap}
-.primary-strip .document-controls,.primary-strip .transport{gap:4px}
-.editing-strip{position:relative;gap:4px 8px}
-.editing-strip .evaluation-links{margin:0;gap:6px;font-size:12px;order:3}
-.editing-strip #hint{order:1;flex:1 1 100px;min-width:0}
-.editing-strip #shortcuts{order:5;flex:none}
-.editing-strip #selection-menu{order:0;flex:none;min-width:0;position:static}
-.editing-strip #selection-menu>summary{padding:5px 7px;cursor:pointer;white-space:nowrap;font-size:12px}
-.editing-strip #selection-menu>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.editing-strip #selection-menu[open]>summary{color:var(--accent)}
-.editing-strip #selection-menu>.property-body{position:absolute;top:calc(100% + 4px);right:0;z-index:32;width:min(380px,100%);max-height:min(68vh,680px);overflow:auto;overscroll-behavior:contain;display:block;padding:0 10px 10px;background:var(--panel);border:1px solid var(--border);border-radius:6px;box-shadow:0 5px 16px #0004}
-.editing-strip #selection-menu #guide-info{display:block;margin:5px 0;font-size:11px;color:var(--muted)}
-.editing-strip #selection-menu #guide-info:empty{display:none}
-@media(min-width:601px) and (max-width:1500px){
- .primary-strip>header .subtle{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- .primary-strip .volume-label input{width:68px}
- .primary-strip .document-state-box{max-width:90px}
-}
-@media(max-width:1100px){.primary-strip{justify-content:flex-start}.editing-strip #hint{flex:1 1 80px}}
-@media(max-width:600px){
- .primary-strip>header{flex-basis:100%}
- .editing-strip #selection-menu>summary{min-height:40px;align-content:center}
- .editing-strip #selection-menu>.property-body{width:100%;max-height:48vh}
- .editing-strip #hint{order:6;flex-basis:100%}
- .editing-strip .evaluation-links{order:2}
-}
-#midi-menu{position:relative;font-size:12px}#midi-menu summary{padding:6px;border:1px solid var(--border);border-radius:4px;color:inherit}.midi-panel{position:absolute;left:0;top:100%;z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:8px;width:300px;max-width:calc(100vw - 24px);box-shadow:0 5px 15px #0002}.midi-panel fieldset{border:0;margin:0 0 4px;padding:0;display:flex;flex-direction:column;gap:3px}.midi-panel legend{font-weight:600;margin-bottom:3px}.midi-panel label{display:flex;gap:5px;align-items:center}.midi-panel p{margin:4px 0;overflow-wrap:anywhere}.midi-panel button{margin:4px 0}#midi-bend-row[hidden]{display:none}#midi-result[data-error=true]{color:var(--alert)}@media(max-width:600px){.midi-panel{position:fixed;left:8px;right:8px;top:auto;width:auto;max-width:none}.midi-panel select{min-height:40px}}
+.midi-panel fieldset{border:0;margin:0 0 4px;padding:0;display:flex;flex-direction:column;gap:3px}.midi-panel legend{font-weight:600;margin-bottom:3px}.midi-panel label{display:flex;gap:5px;align-items:center}.midi-panel p{margin:4px 0;overflow-wrap:anywhere}.midi-panel button{margin:4px 0}#midi-bend-row[hidden]{display:none}#midi-result[data-error=true]{color:var(--alert)}@media(max-width:600px){.midi-panel select{min-height:40px}}
 /* B.07.7 rhythm lanes: one row per grid with its colour, name, signature and
    subdivision chips and Show/Snap/Click; a strip aligned with the piano roll;
    per-level choices under the chevron. */
@@ -545,8 +507,6 @@ figure{margin:0}figcaption{font-size:11px}
 /* Keep the editing strip the same size whatever is selected, so the piano roll
    below it never shifts: the selection count has room for its longer form and
    the hint stays on one line (its full text is in the tooltip). */
-.editing-strip #selection{display:inline-block;min-width:9.5em;white-space:nowrap}
-.editing-strip #hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rail-extras{display:grid;gap:4px}.rail-extra{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .rail-extra-name{flex:1 1 5rem;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rail-extra label{display:inline-flex;align-items:center;gap:3px;min-height:32px}
@@ -569,20 +529,11 @@ figure{margin:0}figcaption{font-size:11px}
 
 /* Composition surface */
 main{padding:5px;gap:4px}
-main .toolbar{padding:4px 7px;gap:5px;border-radius:8px;font-size:12px}
-main .toolbar button,main .toolbar summary{font-size:12px;white-space:nowrap}
-.primary-strip>header h1{font-size:14px;letter-spacing:-.35px}
-.primary-strip h1 span{color:var(--accent)}
-.primary-strip header .subtle,.tool-modes .group-label{display:none}
-.editing-strip #hint,.editing-strip #selection{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .tool-modes{background:var(--burgundy-wash);padding:2px;border-radius:7px}
 .tool-modes button{border-color:transparent;background:transparent}
 .tool-modes button[aria-pressed=true],#systems button[aria-expanded=true]:not(.system-tag){background:var(--accent);color:var(--on-blue);border-color:var(--accent)}
-#view-menu{margin-left:auto}
 #focus-canvas{color:var(--accent);font-weight:600}
-#view-tools,.new-system{color:var(--text,inherit);background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 40px #092b5024;padding:12px;max-width:calc(100vw - 24px);font-size:13px}
-#view-tools{margin:0;inset:86px 10px auto auto;width:min(350px,95vw)}
-#view-tools .fit-controls{border:0;gap:7px}
+.new-system{color:var(--text,inherit);background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 40px #092b5024;padding:12px;max-width:calc(100vw - 24px);font-size:13px}
 .new-system{margin:0;inset:auto auto 78px 12px}
 #new-beat{left:min(50vw,calc(100vw - 265px))}
 .new-system:popover-open{display:grid;gap:10px}
@@ -615,18 +566,6 @@ main.canvas-focus .editor{border:0;border-radius:0}
 main.canvas-focus .editor,main.canvas-focus .canvas-layout,main.canvas-focus #plot-shell{height:100%}
 main.canvas-focus .roll-controls{position:static;border-width:1px 0 0;border-radius:0;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
 body:has(.canvas-focus){overflow:hidden}
-@media(max-width:1200px){
- .primary-strip>header,.primary-strip .document-state-box{display:none}
- .editing-strip .selection-actions:has(#select-all:disabled){display:none}
-}
-@media(max-width:1000px){
- main .toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
- main .toolbar>*{flex-shrink:0}
- main .toolbar .buttons,main .toolbar .transport{flex-wrap:nowrap}
- /* Only the menus themselves float. What opens inside one stays in its place there. */
- main .toolbar details[open]:not(:where(details details))>div:not([hidden]){position:fixed;inset:100px 8px auto auto;max-width:calc(100vw - 16px);max-height:65dvh;overflow:auto;z-index:50;background:var(--panel)}
-
-}
 @media(max-width:650px){
  #systems{grid-template-columns:1fr}
  .systems-group{padding:3px}
@@ -655,13 +594,8 @@ body:has(.canvas-focus){overflow:hidden}
 
 @media(max-width:1000px){
  main .compact-action{display:block}
- .primary-strip>header{display:flex;margin-right:auto}
- .editing-strip #focus-canvas{order:-1;font-size:0;min-width:36px}
- .editing-strip #focus-canvas::after{content:'⛶';font-size:19px}
- .editing-strip #view-menu{margin-left:0}
 
 }
-@media(max-width:510px){.primary-strip>header{display:none}}
 @media(max-width:650px){
  .canvas-layout #rhythm-panel[data-expanded=true]{position:absolute;left:0;right:0;bottom:80px;max-height:48dvh;display:flex;flex-direction:column;z-index:40;overflow:auto;background:var(--panel)}
  #rhythm-panel .rhythm-rail-head{flex-wrap:nowrap;overflow:auto}
@@ -678,40 +612,14 @@ body:has(.canvas-focus){overflow:hidden}
 
 main.canvas-focus #canvas{outline:none}
 body:has(main.canvas-focus){padding:0}
-@media(min-width:1001px){
- .primary-strip header{margin-right:10px}
- main .primary-strip{justify-content:flex-start}
- main .primary-strip .transport{margin-left:auto}
- .primary-strip .document-buttons{gap:5px}
- .toolbar button:not([aria-pressed=true]):not(:hover):not(:focus-visible):not(.transport-button){border-color:transparent}
- main .editing-strip{gap:7px}
- .toolbar .tool-options{border-left:1px solid var(--border);padding-left:8px}
- .editing-strip .selection-actions:has(#select-all:disabled){display:none}
-}
 
 @media(min-width:651px){
  main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true]{grid-template-rows:0 auto minmax(max(240px,40dvh),1fr) auto auto;height:auto;min-height:var(--roll-height)}
  main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true] #plot-shell #canvas{position:absolute;inset:0;height:100%}
 }
-main:has(.viewport-apply:not([hidden])) #view-menu{outline:2px solid var(--accent)}
 
-/* One scrollable command row, two independent axis strips. */
 .command-line{display:flex;align-items:center;min-width:0;gap:4px;padding:3px 4px;background:var(--panel);border:1px solid var(--border);border-radius:9px}
-#commands{position:relative;min-width:0;flex:1;display:flex;align-items:center;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;gap:9px;padding:2px}
-#commands::-webkit-scrollbar{display:none}
-#commands .toolbar,#commands .transport,#commands .document-controls,#commands .buttons{flex:none;flex-wrap:nowrap;white-space:nowrap;gap:4px}
-#commands .toolbar{background:none;border:0;overflow:visible;position:static;padding:0;gap:8px}
-#commands .toolbar button,#commands summary,.command-line>button{font-size:12px;min-height:32px;border-radius:6px}
-#commands .document-state-box{display:none}
-#commands #save.dirty::after{content:' •';color:var(--accent)}
-#commands .transport{border-left:1px solid var(--border);padding-left:8px}
 .command-line>button{flex:none}
-#scroll-forward,#scroll-back{font-size:20px;line-height:1;background:var(--bg);border:0;padding:3px 7px}
-#commands :is(.document-buttons,.file-actions,.editing-strip)>details[open]:not(#sound-picker)>div:not([hidden]){
- position:fixed;inset:55px auto auto var(--menu-x,8px);max-height:calc(100dvh - 68px);max-width:calc(100vw - 16px);overflow:auto;white-space:normal;z-index:85;color:var(--text);background:var(--panel);box-shadow:0 10px 38px #0c253122}
-#commands details .buttons{flex-wrap:wrap;white-space:normal}
-.command-line #focus-canvas{font-size:12px;padding-inline:12px}
-#view-tools{inset:54px 8px auto auto}
 main.canvas-focus>#exit-focus:not([hidden]){display:grid!important;place-items:center;position:fixed;top:5px;right:7px;width:32px;height:30px;min-height:0;z-index:1010;font-size:20px;padding:0;opacity:.6}
 main.canvas-focus>#exit-focus:hover{opacity:1}
 .canvas-layout{grid-template-columns:auto auto 28px minmax(0,1fr)}
@@ -771,12 +679,11 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 @media(max-width:650px){
  .canvas-layout #rhythm-panel[data-expanded=true]{bottom:48px}
  .command-line #focus-canvas{font-size:11px;padding-inline:5px}
- #scroll-forward,#scroll-back{padding-inline:5px}
  #systems{z-index:20}
 }
 
-#commands .editing-strip #sound-picker[open]>.sound-picker-body{position:fixed;inset:44px 0 0 auto;max-height:none;max-width:100vw;white-space:normal}
-@media(max-width:900px){#commands .editing-strip #sound-picker[open]>.sound-picker-body{left:0;width:auto}}
+#commands #sound-picker[open]>.sound-picker-body{position:fixed;inset:44px 0 0 auto;max-height:none;max-width:100vw;white-space:normal}
+@media(max-width:900px){#commands #sound-picker[open]>.sound-picker-body{left:0;width:auto}}
 #plot-shell .viewport-apply:not([hidden]){position:absolute;inset:4px 8px auto auto;display:flex;gap:4px;background:var(--panel);padding:4px;border:1px solid var(--border);border-radius:6px;z-index:4}
 #plot-shell .viewport-apply button{width:auto}
 main.canvas-focus #plot-shell .viewport-apply{display:none}
@@ -907,47 +814,8 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
  #reference-editor .lane-actions{position:sticky;bottom:-10px;background:var(--panel);padding:4px 0}
 }
 
-/* The command row keeps empty space for the roll. Only open panels show their controls. */
-#commands,#commands .toolbar,#commands .document-buttons{gap:3px}
-#commands .file-actions{border-inline:1px solid var(--border);padding-inline:6px;margin-inline:4px}
-#commands :is(.document-buttons,.editing-strip,.file-actions)>details,
-#commands :is(.document-buttons,.editing-strip,.file-actions)>button{border:0;background:transparent}
-#commands :is(.document-buttons,.editing-strip,.file-actions)>details>summary,
-#commands :is(.document-buttons,.editing-strip,.file-actions)>button{
- display:flex;align-items:center;justify-content:center;gap:6px;list-style:none;cursor:pointer;
- padding:5px 9px;min-height:34px;background:none;border:0;border-radius:6px;color:var(--text);font:500 13px var(--font)}
-#commands :is(.document-buttons,.editing-strip,.file-actions)>details>summary::-webkit-details-marker{display:none}
-#commands :is(.document-buttons,.editing-strip,.file-actions)>details>summary::after,#view-menu::after{
- content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg);opacity:.7}
-#commands :is(.document-buttons,.editing-strip,.file-actions)>details:is([open],:hover)>summary,
-#commands :is(.document-buttons,.editing-strip,.file-actions)>button:hover{background:color-mix(in srgb,var(--accent) 9%,var(--panel));color:var(--accent)}
 
-#commands #recovery-indicator:empty{display:none}
-#commands #recovery-indicator:not(:empty){color:var(--alert);font-weight:bold}
-#commands .more-panel,#commands .midi-panel,#commands #selection-menu>.property-body{
- width:min(320px,calc(100vw - 16px));padding:12px;border-radius:10px;border:1px solid var(--border);font-size:13px}
-#commands .more-panel>label{display:flex;align-items:center;gap:7px;min-height:34px}
-#commands .more-panel input[type=range]{flex:1;min-width:0}
-#commands .more-panel details{border:0;border-top:1px solid var(--border);margin:4px 0 0;padding-top:4px}
-#commands .more-panel summary,#commands #midi-options summary{cursor:pointer;border:0;color:var(--text);padding:7px 2px;font-weight:500}
-#commands .more-panel details>div{position:static;width:100%;max-width:100%;height:auto;max-height:none;box-shadow:none;padding:6px;border:0}
-#commands .more-panel .sync-panel input{width:84px}
-#commands .midi-panel{display:grid;gap:6px;grid-template-columns:1fr 1fr}
-#commands .midi-panel>button{grid-row:1;margin:0}
-#commands .midi-panel>:not(button){grid-column:1/-1}
-#commands #midi-result:empty{display:none}
-#commands #selection-menu .selection-actions{border:0;padding:0 0 8px;gap:6px}
-#commands #delete:disabled,#view-tools #fit-selection:disabled{display:none}
-#view-tools .fit-controls{display:grid;grid-template-columns:1fr 1fr;padding:0}
-#view-tools .jump-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}
-#view-tools .jump-row input{width:70px;min-height:32px}
-#view-tools button{font-size:12px}
 
-#commands #selection-menu #inspector input{min-height:34px;padding:5px 7px;font:13px var(--font);border-radius:5px}
-#commands #selection-menu #apply-event{background:var(--accent);color:var(--panel)}
-#commands #selection-menu .identity-panel>details>summary{padding:7px 0;cursor:pointer}
-#commands #selection-menu .identity-panel>details:not([open]){margin:0}
-#commands .more-panel .sync-panel button{margin-top:6px}
 #tuning-rail-panel .rail-foot:has(#rail-others:empty){display:none}
 
 /* Independent track controls stay reachable while the command bar scrolls. */
@@ -995,7 +863,6 @@ main.canvas-focus .roll-controls{position:relative}
 .nv-home .mark{width:30px;height:auto}
 .nv-home:hover{background:var(--bg)}
 .app-name{flex:none;padding-right:8px;font:400 15px/1 "Montserrat","Helvetica Neue",Arial,sans-serif;letter-spacing:.1em;white-space:nowrap}
-#commands .more-panel .app-link{display:flex;align-items:center;gap:6px;min-height:34px;border-top:1px solid var(--border);margin-top:4px;padding:4px 2px 0;color:var(--accent);font-weight:500;text-decoration:none}
 @media(max-width:520px){
  .command-line #focus-canvas{font-size:0;width:34px;padding:0}
  .command-line #focus-canvas::after{content:'⛶';font-size:19px}
@@ -1078,3 +945,57 @@ main.canvas-focus .roll-controls{position:relative}
 .pitch-bound[data-short]:not(:focus-within) input{color:transparent}
 .pitch-bound[data-short]::after{content:attr(data-short) " Hz";position:absolute;inset:0 4px 0 0;display:flex;align-items:center;justify-content:flex-end;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 .pitch-bound:focus-within::after{content:none}
+
+/* The menu in the top bar (menu.mjs): five tabs, then the commands of the open one. */
+.command-line #focus-canvas{padding-inline:12px;font-size:12px}
+#menu-tabs{display:flex;flex:none;gap:2px}
+#menu-tabs button{position:relative;min-height:36px;padding:0 13px;border:0;background:none;color:var(--muted);font:600 13px "Montserrat",Arial,sans-serif;white-space:nowrap}
+#menu-tabs button:hover{color:var(--text)}
+#menu-tabs button[aria-selected=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+/* Marks sit in the padding, so a tab keeps its width. */
+#recovery-indicator{position:absolute;margin-left:2px;color:var(--alert)}
+#save.dirty::after,.command-line:has(#save.dirty) #file-menu-tab::after{content:"";position:absolute;top:50%;right:3px;width:5px;height:5px;margin-top:-3px;border-radius:50%!important;background:var(--accent)}
+#commands{flex:1;min-width:0;margin-left:6px;padding-left:6px;border-left:1px solid var(--border);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.menu-pane{display:flex;align-items:center;gap:1px;width:max-content;min-width:100%}
+.menu-pane>*{flex:none}
+.menu-pane .short{display:none}
+.mc{position:relative;display:flex;align-items:center;gap:6px;min-height:36px;margin:0;padding:0 8px;border:0!important;background:none;color:var(--text);font:500 12px/1.2 "Montserrat",Arial,sans-serif;white-space:nowrap;text-decoration:none;list-style:none;cursor:pointer}
+summary.mc::-webkit-details-marker{display:none}
+.mc,.mc:focus-visible{border-radius:6px}
+.mc:hover:not(:disabled),.menu-set[open]>.mc,.mc:has(>input:checked),#sound-picker[open]>.mc{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.menu-set[open]>.mc,.mc:has(>input:checked),#sound-picker[open]>.mc{color:var(--accent)}
+.mc:disabled,.mc[aria-disabled=true]{color:var(--muted);opacity:.5;cursor:default;background:none}
+.mc[aria-disabled=true]{pointer-events:none}
+.mc:has(>input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.mc>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:601px) and (max-width:1500px){#view-menu .ic{display:none}}
+@media(min-width:601px) and (max-width:1240px){.menu-pane .ic{display:none}}
+@media(min-width:601px) and (max-width:1000px){.app-name{display:none}#menu-tabs button{padding:0 9px}}
+.menu-pane .volume-label,.menu-pane .position-field{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 9px;font:500 12px "Montserrat",Arial,sans-serif;white-space:nowrap}
+.menu-pane .volume-label output{min-width:4ch;font:500 12px "IBM Plex Mono",monospace;text-align:right}
+.menu-pane .position-field input{width:64px;min-height:32px;padding:2px 6px;background:var(--well);font:500 12px "IBM Plex Mono",monospace}
+/* These two are there without a selection too, dimmed, so nothing beside them moves. */
+.menu-pane>:is(.transform-panel,.identity-panel){display:block!important;margin:0;padding:0;border:0;background:none}
+@media(min-width:601px){#sound-picker[open]>.mc{background:var(--panel);color:var(--title);font-size:14px;z-index:31}#sound-picker[open]>.mc .ic{display:none}}
+@media(min-width:651px){.sound-picker-body :is(button,summary){font-size:12px}
+ .sound-picker-body button:not([aria-pressed=true],:hover,:focus-visible){border-color:transparent}}
+/* The Instrument panel is inside its command. It stays open whichever tab is shown. */
+.menu-pane[hidden]:has(>#sound-picker[open]){display:block!important;width:0;min-width:0;height:0}
+.menu-pane[hidden]>:not(#sound-picker[open]){display:none!important}
+.command-line #document-state{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Settings: one level, with no frame inside it. */
+.menu-body{position:fixed;z-index:85;width:360px;max-height:calc(100dvh - 80px);max-width:calc(100vw - 16px);padding:14px 16px 16px;overflow:auto;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--border);border-radius:6px;box-shadow:0 14px 36px #0a16301f;color:var(--text);font:13px/1.45 var(--font);white-space:normal}
+.menu-body p{margin:0 0 10px;font-size:13px}
+.menu-body p:empty{display:none}
+.menu-body :is(button,select,input:not([type=radio],[type=checkbox])){min-height:38px;font-size:13px}
+.menu-body button{padding:0 14px}
+.menu-body fieldset{display:grid;margin:0 0 6px;padding:0;border:0}
+.menu-body legend{padding:0 0 4px;color:var(--title);font-weight:600}
+.menu-body fieldset label{display:flex;align-items:center;gap:9px;min-height:36px}
+.menu-body #inspector{gap:8px 12px}
+.menu-body #inspector input{background:var(--well)}
+.menu-body #apply-event{background:var(--accent);color:var(--on-blue)}
+.menu-body dl{gap:7px 12px}
+main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--accent)}
+@media(max-width:520px){.command-line #focus-canvas{font-size:0;padding:0}}

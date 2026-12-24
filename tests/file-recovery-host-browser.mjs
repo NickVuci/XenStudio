@@ -22,14 +22,13 @@ const ready=p=>q(p,'status').filter({hasText:'Ready.'}).waitFor();
 const state=(p,s)=>p.locator('#recovery-status[data-state="'+s+'"]').waitFor();
 const load=async(p,data)=>{await q(p,'file').setInputFiles({name:'project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await q(p,'status').filter({hasText:'Project loaded.'}).waitFor();};
 async function download(p,id='save'){const d=p.waitForEvent('download');await q(p,id).click();return JSON.parse(await readFile(await (await d).path(),'utf8'));}
-async function openMenu(p,id){if(id==='recovery-menu')await openCommands(p);const menu=q(p,id);if(!await menu.evaluate(el=>el.open))await menu.locator(':scope > summary').click();}
+const openMenu=openCommands;
 async function readSlot(p){return p.evaluate(async()=>{const {openRecoveryDatabase,createIndexedRecoveryStore}=await import('/src/indexed-recovery-store.mjs');const store=createIndexedRecoveryStore(await openRecoveryDatabase());try{return JSON.parse(await store.read());}finally{store.close();}});}
 async function selectBound(p){
  await p.locator('#draw-tool').click();await p.locator('[data-tool=select]').click();await q(p,'canvas').scrollIntoViewIfNeeded();
  const xy=await p.locator('[data-event-id="bound"]').evaluate(el=>{const t=el.getPointAtLength(el.getTotalLength()/2).matrixTransform(el.getScreenCTM());return {x:t.x,y:t.y};});
  await p.mouse.click(xy.x,xy.y);
- // The inspector lives in Properties, collapsed by default since eb6a367.
- await openMenu(p,'selection-menu');await q(p,'inspector').waitFor();
+ await openMenu(p,'note-values');await q(p,'inspector').waitFor();
 }
 export async function verifyFileRecoveryHost(browser,url){
  const context=await browser.newContext({viewport:{width:1100,height:850},acceptDownloads:true}),a=await context.newPage(),errors=[];
@@ -64,7 +63,7 @@ export async function verifyFileRecoveryHost(browser,url){
   await a.reload();await ready(a);await state(a,'restore');assert.equal(await a.locator('[data-event-id]').count(),0);
   await openMenu(a,'recovery-menu');await q(a,'recovery-source').selectOption('previous');await q(a,'restore-recovery').click();
   await q(a,'status').filter({hasText:'Working copy restored.'}).waitFor();
-  assert.equal(await q(a,'undo').isDisabled(),true);assert.equal(await q(a,'document-state').textContent(),'No changes since export/load');
+  assert.equal(await q(a,'undo').isDisabled(),true);assert.equal(await q(a,'document-state').textContent(),'No changes');
   const restored=await download(a);assert.deepEqual(restored,original);await state(a,'saved');
   // New tab must not overwrite the active session's pending generation.
   const b=await context.newPage();b.on('dialog',d=>d.accept());b.on('pageerror',e=>errors.push(e.message));

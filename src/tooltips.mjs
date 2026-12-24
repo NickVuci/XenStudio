@@ -66,7 +66,7 @@ export function installControlHelp(overlay,{delay=400}={}){
  for(const [selector,description] of [
   ['#recovery-menu summary','Inspect local recovery status, or restore/discard a previous working copy.'],
   ['#audio-sync summary','Inspect reported audio buffering and calibrate additional device delay.'],
-  ['#selection-menu > summary','Selected-event details, pitch identity and transformations.'],
+  ['#note-values > summary','Exact start, length, pitch and gain of the selected note.'],
   ['#shortcuts summary','Show the workstation keyboard shortcut reference.'],
   ['#time-navigator','Time viewport: click outside the window to center it.'],
   ['#pitch-navigator','Pitch viewport: click outside the window to center it.'],

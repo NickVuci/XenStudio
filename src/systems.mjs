@@ -2,6 +2,8 @@
 import {simpleRhythm} from './simple-rhythm.mjs';
 import {readGuides,tonalStyleKeys,tonalStyleKey,readLane,signatureLabel,planAddLane} from 'xencore/project';
 import {guideColor} from './guides-panel.mjs';
+import {installMenu} from './menu.mjs';
+import {isPhone} from './phone.mjs';
 import {createGuideEditor,describeSystem} from './guide-editor.mjs';
 
 export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,status}) {
@@ -146,65 +148,18 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
  };
  $('pitch-settings').onclick=()=>{$('new-pitch').hidePopover();openPitch(null);};
  $('more-beat').onclick=()=>{$('new-beat').hidePopover();openBeat(null);};
- const primary=$('commands');
- function updateScroll(){
-  const spare=$('scroll-back').hidden?0:$('scroll-back').offsetWidth+$('scroll-forward').offsetWidth+8;
-  const overflow=primary.scrollWidth>primary.clientWidth+spare+1;
-  $('scroll-back').hidden=$('scroll-forward').hidden=!overflow;
-  $('scroll-back').disabled=primary.scrollLeft<1;
-  $('scroll-forward').disabled=primary.scrollLeft+primary.clientWidth>=primary.scrollWidth-1;
- }
- for(const [id,sign] of [['scroll-back',-1],['scroll-forward',1]]){
-  $(id).onclick=()=>primary.scrollBy({left:sign*primary.clientWidth*.72,behavior:'smooth'});
- }
- primary.addEventListener('wheel',e=>{
-  if(e.ctrlKey||e.deltaX||e.target.closest('input,select,details[open]>div')||primary.scrollWidth<=primary.clientWidth)return;
-  e.preventDefault();primary.scrollLeft+=e.deltaY*(e.deltaMode?25:1);
- },{passive:false});
- primary.addEventListener('scroll',updateScroll);
- const menus=[...primary.querySelectorAll('.document-buttons>details,.file-actions>details,.editing-strip>details')];
- $('view-tools').addEventListener('beforetoggle',e=>{
-  if(e.newState!=='open')return;
-  for(const other of menus)other.open=false;
-  const view=$('view-tools'),width=parseFloat(getComputedStyle(view).width);
-  view.style.right=Math.max(8,Math.min(innerWidth-width-8,innerWidth-$('view-menu').getBoundingClientRect().right))+'px';
- });
- for(const id of ['select-all','select-all-tracks','delete'])$(id).addEventListener('click',()=>{$('selection-menu').open=false;});
- function align(menu){
-  if(menu.id==='sound-picker')return;
-  const x=menu.querySelector('summary').getBoundingClientRect().left;
-  menu.style.setProperty('--menu-x',Math.max(6,Math.min(x,innerWidth-menu.lastElementChild.offsetWidth-8))+'px');
- }
- for(const menu of menus)menu.addEventListener('toggle',()=>{
-  if(!menu.open)return;
-  if($('view-tools').matches(':popover-open'))$('view-tools').hidePopover();
-  for(const other of menus)if(other!==menu)other.open=false;
-  align(menu);
- });
- document.addEventListener('pointerdown',e=>{
-  for(const menu of menus)if(menu.open&&(menu.id!=='sound-picker'||primary.contains(e.target))&&!menu.contains(e.target)&&!e.target.closest('dialog,[popover]'))menu.open=false;
- });
- document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||e.defaultPrevented||e.target.closest('input,select,textarea')||document.querySelector('dialog[open],[popover]:popover-open'))return;
-  const menu=menus.find(item=>item.open&&item.id!=='sound-picker');
-  if(!menu)return;
-  e.preventDefault();e.stopPropagation();menu.open=false;menu.querySelector('summary').focus();
- },true);
+ const menu=installMenu({isPhone});
  // Use the actual toolbar and footer heights across font sizes and wraps.
  const layout=document.querySelector('.canvas-layout'),footer=document.querySelector('.roll-controls');
  function fit(){
-  updateScroll();
-  for(const menu of menus)if(menu.open)align(menu);
+  menu.resize();
   if(document.querySelector('main').classList.contains('canvas-focus'))return;
   const height=window.innerHeight-layout.getBoundingClientRect().top-window.scrollY-footer.offsetHeight-12;
   layout.style.setProperty('--roll-height',height+'px');
  }
  const observer=new ResizeObserver(fit);
- for(const part of [primary,document.querySelector('.primary-strip'),document.querySelector('.editing-strip'),document.querySelector('.mixer-row'),footer])observer.observe(part);
+ for(const part of [document.querySelector('.command-line'),document.querySelector('.mixer-row'),footer])observer.observe(part);
  addEventListener('resize',fit);fit();
- $('view-tools').addEventListener('click',e=>{
-  if(e.target.closest('button'))$('view-tools').hidePopover();
- });
  const focused=()=>document.querySelector('main').classList.contains('canvas-focus');
  document.addEventListener('keydown',e=>{
   if(!focused()||e.key!=='Escape')return;

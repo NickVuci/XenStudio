@@ -6,16 +6,20 @@ The piano roll starts empty: pitch goes up, time goes right, and a note can have
 
 Switching apps or tabs stops playback. When you return, XenStudio tries to restore sound. If **Turn on sound** appears, tap it, then press **Play** when you’re ready. Your edits stay in place.
 
+## The menu
+
+The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**. The commands of the open tab are side by side next to them. The ones with settings open them underneath. *Save* and *File* have a dot when there are changes that aren't in a file yet.
+
 ## On a phone
 
 Everything below works the same on a narrow screen. Only the places differ.
 
-- The top bar has every command. Slide it sideways, or use **‹** and **›**, to reach them all. *Save* has a dot when there are changes that aren't in a file yet.
+- The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
 - Tap a track's name to work on it, and again for its settings.
 - **Tuning**, **Rhythm**, **Track** and **Sound** open as one sheet under the notes. Tap a tuning's or rhythm's name, the tempo or a track's name to open it, and switch with the tabs.
 - The bottom bar has playback, the drawing tool, **Erase** and undo. The drawing button shows the tool in hand: hold it and slide up, or tap it, for another.
 - With notes selected, the row above it has **Copy**, **Duplicate** and **Delete**.
-- Two fingers pan and zoom. **View → Show overview bars** brings back the bars that do the same, and the exact ends of the view.
+- Two fingers pan and zoom. **View → Bars** brings back the bars that do the same, and the exact ends of the view.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
 
 ## Notes
@@ -24,7 +28,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 - **Select.** Tap notes or drag a box around them. With a mouse, hold Shift to add to the selection. Drag a selected note to move everything selected. Drag either end to stretch it, curve and all. **Select all** (Ctrl or Cmd+A) takes the track you are on, and **Edit → All tracks** (with Shift) takes every track.
 - **Erase.** Tap **Erase** (E), then tap notes or sweep across them. Dragging with the right mouse button erases without changing tools. One sweep is one step to undo.
 - **Copy**, **Duplicate** and **Delete** appear with a selection, and **Paste** once something is copied. Paste puts the notes at the playhead on the active track and moves the playhead behind them. Duplicate repeats the selection right after itself. With Ctrl or Cmd the keys are C, V and D.
-- With something selected, **Edit** has exact numbers for a single note, **Transform pitch** (by an exact ratio, by steps of an equal division, by cents, or to the nearest lines) and **Pitch identity**. A note starts out as a plain pitch. Binding it to a degree of a tuning or to an interval makes it follow when that tuning changes.
+- With something selected, **Edit** has **Note values** (exact numbers for a single note), **Transform pitch** (by an exact ratio, by steps of an equal division, by cents, or to the nearest lines) and **Pitch identity**. A note starts out as a plain pitch. Binding it to a degree of a tuning or to an interval makes it follow when that tuning changes.
 - **Moving around.** Two fingers pan and pinch in any tool. With a mouse, scroll, or hold Ctrl or Cmd to zoom. The bars above and beside the roll show where you are: drag one to move, or its ends to zoom. The numbers at both ends of each axis can be typed over. **View** has **Fit all** (F) and more. **Focus piano roll** (Shift+F) hides everything else, and Escape comes back.
 - Every key is listed under **More → Shortcuts**.
 
@@ -65,7 +69,7 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 
 ## Sound
 
-**Instrument** opens a panel beside the roll. **Browse** searches the bank of 114 instruments: arrow keys move, Enter chooses, Space plays the highlighted one. **Play** has four main controls, the level and an A/B comparison. **Edit** has the sources, filter, effects and modulation. **Library** keeps your own patches in this browser and moves them in and out as files. **Mix** has buses, effects and expression for a selected note.
+**Sound → Instrument** opens a panel beside the roll. The volume of everything, and **Hear notes while drawing**, are next to it. **Browse** searches the bank of 114 instruments: arrow keys move, Enter chooses, Space plays the highlighted one. **Play** has four main controls, the level and an A/B comparison. **Edit** has the sources, filter, effects and modulation. **Library** keeps your own patches in this browser and moves them in and out as files. **Mix** has buses, effects and expression for a selected note.
 
 **Assign to selection** gives the selected notes the instrument. With nothing selected, the panel is about the track you are on: it opens on that track's instrument, and **Set for** the track changes it, for the notes already there too. **Set project default** gives it to every note without one of its own. A project with one plain track has only that default. If you edit an instrument that several notes share, choose between **Update shared instrument** and **Apply to selection as new instance**. In **Browse**, *light*, *moderate* and *heavy* say how much work an instrument is for your device.
 
@@ -81,7 +85,7 @@ If playback stutters, choose another profile under **More → Playback profile**
 4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. The faint line is what you sang and the strong one is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.
 5. **Original WAV** and **Tuned WAV** save the take. **Load audio** brings one back at the playhead, or at its own start time if XenStudio named the file.
 
-Takes stay in this tab. Save them as WAV before you close it: project files, recovery and MIDI don't have them. **Export** does include them in its WAV. Each take gets a track of its own. There is room for eight, up to two minutes each. Closing or hiding the page stops the recording.
+Takes stay in this tab. Save them as WAV before you close it: project files, recovery and MIDI don't have them. **File → Download WAV** does include them. Each take gets a track of its own. There is room for eight, up to two minutes each. Closing or hiding the page stops the recording.
 
 It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy attacks and fast slides can confuse it, and large corrections can be heard. Compare with the original before you keep one. The delay of the microphone can shift a take slightly.
 
@@ -89,8 +93,8 @@ It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy atta
 
 - **Save** downloads the project as a file, and **Load** opens one. The format is described in [XenCore](https://github.com/NickVuci/XenCore/blob/master/docs/PROJECT_FILE.md). It keeps ratios, beats and tunings exact. A file that isn't valid is refused as a whole.
 - **Recovery** keeps a working copy in this browser as you go. After a restart, **More → Recovery** offers the last copy or the one before. It isn't a backup: a browser can clear it. Save a file.
-- **Export → Download WAV** renders the mix in stereo, up to five minutes and 4,096 notes.
-- **Export → MIDI options** writes a file for a DAW, as MPE, as one track per voice, or as plain notes with tuning files, and says what MIDI couldn't carry. Set the synth's pitch-bend range to the one you exported with. [How each works](https://github.com/NickVuci/XenCore/blob/master/docs/MIDI_EXPORT.md).
+- **File → Download WAV** renders the mix in stereo, up to five minutes and 4,096 notes.
+- **File → Download MIDI** writes a file for a DAW, and says what MIDI couldn't carry. **MIDI options** chooses MPE, one track per voice, or plain notes with tuning files. Set the synth's pitch-bend range to the one you exported with. [How each works](https://github.com/NickVuci/XenCore/blob/master/docs/MIDI_EXPORT.md).
 - **L** or the loop button repeats the project from the start. A WAV has it once.
 
 ## Generalized Tonnetz

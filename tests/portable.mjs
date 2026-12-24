@@ -5,7 +5,7 @@ import {verifySoundUI} from './sound-browser.mjs';
 import {verifyInstrumentPanel,verifyStudioProjects} from './instrument-browser.mjs';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL,fileURLToPath} from 'node:url';
-import {reveal,editCommand,openCommands} from './reveal-helper.mjs';
+import {reveal,editCommand,followMenus,openCommands} from './reveal-helper.mjs';
 const playwright=process.env.PLAYWRIGHT_MODULE?await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE).href):await import('playwright');
 const url=new URL('../dist/xenstudio/index.html',import.meta.url).href;
 const engines=selectEngines();
@@ -13,7 +13,7 @@ let failed=0;
 for(const name of engines){
   let browser,page;
   try{
-    browser=await playwright[name].launch({headless:true});
+    browser=await playwright[name].launch({headless:true});await followMenus(browser);
     await verifySoundUI(browser,url);
     await verifyInstrumentPanel(browser,url);
     await verifyStudioProjects(browser,url);
