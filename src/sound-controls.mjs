@@ -35,14 +35,14 @@ async function assetPCM(file, manifest) {
   return decoded.getChannelData(0);
 }
 
-export function createSoundControls({audio, document, selection, track = () => null, commit, notice}) {
+export function createSoundControls({audio, document, realized, selection, track = () => null, commit, notice}) {
   let key, loss, assetRevision = 0, storedSound, storedProject;
   const level = $('sound-level'), assetChoice = $('sound-locate-choice');
   const current = () => document().sound;
   const ids = () => [...selection()];
   const defaultInstance = sound => instrumentFor(sound, null);
   const editor = createSoundEditor({audio, document, selection, commit, notice, uniqueId});
-  const panel = createInstrumentPanel({audio, document, selection, track, commit, notice, uniqueId, generatedSample});
+  const panel = createInstrumentPanel({audio, document, realized, selection, track, commit, notice, uniqueId, generatedSample});
 
   function updateCost() { editor.updateCost(); }
   function action(fn) {
@@ -189,5 +189,5 @@ export function createSoundControls({audio, document, selection, track = () => n
     return {release, finish, retuneHz(next) { target = next; voice?.retuneHz(next); }};
   }
   function stopPreview() { panel.stopPreview(); }
-  return {sync, updateCost, startDraw, stopPreview};
+  return {sync, updateCost, startDraw, stopPreview, previewTrack: panel.previewTrack, sounds: panel.sounds};
 }

@@ -203,7 +203,7 @@ export const FACTORY_ENTRIES = Object.freeze([...referenceEntries, ...hybridEntr
 
 function storage() { try { return globalThis.localStorage ?? null; } catch { return null; } }
 
-export function createInstrumentPanel({audio, document: getDocument, selection, track = () => null, commit, notice, uniqueId, generatedSample}) {
+export function createInstrumentPanel({audio, document: getDocument, realized, selection, track = () => null, commit, notice, uniqueId, generatedSample}) {
   const picker = $('sound-picker'), body = picker.querySelector('.sound-picker-body'), choice = $('sound-choice');
   const panes = {browse: $('instrument-browse'), play: $('instrument-play'), edit: $('instrument-edit'), library: $('instrument-library'), mix: $('instrument-mix')};
   const previewMode = $('instrument-preview-mode'), sharedBox = $('instrument-shared');
@@ -403,16 +403,18 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     }
     return [{hz: r, start: 0, duration: 1.2}];
   }
-  function selectionNotes() {
-    const doc = getDocument(), selected = new Set(ids());
-    const events = doc.project.events.filter(e => selected.has(e.id)).sort((a, b) => a.start - b.start).slice(0, PREVIEW_LIMITS.events);
+  /** What these notes sound like, from the first of them on. */
+  function notesOf(chosen, seconds = PREVIEW_LIMITS.seconds) {
+    // In seconds and pitches, whatever the notes are tied to in the project.
+    const music = realized(), selected = new Set(chosen);
+    const events = music.events.filter(e => selected.has(e.id)).sort((a, b) => a.start - b.start).slice(0, PREVIEW_LIMITS.events);
     if (!events.length) throw new Error('Select events to preview them with this instrument.');
     const from = events[0].start;
-    const audioEvents = toAudioEvents({...doc.project, events}, {fromSeconds: from});
-    return audioEvents.filter(e => e.onsetAudioSeconds < PREVIEW_LIMITS.seconds).map(e => ({start: e.onsetAudioSeconds, duration: Math.min(e.releaseAudioSeconds, PREVIEW_LIMITS.seconds) - e.onsetAudioSeconds,
-      hz: e.frequencyHz ?? e.pitchCurve[0].hz, curve: e.pitchCurve?.filter(p => p.offsetSeconds <= Math.min(e.releaseAudioSeconds, PREVIEW_LIMITS.seconds) - e.onsetAudioSeconds), dynamic: e.gain}));
+    const audioEvents = toAudioEvents({...music, events}, {fromSeconds: from});
+    return audioEvents.filter(e => e.onsetAudioSeconds < seconds).map(e => ({start: e.onsetAudioSeconds, duration: Math.min(e.releaseAudioSeconds, seconds) - e.onsetAudioSeconds,
+      hz: e.frequencyHz ?? e.pitchCurve[0].hz, curve: e.pitchCurve?.filter(p => p.offsetSeconds <= Math.min(e.releaseAudioSeconds, seconds) - e.onsetAudioSeconds), dynamic: e.gain}));
   }
-  async function preview(mode = previewMode.value, candidate = previewInstrument()) {
+  async function preview(mode = previewMode.value, candidate = previewInstrument(), given = null) {
     const request = ++previewRevision;
     await audio.prepare({retryResume: true});
     if (candidate && !definitionAvailable(candidate.definition)) throw new Error(candidate.name + ' is unavailable.');
@@ -420,7 +422,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       if (working?.presetId === 'xs.sample-reference') await generatedSample();
       else throw new Error('Preview sample instruments from Properties › Advanced sound.');
     }
-    const notes = mode === 'selection' ? selectionNotes() : previewNotes(mode, 220);
+    const notes = given ?? (mode === 'selection' ? notesOf(ids()) : previewNotes(mode, 220));
     if (candidate) {
       const info = audio.getInstrumentInfo(candidate), fx = candidate.definition.id === HY ? X.fxCost(candidate.values) : 0;
       const status = audio.getStatus(), need = notes.length * info.costPerVoice + fx, free = status.budget - status.budgetUsed;
@@ -437,6 +439,9 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     if (candidate) audio.scheduleInstrumentVoices(events.map((e, i) => ({...e, instrument: candidate, dynamic: notes[i].dynamic ?? 0.14})), {groupId: 'sound-preview'});
     else audio.scheduleFrequencyVoices(events.map((e, i) => ({...e, gain: notes[i].dynamic ?? 0.14})), {groupId: 'sound-preview'});
   }
+  /** The first seconds of a track's own notes with this instrument (null: the basic sound), or a few notes when it has none. */
+  const previewTrack = (events, instrument) => preview('note', instrument,
+    events.length ? notesOf(events, 2.5) : [1, 5 / 4, 3 / 2].map((ratio, i) => ({hz: 220 * ratio, start: 0.3 * i, duration: 0.6})));
   function stopPreview() { previewRevision++; audio.cancelGroup('sound-preview'); }
 
   // ---- Tabs -----------------------------------------------------------------------------------------------
@@ -988,5 +993,6 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
   picker.addEventListener('keydown', event => { if (event.key === 'Escape' && picker.open) { picker.open = false; picker.querySelector('summary').focus(); } });
   selectTab('browse');
 
-  return {sync, stopPreview, working: () => working};
+  return {sync, stopPreview, previewTrack, working: () => working,
+    /** Every sound there is to choose: {preset, family}. A person's own have the family 'User'. */ sounds: entries};
 }

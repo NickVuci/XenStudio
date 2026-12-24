@@ -13,7 +13,7 @@ const HOLD=420,REPEAT=110;
 
 export function createPhoneCard({host,commit,tuning,rhythm,openPitch,openBeat,status,onChange}){
  const doc=()=>host.snapshot().value;
- let box=null,open=null,live=[],showSheet=()=>{},follow=true,busy=false;
+ let box=null,open=null,live=[],showSheet=()=>{},showSounds=()=>{},follow=true,busy=false;
 
  // ---- Controls -----------------------------------------------------------
  function act(edit){
@@ -144,11 +144,13 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,openBeat,st
  function trackCard(){
   // The lists are the panel's own, with what it makes of each choice.
   const source=label=>$('tracks-list').querySelector('select[aria-label^="'+label+' of"],select[aria-label^="'+label+' lane of"]');
+  const sound=el('button','card-open',null,{type:'button'});sound.onclick=()=>{close();showSounds();};
+  live.push(()=>{sound.textContent=source('Instrument').selectedOptions[0]?.text??'';sound.setAttribute('aria-label','Sound: '+sound.textContent);});
   const list=label=>row(label,select(label,()=>[...source(label).options].map(o=>[o.value,o.text]),()=>source(label).value,value=>{
    const from=source(label);from.value=value;from.dispatchEvent(new Event('change'));
   }),{under:true});
   return {title:()=>$('tracks-active').textContent,anchor:()=>document.querySelector('.track-channel:has(.track-title[aria-pressed=true])'),alive:()=>true,parts:[
-   list('Instrument'),list('Tuning'),list('Rhythm'),
+   row('Sound',sound,{under:true}),list('Tuning'),list('Rhythm'),
    more('Instrument browser and sound editor',()=>showSheet('sound')),more('Rename, move or remove this track',()=>showSheet('track'))]};
  }
  const makers={pitch:pitchCard,beat:beatCard,tempo:tempoCard,track:trackCard};
@@ -207,5 +209,5 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,openBeat,st
  },true);
  document.addEventListener('keydown',e=>{if(box&&e.key==='Escape'){swallow(e);close(true);}},true);
  addEventListener('resize',()=>{if(box)place();});
- return Object.freeze({toggle,close:()=>close(),sync,shows:kind=>open?.kind===kind?open.id:null,onSheet:show=>{showSheet=show;}});
+ return Object.freeze({toggle,close:()=>close(),sync,shows:kind=>open?.kind===kind?open.id:null,onSheet:show=>{showSheet=show;},onSounds:show=>{showSounds=show;}});
 }

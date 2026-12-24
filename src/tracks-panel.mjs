@@ -74,6 +74,22 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   if(id===activeId)return;
   activeId=id;render(true);apply();
  }
+ /** The track and its notes play with an instrument of the project, by `id` (null: the project default), or a new one
+  * from a `preset`. `instead` is one that was only tried, and goes if nothing uses it now. Returns the id. */
+ function giveInstrument(t,{id=null,preset=null,instead=null}){
+  const d=doc(),notes=eventsOf(d.tracks,t.id,projectEventIds(d.project));
+  if(preset){let n=1;while(Object.hasOwn(d.sound?.instruments??{},'i'+n))n++;id='i'+n;}
+  change({kind:'set',id:t.id,field:'instrument',value:id},'Set instrument on '+t.name,sound=>{
+   if(preset)sound=addInstrument(sound,instantiate(preset,{instanceId:id,name:preset.name}));
+   if(notes.length)sound=assignInstrument(sound,notes,id);
+   const used=instead===id||!sound?.instruments[instead]||sound.defaultInstrument===instead||
+    readTracks(d.tracks).some(x=>x.id!==t.id&&x.instrument===instead)||Object.values(sound.events).some(e=>e.instrument===instead);
+   if(used)return sound;
+   const instruments={...sound.instruments};delete instruments[instead];
+   return {...sound,instruments};
+  });
+  return id;
+ }
  // Keep controls mounted during edits so dragging, focus and scrolling survive renders.
  const strip=$('track-strip');
  let stripKey='',shown=null;
@@ -168,14 +184,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
    field('Rhythm',select('Rhythm lane of '+t.name,t.rhythm??'',lanes,v=>set('rhythm',v)));
    field('Instrument',select('Instrument of '+t.name,t.instrument??'',instruments,v=>{
     const preset=v?.startsWith('+preset:')?presets[Number(v.slice(8))]:null;
-    if(preset){
-     let n=1;while(Object.hasOwn(d.sound?.instruments??{},'i'+n))n++;
-     v='i'+n;
-    }
-    set('instrument',v,sound=>{
-     if(preset)sound=addInstrument(sound,instantiate(preset,{instanceId:v,name:preset.name}));
-     return notes.length?assignInstrument(sound,notes,v):sound;
-    });
+    giveInstrument(t,preset?{preset}:{id:v});
    }));
    const tools=el('div',null,{class:'track-tools'});
    const up=el('button','←',{type:'button',title:'Move left','aria-label':'Move '+t.name+' left'});up.disabled=i===0;up.addEventListener('click',()=>change({kind:'order',id:t.id,delta:-1},'Move track '+t.name+' left'));
@@ -207,6 +216,6 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   change({kind:'move',id:active().id,events:ids},'Move '+ids.length+(ids.length===1?' note':' notes')+' to '+active().name);
  });
  render(true);
- return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,
+ return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,giveInstrument,notes:t=>eventsOf(doc().tracks,t.id,projectEventIds(doc().project)),
   reset:()=>{trackMix.reset();stripKey='';activeId=readTracks(doc().tracks)[0].id;render(true);apply();}});
 }
