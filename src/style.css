@@ -471,8 +471,8 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
    Narrow screens: a full-height sheet. Either way the summary becomes the panel header (tap to close)
    and the audition/apply bar stays at the bottom. */
 :root{--instrument-width:400px}
-.sound-picker[open]>summary{position:fixed;top:0;right:0;width:var(--instrument-width);z-index:31;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;background:var(--panel);color:var(--text);font-weight:650;border-left:1px solid var(--border);border-bottom:1px solid var(--border)}
-.sound-picker[open]>summary::after{content:"Close";font-weight:400;color:var(--accent);border:1px solid var(--border);border-radius:5px;padding:4px 10px;min-height:36px;display:inline-flex;align-items:center}
+#commands #sound-picker[open]>summary{position:fixed;top:0;right:0;width:var(--instrument-width);z-index:31;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;background:var(--panel);color:var(--title,var(--text));font-weight:650;border-left:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0}
+#commands #sound-picker[open]>summary::after{content:"Close";box-sizing:border-box;width:auto;height:auto;transform:none;opacity:1;font-weight:400;color:var(--accent);border:1px solid var(--border);border-radius:5px;padding:4px 10px;min-height:36px;display:inline-flex;align-items:center}
 .sound-picker-body{position:fixed;top:44px;right:0;bottom:0;width:var(--instrument-width);z-index:30;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text);border-left:1px solid var(--border);padding:0 12px;display:flex;flex-direction:column;gap:8px;box-shadow:-6px 0 18px #0002}
 body:has(.sound-picker[open]){padding-right:var(--instrument-width)}
 .instrument-resize{position:fixed;top:0;bottom:0;right:calc(var(--instrument-width) - 4px);width:8px;cursor:ew-resize;z-index:32;touch-action:none}
@@ -519,7 +519,7 @@ figure{margin:0}figcaption{font-size:11px}
 .instrument-bar .buttons:last-child{flex-wrap:wrap}
 @media (max-width:900px){
   .ip-flow{display:grid;grid-template-columns:1fr 1fr}.ip-flow>span{display:none}
-  .sound-picker[open]>summary{left:0;width:auto;border-left:none}
+  #commands #sound-picker[open]>summary{left:0;width:auto;border-left:none}
   .sound-picker-body{left:0;width:auto;border-left:none;box-shadow:none}
   body:has(.sound-picker[open]){padding-right:0;overflow:hidden}
   .instrument-resize{display:none}
@@ -606,8 +606,8 @@ body:has(.canvas-focus){overflow:hidden}
  main .toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
  main .toolbar>*{flex-shrink:0}
  main .toolbar .buttons,main .toolbar .transport{flex-wrap:nowrap}
- /* The instrument sheet already scrolls. Keep its nested editors in normal flow. */
- main .toolbar details[open]:not(:where(.sound-picker-body details))>div:not([hidden]){position:fixed;inset:100px 8px auto auto;max-width:calc(100vw - 16px);max-height:65dvh;overflow:auto;z-index:50;background:var(--panel)}
+ /* Only the menus themselves float. What opens inside one stays in its place there. */
+ main .toolbar details[open]:not(:where(details details))>div:not([hidden]){position:fixed;inset:100px 8px auto auto;max-width:calc(100vw - 16px);max-height:65dvh;overflow:auto;z-index:50;background:var(--panel)}
 
 }
 @media(max-width:650px){
