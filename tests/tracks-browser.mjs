@@ -84,6 +84,8 @@ export async function verifyTracks(browser,url){
   await menu(true);
   // Moving the note to Track 1, then save and reload.
   await menu(false);await editCommand(page,'select-all');
+  assert.equal(await page.locator('.event.selected').count(),0,'Select all keeps to the active track');
+  await editCommand(page,'select-all-tracks');assert.equal(await page.locator('.event.selected').count(),1);
   await menu(true);await q('tracks-move').click();
   assert.equal(await page.locator('.event.other-track').count(),0);
   const saved=await save();
@@ -109,6 +111,32 @@ export async function verifyTracks(browser,url){
   assert.equal(pasted.tracks[1].events.length,1);
   await q('undo').click();
   assert.equal((await save()).music.events.length,1);
+  // The Instrument panel is about the active track, and sets its instrument with its notes in one undo step.
+  await q('undo').click();
+  await load({...saved,tracks:[{id:'t1',name:'Lead',tuning:'tuning'},{id:'t2',name:'Bass',tuning:'edo22',events:[id]}]});
+  await q('canvas').focus();await page.keyboard.press('Control+a');assert.equal(await page.locator('.event.selected').count(),0,'Lead has no notes');
+  await page.keyboard.press('Control+Shift+a');assert.equal(await page.locator('.event.selected').count(),1);
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Switch to Bass').click();
+  await q('sound-picker').locator(':scope > summary').click();
+  assert.match(await q('sound-assignment').textContent(),/^Bass: .*project default/);
+  await q('sound-choice').selectOption('preset:xs.additive-harmonic');await q('sound-apply').filter({hasText:'Set for Bass'}).click();
+  assert.equal(await q('sound-assignment').textContent(),'Bass: Harmonic partials');
+  await q('instrument-tab-play').click();assert.ok(await page.locator('#instrument-play .ip-control').count()>0,'its controls are there');
+  // Edits that were not applied don't follow to another track.
+  const knob=page.locator('#instrument-play .ip-control').first().locator('input[type=number]');
+  await knob.fill('0.8');await knob.press('Enter');assert.match(await q('instrument-dirty').textContent(),/Edited/);
+  await page.getByLabel('Switch to Lead').click();
+  assert.match(await q('sound-assignment').textContent(),/^Lead: .*project default/);assert.equal(await q('instrument-dirty').textContent(),'');
+  await q('instrument-tab-library').click();await q('instrument-restore-draft').waitFor();
+  assert.ok(!(await q('instrument-library').innerText()).includes('null'));
+  await page.getByLabel('Switch to Bass').click();
+  assert.equal(await q('sound-choice').evaluate(e=>e.selectedOptions[0].textContent),'Harmonic partials');
+  await q('sound-picker').locator(':scope > summary').click();
+  const sounding=await save(),player=sounding.tracks.find(t=>t.id==='t2');
+  assert.equal(sounding.sound.events[id].instrument,player.instrument);assert.ok(!sounding.sound.defaultInstrument,'the project default stays');
+  await q('undo').click();
+  const silent=await save();assert.ok(!silent.sound&&!silent.tracks.find(t=>t.id==='t2').instrument,'one undo takes back the instrument and its notes');
   assert.deepEqual(errors,[]);
   console.log('Tracks passed: add, rename, per-track tuning, drawing on the active track in one undo step, fading, move, save/load, remove');
  }finally{await page.close();}

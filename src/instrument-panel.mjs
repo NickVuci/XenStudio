@@ -203,7 +203,7 @@ export const FACTORY_ENTRIES = Object.freeze([...referenceEntries, ...hybridEntr
 
 function storage() { try { return globalThis.localStorage ?? null; } catch { return null; } }
 
-export function createInstrumentPanel({audio, document: getDocument, selection, commit, notice, uniqueId, generatedSample}) {
+export function createInstrumentPanel({audio, document: getDocument, selection, track = () => null, commit, notice, uniqueId, generatedSample}) {
   const picker = $('sound-picker'), body = picker.querySelector('.sound-picker-body'), choice = $('sound-choice');
   const panes = {browse: $('instrument-browse'), play: $('instrument-play'), edit: $('instrument-edit'), library: $('instrument-library'), mix: $('instrument-mix')};
   const previewMode = $('instrument-preview-mode'), sharedBox = $('instrument-shared');
@@ -211,10 +211,18 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
   if (problems.length) queueMicrotask(() => notice('Instrument library: ' + problems.join(' '), true));
   let tab = 'browse', editTab = 'sources', sourceTab = 'a', working = null, slots = {A: null, B: null}, active = 'A';
   let browse = {query: '', family: '', scope: 'all', active: 0, auto: false}, previewRevision = 0, draftTimer = null, lastSync = null;
-  let sharedMode = 'update';
+  let sharedMode = 'update', shownTrack = null, shownInstrument = null;
+  const coarse = globalThis.matchMedia('(pointer: coarse)');
 
   const current = () => getDocument().sound;
   const ids = () => [...selection()];
+  /** What the panel is about: the selected notes, else the active track, else the project default (a plain project with one track). */
+  function scope() {
+    const selected = ids(), on = selected.length ? null : track();
+    return on ? {track: on, events: on.events} : {track: null, events: selected};
+  }
+  /** The instrument that new notes on a track play with. */
+  const trackInstrument = (sound, on) => sound?.instruments[on.instrument] ?? instrumentFor(sound, null);
   const entries = () => [...FACTORY_ENTRIES, ...L.userEntries(library)];
   const presetById = id => entries().find(e => e.preset.presetId === id)?.preset ?? null;
   const entryOf = id => FACTORY_ENTRIES.find(e => e.preset.presetId === id) ?? null;
@@ -225,7 +233,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
 
   // ---- Choice and working patch ----------------------------------------------------------------------
   function resolveChoice(value) {
-    const [kind, id] = value.split(/:(.*)/s), sound = current(), selected = ids();
+    const [kind, id] = value.split(/:(.*)/s), sound = current(), inherits = ids().length > 0 || !!track();
     if (kind === 'preset') { const preset = presetById(id); if (!preset) throw new Error('Unknown preset ' + id + '.'); return {kind, id, preset, name: preset.name, definition: preset.definition, values: preset.values, presetId: id}; }
     if (kind === 'instance') {
       const inst = sound?.instruments[id];
@@ -233,7 +241,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       return {kind, id, instance: inst, name: inst.name, definition: inst.definition, values: inst.values, presetId: inst.presetOrigin?.presetId ?? null};
     }
     if (kind === 'draft') { const d = library.draft; return {kind, id: 'draft', name: d.name, definition: d.definition, values: d.values, presetId: d.basePresetId, draftOf: d}; }
-    const inst = selected.length ? null : instrumentFor(sound, null);
+    const inst = inherits ? null : instrumentFor(sound, null);
     return {kind: 'default', id: null, instance: inst, name: inst?.name ?? BASIC, definition: inst?.definition ?? null, values: inst?.values ?? null, presetId: inst?.presetOrigin?.presetId ?? null};
   }
   function load(value, {quiet = false} = {}) {
@@ -276,15 +284,16 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       if (rebuild) renderPane();
     } catch (error) { notice('Instrument: ' + error.message, true); }
   }
+  function keepDraft() {
+    clearTimeout(draftTimer);
+    if (!working?.values) return;
+    library = dirty() ? L.setDraft(library, {basePresetId: working.presetId, instanceId: working.kind === 'instance' ? working.id : null,
+      name: working.name, definition: working.definition, values: working.values, savedAt: Date.now()}) : library;
+    saveLibrary();
+  }
   function scheduleDraft() {
     clearTimeout(draftTimer);
-    draftTimer = setTimeout(() => {
-      if (!working?.values) return;
-      library = dirty() ? L.setDraft(library, {basePresetId: working.presetId, instanceId: working.kind === 'instance' ? working.id : null,
-        name: working.name, definition: working.definition, values: working.values, savedAt: Date.now()}) : library;
-      saveLibrary();
-      if (tab === 'library') renderPane();
-    }, 400);
+    draftTimer = setTimeout(() => { keepDraft(); if (tab === 'library') renderPane(); }, 400);
   }
 
   // ---- Sync with the project (assignment, choices) -----------------------------------------------------
@@ -292,8 +301,14 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     return projectEventIds(getDocument().project).filter(id => instrumentFor(sound, id)?.instanceId === instanceId);
   }
   function sync(sound, selected) {
-    const previous = choice.value;
-    const options = [new Option(selected.length ? 'Use project default' : BASIC, 'default')];
+    const on = selected.length ? null : track(), own = on && trackInstrument(sound, on);
+    // Another track opens on its own instrument. Edits that were not applied belong to the one before, and become the draft.
+    const switched = !!on && on.id !== shownTrack, edits = switched && dirty();
+    const follow = switched || (!!on && (own?.instanceId ?? null) !== shownInstrument && !dirty());
+    if (edits) keepDraft();
+    if (on) { shownTrack = on.id; shownInstrument = own?.instanceId ?? null; }
+    const previous = follow ? (own ? 'instance:' + own.instanceId : 'default') : choice.value;
+    const options = [new Option(selected.length || on ? 'Use project default' : BASIC, 'default')];
     const group = (label, items) => { const g = h('optgroup', {label}); g.append(...items); return g; };
     const instances = Object.values(sound?.instruments ?? {});
     if (instances.length) options.push(group('Project instruments', instances.map(i => new Option(i.name, 'instance:' + i.instanceId))));
@@ -309,10 +324,13 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     const distinct = new Set(selected.map(id => instrumentFor(sound, id)));
     const assignment = distinct.size > 1 ? 'Mixed instruments (' + distinct.size + ')' : instance?.name ?? BASIC;
     const defaultName = instrumentFor(sound, null)?.name ?? BASIC;
-    $('sound-assignment').textContent = selected.length ? 'Selection (' + selected.length + '): ' + assignment + ' · Default: ' + defaultName : 'Project default: ' + assignment;
+    const others = on ? on.events.filter(id => instrumentFor(sound, id) !== own).length : 0;
+    $('sound-assignment').textContent = on ? on.name + ': ' + (own?.name ?? BASIC) + (sound?.instruments[on.instrument] ? '' : ' (project default)') +
+      (others ? ' · ' + others + (others === 1 ? ' note has another' : ' notes have others') : '') : selected.length ? 'Selection (' + selected.length + '): ' + assignment + ' · Default: ' + defaultName : 'Project default: ' + assignment;
     // Reload the working patch only when it is clean (never discard edits because the project changed).
-    const key = choice.value + '|' + JSON.stringify(selected);
-    if (!working || (!dirty() && (lastSync !== key || working.kind === 'instance' || working.kind === 'default'))) {
+    const key = choice.value + '|' + JSON.stringify(selected) + '|' + (on?.id ?? '');
+    if (edits) load(choice.value);
+    else if (!working || (!dirty() && (lastSync !== key || working.kind === 'instance' || working.kind === 'default'))) {
       try { load(choice.value, {quiet: true}); } catch { load('default', {quiet: true}); }
     } else if (working.kind === 'instance' && !sound?.instruments[working.id]) load('default', {quiet: true});
     lastSync = key;
@@ -321,18 +339,18 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
 
   // ---- Apply --------------------------------------------------------------------------------------------
   function applyPlan(asDefault = false) {
-    const sound = current(), selected = asDefault ? [] : ids();
+    const sound = current(), {track: on, events: selected} = asDefault ? {track: null, events: []} : scope();
     if (!working || working.values === null) {
-      if (working?.kind === 'instance') return {selected, reuse: working.id, label: working.name};
+      if (working?.kind === 'instance') return {on, selected, reuse: working.id, label: working.name};
       if (working?.unavailable) throw new Error(working.name + ' is unavailable in this build.');
-      return {selected, reuse: null, label: selected.length ? 'project default' : BASIC};
+      return {on, selected, reuse: null, label: on || selected.length ? 'project default' : BASIC};
     }
     if (working.kind === 'instance') {
-      if (!dirty() && !working.converted) return {selected, reuse: working.id, label: working.name};
+      if (!dirty() && !working.converted) return {on, selected, reuse: working.id, label: working.name};
       const users = usersOf(sound, working.id), others = users.filter(id => !selected.includes(id));
-      if (sharedMode === 'update' || !selected.length) return {selected, update: working.id, label: working.name, others: others.length};
+      if (sharedMode === 'update' || (!on && !selected.length)) return {on, selected, update: working.id, label: working.name, others: others.length};
     }
-    return {selected, add: true, label: working.name};
+    return {on, selected, add: true, label: working.name};
   }
   async function apply(asDefault = false) {
     const before = getDocument();
@@ -340,19 +358,21 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     const sample = working?.presetId === 'xs.sample-reference' && plan.add ? await generatedSample() : null;
     if (before !== getDocument()) throw new Error('The project changed. Choose the instrument again.');
     const values = working?.values, definition = working?.definition, base = working?.preset ?? presetById(working?.presetId);
+    const assigned = plan.add ? uniqueId(current()) : plan.reuse ?? plan.update ?? null;
     commit(sound => {
-      let next = sound, assigned = plan.reuse ?? plan.update ?? null;
+      let next = sound;
       if (plan.update) next = working.converted ? convertInstrument(next, plan.update, values) : editInstrument(next, plan.update, values);
       if (plan.add) {
-        assigned = uniqueId(sound);
         if (sample) next = addAssetManifest(next, sample.manifest);
         const source = base && base.definition.id === definition.id && base.definition.version === definition.version
           ? {...base, values} : {definition, values};
         next = addInstrument(next, S.instantiate(source, {instanceId: assigned, name: working.name}));
       }
       if (!next && !assigned) return next;
+      if (plan.on) return assignInstrument(next, plan.selected, assigned);
       return plan.selected.length ? assignInstrument(next, plan.selected, assigned) : setDefaultInstrument(next, assigned);
-    }, (plan.selected.length ? 'Assign ' : 'Set default: ') + plan.label + (plan.update ? ' (updated shared instrument)' : ''));
+    }, (plan.on ? 'Set instrument of ' + plan.on.name + ': ' : plan.selected.length ? 'Assign ' : 'Set default: ') + plan.label + (plan.update ? ' (updated shared instrument)' : ''),
+      plan.on ? {id: plan.on.id, instrument: assigned} : null);
     if (plan.add || plan.update) {
       // The applied patch becomes the clean baseline; the draft is no longer needed.
       // A delayed draft refresh would rebuild Library and erase a name
@@ -362,6 +382,8 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       working.converted = false;
       if (library.draft) { library = L.setDraft(library, null); saveLibrary(); }
     }
+    // The track now has this instrument, so further edits are to it and not to the preset it came from.
+    if (plan.on && plan.add) { sync(current(), ids()); choice.value = 'instance:' + assigned; load(choice.value, {quiet: true}); }
   }
 
   // ---- Preview ------------------------------------------------------------------------------------------
@@ -441,21 +463,21 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
   function live(node, update) { node.dataset.live = ''; node.addEventListener('refresh', () => update(node)); update(node); return node; }
 
   function refreshBar() {
-    const selected = ids(), sound = current();
+    const {track: on, events: selected} = scope(), sound = current();
     const apply = $('sound-apply'), asDefault = $('instrument-apply-default');
     const without = projectEventIds(getDocument().project).filter(id => !sound?.events[id]?.instrument).length;
-    apply.textContent = selected.length ? 'Assign to selection (' + selected.length + ')' : 'Set project default';
-    apply.title = selected.length ? 'Assign to the ' + selected.length + ' selected events' : 'Use for the ' + without + ' events without their own instrument';
-    asDefault.hidden = !selected.length;
+    apply.textContent = on ? 'Set for ' + on.name : selected.length ? 'Assign to selection (' + selected.length + ')' : 'Set project default';
+    apply.title = on ? 'New notes on ' + on.name + ' and the ' + selected.length + ' already there' : selected.length ? 'Assign to the ' + selected.length + ' selected events' : 'Use for the ' + without + ' events without their own instrument';
+    asDefault.hidden = !on && !selected.length;
     asDefault.textContent = 'Set project default (' + without + ' events)';
     const edited = working?.kind === 'instance' && (dirty() || working.converted);
     sharedBox.hidden = !edited;
     if (edited) {
       const users = usersOf(sound, working.id), others = users.filter(id => !selected.includes(id)).length;
-      if (!selected.length) sharedMode = 'update';
+      if (!on && !selected.length) sharedMode = 'update';
       sharedBox.replaceChildren(h('legend', {text: working.name + ' is shared by ' + users.length + ' event' + (users.length === 1 ? '' : 's') + '.'}),
-        ...[['update', 'Update shared instrument (' + users.length + ' events change)'], ['new', 'Apply to selection as new instance' + (others ? ' (' + others + ' other events keep it)' : '')]]
-          .filter(([v]) => v === 'update' || selected.length).map(([v, text]) => {
+        ...[['update', 'Update shared instrument (' + users.length + ' events change)'], ['new', 'Apply to ' + (on ? on.name : 'selection') + ' as new instance' + (others ? ' (' + others + ' other events keep it)' : '')]]
+          .filter(([v]) => v === 'update' || on || selected.length).map(([v, text]) => {
             const id = nextId('shared');
             const input = h('input', {type: 'radio', name: 'instrument-shared', id, value: v, checked: sharedMode === v, onchange: () => { sharedMode = v; }});
             return h('div', {class: 'ip-radio'}, input, h('label', {for: id, text}));
@@ -477,7 +499,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       listbox.append(h('li', {role: 'option', id: optionId(i), 'aria-selected': String(selected), class: i === browse.active ? 'ip-active' : '',
         'data-preset': e.preset.presetId, onclick: () => { browse.active = i; choose(e.preset.presetId); }},
         h('span', {class: 'ip-name', text: (fav ? '★ ' : '') + e.preset.name}),
-        h('span', {class: 'ip-meta subtle', text: e.family + (bank ? ' · ' + bank.costRating + ' · ' + fmt(bank.costOVE, 2) + ' OVE' : '')})));
+        h('span', {class: 'ip-meta subtle', text: e.family + (bank ? ' · ' + bank.costRating + ' load' : '')})));
     });
     if (list.length) listbox.setAttribute('aria-activedescendant', optionId(browse.active));
     const move = i => {
@@ -509,7 +531,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       h('div', {class: 'ip-row'}, h('label', {for: 'instrument-search', text: 'Search'}), search),
       h('div', {class: 'ip-row'}, h('label', {for: 'instrument-family', text: 'Family'}), family),
       scopes,
-      h('p', {class: 'subtle', 'aria-live': 'polite', text: list.length + ' presets · ↑↓ move · Enter choose · Space play'}),
+      h('p', {class: 'subtle', 'aria-live': 'polite', text: list.length + ' presets · ' + (coarse.matches ? 'Tap one to choose it' : '↑↓ move · Enter choose · Space play')}),
       listbox,
       h('div', {class: 'buttons'}, h('button', {type: 'button', id: 'instrument-play-active', text: 'Play highlighted', onclick: playActive}),
         h('span', {class: 'ip-check'}, auto, h('label', {for: 'instrument-auto', text: 'Auto-audition while browsing'}))));
@@ -854,14 +876,14 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
     // Click/tap route picker: choose a source, then a destination.
     let pending = null;
     const picker = h('div', {class: 'ip-route-picker'});
-    const drawPicker = () => picker.replaceChildren(
+    const drawPicker = () => picker.replaceChildren(...[
       h('p', {class: 'subtle', text: pending ? 'Now choose a destination for ' + X.SOURCE_LABELS[pending] + '.' : 'Add a route: choose a source, then a destination.'}),
       h('div', {class: 'ip-chips', role: 'group', 'aria-label': 'Route source'}, sources.map(s => h('button', {type: 'button', 'aria-pressed': String(pending === s), text: s.startsWith('macro') ? (v.macros?.[Number(s.slice(5)) - 1] || X.SOURCE_LABELS[s]) : X.SOURCE_LABELS[s],
         disabled: routes.length >= X.HYBRID_LIMITS.routes, onclick: () => { pending = s; drawPicker(); }}))),
       pending ? h('div', {class: 'ip-chips', role: 'group', 'aria-label': 'Route destination'}, X.HYBRID_DESTINATIONS.map(d => h('button', {type: 'button', text: X.DESTINATION_LABELS[d.id], onclick: () => {
         const amount = {cents: 100, dB: -6, octaves: 1, factor: 1}[d.unit] ?? 0.25;
         setRoutes([...routes, {source: pending, destination: d.id, amount, polarity: 'natural'}]);
-      }}))) : null);
+      }}))) : null].filter(Boolean));
     drawPicker();
     return [group('Macros', macros), lfo(1), lfo(2), group('Sample and hold (seeded per voice)', control('sh.rate'), control('sh.sync', {label: 'Tempo sync (beats)'}), control('sh.smooth')),
       group('Modulation matrix', table, picker)];
@@ -900,7 +922,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       sync(current(), ids()); choose(r.preset.presetId); selectTab('library');
     });
     const draft = library.draft;
-    pane.replaceChildren(
+    pane.replaceChildren(...[
       group('Save', h('div', {class: 'ip-row'}, h('label', {for: name.id, text: 'Name'}), name), h('div', {class: 'ip-row'}, h('label', {for: category.id, text: 'Family'}), category),
         h('div', {class: 'buttons'}, h('button', {type: 'button', id: 'instrument-save-as', text: 'Save As new patch', onclick: saveAs, disabled: !values}),
           own ? h('button', {type: 'button', text: 'Save over ' + own.name, onclick: run(() => { library = L.setDraft(L.overwrite(library, own.presetId, {definition: working.definition, values}).library, null); saveLibrary(); working.baseValues = values; notice('Saved ' + own.name + '.'); render(); })}) : null)),
@@ -921,7 +943,7 @@ export function createInstrumentPanel({audio, document: getDocument, selection, 
       group('Draft', draft ? [h('p', {text: 'Unsaved edits of ' + draft.name + (draft.savedAt ? ' from ' + new Date(draft.savedAt).toLocaleString() : '') + '.'}),
         h('div', {class: 'buttons'}, h('button', {type: 'button', id: 'instrument-restore-draft', text: 'Restore draft', onclick: () => { sync(current(), ids()); choice.value = 'draft'; load('draft', {quiet: true}); selectTab('play'); }}),
           h('button', {type: 'button', text: 'Discard draft', onclick: () => { library = L.setDraft(library, null); saveLibrary(); sync(current(), ids()); renderLibrary(); }}))]
-        : h('p', {class: 'subtle', text: 'Edits that are not applied or saved are kept here automatically.'})));
+        : h('p', {class: 'subtle', text: 'Edits that are not applied or saved are kept here automatically.'}))].filter(Boolean));
   }
 
   // ---- Resizing ------------------------------------------------------------------------------------------

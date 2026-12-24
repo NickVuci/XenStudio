@@ -35,14 +35,14 @@ async function assetPCM(file, manifest) {
   return decoded.getChannelData(0);
 }
 
-export function createSoundControls({audio, document, selection, commit, notice}) {
+export function createSoundControls({audio, document, selection, track = () => null, commit, notice}) {
   let key, loss, assetRevision = 0, storedSound, storedProject;
   const level = $('sound-level'), assetChoice = $('sound-locate-choice');
   const current = () => document().sound;
   const ids = () => [...selection()];
   const defaultInstance = sound => instrumentFor(sound, null);
   const editor = createSoundEditor({audio, document, selection, commit, notice, uniqueId});
-  const panel = createInstrumentPanel({audio, document, selection, commit, notice, uniqueId, generatedSample});
+  const panel = createInstrumentPanel({audio, document, selection, track, commit, notice, uniqueId, generatedSample});
 
   function updateCost() { editor.updateCost(); }
   function action(fn) {
@@ -54,7 +54,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
 
   function pickerInstance() {
     const selected = ids(), sound = current();
-    if (!selected.length) return defaultInstance(sound);
+    if (!selected.length) return sound?.instruments[track()?.instrument] ?? defaultInstance(sound);
     const instances = new Set(selected.map(id => instrumentFor(sound, id)));
     return instances.size === 1 ? instances.values().next().value : null;
   }
@@ -99,7 +99,7 @@ export function createSoundControls({audio, document, selection, commit, notice}
 
   function sync({assets = false} = {}) {
     const doc = document(), sound = doc.sound, selected = ids();
-    const nextKey = JSON.stringify(selected);
+    const on = selected.length ? null : track(), nextKey = JSON.stringify([selected, on?.id, on?.name, on?.instrument, on?.events]);
     if (key !== nextKey || storedSound !== sound || storedProject !== doc.project || assets) {
       if (storedSound !== sound) {
         const expected = sound?.assets['xs.reference-tone'];
