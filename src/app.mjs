@@ -574,7 +574,7 @@ function syncClipboard(){
  const bar=$('clipboard-tools');
  // Keep the canvas geometry fixed until release, even on a wrapping phone layout.
  if(roll.busy)return;
- bar.hidden=!n&&!roll.canPaste&&!canSelect;
+ bar.hidden=!n&&!roll.canPaste&&!canSelect;bar.dataset.selected=String(n>0);
  const count=n?n+' selected':canSelect?(touchSelection.matches?'Tap notes or drag a box':'Click notes or drag a box'):'';
  if($('quick-count').textContent!==count)$('quick-count').textContent=count;
  $('quick-count').hidden=!count;
@@ -1121,7 +1121,9 @@ function commitGuide(proposal,id,editing){
 }
 
 import {installSystems} from './systems.mjs';
+import {installPhone} from './phone.mjs';
 refreshSystems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,focus:toggleCanvasFocus,status});
+installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail});
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

@@ -6,6 +6,18 @@ The piano roll starts empty: pitch goes up, time goes right, and a note can have
 
 Switching apps or tabs stops playback. When you return, XenStudio tries to restore sound. If **Turn on sound** appears, tap it, then press **Play** when you’re ready. Your edits stay in place.
 
+## On a phone
+
+Everything below works the same on a narrow screen. Only the places differ.
+
+- The top bar has every command. Slide it sideways, or use **‹** and **›**, to reach them all. *Save* has a dot when there are changes that aren't in a file yet.
+- Tap a track's name to work on it, and again for its settings.
+- **Tuning**, **Rhythm**, **Track** and **Sound** open as one sheet under the notes. Tap a tuning's or rhythm's name, the tempo or a track's name to open it, and switch with the tabs.
+- The bottom bar has playback, the drawing tool, **Erase** and undo. The drawing button shows the tool in hand: hold it and slide up, or tap it, for another.
+- With notes selected, the row above it has **Copy**, **Duplicate** and **Delete**.
+- Two fingers pan and zoom. **View → Show overview bars** brings back the bars that do the same, and the exact ends of the view.
+- The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
+
 ## Notes
 
 - **Draw.** Hold **Draw**, slide up to **Note**, **Curve** or **Select** and let go, or tap it and tap a choice. The keys are N, C and V. A note is held at one pitch. A curve follows your hand.
@@ -82,6 +94,8 @@ It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy atta
 - **L** or the loop button repeats the project from the start. A WAV has it once.
 
 ## Generalized Tonnetz
+
+**More → Generalized Tonnetz** opens it in a new tab.
 
 In the [Generalized Tonnetz](https://generalizedtonnetz.nickvuci.com/), select **Progression**, tap triangles in order and choose **XenStudio**. The progression opens here as a **Bass** and a **Chords** track. These sessions have a recovery copy of their own, and the link always opens the original again, so save the project to keep your changes.
 

@@ -1,3 +1,4 @@
+import {showBars} from './reveal-helper.mjs';
 import assert from 'node:assert/strict';
 
 // Chromium's multi-contact API exercises real pointer capture and cancellation.
@@ -36,6 +37,7 @@ export async function verifyTouchNavigation(browser,url){
   await page.goto(url);
   await q('#status').filter({hasText:'Ready.'}).waitFor();
   assert.equal(await q('#sync-delay').inputValue(),'0');
+  await showBars(page);
   const bar=await q('#time-navigator').boundingBox();
   assert.ok(bar.width>150);
   for(const id of ['view-start','time-in','time-out','view-end']){

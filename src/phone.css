@@ -1,0 +1,170 @@
+/* XenStudio on a phone, up to 600 px wide. phone.mjs opens the sheets. After style.css, which this only rearranges:
+   one row of commands, the tracks, the piano roll from edge to edge with tunings on its left and rhythms below it, and
+   one bar with playback and tools. Rules begin with main:not(.canvas-focus), so focus view stays as it is. */
+.phone-only{display:none}
+@media(max-width:600px){
+:root{--font:"Montserrat","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+main *,[popover],[popover] *,dialog,dialog *{border-radius:2px!important}
+main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]){display:flex}
+main .lane-label{display:none}
+main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;
+ --quiet:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px)}
+main:not(.canvas-focus)[data-sheet=sound]{--sheet:min(58dvh,520px)}
+
+/* Commands and tracks */
+main:not(.canvas-focus) .command-line{flex:none;height:48px;padding:0 2px 0 8px;gap:4px;border:0}
+main .command-line .nv-home{width:44px;min-height:44px}
+main .command-line .nv-home .mark{width:40px}
+main .command-line #focus-canvas{width:44px;min-height:44px;padding:0;border:0;background:none;align-items:center;justify-content:center}
+main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:60px;padding:0 2px 0 8px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
+main:not(.canvas-focus) .mixer-row #track-strip{flex:0 1 auto;max-width:none;gap:4px;scrollbar-width:none}
+main .track-channel{width:112px;grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:30px 24px;gap:0 2px;padding:0;border:0;background:none}
+main .track-channel .track-number{display:none}
+main .track-channel .track-title{grid-area:1/1;min-height:30px;justify-content:flex-start;gap:6px;padding:0 4px;width:100%;font-size:13px;font-weight:500;color:var(--text)}
+main .track-channel .track-title::before{content:"";flex:none;width:10px;height:10px;background:var(--voice,var(--accent))}
+main .track-channel:has(.track-number[aria-pressed=true]) .track-title{background:var(--quiet);box-shadow:inset 0 -2px 0 var(--accent)}
+main .track-channel .track-title small{display:none}
+main .track-channel:has(.track-mute[aria-pressed=true]) .track-title span{opacity:.5;text-decoration:line-through}
+main .track-channel input[type=range]{grid-area:2/1;height:24px;min-height:0;width:100%}
+main .track-channel .track-mute{grid-area:1/2/3/3;min-height:54px;font-weight:500;color:var(--muted);background:none;border:0}
+main .track-channel .track-mute[aria-pressed=true]{color:var(--panel);background:var(--burgundy)}
+main .track-channel:only-child{width:200px}
+main .track-channel:first-child:nth-last-child(2),main .track-channel:first-child:nth-last-child(2)~.track-channel{width:150px}
+main #quick-track{width:36px;flex:none;padding:0;min-height:44px;border:0;background:none;color:var(--muted)}
+
+/* The piano roll */
+main:not(.canvas-focus) .workspace{flex:1;min-height:0;display:block}
+main:not(.canvas-focus) .editor{height:100%;border:0}
+main:not(.canvas-focus) .canvas-layout{height:100%;min-height:0;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+main:not(.canvas-focus) .canvas-layout .plot-shell{grid-area:2/2;min-height:0}
+main:not(.canvas-focus) .canvas-layout #plot-shell #canvas{position:absolute;inset:0;height:100%}
+main:not(.canvas-focus) .canvas-layout .time-axis-controls{grid-area:1/2}
+main:not(.canvas-focus):not([data-bars=true]) :is(.time-axis-controls,.pitch-axis-controls,.pitch-bound){display:none}
+main:not(.canvas-focus)[data-bars=true] .canvas-layout{grid-template-columns:auto 28px minmax(0,1fr)}
+main:not(.canvas-focus)[data-bars=true] .canvas-layout .pitch-axis-controls{grid-area:2/2}
+main:not(.canvas-focus)[data-bars=true] .canvas-layout :is(.plot-shell,.time-axis-controls){grid-column:3}
+main #pitch-stack{grid-area:1/1/3/2;width:40px;padding:4px 0 0;gap:2px}
+main #pitch-stack #pitch-list{order:-1;flex:0 1 auto;height:auto;gap:2px}
+main #pitch-stack .guide-card,main #systems .guide-card{border:0;padding:0;background:none}
+main #pitch-stack .guide-card button{min-height:44px;font-family:"Secor Signs",var(--mono)}
+main #pitch-stack .guide-card .system-tag{padding:10px 0;font-weight:500}
+main #pitch-stack #add-tuning,main #systems #add-rhythm{width:40px;height:44px;border:0;background:none;color:var(--muted)}
+main #systems .guide-card button{min-height:44px;min-width:36px;padding:0 6px;font-weight:500}
+main #systems .guide-card .system-tag{font-family:"Secor Signs",var(--mono);padding:0 8px;background:none;border:0}
+main :is(#pitch-stack,#systems) .guide-card button[aria-pressed=true]{background:none}
+main :is(#pitch-stack,#systems) .guide-card .system-tag[aria-expanded=true]{background:var(--quiet);box-shadow:none}
+main:not(.canvas-focus) .canvas-layout #systems{grid-area:3/1/4/-1;margin-top:var(--sheet);z-index:auto;height:46px}
+main #systems .systems-group{padding:0 2px;gap:0}
+main #systems #beat-list{order:-1;flex:0 1 auto;scrollbar-width:none}
+main #systems #phone-tempo{margin-left:auto;min-height:44px;align-items:center;border:0;background:none;color:var(--text);font:500 13px var(--mono)}
+#canvas .event{stroke-width:7}
+#canvas .event.selected{stroke-width:10}
+#canvas .handle{fill-opacity:.35;stroke-width:1}
+#canvas .binding-link{display:none}
+#canvas .event.selected~.binding-link{display:inline}
+#canvas :is(.degree-label,.tick-label,.bar-number){font-family:"Secor Signs",var(--mono);font-size:11px}
+#canvas .bar-number{fill:var(--muted)}
+#canvas.bar-ruler .tick-label[data-axis-tick=time]{display:none}
+#canvas .rhythm-guide:is(.role-pulse,.role-subdivision){stroke-dasharray:none;opacity:.5}
+
+/* With notes selected, what can be done with them takes the place of the rhythm row. */
+main:not(.canvas-focus) #clipboard-tools:not([hidden]){position:fixed;z-index:22;bottom:var(--bottom-bar);right:0;height:46px;margin:0;padding:0 2px;gap:0;background:var(--panel);border-top:1px solid var(--border);flex:none}
+main:not(.canvas-focus) #clipboard-tools[data-selected=true]{left:0}
+main:not(.canvas-focus) #clipboard-tools[data-selected=false] #quick-count{display:none}
+main #clipboard-tools #quick-count{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:left;padding-left:10px;font-weight:600}
+main #clipboard-tools button{flex:none;max-width:none;min-height:44px;padding:0 7px;border:0;background:none;font-size:12px;font-weight:500;align-items:center}
+main #clipboard-tools #deselect{width:38px;padding:0}
+
+/* Playback and tools */
+main:not(.canvas-focus) .roll-controls{flex:none;position:relative;border-width:1px 0 0;padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));gap:0;justify-content:stretch}
+main .roll-controls>div{gap:0}
+main .roll-controls .transport-buttons{flex:4 1 0}
+main .roll-controls .history-buttons{flex:2 1 0}
+main .roll-controls :is(.transport-button,.history-buttons button){flex:1;width:auto;min-width:0;min-height:48px;padding:0;border-color:transparent;background:none;color:var(--text)}
+main .roll-controls .history-buttons button:disabled{color:var(--muted)}
+main .roll-controls :is(#play,#pause){border:1px solid var(--border);background:none;color:var(--text)}
+main .roll-controls :is(#play,#pause):disabled{display:none}
+main .roll-controls :is(#loop[aria-pressed=true],#mic.listening){background:var(--quiet);color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+main .roll-controls #mic.recording{background:var(--record);color:var(--panel)}
+main .roll-controls .tool-modes{flex:3.2 1 0;max-width:none;padding:0;background:none}
+main .roll-controls .tool-modes button{min-height:48px;min-width:0;padding:0 4px;font-size:13px}
+main .roll-controls #draw-tool{flex:2.2;gap:6px;border:1px solid var(--border)}
+main .roll-controls #draw-tool[aria-pressed=true]{border-color:var(--accent)}
+main .roll-controls #draw-tool>svg{display:block;flex:none}
+/* The button names the tool in hand. "Draw" is still in its accessible name. */
+main .roll-controls #draw-tool span{font-size:0}
+main .roll-controls #draw-tool small{font-size:13px;font-weight:600;opacity:1}
+main .roll-controls #erase{flex:1;max-width:none}
+#draw-choices button{min-height:48px;font-size:15px}
+#draw-choices kbd{display:none}
+main:not(.canvas-focus)~#mic-panel,#mic-panel{bottom:72px}
+
+/* Messages stay off the controls. */
+main:not(.canvas-focus) #status{inset:calc(var(--above-roll,108px) + 30px) auto auto 50%}
+
+/* The sheets: one height, one row of tabs, over the rhythm row */
+main #sheet-tabs{position:fixed;z-index:52;left:0;right:0;bottom:calc(var(--below-sheet) + var(--sheet) - 50px);height:50px;align-items:center;gap:2px;padding:0 4px 0 8px;background:var(--panel);border-top:1px solid var(--border)}
+main[data-sheet=""] #sheet-tabs,main:not([data-sheet]) #sheet-tabs,main.canvas-focus #sheet-tabs{display:none!important}
+main #sheet-tabs button{flex:1;min-height:44px;padding:0 4px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:500}
+main #sheet-tabs button[aria-pressed=true]{background:var(--quiet);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
+main #sheet-tabs #sheet-close{flex:0 0 44px;display:grid;place-items:center;color:var(--text)}
+main:not(.canvas-focus) .canvas-layout :is(#tuning-rail,#rhythm-panel)[data-expanded=true],
+main:not(.canvas-focus)[data-sheet] #track-settings:popover-open,
+main:not(.canvas-focus)[data-sheet] #commands .editing-strip #sound-picker[open]>.sound-picker-body{
+ position:fixed;inset:auto 0 var(--below-sheet) 0;width:auto;max-width:none;height:calc(var(--sheet) - 50px);max-height:none;margin:0;
+ z-index:51;background:var(--panel);border:0;box-shadow:none;overflow:auto;overscroll-behavior:contain}
+main #tuning-rail #tuning-rail-panel,main #tuning-rail #tuning-rail-panel.simple-tuning{position:static;width:100%;max-height:none;border:0;box-shadow:none;padding:4px 12px 14px;font-size:13px}
+main #tuning-rail-panel .rail-head{position:static;margin:0;padding:0;border:0}
+main #tuning-rail-panel .rail-head :is(h2,#tuning-rail-close){display:none}
+main #rhythm-panel>*{flex-shrink:0}
+main #rhythm-panel .rhythm-rail-body{height:auto;border:0}
+main #rhythm-panel .rhythm-rail-head{display:block;overflow:visible;padding:4px 12px}
+main #rhythm-panel .rhythm-quick{display:flex;flex-wrap:wrap;gap:6px 10px;min-width:0}
+main #rhythm-panel .rhythm-quick :is(button,select,input:not([type=checkbox])){min-height:40px}
+main #rhythm-panel .rhythm-toggles{flex:1 1 100%;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+main #rhythm-panel .rhythm-toggles label{margin:0}
+main #rhythm-panel :is(#rhythm-rail-close,.rhythm-rail-resize){display:none}
+main #track-settings:popover-open{align-content:start;padding:4px 12px 14px}
+main #track-settings .track-heading{display:none}
+main #track-settings #tracks-list{max-height:none;overflow:visible}
+
+main .app-name{padding-right:2px;font-size:14px;letter-spacing:.06em}
+main #commands .more-panel .app-link{min-height:44px}
+
+/* The top bar's commands, as on the wider page, tall enough to tap */
+main:not(.canvas-focus) #commands{padding:0}
+main:not(.canvas-focus) #commands :is(.editing-strip,.file-actions)>:is(button,details>summary),main #scroll-back,main #scroll-forward{min-height:44px}
+
+/* The Instrument panel is inside the top bar on the page. Its name there stays, and opens and closes the sheet. */
+main #commands #sound-picker[open]>.sound-picker-body{padding:0 12px}
+main #commands #sound-picker[open]>summary{position:static;width:auto;padding:0 8px;background:none;border:0;font-weight:inherit}
+main #commands #sound-picker[open]>summary::after{content:none}
+#view-tools:popover-open{inset:52px 8px auto 8px!important;width:auto;max-width:none}
+#view-tools button,#view-tools label{min-height:44px;align-items:center}
+#view-tools .jump-row{display:flex;flex-wrap:wrap;gap:8px}
+#view-tools #phone-bars{flex:none;width:20px;height:20px;min-height:0;margin:0}
+#view-tools label:has(#phone-bars){flex:1 1 100%;gap:8px}
+
+/* Sound: the tabs and the row that applies stay, everything else scrolls. */
+main .sound-picker-body .instrument-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:end;padding:0}
+main .sound-picker-body .instrument-head>p{grid-column:1/-1;margin:0}
+main .sound-picker-body #sound-preset-description{grid-row:3;font-size:12px}
+main .sound-picker-body #sound-preset-description:empty{display:none}
+main .sound-picker-body .instrument-choice{grid-area:2/1;font-size:0;gap:0!important}
+main .sound-picker-body .instrument-choice select{font-size:13px}
+main .sound-picker-body #sound-level-form{grid-area:2/2;margin:0;display:flex;gap:4px;align-items:center}
+main .sound-picker-body #sound-level-form label{font-size:0}
+main .sound-picker-body #sound-level-form label::before{content:"dB";font-size:12px;color:var(--muted)}
+main .sound-picker-body #sound-level{width:52px;font-size:13px;min-height:44px}
+main .sound-picker-body input[type=search]{font:inherit;color:inherit;border:1px solid var(--border);padding:0 8px;background:var(--well)}
+main .sound-picker-body .instrument-bar{gap:4px;padding:6px 0}
+main .sound-picker-body .instrument-pane{flex:none}
+main .sound-picker-body .ip-results{max-height:none;overflow:visible}
+
+/* With tests or a missing sound above it, the page may scroll again. */
+main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])){height:auto;min-height:100dvh}
+main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .workspace{flex:none;height:70dvh}
+main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
+}
+@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i{display:none}}

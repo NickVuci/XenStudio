@@ -11,6 +11,7 @@ import {HYBRID_BANK} from '@nickvuci/xensound/synthesis';
 import {describeSystem} from './guide-editor.mjs';
 // Quick picks: the reference sine and the Classic and Spectral hybrid patches (the full bank is in the Instrument panel).
 const presets=[...BUILTIN_PRESETS,...HYBRID_BANK.filter(e=>['Classic','Spectral'].includes(e.family)&&e.preset.values['a.mode']!=='sample').map(e=>e.preset)];
+import {isPhone} from './phone.mjs';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 
@@ -76,7 +77,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
     const title=el('button',null,{type:'button',class:'track-title',title:'Track settings · '+t.name,'aria-label':'Settings for '+t.name,popovertarget:'track-settings'});
     const value=el('small');
     title.append(el('span',t.name),value);
-    title.onclick=()=>activate(t.id);
+    // There is no number to tap on a phone: the name chooses the track, and opens its settings once it is chosen.
+    title.onclick=e=>{if(isPhone()&&t.id!==activeId)e.preventDefault();activate(t.id);};
     const mute=el('button','M',{type:'button',class:'track-mute','aria-label':'Mute '+t.name});
     const volume=el('input',null,{type:'range',min:0,max:100,'aria-label':'Volume of '+t.name});
     function refresh(){

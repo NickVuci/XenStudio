@@ -135,8 +135,8 @@ export async function verifySystems(browser,url){
   const apply=await q("#simple-rhythm .instrument-primary").boundingBox();
   assert.ok(apply.y>0&&apply.y+apply.height<=add.y,"rhythm form fits above the lane");
   await q("#simple-rhythm .lane-title button").click();
+  // The phone layout has a check of its own in phone-browser.mjs; its panels hold the same editors.
   await page.setViewportSize({width:390,height:844});
-  await checkLanes();
   assert.ok(await q('#scroll-forward').isVisible());
   await q('#more-menu > summary').click();
   await q('#recovery-menu > summary').click();

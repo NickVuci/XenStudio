@@ -20,6 +20,9 @@ in XenCore. Words, colours and sizes belong here. Something new on the roll, lik
 belongs here, as an [overlay or a lane](https://github.com/NickVuci/XenRoll#drawing-on-it) that the app adds. It
 only goes into XenRoll if every page would want it.
 
+Up to 600 px wide the Studio has a layout of its own: `src/phone.css` and `src/phone.mjs`. It only rearranges what the
+wider page has, so add a control to the page first and then give it a place there.
+
 Colours come from the Nick Vuci palette at the top of `src/style.css`, light and dark. Use its names, like
 `--accent`, `--title` or `--alert`, not a colour of your own.
 

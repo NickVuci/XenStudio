@@ -3,9 +3,10 @@
 //   npm run test:roll       the piano roll and panels, a few minutes
 //   XEN_BROWSERS=chromium,firefox,webkit    which browsers (default chromium, the only one that gets the
 //                                           full scenario at the end)
-import {editCommand,openCommands,muteDrawing,seekTo} from './reveal-helper.mjs';
+import {editCommand,muteDrawing,openCommands,seekTo,showBars} from './reveal-helper.mjs';
 import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
+import {verifyPhone} from './phone-browser.mjs';
 import assert from 'node:assert/strict';
 import {engines,likeChromium} from './engines.mjs';
 import {openRhythmRail,openLaneLevels,openLaneExact} from './rhythm-rail-helpers.mjs';
@@ -109,7 +110,7 @@ try{
   await each('chromium',browser,[verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
     function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
     verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,verifyNoteNames,
-    verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifySystems,
+    verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifyPhone,verifySystems,
     verifyGuides,verifyTracks,verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
     function interactionLatency(b,url){return measureInteractionLatency(b,url,'chromium');},
     function evaluation(b,url){return verifyEvaluation(b,url,{listening:true});}]);
@@ -808,7 +809,7 @@ try{
   const touchErrors=[];touch.on('pageerror',e=>touchErrors.push(e.message));
   await touch.goto(url);
   await touch.locator('#status').filter({hasText:'Ready.'}).waitFor();
-  await loadEmpty(touch);
+  await loadEmpty(touch);await showBars(touch);
   assert.ok(await touch.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   // Toolbars wrap and selection/history text changes their height on narrow
   // screens. Never reuse viewport coordinates across independent gestures.
@@ -872,7 +873,7 @@ try{
   assert.ok(await touch.locator('[data-transform-ghost]').count()>0);await touch.locator('#transform-cancel').tap();assert.equal(await touch.locator('[data-transform-ghost]').count(),0);
   await touch.locator('#transform-prepare').tap();await touch.locator('#transform-apply').tap();assert.notDeepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
   await touch.locator('#undo').tap();assert.deepEqual(await touch.locator('.xenroll-notes .event:not(.draft)').evaluateAll(es=>es.map(e=>[e.dataset.eventId,e.getAttribute('d')])),geometryBefore);
-  if(!await touch.locator('#selection-menu').evaluate(el=>el.open))await touch.locator('#selection-menu > summary').tap();
+  await openCommands(touch,'selection-menu');
   await touch.locator('#transform-controls > summary').tap();await touch.locator('#selection-menu > summary').tap();console.log('PASS touch transformation preview, cancel, apply and undo.');
   await editCommand(touch,'delete',true);
   assert.equal(await touch.locator('.xenroll-notes .event:not(.draft)').count(),1);

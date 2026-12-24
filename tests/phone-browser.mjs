@@ -1,0 +1,91 @@
+// The Studio on a phone (src/phone.mjs, src/phone.css): every control is in reach, panels open as one sheet, and
+// nothing hangs over an edge.
+import assert from 'node:assert/strict';
+import {openCommands} from './reveal-helper.mjs';
+
+const song=JSON.stringify([2,31,'2/1',220,100,[[4,0,0,10,18],[4,0,13,23,0],[4,0,18,28,5],[4,0,0,10,18]]]);
+
+export async function verifyPhone(browser,url){
+ for(const [width,height] of [[390,844],[320,640]]){
+  const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+  const q=id=>page.locator('#'+id),tab=name=>page.locator('[data-sheet-tab='+name+']');
+  const canvas=()=>q('canvas').boundingBox();
+  try{
+   await page.goto(url+'#tonnetz='+encodeURIComponent(song));
+   await page.locator('.event').first().waitFor({state:'attached'});
+   const fits=async what=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight]),[true,true],what+' fits '+width);
+   await fits('the page');
+   const whole=await canvas();
+   assert.ok(whole.width>=width-41&&whole.height>height*.6,'the roll has the room: '+JSON.stringify(whole));
+   // Playback, Draw, Erase and history stay in one bar, inside the screen, tall enough to hit.
+   for(const id of ['play','stop','loop','mic','draw-tool','erase','undo','redo']){
+    const b=await q(id).boundingBox();
+    assert.ok(b&&b.x>=0&&b.x+b.width<=width+.5&&b.height>=44,id+' '+JSON.stringify(b));
+   }
+   assert.ok(await q('pause').isHidden());
+   assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
+   // A track's name chooses it, and opens its settings once it is chosen.
+   const name=page.locator('.track-title');
+   await name.nth(1).tap();
+   assert.equal(await page.locator('.track-number').nth(1).getAttribute('aria-pressed'),'true');
+   assert.ok(await q('track-settings').isHidden());
+   await name.nth(1).tap();await q('track-settings').waitFor();
+   // One sheet at a time, with the roll and the bars around it.
+   for(const [n,id] of [['tuning','tuning-rail-panel'],['rhythm','rhythm-panel'],['sound','instrument-browse'],['track','tracks-list']]){
+    await tab(n).tap();await q(id).waitFor();
+    assert.equal(await tab(n).getAttribute('aria-pressed'),'true');
+    const open=await page.evaluate(()=>[document.getElementById('tuning-rail').dataset.expanded==='true',document.getElementById('rhythm-panel').dataset.expanded==='true',
+     document.getElementById('sound-picker').open,document.getElementById('track-settings').matches(':popover-open')].filter(Boolean).length);
+    assert.equal(open,1,n+' is the only sheet');
+    const roll=await canvas(),tabs=await q('sheet-tabs').boundingBox(),row=await q('systems').boundingBox(),bar=await page.locator('.roll-controls').boundingBox();
+    assert.ok(roll.height>90&&roll.y+roll.height<=tabs.y+1,n+' leaves the notes in view');
+    assert.ok(tabs.y<row.y&&row.y+row.height<=bar.y+1&&bar.y+bar.height<=height+.5);
+    await fits(n);
+   }
+   await q('sheet-close').tap();
+   assert.ok(await q('sheet-tabs').isHidden());assert.deepEqual(await canvas(),whole);
+   // What can be done with a selection takes the place of the rhythm row, and moves nothing.
+   await q('draw-tool').tap();await page.locator('[data-tool=select]').tap();
+   await q('quick-select').tap();
+   for(const id of ['copy-notes','duplicate-notes','quick-delete','deselect']){
+    const b=await q(id).boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width+.5,id+' '+JSON.stringify(b));
+   }
+   const plus=await q('quick-track').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'adding a track stays in its row');
+   assert.deepEqual(await canvas(),whole);
+   // Every command of the wider page is in the top bar, and scrolls into reach. Edit is there while notes are selected.
+   const bar=await page.evaluate(()=>[...document.querySelectorAll('#commands .editing-strip button,#commands .editing-strip summary')]
+    .filter(el=>!el.closest('details>div')&&el.checkVisibility({visibilityProperty:true})).map(el=>el.textContent.trim()));
+   for(const text of ['Instrument','Edit','New','Save','Load','Export','View','More'])assert.ok(bar.some(b=>b.startsWith(text)),text+' is in the top bar: '+bar);
+   for(const id of ['new-project','save','load','view-menu']){
+    await q(id).scrollIntoViewIfNeeded();const b=await q(id).boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width&&b.height>=44,id+' '+JSON.stringify(b));
+   }
+   for(const id of ['selection-menu','midi-menu','more-menu']){
+    const name=q(id).locator(':scope > summary');await name.tap();
+    const b=await q(id).locator(':scope > div').first().boundingBox();
+    assert.ok(b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5,id+' '+JSON.stringify(b));
+    await name.tap();
+   }
+   assert.equal(await page.locator('.app-name').textContent(),'XenStudio');assert.ok(await page.locator('.app-name').isVisible());
+   await page.locator('#more-menu > summary').tap();assert.ok(await page.locator('#more-menu .app-link').isVisible(),'the Tonnetz is under More');
+   await page.locator('#more-menu > summary').tap();
+   await q('deselect').tap();
+   const saved=page.waitForEvent('download');await q('save').tap();await saved;
+   // Instrument in the top bar opens and closes the Sound sheet.
+   await page.locator('#sound-picker > summary').tap();await q('instrument-browse').waitFor();
+   await page.locator('[data-sheet-tab=sound][aria-pressed=true]').waitFor({timeout:2000});
+   await page.locator('#sound-picker > summary').tap();await q('sheet-tabs').waitFor({state:'hidden',timeout:2000});
+   // The overview bars are off until asked for, and stay on.
+   assert.ok(await q('time-navigator').isHidden());
+   await q('view-menu').tap();await q('phone-bars').check();
+   assert.ok(await q('time-navigator').isVisible()&&await q('pitch-navigator').isVisible());
+   await page.reload();await q('time-navigator').waitFor();
+   // A wider window is the desktop again, with nothing left behind.
+   await page.setViewportSize({width:1000,height:700});
+   assert.ok(await q('save').isVisible()&&await q('sheet-tabs').isHidden());
+   assert.equal(await q('track-settings').getAttribute('popover'),'auto');
+   assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ console.log('Phone passed: one bar of tools, one sheet at a time, every command in the top bar, selection row, bar ruler, overview bars, back to wide');
+}

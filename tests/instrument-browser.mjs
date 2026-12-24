@@ -171,7 +171,8 @@ export async function verifyInstrumentPanel(browser, url) {
         await q('instrument-preview-mode').selectOption(mode);
         await q('sound-preview').click();
       }
-      assert.equal(await page.locator('#sound-picker > summary').evaluate(e => getComputedStyle(e, '::after').content), '"Close"', 'the header says how to close it');
+      // On a phone the panel is a sheet with a close button of its own.
+      if (viewport.width > 600) assert.equal(await page.locator('#sound-picker > summary').evaluate(e => getComputedStyle(e, '::after').content), '"Close"', 'the header says how to close it');
       await page.locator('#sound-picker > summary').click();
       assert.equal(await page.locator('#sound-picker').evaluate(d => d.open), false);
       assert.deepEqual(errors, []);

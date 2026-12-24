@@ -35,3 +35,6 @@ export async function seekTo(page,seconds){
  await input.press('Enter');
  if(await input.isVisible())await menu.click();
 }
+
+// The bars that pan and zoom, with the exact ends of the view, are a choice on a phone.
+export const showBars=page=>page.locator('#phone-bars').evaluate(box=>{if(!box.checked)box.click();});
