@@ -111,7 +111,7 @@ export async function verifyPhone(browser,url){
     const b=await board.boundingBox(),row=await q('systems').boundingBox(),mixer=await page.locator('.mixer-row').boundingBox();
     assert.ok(b.x>=0&&b.x+b.width<=width&&b.y>=mixer.y+mixer.height-1&&Math.abs(b.y+b.height-row.y)<1.5,what+' '+JSON.stringify(b));
     assert.ok(await board.evaluate(e=>e.scrollWidth<=e.clientWidth),what+' has no sideways scroll');
-    for(const control of await board.locator('button:not(.cell)').all()){const r=await control.boundingBox();assert.ok(r.height>=44&&r.width>=32&&r.x>=0&&r.x+r.width<=width,what+' '+await control.textContent()+' '+JSON.stringify(r));}
+    for(const control of await board.locator('button:not(.cell)').all()){const r=await control.boundingBox();assert.ok(r.height>=44&&r.width>=40&&r.x>=0&&r.x+r.width<=width,what+' '+await control.textContent()+' '+JSON.stringify(r));}
    };
    const hits=n=>board.locator('.lane').nth(n).locator('.cell:not(.again)').evaluateAll(all=>all.map(c=>c.dataset.hit).join(''));
    const chips=()=>page.locator('#beat-list .system-tag').allTextContents(),undoLabel=()=>q('undo').getAttribute('aria-label');

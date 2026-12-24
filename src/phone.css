@@ -296,7 +296,7 @@ main #rhythm-board .step{display:grid;grid-template-columns:minmax(44px,48px) mi
 main #rhythm-board .step button{padding:0;font-size:21px}
 main #rhythm-board .step output{text-align:center;font:600 20px/1 var(--mono)}
 main #rhythm-board .seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:4px}
-main #rhythm-board .seg button{padding:0 3px;font-size:12.5px}
+main #rhythm-board .seg button{min-width:40px;padding:0 3px;font-size:12.5px}
 main #rhythm-board .seg .drop{color:var(--alert)}
 main #rhythm-board :is(.fold,.fold[aria-expanded=true],.all){grid-column:1/-1;padding:0;background:none;color:var(--accent);text-align:left}
 main #rhythm-board .how{flex:none;padding:6px 10px 10px;border-top:1px solid var(--border)}
