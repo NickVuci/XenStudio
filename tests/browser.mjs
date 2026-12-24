@@ -298,6 +298,12 @@ try{
   assert.equal(await page.locator('#sync-delay').isDisabled(),true);
   await page.waitForFunction(()=>{const start=__trace.find(x=>x.method==='start');return start&&__testAudio.currentTime-start.args[0]>1;});
   const calibrated=await readSync();close(calibrated.shown,calibrated.processing-.38,.075);
+  await page.locator('#stop').click();await openCommands(page);await page.locator('#audio-sync summary').click();
+  await page.locator('#sync-delay').fill('-100');await page.locator('#apply-sync').click();
+  await openCommands(page);await page.locator('#audio-sync summary').click();await page.evaluate(()=>{__trace.length=0;});
+  await page.locator('#play').click();await page.locator('#playback-status').filter({hasText:'Playing.'}).waitFor();
+  await page.waitForFunction(()=>{const start=__trace.find(x=>x.method==='start');return start&&__testAudio.currentTime-start.args[0]>.65;});
+  const advanced=await readSync();close(advanced.shown,advanced.processing-.13,.075);
   await page.locator('#stop').click();await openCommands(page);await page.locator('#audio-sync summary').click();await page.locator('#reset-sync').click();
   assert.equal(await page.locator('#sync-delay').inputValue(),'0');await openCommands(page);await page.locator('#audio-sync summary').click();
   assert.deepEqual(await save(),fixture,'device calibration must not alter project timing');

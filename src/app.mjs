@@ -2,6 +2,7 @@ import {installDrawTools,onToolTap} from './draw-tools.mjs';
 import {tonnetzDocument} from './tonnetz.mjs';
 import {lessonKey,lessonDocument,lessonNotes} from './lesson.mjs';
 import {createMicrophone} from './microphone.mjs';
+import {createPlayheadClock} from './playhead-clock.mjs';
 import {soundRecovery} from './sound-recovery.mjs';
 import {takeEnd,playTakes} from './take-audio.mjs';
 import {hzToPitch,pitchToHz} from 'xencore';
@@ -412,12 +413,12 @@ function syncInspector(force=false){
   $('event-relative').textContent=(root===null?'':(e.pitchCurve[0].pitch-root).toFixed(3)+' cents relative to root')+
     (e.pitchCurve.length>1?(root===null?'':' · ')+'First pitch transposes the whole curve; duration stretches it.':'');
 }
-function showPosition(){
-  $('position').textContent=position.toFixed(2)+' s';
+function showPosition(display=position){
+  $('position').textContent=display.toFixed(2)+' s';
   if(!seekDraft)$('seek').value=String(Number(position.toFixed(4)));
-  rhythmTempo?.playhead(position);mic?.drawMarker();
+  rhythmTempo?.playhead(display);mic?.drawMarker();
 }
-function drawCursor(options){roll.setPlayhead(position,options);showPosition();}
+function drawCursor(options,display=position){roll.setPlayhead(display,options);showPosition(display);}
 function transportActive(){return ['playing','starting'].includes(transport.snapshot().state);}
 function syncTransportControls(active=transportActive()){
   $('play').disabled=active;$('pause').disabled=!active;
@@ -426,15 +427,19 @@ function syncTransportControls(active=transportActive()){
 }
 // Device calibration belongs to this browser, never the musical document.
 const syncKey='xenroll.extra-output-delay-ms';
-let syncSessionOnly=false;
+let syncSessionOnly=false,syncDelayMs=0;
+const playheadClock=createPlayheadClock();
 function updateSyncInfo(){
   const reported=audio.outputLatency();
-  $('sync-info').textContent=(Number.isFinite(reported)?'Browser buffering: '+Math.round(reported)+' ms. ':'Audio not initialized. ')+'Extra delay: '+audio.getAdditionalOutputDelayMs()+' ms.'+(syncSessionOnly?' Storage unavailable. Applies to this tab only.':'');
+  $('sync-info').textContent=(Number.isFinite(reported)?'Browser buffering: '+Math.round(reported)+' ms. ':'Audio not initialized. ')+'Extra delay: '+syncDelayMs+' ms.'+(syncSessionOnly?' Storage unavailable. Applies to this tab only.':'');
 }
 function applySyncDelay(value,remember=true){
   if(transportActive())return;
   try{
-    audio.setAdditionalOutputDelayMs(value);
+    if(!Number.isFinite(value)||Math.abs(value)>1000)throw Error('Enter a delay between −1000 and 1000 ms.');
+    // An advance affects only the drawing. Advancing the transport could truncate audio.
+    audio.setAdditionalOutputDelayMs(Math.max(0,value));
+    syncDelayMs=value;
     $('sync-delay').value=String(value);
     if(remember&&!testing){
       try{localStorage.setItem(syncKey,String(value));syncSessionOnly=false;}
@@ -442,13 +447,13 @@ function applySyncDelay(value,remember=true){
     }
     updateSyncInfo();
   }
-  catch(error){status('Audio sync: '+error.message,true);$('sync-delay').value=String(audio.getAdditionalOutputDelayMs());}
+  catch(error){status('Audio sync: '+error.message,true);$('sync-delay').value=String(syncDelayMs);}
 }
 if(!testing){
   const linked=window.top===window?evaluationParams.get('xen-sync-ms'):null;
   let saved=null;
   try{saved=localStorage.getItem(syncKey);}catch{syncSessionOnly=true;}
-  const valid=value=>value!==null&&value.trim()!==''&&Number(value)>=0&&Number(value)<=1000;
+  const valid=value=>value!==null&&value.trim()!==''&&Number(value)>=-1000&&Number(value)<=1000;
   if(valid(linked)){
     applySyncDelay(Number(linked));
     // Consume the calibration once so Reset also survives reloading this tab.
@@ -498,14 +503,14 @@ function showLoad(){
   if(loadTrouble(load)&&!loadWarned){loadWarned=true;status(loadSummary(load),true);}
 }
 function watchLoad(active){
-  if(active&&!loadTimer){loadTimer=setInterval(showLoad,1000);}
+  if(active&&!loadTimer){loadTimer=setInterval(()=>{showLoad();soundControls?.updateCost();},1000);}
   else if(!active&&loadTimer){clearInterval(loadTimer);loadTimer=null;showLoad();}
 }
 $('apply-sync').addEventListener('click',()=>applySyncDelay($('sync-delay').valueAsNumber));
 $('reset-sync').addEventListener('click',()=>applySyncDelay(0));
 $('sync-delay').addEventListener('keydown',e=>{
  if(e.key==='Enter'){e.preventDefault();applySyncDelay($('sync-delay').valueAsNumber);}
- else if(e.key==='Escape'){e.preventDefault();$('sync-delay').value=String(audio.getAdditionalOutputDelayMs());}
+ else if(e.key==='Escape'){e.preventDefault();$('sync-delay').value=String(syncDelayMs);}
 });
 function transportChanged(info){
   position=info.position;
@@ -514,7 +519,7 @@ function transportChanged(info){
   syncTransportControls(active);
   cancelAnimationFrame(frame);drawCursor();
   if(info.reason==='starting'){overloadLog.clear();audio.clearOverloadReport?.();loadWarned=false;showOverload();playbackStatus('Preparing audio…');}
-  else if(info.reason==='playing'){playbackStatus('Playing.');frameTick();}
+  else if(info.reason==='playing'){playbackStatus('Playing.');playheadClock.reset(position);frame=requestAnimationFrame(frameTick);}
   else if(info.reason==='finished')playbackStatus('Playback finished.');
   else if(info.reason==='empty')playbackStatus('Draw a note or curve first.');
   else if(info.reason==='interrupted')playbackStatus('Audio interrupted. Press Play to resume.',true);
@@ -530,9 +535,11 @@ function stopPlayback(reset=false){
   if(reset)transport.stop();else if(transportActive())transport.pause();
 }
 function frameTick(){
-  if(transport.snapshot().state!=='playing')return;
-  position=transport.currentPosition();soundControls?.updateCost();
-  drawCursor({follow:$('follow-playhead').checked||mic?.recording()});
+  const sample=transport.snapshot();
+  if(sample.state!=='playing')return;
+  position=sample.position;
+  const display=playheadClock.read(sample,performance.now(),looping,Math.max(0,-syncDelayMs));
+  drawCursor({follow:$('follow-playhead').checked||mic?.recording()},display);
   frame=requestAnimationFrame(frameTick);
 }
 async function play(){

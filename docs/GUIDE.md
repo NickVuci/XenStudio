@@ -59,7 +59,7 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 
 If a project uses a sample that isn't here, **Locate asset…** takes the file and checks that it is the right one.
 
-If playback stutters, choose another profile under **More → Playback profile**, or **Calibrate this device** first. If the line reaches notes before you hear them, pause and raise the delay under **More → Audio sync**. This browser remembers it. A link with `?xen-sync-ms=110` sets it once.
+If playback stutters, choose another profile under **More → Playback profile**, or **Calibrate this device** first. If the line reaches notes before you hear them, pause and raise the delay under **More → Audio sync**. If it arrives late, reduce the delay or use a negative value to move the line ahead. Try 10 ms at a time. Reset returns to the browser’s timing estimate. This browser remembers your setting. A link with `?xen-sync-ms=110` sets it once.
 
 ## Recording
 
