@@ -309,4 +309,5 @@ main #rhythm-board header{gap:3px}
 main #rhythm-board header button{padding:0 7px;font-size:13px}
 main #rhythm-board .seg button{font-size:11.5px}
 main #rhythm-board .set{gap:6px}
+main #rhythm-board .how div{grid-template-columns:repeat(5,1fr)}
 }
