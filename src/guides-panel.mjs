@@ -8,11 +8,11 @@ import {tonalStyleKeys,withGuideChange,readGuides,RAIL_TUNING,RAIL_SCALE,describ
 import {effectiveStyle} from 'xenroll';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
-const ACCENT=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#176bb5';
+const ACCENT=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#1640c8';
 function hex(color){
  // <input type=color> needs #rrggbb; the theme accent may be any CSS colour.
  const c=document.createElement('canvas').getContext('2d');c.fillStyle='#000';c.fillStyle=color;const v=c.fillStyle;
- return /^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():'#176bb5';
+ return /^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():'#1640c8';
 }
 
 /**

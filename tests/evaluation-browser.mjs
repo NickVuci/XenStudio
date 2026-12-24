@@ -75,15 +75,17 @@ export async function verifyEvaluation(browser, url, {portable = false, listenin
     await l('feedback-close').focus();
     await lab.keyboard.press('Delete');
     assert.equal(await lab.locator('.event.selected').count(),selected,'modal Delete must not edit the underlying project');
+    const panels=new Set();
     for(const colorScheme of ['light','dark']){
       await lab.emulateMedia({colorScheme});
       const colors=await l('feedback-dialog').evaluate(el=>{
-        const dialog=getComputedStyle(el),body=getComputedStyle(document.body);
-        return {text:dialog.color,body:body.color,panel:dialog.backgroundColor};
+        const dialog=getComputedStyle(el),body=getComputedStyle(document.body),bar=getComputedStyle(document.querySelector('.roll-controls'));
+        return {text:dialog.color,body:body.color,panel:dialog.backgroundColor,bar:bar.backgroundColor};
       });
       assert.equal(colors.text,colors.body);
-      assert.equal(colors.panel,colorScheme==='light'?'rgb(255, 255, 255)':'rgb(32, 37, 45)');
+      assert.equal(colors.panel,colors.bar);panels.add(colors.panel);
     }
+    assert.equal(panels.size,2,'the dialog follows light and dark mode');
     await lab.emulateMedia({colorScheme:'light'});
     await l('feedback-close').press('Space');
     assert.equal(await l('feedback-dialog').isHidden(),true);
