@@ -30,7 +30,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 ## Tracks
 
-Tap a track's number to work on it, its name for its settings, and **+** for a new one with the same settings. **M** mutes it and the slider sets its level. Both last until you open another project, and they apply to WAV files too.
+Tap a track's number to work on it, its name for its settings, and **+** for a new one with the same settings. The panel shows one track at a time; tap another name to turn to that one. **M** mutes it and the slider sets its level. Both last until you open another project, and they apply to WAV files too.
 
 With more than one track, each has its own colour, on its number and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 

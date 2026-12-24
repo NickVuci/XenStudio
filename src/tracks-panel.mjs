@@ -78,7 +78,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
     const value=el('small');
     title.append(el('span',t.name),value);
     // There is no number to tap on a phone: the name chooses the track, and opens its settings once it is chosen.
-    title.onclick=e=>{if(isPhone()&&t.id!==activeId)e.preventDefault();activate(t.id);};
+    // Settings that are open already stay open, and turn to this track.
+    title.onclick=e=>{if(t.id!==activeId&&(isPhone()||$('track-settings').matches(':popover-open')))e.preventDefault();activate(t.id);};
     const mute=el('button','M',{type:'button',class:'track-mute','aria-label':'Mute '+t.name});
     const volume=el('input',null,{type:'range',min:0,max:100,'aria-label':'Volume of '+t.name});
     function refresh(){
@@ -126,16 +127,16 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   syncStrip(list);
   $('tracks-active').textContent=active().name;
   const voices=trackVoices(list);
-  $('tracks-list').replaceChildren(...list.map((t,i)=>{
-   const row=el('div',null,{class:'track-row','data-track-id':t.id,'data-active':String(t.id===activeId)});paint(row,voices.get(t.id));
-   const pick=el('input',null,{type:'radio',name:'active-track','aria-label':'Edit on '+t.name});pick.checked=t.id===activeId;
-   pick.addEventListener('change',()=>activate(t.id));
+  // The panel is about one track, the active one. The strip is where the others are.
+  const t=active(),i=list.indexOf(t);
+  $('tracks-list').replaceChildren((()=>{
+   const row=el('div',null,{class:'track-row','data-track-id':t.id});paint(row,voices.get(t.id));
    const name=el('input',null,{type:'text',value:t.name,maxlength:String(TRACK_LIMITS.name),'aria-label':'Name of '+t.name,spellcheck:'false'});
    name.addEventListener('change',()=>change({kind:'rename',id:t.id,name:name.value},'Rename track '+t.name));
    const take=recording(t.id);
    const notes=eventsOf(d.tracks,t.id,ids);
    const count=el('span',take?(take.raw.length/take.rate).toFixed(1)+' s':notes.length+(notes.length===1?' note':' notes'),{class:'subtle track-count'});
-   const head=el('div',null,{class:'track-head'});head.append(pick,name,count);
+   const head=el('div',null,{class:'track-head'});head.append(name,count);
    const defaults=el('div',null,{class:'track-defaults'});
    const field=(label,control)=>{
     const l=el('label',label);l.append(control);defaults.append(l);
@@ -161,10 +162,10 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
     });
    }));
    const tools=el('div',null,{class:'track-tools'});
-   const up=el('button','↑',{type:'button','aria-label':'Move '+t.name+' up'});up.disabled=i===0;up.addEventListener('click',()=>change({kind:'order',id:t.id,delta:-1},'Move track '+t.name+' up'));
-   const down=el('button','↓',{type:'button','aria-label':'Move '+t.name+' down'});down.disabled=i===list.length-1;down.addEventListener('click',()=>change({kind:'order',id:t.id,delta:1},'Move track '+t.name+' down'));
+   const up=el('button','←',{type:'button',title:'Move left','aria-label':'Move '+t.name+' left'});up.disabled=i===0;up.addEventListener('click',()=>change({kind:'order',id:t.id,delta:-1},'Move track '+t.name+' left'));
+   const down=el('button','→',{type:'button',title:'Move right','aria-label':'Move '+t.name+' right'});down.disabled=i===list.length-1;down.addEventListener('click',()=>change({kind:'order',id:t.id,delta:1},'Move track '+t.name+' right'));
    const remove=el('button','Remove',{type:'button','aria-label':'Remove '+t.name,title:'Its notes move to the first track'});remove.disabled=list.length===1;
-   remove.addEventListener('click',()=>change({kind:'remove',id:t.id},'Remove track '+t.name));
+   remove.addEventListener('click',()=>{change({kind:'remove',id:t.id},'Remove track '+t.name);if(!readTracks(doc().tracks).some(x=>x.id===t.id))$('track-settings').hidePopover();});
    if(take){
     const mute=el('button',take.muted?'Unmute take':'Mute take',{type:'button'});
     mute.onclick=()=>{take.toggle();render(true);};
@@ -172,7 +173,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
    }
    tools.append(up,down,remove);
    head.append(tools);row.append(head,defaults);return row;
-  }));
+  })());
   moveButton();
  }
  function moveButton(){$('tracks-move').hidden=$('tracks-move').disabled=!selectedIds().size;$('tracks-move').textContent='Move selected notes to '+active().name;}
@@ -180,16 +181,10 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   const before=readTracks(doc().tracks).map(t=>t.id);
   change({kind:'add',from,name,id},name?'Record '+name:'Add track');
   const added=readTracks(doc().tracks).find(t=>!before.includes(t.id));
-  if(added){activate(added.id);$('tracks-list').scrollTop=$('tracks-list').scrollHeight;}
+  if(added)activate(added.id);
   return added;
  }
- $('track-settings').addEventListener('toggle',()=>{
-  if(!$('track-settings').matches(':popover-open'))return;
-  const list=$('tracks-list'),row=list.querySelector('[data-active=true]');
-  if(row)list.scrollTop+=row.getBoundingClientRect().top-list.getBoundingClientRect().top;
- });
  $('quick-track').onclick=()=>add(active().id);
- $('tracks-add').onclick=()=>add(active().id);
  $('tracks-copy').onclick=()=>change({kind:'copy',id:active().id},'Copy track defaults to all tracks');
  $('tracks-move').addEventListener('click',()=>{
   const ids=[...selectedIds()];if(!ids.length)return;

@@ -31,6 +31,10 @@ export async function verifyPhone(browser,url){
    assert.equal(await page.locator('.track-number').nth(1).getAttribute('aria-pressed'),'true');
    assert.ok(await q('track-settings').isHidden());
    await name.nth(1).tap();await q('track-settings').waitFor();
+   // Only that track's: another name turns the open sheet to that one.
+   const rows=()=>page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId));
+   assert.deepEqual(await rows(),['t2']);await name.nth(0).tap();
+   assert.ok(await q('track-settings').isVisible());assert.deepEqual(await rows(),['t1']);
    // One sheet at a time, with the roll and the bars around it.
    for(const [n,id] of [['tuning','tuning-rail-panel'],['rhythm','rhythm-panel'],['sound','instrument-browse'],['track','tracks-list']]){
     await tab(n).tap();await q(id).waitFor();
