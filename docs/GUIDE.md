@@ -8,7 +8,7 @@ Switching apps or tabs stops playback. When you return, XenStudio tries to resto
 
 ## The menu
 
-The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**. The commands of the open tab are side by side next to them. The ones with settings open them underneath. *Save* and *File* have a dot when there are changes that aren't in a file yet.
+The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**. The commands of the open tab are side by side next to them. The ones with settings open them underneath. *Save* has a dot when there are changes that aren't in a file yet, and so does *File* on a wider page.
 
 ## On a phone
 
