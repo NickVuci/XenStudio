@@ -7,11 +7,11 @@ export async function verifyTuningRail(browser,url){
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
  const q=id=>page.locator('#'+id);
  await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();
- // Collapsed by default, on the pitch axis beside its navigator.
+ // Collapsed by default, with the tunings in a row above the notes.
  assert.equal(await q('tuning-rail').getAttribute('data-expanded'),'false');
  assert.equal(await q('tuning-rail-panel').isHidden(),true);
  const geometry=await page.evaluate(()=>{const r=id=>document.getElementById(id).getBoundingClientRect();return {rail:r('add-tuning'),nav:document.querySelector('.pitch-axis-controls').getBoundingClientRect(),canvas:r('canvas')};});
- assert.ok(geometry.rail.right<=geometry.nav.left+1&&geometry.rail.top<geometry.canvas.bottom&&geometry.rail.width>0&&geometry.canvas.left<=geometry.nav.right+1);
+ assert.ok(geometry.rail.bottom<=geometry.canvas.top+1&&geometry.rail.width>0&&geometry.canvas.left<=geometry.nav.right+1);
  assert.equal(await q('tuning-rail-summary').textContent(),'Free pitch');
  await q('canvas').focus();await page.keyboard.press('t');
  assert.equal(await q('tuning-rail').getAttribute('data-expanded'),'true');

@@ -69,10 +69,7 @@ export function installSystems({host,choice,commit,pitch,rhythm,lanes,focus,stat
    card.append(b,control(kind,id,label,'show',!hidden),control(kind,id,label,'snap',locked));
    box.append(card);
    if(prior===id)(action?card.querySelector('[data-action='+action+']'):b).focus({preventScroll:true});
-   if(id===active||(!active&&index===entries.length-1&&!prior)){
-    if(kind==='pitch')box.scrollTop=card.offsetTop;
-    else box.scrollLeft=card.offsetLeft;
-   }
+   if(id===active||(!active&&index===entries.length-1&&!prior))box.scrollLeft=card.offsetLeft;
   }
  }
  function refresh(){
