@@ -311,3 +311,6 @@ main #rhythm-board .seg button{font-size:11.5px}
 main #rhythm-board .set{gap:6px}
 main #rhythm-board .how div{grid-template-columns:repeat(5,1fr)}
 }
+
+/* Turn on sound lies on the notes, and under whatever opens over them. */
+@media(max-width:600px){main .enable-sound{z-index:19}}
