@@ -1,4 +1,4 @@
-// The Studio on a phone (src/phone.mjs, src/phone-card.mjs, src/rhythm-board.mjs, src/phone.css): every control is in reach, what is changed
+// The Studio on a phone (src/phone.mjs, src/phone-card.mjs, src/rhythm-board.mjs, src/note-zoom.mjs, src/phone.css): every control is in reach, what is changed
 // most opens on a card beside it, whole panels open as one sheet, and nothing hangs over an edge.
 import assert from 'node:assert/strict';
 
@@ -180,6 +180,25 @@ export async function verifyPhone(browser,url){
    assert.ok(await keys.isHidden());const home=await place();
    await drag(await middle(0),4,-15);const up=await place();assert.ok(up[2]<home[2]&&up[2]>home[2]-12&&up[0]===home[0],'one step up, and no other way '+home+' '+up);
    await q('undo').tap();assert.deepEqual(await place(),home);
+   // A finger that rests carries the note right under it. The corner shows it larger, in the full view too, and nothing there takes a touch.
+   const zoom=q('note-zoom'),finger=(type,...at)=>fingers.send('Input.dispatchTouchEvent',{type,touchPoints:at.length?[{x:at[0],y:at[1]}]:[]}),label=()=>zoom.locator('.name.now').textContent();
+   const lock=page.locator('#pitch-list [data-action=snap]').first(),unlocked=await lock.getAttribute('aria-pressed')==='false';if(unlocked)await lock.tap();
+   for(const full of [false,true]){
+    if(full)await q('focus-canvas').tap();
+    const before=await place(),[x,y]=await middle(1),second=async()=>{const [,at]=await middle(1);return at;};
+    await finger('touchStart',x,y);await zoom.waitFor();
+    const box=await zoom.boundingBox();assert.ok(box.x+box.width>width-14&&box.x+box.width<=width&&box.y>=0&&box.y<=10&&box.x>width/2,'the upper right '+JSON.stringify(box));
+    const from=await label();assert.deepEqual(await zoom.locator('.bar-name').allTextContents(),['1','2']);assert.equal(await zoom.locator('.name').count(),5);
+    let worst=0;for(let i=1;i<=20;i++){await finger('touchMove',x,y-i*4);await page.waitForTimeout(25);worst=Math.max(worst,Math.abs(await second()-(y-i*4)));}
+    assert.ok(worst<5,'under the finger all the way: '+worst);const to=await label();assert.notEqual(to,from);assert.match(to,/^\d+[\\/]\d+$/,'a step: '+to);assert.match(await zoom.locator('.cents').textContent(),/^\d+¢$/);
+    assert.deepEqual(await zoom.boundingBox(),box,'it keeps still');
+    const across=await page.evaluate(()=>{const all=[...document.querySelectorAll('.cycle-guide')].map(l=>l.getBoundingClientRect().x);return all[1]-all[0];});
+    await finger('touchMove',x+across/2,y-80);await page.waitForTimeout(80);assert.deepEqual(await zoom.locator('.bar-name').allTextContents(),['2','3'],'the next bar');
+    await finger('touchEnd');await zoom.waitFor({state:'detached'});assert.match(await q('undo').getAttribute('aria-label'),/Move/);
+    await q('undo').tap();if(await keys.isVisible())await pressKey('done');assert.deepEqual(await place(),before,'one edit');
+    if(full)await q('exit-focus').tap();
+   }
+   if(unlocked)await lock.tap();
    await page.touchscreen.tap(...await middle(0));await keys.waitFor();
    assert.equal(await page.locator('.event.selected').count(),1);assert.deepEqual(await canvas(),whole);assert.ok(await q('move-keys').isHidden());
    await pressKey('move');assert.ok(await q('move-keys').isVisible());
@@ -253,5 +272,5 @@ export async function verifyPhone(browser,url){
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('Phone passed: one bar of tools, a card beside what was tapped, a wall of sounds, rhythms as rows and on a wheel, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, back to wide');
+ console.log('Phone passed: one bar of tools, a card beside what was tapped, a wall of sounds, rhythms as rows and on a wheel, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, a zoom for a note that is carried, back to wide');
 }
