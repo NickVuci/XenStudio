@@ -300,11 +300,14 @@ export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onTog
   Object.assign(draft,{family:'just',period:'2/1',customPeriod:false,jiPreset:'',ratios,scale:null});
   apply('Odd-limit diamond');
  }});
- // The same choices for the phone's card, which has asked already what tied notes do: 'follow' or 'preserve'.
+ // The same choices for the phone's card and panel, which have asked already what tied notes do: 'follow' or 'preserve'.
  function change(patch,mode){
   answer=mode;
   try{
    if(patch.rootHz)setRoot(patch.rootHz);
+   else if(patch.tuning){
+    const {period,...tuning}=patch.tuning;Object.assign(draft,tuning,{period,customPeriod:!PERIOD_PRESETS.some(p=>p.ratio===period)});apply(patch.label);
+   }
    else if(patch.divisions)setDivisions(patch.divisions);
    else if(patch.preset){const list=$(draft.family==='just'?'rail-ji-preset':'rail-temp-preset');list.value=patch.preset;list.dispatchEvent(new Event('change'));}
    else if(patch.family)$('rail-family').querySelector('[data-value='+patch.family+']').click();

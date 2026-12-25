@@ -6,24 +6,35 @@ import {installMenu} from './menu.mjs';
 import {isPhone} from './phone.mjs';
 import {createPhoneCard} from './phone-card.mjs';
 import {createRhythmBoard} from './rhythm-board.mjs';
+import {createTuningPanel} from './tuning-panel.mjs';
 import {createGuideEditor,describeSystem} from './guide-editor.mjs';
 
-export function installSystems({host,choice,commit,pitch,rhythm,lanes,sound,focus,status}) {
+export function installSystems({host,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status}) {
  const $=id=>document.getElementById(id);
  let activePitch=null,activeBeat=null;
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
  const editor=createGuideEditor({host,commit,onDone:openPitch,onAdvanced:id=>openPitch(id,true)});
- // On a phone a rhythm opens the board with all of them. Everything else that is tapped has a card of its own.
+ // On a phone a tuning opens the panel to choose it, and a rhythm the board with all of them. The rest have cards.
  const beside=createPhoneCard({host,commit,tuning:pitch,rhythm,openPitch,status,onChange:()=>refresh()});
  let showSheet=()=>{};
  const board=createRhythmBoard({host,rhythm,sound,openAll:id=>openBeat(id,true),closeSheet:()=>showSheet(''),status,onChange:()=>refresh()});
+ const tunings=createTuningPanel({host,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),closeSheet:()=>showSheet(''),
+  openCard:id=>{if(!beside.toggle('pitch',id))openPitch(id);},openMore:()=>$('new-pitch').showPopover()});
  const card=Object.freeze({...beside,
-  close(){beside.close();board.close();},
-  toggle(kind,id){if(kind==='beat'){beside.close();board.toggle(id);return true;}board.close();return beside.toggle(kind,id);},
-  shows:kind=>kind==='beat'?board.shows():beside.shows(kind),
+  close(){beside.close();board.close();tunings.close();},
+  toggle(kind,id){
+   if(kind!=='beat')board.close();
+   if(kind==='beat'){beside.close();tunings.close();board.toggle(id);return true;}
+   if(kind!=='pitch'){tunings.close();return beside.toggle(kind,id);}
+   if(beside.shows('pitch')===id){beside.close();return true;}
+   beside.close();return tunings.toggle(id);
+  },
+  shows:kind=>kind==='beat'?board.shows():kind==='pitch'?tunings.shows()??beside.shows(kind):beside.shows(kind),
+  sync(){beside.sync();tunings.sync();},
   onSheet(show){showSheet=show;beside.onSheet(show);}
  });
- $('add-rhythm').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();board.add();});
+ $('add-rhythm').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();tunings.close();board.add();});
+ $('add-tuning').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();board.close();tunings.add();});
  function openPitch(id,advanced=false){
   card.close();
   editor.close();

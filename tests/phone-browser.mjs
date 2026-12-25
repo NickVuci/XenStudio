@@ -1,4 +1,4 @@
-// The Studio on a phone (src/phone.mjs, src/phone-card.mjs, src/rhythm-board.mjs, src/note-zoom.mjs, src/phone.css): every control is in reach, what is changed
+// The Studio on a phone (src/phone.mjs, src/phone-card.mjs, src/tuning-panel.mjs, src/rhythm-board.mjs, src/note-zoom.mjs, src/phone.css): every control is in reach, what is changed
 // most opens on a card beside it, whole panels open as one sheet, and nothing hangs over an edge.
 import assert from 'node:assert/strict';
 
@@ -67,14 +67,15 @@ export async function verifyPhone(browser,url){
    const rows=()=>page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId));
    assert.deepEqual(await rows(),['t2']);await name.nth(0).tap();
    assert.ok(await q('track-settings').isVisible());assert.deepEqual(await rows(),['t1']);
+   const choice=q('tuning-panel'),pick=text=>choice.getByRole('button',{name:text,exact:true}).tap(),look=text=>choice.getByRole('tab',{name:text,exact:true}).tap();
    // The tunings are in a row above the notes. A second one fits beside the first, and no step's name runs off the edge.
    const inRow=async()=>{for(const b of await page.locator('#pitch-stack :is(.system-tag,[data-action],#add-tuning)').all()){const r=await b.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=width+.5&&r.y+r.height<=whole.y+1&&r.height>=44,'tuning row '+JSON.stringify(r));}};
-   await inRow();await q('add-tuning').tap();await page.locator('[data-div="12"]').tap();await page.locator('.degree-label').filter({hasText:'+1'}).first().waitFor({state:'attached'});
+   await inRow();await q('add-tuning').tap();await pick('12 equal');await pick('Done');await page.locator('.degree-label').filter({hasText:'+1'}).first().waitFor({state:'attached'});
    if(width>=390)await inRow();
    assert.deepEqual(await page.locator('.degree-label').evaluateAll(l=>l.filter(x=>x.getBoundingClientRect().left<x.ownerSVGElement.getBoundingClientRect().left).map(x=>x.textContent)),[]);
    await q('undo').tap();
    // The cards: tap the thing, change it at once, and the notes stay as they are behind it.
-   await q('sheet-close').tap();
+   assert.ok(await q('sheet-close').isHidden(),'choosing a tuning closed the sheet');
    const tag=kind=>page.locator('#'+kind+'-list .system-tag').first(),tapAway=async()=>{const r=await canvas();await page.touchscreen.tap(r.x+r.width-3,r.y+r.height-12);};
    const cardFits=async what=>{
     const b=await card.boundingBox();assert.ok(b.x>=0&&b.x+b.width<=width&&b.y>=0&&b.y+b.height<=height,what+' '+JSON.stringify(b));
@@ -84,7 +85,54 @@ export async function verifyPhone(browser,url){
    };
    const pitches=()=>page.locator('.event').evaluateAll(all=>all.map(e=>e.getAttribute('d')??e.getAttribute('y1')).join());
    const rootHz=()=>q('rail-root-hz').inputValue();
-   await tag('pitch').tap();await cardFits('tuning');
+   // Choosing a tuning: the kinds on the left, and beside them a picture and what can be changed. It covers only the notes.
+   {
+   const name=()=>tag('pitch').textContent(),events=()=>page.locator('.event').evaluateAll(all=>all.map(e=>Math.round(e.getBoundingClientRect().y*4)).join()),undoes=()=>q('undo').getAttribute('aria-label');
+   const panelFits=async what=>{
+    const b=await choice.boundingBox(),row=await q('pitch-list').boundingBox(),bar=await page.locator('.roll-controls').boundingBox();
+    assert.ok(b.x===0&&b.width===width&&b.y>=row.y+row.height-1&&b.y+b.height<=bar.y+.5,what+' '+JSON.stringify(b));
+    assert.ok(await choice.locator('.side').evaluate(e=>e.scrollWidth<=e.clientWidth),what+' has no sideways scroll');
+    for(const control of await choice.locator('button,input').all()){const r=await control.boundingBox();assert.ok(r.height>=40&&r.width>=36&&r.x>=0&&r.x+r.width<=width+.5,what+' '+await control.getAttribute('aria-label')+' '+JSON.stringify(r));}
+    assert.deepEqual(await canvas(),whole,what+' moves nothing');
+   };
+   const start=await events(),first=await undoes(),lines=()=>page.locator('.degree-label').count(),had=await lines();
+   await tag('pitch').tap();await panelFits('equal');assert.equal(await choice.locator('[aria-pressed=true]').first().textContent(),'31');
+   await pick('19 equal');assert.equal(await name(),'19edo');const in19=await events();assert.notEqual(in19,start);
+   await page.waitForFunction(()=>document.getElementById('play').disabled||!document.getElementById('pause').hidden,null,{timeout:4000});   // the song is heard in it
+   await pick('22 equal');await pick('19 equal');assert.equal(await events(),in19,'every choice starts from the song as it was');
+   await q('undo').tap();assert.equal(await name(),'31edo');assert.equal(await events(),start);assert.equal(await undoes(),first,'the tuning and its notes are one edit');assert.equal(await lines(),had);
+   // With the lock off, notes stay where they are.
+   const lock=page.locator('#pitch-list [data-action=snap]').first();await lock.tap();await pick('5 equal');assert.equal(await name(),'5edo');assert.equal(await events(),start);await q('undo').tap();
+   if(await lock.getAttribute('aria-pressed')!=='true')await lock.tap();
+   await pick('13 equal');await pick('Period 3/1');assert.equal(await name(),'13-EDT');
+   const type=async(label,text)=>{const f=choice.getByRole('textbox',{name:label});await f.tap();await f.fill(text);await f.press('Enter');await page.waitForTimeout(60);};
+   await type('Other period','nonsense');assert.equal(await name(),'13-EDT');await type('Other period','5/2');assert.equal(await name(),'13-ED(5/2)');
+   await pick('Period 2/1');await type('Number of steps','23');assert.equal(await name(),'23edo');
+   // Looking changes nothing. A ratio on the lattice goes out and comes back.
+   await look('Just');await panelFits('just');assert.equal(await name(),'23edo');
+   await pick('5-limit');assert.equal(await name(),'5-limit chromatic · 12');const ratio=text=>choice.locator('.node[aria-label="'+text+'"]').tap();
+   await ratio('9/5');assert.equal(await name(),'Just intonation · 11');await ratio('9/5');assert.equal(await name(),'5-limit chromatic · 12');await ratio('1/1');assert.equal(await name(),'5-limit chromatic · 12');
+   await look('MOS');await panelFits('MOS');await pick('Fewer notes');await pick('More notes');assert.equal(await name(),'5L 2s');
+   await pick('Period 3/1');assert.match(await name(),/^\d+L \d+s$/,'a generator in cents has a name in any period');await pick('Period 2/1');
+   await look('Tempered');await panelFits('tempered');await pick('Porcupine');assert.equal(await name(),'Porcupine · 8');await pick('More notes');assert.equal(await name(),'Porcupine · 15');
+   // It opens on what the tuning is. Undo is one step, also from another kind.
+   await pick('Done');assert.equal(await choice.count(),0);await tag('pitch').tap();assert.equal(await choice.locator('[aria-selected=true]').textContent(),'Tempered');
+   await q('undo').tap();assert.equal(await name(),'31edo');assert.equal(await choice.locator('[aria-selected=true]').textContent(),'Equal');assert.equal(await events(),start);
+   // The tap that closes it draws no note, and the same tuning again closes it too.
+   const drawn=await page.locator('.event').count(),bar=await page.locator('.roll-controls').boundingBox();
+   if((await choice.boundingBox()).y+(await choice.boundingBox()).height<bar.y-20){await page.touchscreen.tap(width-30,bar.y-14);assert.equal(await choice.count(),0);await tag('pitch').tap();}
+   assert.equal(await page.locator('.event').count(),drawn);await tag('pitch').tap();assert.equal(await choice.count(),0);
+   // Added ones: the next choice takes the last one's place, its lines come back with undo, and it can be changed itself.
+   const all=()=>page.locator('#pitch-list .system-tag').allTextContents(),shown=()=>page.locator('#pitch-list [data-action=show][aria-pressed=true]').count();
+   await q('add-tuning').tap();assert.deepEqual(await all(),['31edo']);await pick('22 equal');await pick('15 equal');assert.deepEqual(await all(),['31edo','15edo']);
+   await page.locator('#pitch-list .system-tag').nth(1).tap();await look('Tempered');await pick('Orwell');assert.deepEqual(await all(),['31edo','Orwell · 9']);assert.equal(await events(),start);
+   await q('undo').tap();assert.deepEqual(await all(),['31edo','15edo']);assert.equal(await shown(),2,'an added tuning keeps its lines');
+   await q('undo').tap();assert.deepEqual(await all(),['31edo']);assert.equal(await choice.count(),0,'it closes when its tuning is gone');
+   await q('add-tuning').tap();await pick('More kinds of tuning');assert.ok(await q('new-pitch').isVisible());await page.keyboard.press('Escape');await q('new-pitch').waitFor({state:'hidden'});
+   await q('stop').tap();
+   }
+   const openCard=async()=>{await tag('pitch').tap();await pick('Root note and more');await card.waitFor();};
+   await openCard();await cardFits('tuning');
    await press('Steps up');assert.equal(await tag('pitch').textContent(),'32edo');
    assert.ok(await q('rail-dependencies').isHidden(),'the switch has answered what tied notes do');
    await press('Root octave up');assert.equal(await rootHz(),'440');
@@ -102,7 +150,7 @@ export async function verifyPhone(browser,url){
    const held=await steps();assert.ok(held>=from+2,'held '+from+' to '+held);
    await q('undo').tap();assert.equal(await steps(),from);
    // The tap that closes a card draws no note.
-   if(!await card.count())await tag('pitch').tap();
+   if(!await card.count())await openCard();
    const drawn=await page.locator('.event').count();await tapAway();assert.equal(await card.count(),0);assert.equal(await page.locator('.event').count(),drawn);
    // Every rhythm at once: rows or a wheel, for the same rhythms and with the same settings.
    {
@@ -152,11 +200,11 @@ export async function verifyPhone(browser,url){
    await cardFits('tempo');await press('Tempo up by 10');await press('Tempo down');assert.match(await q('phone-tempo').textContent(),/109$/);
    await page.keyboard.press('Escape');assert.equal(await card.count(),0);
    // An added tuning has a card too. Undoing the tuning takes its card away.
-   await q('add-tuning').tap();await page.locator('[data-div="12"]').tap();
-   await page.locator('#pitch-list .system-tag').nth(1).tap();await press('Steps up');
+   await q('add-tuning').tap();await pick('12 equal');
+   await page.locator('#pitch-list .system-tag').nth(1).tap();await pick('Root note and more');await press('Steps up');
    assert.equal(await page.locator('#pitch-list .system-tag').nth(1).textContent(),'13edo');
    await q('undo').tap();await q('undo').tap();await card.waitFor({state:'detached'});
-   await tag('pitch').tap();await press('All tuning settings');await tab('tuning').waitFor();assert.equal(await card.count(),0);
+   await openCard();await press('All tuning settings');await tab('tuning').waitFor();assert.equal(await card.count(),0);
    // One sheet at a time, with the roll and the bars around it.
    for(const [n,id] of [['tuning','tuning-rail-panel'],['rhythm','rhythm-panel'],['sound','instrument-browse'],['track','tracks-list']]){
     await tab(n).tap();await q(id).waitFor();
@@ -272,5 +320,5 @@ export async function verifyPhone(browser,url){
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }
- console.log('Phone passed: one bar of tools, a card beside what was tapped, a wall of sounds, rhythms as rows and on a wheel, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, a zoom for a note that is carried, back to wide');
+ console.log('Phone passed: one bar of tools, a card beside what was tapped, a wall of sounds, rhythms as rows and on a wheel, tunings with their pictures, one sheet at a time, every command under its tab, selection row, bar ruler, overview bars, notes by hand with their keys, a zoom for a note that is carried, back to wide');
 }

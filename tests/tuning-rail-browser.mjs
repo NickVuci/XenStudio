@@ -2,6 +2,7 @@
 // direct root / period / tuning / scale choices, undo and save/load.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {openTuningRail} from './reveal-helper.mjs';
 export async function verifyTuningRail(browser,url){
  const page=await browser.newPage({viewport:{width:1280,height:850},acceptDownloads:true}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
@@ -78,7 +79,7 @@ export async function verifyTuningRail(browser,url){
  assert.match(await q('tuning-rail-summary').textContent(),/19-EDO · 8-note scale · C4/);
  assert.ok(await page.locator('.tonal-guide').count()>0,'loaded rail tuning is shown');
  // Narrow screens: the expanded panel floats over the plot without overflow.
- await page.setViewportSize({width:390,height:800});await q('add-tuning').click();await q('pitch-settings').click();
+ await page.setViewportSize({width:390,height:800});await openTuningRail(page);
  const narrow=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,panel:document.getElementById('tuning-rail-panel').getBoundingClientRect().width}));
  assert.ok(!narrow.overflow&&narrow.panel>200);
  // Exercise all four file paths with real downloads and a mapped scale.

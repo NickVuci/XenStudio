@@ -164,8 +164,8 @@ function committed({kind,changed,started}){
  evaluation?.command(kind);
  applyHistory();if(testing)evaluation?.timing('edit',performance.now()-started);
 }
-function assignPrepared(plan,label){
- const started=performance.now(),changed=host.commit(plan,label);
+function assignPrepared(plan,label,options){
+ const started=performance.now(),changed=host.commit(plan,label,options);
  committed({kind:plan.kind,changed,started});return changed;
 }
 // Remember a visible grid when traversing a history boundary with no lanes.
@@ -1127,7 +1127,8 @@ import {installNoteKeys} from './note-keys.mjs';
 import {installNoteZoom} from './note-zoom.mjs';
 import {installSoundWall} from './sound-wall.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
-const systems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
+const systems=installSystems({host,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+ replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
 installAxisLabels(roll);
 refreshSystems=systems.refresh;
 installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
