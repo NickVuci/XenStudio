@@ -145,6 +145,7 @@ export async function verifySystems(browser,url){
   await q('[aria-controls=more-menu]').click();
   await q('#beat-list .system-tag').first().click();
   await q('#pitch-list .system-tag').first().click();
+  await q('#tuning-panel').getByRole('button',{name:'Root note and more'}).click();
   assert.equal(await q('#phone-card h2').textContent(),'Tuning');
   await q('#phone-card .card-more').click();
   assert.ok(await q('#tuning-rail-panel').isVisible()&&await q('#phone-card').count()===0);

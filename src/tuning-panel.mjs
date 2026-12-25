@@ -1,0 +1,253 @@
+/* eslint-env browser */
+// Choosing a tuning on a phone: equal, just, MOS or tempered on the left, and beside it a picture of the notes with what
+// can be changed. A tap changes the tuning, or adds one, and is heard at once; the next tap takes its place until the panel
+// closes. The pictures follow Nick's EDO, JI, MOS and temperament explorers. The cards and the Tuning panel have the rest.
+import {
+ RATIO_SETS,TEMPERAMENT_PRESETS,RAIL_TUNING,MAX_RAIL_NOTES,ratioLattice,toggleRatio,horogram,chainCents,temperamentSizes,
+ generatorNear,presetMappingKey,centsOf,parsePeriod,tonalStyleKeys,tonalStyleKey,readTracks,trackOf
+} from 'xencore/project';
+import {describeSystem,planNewSystem,planSystem} from './guide-editor.mjs';
+
+const $=id=>document.getElementById(id);
+const el=(tag,name,text,attrs={})=>{const n=document.createElement(tag);if(name)n.className=name;if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+const GROUP='tuning-panel',COMMON=[5,7,10,12,13,15,17,19,22,24,27,31,41,53,72],PERIODS=['2/1','3/1','3/2'],LEAST=20;
+const NAMES={'meantone-quarter':'Meantone ¼','meantone-third':'Meantone ⅓'},nameOf=preset=>NAMES[preset.id]??preset.label.split(' · ')[0];
+const size=text=>centsOf(parsePeriod(text)),inCents=c=>'2^('+Math.round(c*10)+'/12000)',tenth=c=>Math.round(c*10)/10;
+
+export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,replay,openCard,openMore,closeSheet,status,onChange}){
+ let panel=null,target=null,adding=false,added=null,tried=null,busy=false,kind='equal';
+ // What each kind was last set to. The tuning that the panel opens on is read into it.
+ const set={equal:{n:12,period:'2/1'},just:{ratios:RATIO_SETS[0].ratios,period:'2/1'},mos:{generator:generatorNear(697,'2/1'),count:7,down:0,period:'2/1'},temperament:{id:TEMPERAMENT_PRESETS[0].id,count:TEMPERAMENT_PRESETS[0].count}};
+ const project=()=>host.snapshot().value.project,references=()=>project().context?.collection.references??[],reference=id=>references().find(r=>r.id===id)??null;
+ const main=()=>reference(tonalStyleKeys(project().context)[0]);
+
+ // ---- The tuning that the panel shows ---------------------------------------
+ const preset=()=>TEMPERAMENT_PRESETS.find(p=>p.id===set.temperament.id);
+ function values(){
+  if(kind==='equal')return {family:'equal',divisions:set.equal.n,period:set.equal.period};
+  if(kind==='just')return {family:'just',ratios:set.just.ratios.join(' '),period:set.just.period,preset:'custom'};
+  if(kind==='mos')return {family:'temperament',...set.mos,preset:'custom',mappingKey:''};
+  const p=preset(),count=set.temperament.count;return {family:'temperament',generator:p.generator,count,down:Math.min(p.down,count-1),period:'2/1',preset:p.id,mappingKey:presetMappingKey(p.id)};
+ }
+ function cents(){
+  const v=values(),period=size(v.period);
+  if(v.family==='equal')return Array.from({length:v.divisions},(_,i)=>i*period/v.divisions);
+  return v.family==='just'?set.just.ratios.map(size0):chainCents(v.generator,v.period,v.count,v.down);
+ }
+ const size0=ratio=>ratio==='1/1'?0:size(ratio);
+ function shownBy(ref){
+  if(!ref?.period||Math.abs(centsOf(ref.period)-size(values().period))>.01)return false;
+  const there=ref.members.map(m=>centsOf(m.interval)).sort((a,b)=>a-b),here=cents();
+  return there.length===here.length&&there.every((c,i)=>Math.abs(c-here[i])<.01);
+ }
+ const current=()=>reference(adding?added:target),isSet=()=>shownBy(current());
+ function read(ref){
+  const now=describeSystem(ref);if(!now)return;
+  if(now.family==='equal'){kind='equal';set.equal={n:now.divisions,period:now.period};}
+  else if(now.family==='just'){kind='just';const ratios=now.ratios.split(' ');if(ratios.every(r=>/^\d+\/\d+$/.test(r)))set.just={ratios,period:now.period};}
+  else if(now.family==='temperament'&&now.generator){
+   const known=now.period==='2/1'&&TEMPERAMENT_PRESETS.find(p=>p.id===now.preset&&now.mappingKey===presetMappingKey(p.id));
+   if(known){kind='temperament';set.temperament={id:known.id,count:now.count};}
+   else{kind='mos';set.mos={generator:now.generator,count:now.count,down:now.down,period:now.period};}
+  }else kind='mos';
+ }
+
+ // ---- Choosing it -------------------------------------------------------------
+ const lockedTo=id=>host.snapshot().settings.pitchTargets.filter(p=>tonalStyleKey(p.referenceId,project().context)===id);
+ /** Do something while notes snap to these lines alone. */
+ function snapping(lines,go){
+  const {pitchTargets,snapSource}=host.snapshot().settings;host.configure({pitchTargets:lines,snapSource:'tonal'});
+  try{return go();}finally{host.configure({pitchTargets,snapSource});}
+ }
+ const all=ref=>ref.members.map(m=>({referenceId:ref.id,memberId:m.id}));
+ /** Notes that go along when this tuning changes: those on its lines, on the tracks that use it. With the lock off, none. */
+ function notesOn(ref){
+  const {value,settings:s,realized}=host.snapshot(),tracks=readTracks(value.tracks),locked=lockedTo(ref.id).length>0;
+  if(s.snapSource!=='tonal')return [];
+  const uses=e=>{const own=trackOf(tracks,e.id).tuning;return own?own===ref.id:locked;};
+  return snapping(all(ref),()=>realized.events.filter(e=>uses(e)&&e.pitchCurve.every(k=>{try{return Math.abs(host.snap(k.pitch).pitch-k.pitch)<.1;}catch{return false;}})).map(e=>e.id));
+ }
+ // The main tuning is the Tuning panel's, which carries its scale along.
+ const change=label=>tuning.change({tuning:values(),label},'preserve');
+ function take(){
+  busy=true;
+  try{
+   if(tried?.revision===host.snapshot().revision){undo();settings(tried.settings);}
+   const {settings:s}=host.snapshot(),before={pitchVisible:s.pitchVisible,pitchTargets:s.pitchTargets,snapSource:s.snapSource},from=host.snapshot().revision;tried=null;
+   let id=target;
+   if(adding){
+    id=references().find(shownBy)?.id;
+    if(!id&&!main()){id=RAIL_TUNING;change('Add tuning');}
+    else if(!id){const made=planNewSystem(project().context,values(),main());id=made.id;commit(made.plan,id,false);}
+    added=id;
+   }else if(!isSet()){
+    const old=reference(id),ids=notesOn(old),label=()=>'Change tuning to '+describeSystem(reference(id)).label.replace('-EDO','edo');
+    if(id===RAIL_TUNING)change('Change tuning');else commit(planSystem(project(),old,{mappingKey:'',...values()},'preserve').plan,id,true);
+    const now=reference(id),lines=lockedTo(id);if(now!==old&&ids.length)snapping(lines.length?lines:all(now),()=>edit(host.prepare({kind:'retune-knots',ids,detach:true}),label(),{join:true}));
+   }
+   if(host.snapshot().revision!==from)tried={revision:host.snapshot().revision,settings:before};
+   void hear(!adding&&reference(id)===main());
+  }catch(e){status(e.message,true);}
+  busy=false;paint();onChange();
+ }
+
+ // ---- Hearing it ----------------------------------------------------------------
+ let heard=0;
+ /** The song itself when its tuning has changed, and otherwise the scale with a chord. */
+ async function hear(song){
+  const turn=++heard;sound.audio.cancelGroup(GROUP);sound.stopPlayback();
+  try{await sound.unlock();}catch(e){status('Audio: '+e.message,true);return;}
+  if(!panel||turn!==heard)return;
+  if(song&&host.snapshot().realized.events.length){replay();return;}
+  const period=size(values().period),notes=[...cents(),period],each=Math.min(.16,2/notes.length),start=sound.audio.currentTime()+.06,root=(current()??main())?.rootHz??220,voices=[];
+  const note=(c,from,length,gain)=>voices.push({voiceId:GROUP+voices.length,onsetAudioSeconds:start+from,releaseAudioSeconds:start+from+length,frequencyHz:root*2**(c/1200),gain});
+  const nearest=to=>notes.reduce((a,b)=>Math.abs(b-to)<Math.abs(a-to)?b:a);
+  notes.forEach((c,i)=>note(c,i*each,each*.9,.1));for(const c of new Set([0,nearest(size('5/4')),nearest(size('3/2'))]))note(c,notes.length*each+.08,1.3,.09);
+  sound.audio.scheduleFrequencyVoices(voices,{groupId:GROUP});
+ }
+
+ // ---- Pictures --------------------------------------------------------------------
+ const at=(c,period,r)=>{const a=2*Math.PI*c/period-Math.PI/2;return [100+r*Math.cos(a),100+r*Math.sin(a)];};
+ /** Once around is a period. The lines are the chain of generators that made the notes. */
+ function circle(chain=[]){
+  const s=svg('svg',{viewBox:'0 0 200 200','aria-hidden':'true'}),notes=cents(),period=size(values().period),r=notes.length>45?2.6:notes.length>26?3.6:5;
+  s.append(svg('circle',{class:'ring',cx:100,cy:100,r:88}));
+  for(let i=1;i<chain.length;i++){const [x1,y1]=at(chain[i-1],period,88),[x2,y2]=at(chain[i],period,88);s.append(svg('line',{class:'link',x1,y1,x2,y2}));}
+  for(const c of notes){const [cx,cy]=at(c,period,88),root=c<.001;s.append(svg('circle',{class:root?'root':'dot',cx,cy,r:root?Math.max(r+1.5,5):r}));}
+  return s;
+ }
+ function rings(list){
+  const s=svg('svg',{viewBox:'0 0 200 200',role:'group','aria-label':'Horogram'}),period=size(set.mos.period),hub=13,wide=(98-hub)/list.length;
+  list.forEach((ring,i)=>{
+   const a=hub+wide*i,b=a+wide,on=ring.count===set.mos.count?' on':'',around=r=>`M100 ${100-r}A${r} ${r} 0 1 1 99.99 ${100-r}Z`;
+   const band=svg('path',{class:'band'+on,'fill-rule':'evenodd',d:around(b)+around(a),role:'button','aria-label':ring.label,'aria-pressed':String(!!on)});band.onclick=()=>{Object.assign(set.mos,{count:ring.count,down:0});take();};
+   s.append(band,svg('path',{class:'spokes'+on,d:ring.cents.map(c=>'M'+at(c,period,a).map(x=>x.toFixed(2)).join(' ')+'L'+at(c,period,b).map(x=>x.toFixed(2)).join(' ')).join('')}));
+  });
+  s.append(svg('circle',{class:'hub',cx:100,cy:100,r:hub}));return s;
+ }
+ /** Tap a ratio to add it or take it out. */
+ function lattice(shape){
+  const W=300,H=230,{nodes,edges}=shape,xs=nodes.map(n=>n.x),ys=nodes.map(n=>n.y),[x0,x1,y0,y1]=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+  const scale=Math.min((W-44)/(x1-x0||1),(H-40)/(y1-y0||1),62),place=new Map(nodes.map(n=>[n.ratio,{...n,x:W/2+scale*(n.x-(x0+x1)/2),y:H/2-5-scale*(n.y-(y0+y1)/2)}])),all=[...place.values()];
+  const crowded=scale*(edges.some(e=>e.prime>5)?.45:1)<30||nodes.filter(n=>n.chosen).length>16,s=svg('svg',{viewBox:`0 0 ${W} ${H}`,role:'group','aria-label':'Lattice'});
+  for(const {from,to} of edges){const a=place.get(from),b=place.get(to);s.append(svg('line',{class:'edge'+(a.chosen&&b.chosen?' on':''),x1:a.x,y1:a.y,x2:b.x,y2:b.y}));}
+  const press=n=>{const next=toggleRatio(set.just.ratios,n.ratio);if(next.join()===set.just.ratios.join())return;set.just.ratios=next;take();};
+  for(const n of [...all].sort((a,b)=>a.chosen-b.chosen)){
+   const dot=svg('circle',{class:'node'+(n.chosen?' on':'')+(n.ratio==='1/1'?' root':''),cx:n.x,cy:n.y,r:n.chosen?crowded?5:7:4,role:'button','aria-label':n.ratio,'aria-pressed':String(n.chosen)});dot.addEventListener('click',e=>{if(!e.isTrusted||e.detail===0){e.stopPropagation();press(n);}});s.append(dot);
+  }
+  // The simplest ratios are named first, and a name that would cover another is left out.
+  const taken=[],simple=n=>n.ratio.split('/').reduce((a,b)=>a*b,1);
+  for(const n of [...all].sort((a,b)=>b.chosen-a.chosen||simple(a)-simple(b))){
+   if(!n.chosen&&crowded)continue;
+   const half=n.ratio.length*3.2+1,y=n.y+(n.chosen?crowded?14:17:13);if(taken.some(t=>Math.abs(t.x-n.x)<t.half+half&&Math.abs(t.y-y)<11))continue;
+   taken.push({x:n.x,y,half});const name=svg('text',{x:n.x,y,class:n.chosen?'on':''});name.textContent=n.ratio;s.append(name);
+  }
+  // The dots are smaller than a finger: the nearest one is meant.
+  s.addEventListener('click',e=>{
+   const box=s.getBoundingClientRect(),z=Math.max(W/box.width,H/box.height),x=(e.clientX-box.left-(box.width-W/z)/2)*z,y=(e.clientY-box.top-(box.height-H/z)/2)*z;
+   const near=all.map(n=>({n,d:Math.hypot(n.x-x,n.y-y)})).sort((a,b)=>a.d-b.d)[0];if(near.d<24)press(near.n);
+  });
+  return s;
+ }
+
+ // ---- The panel ---------------------------------------------------------------------
+ const button=(text,label,go,pressed)=>{const b=el('button','',text,{type:'button'});if(label)b.setAttribute('aria-label',label);if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));b.onclick=go;return b;};
+ const grid=(columns,list)=>{const g=el('div','grid');g.style.setProperty('--n',columns);g.append(...list);return g;};
+ /** A picture with less and more beside it, and what there is of it in the middle. */
+ function dial(picture,middle,what,less,more){const d=el('div','dial'),p=el('div','picture');p.append(picture,...middle);d.append(button('−','Fewer '+what,less),p,button('+','More '+what,more));return d;}
+ function field(value,label,done,attrs={}){
+  const i=el('input','',null,{type:'text',enterkeyhint:'done',autocomplete:'off',spellcheck:'false','aria-label':label,...attrs});i.value=value;
+  i.onfocus=()=>i.select();i.onkeydown=e=>{if(e.key==='Enter')i.blur();};
+  i.onchange=()=>{try{done(i.value.trim());}catch(e){status(e.message,true);}setTimeout(paint);};return i;
+ }
+ /** Another generator or period keeps the number of notes, or the nearest that is a MOS. */
+ function aim(c){
+  const s=set.mos;s.generator=generatorNear(Math.max(LEAST,Math.min(size(s.period)-LEAST,c)),s.period);s.down=0;
+  s.count=horogram(s.generator,s.period).reduce((a,b)=>Math.abs(b.count-s.count)<Math.abs(a.count-s.count)?b:a).count;
+ }
+ function periods(of){
+  const box=el('div','period'),other=PERIODS.includes(of.period)?'':of.period,go=period=>{of.period=period;if(of===set.mos)aim(size(of.generator));take();};
+  box.append(el('span','','Period'),...PERIODS.map(p=>button(p,'Period '+p,()=>go(p),of.period===p)));
+  // A ratio, or a number of cents.
+  const own=field(other.includes('^')?tenth(size(other))+'¢':other,'Other period',text=>{const t=text.replace(/\s*(¢|cents?)$/,'');if(!t)return;const p=/^\d+(\.\d+)?$/.test(t)&&Number(t)>LEAST?inCents(Number(t)):t;parsePeriod(p);go(p);},{placeholder:'Other'});
+  own.classList.toggle('on',!!other);box.append(own);return box;
+ }
+ const SIDES={
+  equal(){
+   const s=set.equal,go=n=>{s.n=Math.max(1,Math.min(MAX_RAIL_NOTES,n));take();},is=isSet(),middle=el('div','middle');
+   middle.append(field(String(s.n),'Number of steps',text=>{const n=Number(text);if(Number.isInteger(n)&&n>0)go(n);},{inputmode:'numeric'}),el('small','',s.period==='2/1'?'edo':'equal'));
+   return [dial(circle(),[middle],'steps',()=>go(s.n-1),()=>go(s.n+1)),grid(5,COMMON.map(n=>button(n,n+' equal',()=>go(n),is&&s.n===n))),periods(s)];
+  },
+  just(){
+   const s=set.just,shape=s.period==='2/1'?ratioLattice(s.ratios):null,is=isSet(),count=el('div','middle');count.append(el('b','',s.ratios.length),el('small','','ratios'));
+   const plain=()=>{const p=el('div','picture');p.append(circle(),count);return p;};   // more than the lattice can show
+   return [shape?lattice(shape):plain(),grid(2,RATIO_SETS.map(({label,ratios})=>button(label,label,()=>{set.just={ratios,period:'2/1'};take();},is&&s.period==='2/1'&&ratios.join()===s.ratios.join())))];
+  },
+  mos(){
+   const s=set.mos,period=size(s.period),list=()=>horogram(s.generator,s.period),picture=el('div','rings'),name=el('p'),out=el('output'),range=el('input','',null,{type:'range',min:LEAST,max:Math.floor(period-LEAST),step:1,'aria-label':'Generator'});
+   const draw=()=>{const all=list();picture.replaceChildren(rings(all));name.textContent=all.find(r=>r.count===s.count)?.label??s.count+' notes';out.textContent=tenth(size(s.generator))+'¢';};
+   const step=by=>{const counts=list().map(r=>r.count),next=by>0?counts.find(n=>n>s.count):counts.findLast(n=>n<s.count);if(next){s.count=next;s.down=0;take();}};
+   range.value=size(s.generator);range.oninput=()=>{aim(Number(range.value));draw();};range.onchange=()=>take();draw();
+   const said=el('div','said'),slide=el('div','slide');said.append(name,out);
+   slide.append(button('−','Smaller generator',()=>{aim(size(s.generator)-1);take();}),range,button('+','Larger generator',()=>{aim(size(s.generator)+1);take();}));
+   return [dial(picture,[],'notes',()=>step(-1),()=>step(1)),said,slide,periods(s)];
+  },
+  temperament(){
+   const s=set.temperament,p=preset(),sizes=temperamentSizes(p),{down}=values(),is=isSet(),middle=el('div','middle'),go=count=>{if(count){s.count=count;take();}};
+   middle.append(el('b','',s.count),el('small','','notes'));
+   const chain=Array.from({length:s.count},(_,i)=>(i-down)*size(p.generator));
+   return [dial(circle(chain),[middle],'notes',()=>go(sizes.findLast(n=>n<s.count)),()=>go(sizes.find(n=>n>s.count))),grid(2,TEMPERAMENT_PRESETS.map(q=>button(nameOf(q),nameOf(q),()=>{set.temperament={id:q.id,count:q.count};take();},is&&q.id===s.id)))];
+  }
+ };
+ const KINDS=[['equal','Equal'],['just','Just'],['mos','MOS'],['temperament','Tempered']];
+ function paint(){
+  const typing=document.activeElement;if(!panel||panel.contains(typing)&&typing.type==='text')return;
+  const label=n=>n.getAttribute('aria-label')??n.textContent,key=panel.contains(typing)?label(typing):null,old=panel.querySelector('.side'),scroll=old?.dataset.kind===kind?old.scrollTop:0;
+  const rail=el('div','rail'),tabs=el('div','kinds',null,{role:'tablist','aria-label':'Kinds of tuning'}),side=el('div','side',null,{'data-kind':kind});
+  for(const [id,text] of KINDS){const b=el('button','',text,{type:'button',role:'tab','aria-selected':String(id===kind)});b.onclick=()=>{kind=id;paint();};tabs.append(b);}
+  const more=button('More',adding?'More kinds of tuning':'Root note and more',()=>{const id=adding?null:target;close();if(id)openCard(id);else openMore();}),done=button('Done','Done',close);done.className='done';
+  rail.append(tabs,more,done);side.append(...SIDES[kind]());panel.replaceChildren(rail,side);side.scrollTop=scroll;
+  for(const chip of $('pitch-list').children)chip.toggleAttribute('data-card',!adding&&chip.dataset.id===target);
+  if(key)[...panel.querySelectorAll('button,input')].find(n=>label(n)===key)?.focus({preventScroll:true});
+ }
+ function place(){
+  const top=$('pitch-list').getBoundingClientRect().bottom+2,room=document.querySelector('.roll-controls').getBoundingClientRect().top-top-6;
+  panel.style.top=top+'px';panel.style.height=(room>540?468:room)+'px';
+ }
+ function open(id){
+  closeSheet();target=id;adding=!id;added=null;tried=null;if(id)read(reference(id));
+  panel=el('section',null,null,{id:'tuning-panel',role:'dialog','aria-label':id?'Tuning':'Add tuning'});document.querySelector('main').append(panel);
+  $('add-tuning').toggleAttribute('data-card',adding);place();paint();onChange();
+ }
+ function close(){
+  if(!panel)return;heard++;sound.audio.cancelGroup(GROUP);panel.remove();panel=null;tried=null;added=null;target=null;adding=false;for(const n of [$('add-tuning'),...$('pitch-list').children])n.removeAttribute('data-card');onChange();
+ }
+ // A tap elsewhere closes it, and on the notes that is all it does.
+ const spent=new Set(),swallow=e=>{e.stopImmediatePropagation();e.preventDefault();};
+ document.addEventListener('pointerdown',e=>{
+  if(spent.size){spent.add(e.pointerId);swallow(e);return;}
+  if(!panel||panel.contains(e.target)||e.target.closest('.roll-controls,#play-options,#pitch-list,#add-tuning'))return;
+  if(e.target.closest('#canvas')){spent.add(e.pointerId);swallow(e);}
+  close();
+ },true);
+ for(const type of ['pointermove','pointerup','pointercancel'])document.addEventListener(type,e=>{if(!spent.has(e.pointerId))return;swallow(e);if(type!=='pointermove')spent.delete(e.pointerId);},true);
+ document.addEventListener('keydown',e=>{if(panel&&e.key==='Escape'){swallow(e);close();}},true);
+ addEventListener('resize',()=>{if(panel)place();});
+ return Object.freeze({
+  /** Open it for this tuning, or close it. False when it can't show one like this. */
+  toggle(id){
+   const same=panel&&!adding&&target===id;close();if(same)return true;
+   const now=describeSystem(reference(id));if(!now||!reference(id).period||now.family==='division')return false;
+   open(id);return true;
+  },
+  add(){const same=panel&&adding;close();if(!same)open(null);},
+  close,shows:()=>panel?target:null,
+  /** After an edit or undo from elsewhere, show what the tuning is now. */
+  sync(){
+   if(!panel||busy)return;
+   if(target&&!reference(target)){close();return;}
+   if(target&&!isSet())read(reference(target));paint();
+  }
+ });
+}

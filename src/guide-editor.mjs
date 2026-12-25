@@ -86,6 +86,12 @@ export function planSystem(project,ref,patch,mode){
  return {plan:affectedDependencies(project,plan).length?{context:plan.context,options:answerFor(project,plan,mode)}:plan,id};
 }
 
+/** One more tuning, on the same root as `beside`. Returns what commit() takes. */
+export function planNewSystem(context,values,beside){
+ const id=freeId(values.family+'-',context.collection.references),rootId=context.bindings.find(b=>b.referenceId===beside.id).rootId;
+ return {plan:proposeTonalContext(context,{kind:'create',spec:tuningSpec(values,parsePeriod(values.period),{rootId,newRoot:false},id)}),id};
+}
+
 export function createGuideEditor({host,commit,onDone,onAdvanced}){
  const form=document.getElementById('reference-editor'),panel=document.getElementById('tuning-rail-panel');
  let editing;
