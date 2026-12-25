@@ -560,7 +560,7 @@ main{padding:5px;gap:4px}
 .canvas-layout #plot-shell #canvas{height:100%;min-height:0}
 /* Focus keeps the same controls in their own row, clear of the lowest notes. */
 main.canvas-focus{position:fixed;inset:0;z-index:1000;max-width:none;height:100dvh;padding:0;gap:0;background:var(--panel);grid-template-rows:minmax(0,1fr) auto}
-main.canvas-focus>:not(.workspace,.roll-controls,#exit-focus,#note-keys:not([hidden])),main.canvas-focus .canvas-layout>:not(.plot-shell),main.canvas-focus .pitch-bound{display:none!important}
+main.canvas-focus>:not(.workspace,.roll-controls,#exit-focus,#note-zoom,#note-keys:not([hidden])),main.canvas-focus .canvas-layout>:not(.plot-shell),main.canvas-focus .pitch-bound{display:none!important}
 main.canvas-focus .workspace,main.canvas-focus .canvas-layout{display:block;min-height:0}
 main.canvas-focus .editor{border:0;border-radius:0}
 main.canvas-focus .editor,main.canvas-focus .canvas-layout,main.canvas-focus #plot-shell{height:100%}

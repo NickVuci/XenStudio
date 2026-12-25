@@ -1124,6 +1124,7 @@ function commitGuide(proposal,id,editing){
 import {installSystems} from './systems.mjs';
 import {installPhone,narrow} from './phone.mjs';
 import {installNoteKeys} from './note-keys.mjs';
+import {installNoteZoom} from './note-zoom.mjs';
 import {installSoundWall} from './sound-wall.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
 const systems=installSystems({host,commit:commitGuide,choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
@@ -1132,6 +1133,7 @@ refreshSystems=systems.refresh;
 installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
 installSoundWall({host,tracks:tracksPanel,sound:soundControls,card:systems.card,phoneOnly:narrow,onError:message=>status(message,true)});
 installNoteKeys({roll,lesson:!!lessonId,phoneOnly:narrow});
+installNoteZoom({roll,host});
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

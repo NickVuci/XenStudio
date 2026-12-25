@@ -314,3 +314,27 @@ main #rhythm-board .how div{grid-template-columns:repeat(5,1fr)}
 
 /* Turn on sound lies on the notes, and under whatever opens over them. */
 @media(max-width:600px){main .enable-sound{z-index:19}}
+
+/* What is under the finger that carries a note, larger (note-zoom.mjs), in either view. */
+#note-zoom{position:fixed;z-index:1200;top:max(8px,env(safe-area-inset-top,0px));overflow:hidden;pointer-events:none;background:var(--panel);border:2px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px #0a163055;font:500 14px/1 var(--mono);transition:left .16s ease-out}
+#note-zoom svg{display:block}
+#note-zoom line{stroke:var(--accent)}
+#note-zoom .fine{stroke-opacity:.12}
+#note-zoom .beat{stroke-opacity:.42}
+#note-zoom .bar{stroke-width:2}
+#note-zoom .step{stroke-opacity:.26}
+#note-zoom .step.root{stroke-opacity:1;stroke-width:1.5}
+#note-zoom .on{fill:color-mix(in srgb,var(--alert) 12%,var(--panel))}
+#note-zoom :is(.edge,.at){stroke:var(--alert);stroke-width:1.5}
+#note-zoom .under{stroke:var(--border)}
+#note-zoom .note{fill:var(--alert)}
+#note-zoom .other{opacity:.75}
+#note-zoom text{fill:var(--muted)}
+#note-zoom .name.now{fill:var(--text);font-size:16px;font-weight:700}
+#note-zoom .name.long{font-size:11px}
+#note-zoom .name.root,#note-zoom .bar-name{fill:var(--accent);font-weight:700}
+#note-zoom .bar-name{font-size:13px}
+#note-zoom .count{font-size:9px}
+#note-zoom .cents{fill:var(--text);font-size:11px;font-weight:600}
+#canvas[data-carry] :is(.draft,.event.selected){stroke:var(--alert);opacity:1}
+@media(prefers-reduced-motion:reduce){#note-zoom{transition:none}}
