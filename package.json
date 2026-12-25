@@ -19,6 +19,6 @@
     "esbuild": "0.21.5",
     "playwright": "1.63.0",
     "xencore": "github:NickVuci/XenCore#v0.1.2",
-    "xenroll": "github:NickVuci/XenRoll#5372431d9887dd9b8384ed29156077051a4cfc59"
+    "xenroll": "github:NickVuci/XenRoll#v0.1.3"
   }
 }
