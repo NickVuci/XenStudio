@@ -64,6 +64,18 @@ export async function verifyTouchAudioUnlock(playwright, url, {log = console.log
       return held;
     }
     r.arrival = await state();
+    // On a phone, what opens over the notes is not covered by the button.
+    await page.setViewportSize({width: 402, height: 760});
+    await page.locator('#file-menu-tab').tap();
+    await page.locator('#midi-options > summary').tap();
+    r.overPanel = await page.evaluate(() => {
+      const p = document.querySelector('#midi-options .menu-body').getBoundingClientRect(), b = document.getElementById('enable-sound').getBoundingClientRect();
+      const y = (Math.max(p.top, b.top) + Math.min(p.bottom, b.bottom)) / 2, over = document.elementFromPoint(b.x + b.width / 2, y);
+      return {meet: Math.min(p.bottom, b.bottom) > Math.max(p.top, b.top) + 4, button: !!over?.closest('#enable-sound')};
+    });
+    await page.locator('#midi-options > summary').tap();
+    await page.locator('#file-menu-tab').tap();
+    await page.setViewportSize({width: 900, height: 900});
     r.beforeHeld = await stroke(1500);
     await page.waitForTimeout(5500);   // past the 5 s start-up limit
     r.before = await state();
@@ -92,6 +104,7 @@ export async function verifyTouchAudioUnlock(playwright, url, {log = console.log
   } finally { await browser.close(); }
   log('Touch audio: ' + JSON.stringify(r));
   assert.ok(r.arrival.button, 'the Turn on sound button is shown on arrival');
+  assert.deepEqual(r.overPanel, {meet: true, button: false}, 'an open panel lies over the button');
   assert.notEqual(r.beforeHeld.audio, 'running', 'a touch stroke does not start audio (the newest context is the load-time probe, closed)');
   assert.match(r.beforeHeld.status, /^Sound is off: tap Turn on sound/, 'a touch stroke before sound says so: ' + r.beforeHeld.status);
   assert.doesNotMatch(r.before.status, /timed out/, 'no start-up timeout: ' + r.before.status);

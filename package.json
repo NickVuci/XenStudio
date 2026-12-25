@@ -18,7 +18,7 @@
     "@nickvuci/xensound": "github:NickVuci/XenSound#v0.4.0",
     "esbuild": "0.21.5",
     "playwright": "1.63.0",
-    "xencore": "github:NickVuci/XenCore#ba7a228493bd9e845d5c29172b42426fb2a1b910",
-    "xenroll": "github:NickVuci/XenRoll#v0.1.2"
+    "xencore": "github:NickVuci/XenCore#v0.1.2",
+    "xenroll": "github:NickVuci/XenRoll#v0.1.3"
   }
 }
