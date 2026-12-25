@@ -348,7 +348,7 @@ roll.on('timeline',({end,whole})=>{$('time-domain-end').textContent=fmt(end)+' s
 roll.on('notice',({message,error,edit})=>status(message,error,{edit}));
 roll.on('editstart',()=>stopPlayback());
 roll.on('edit',committed);
-roll.on('tool',({tool})=>{syncDrawTool(tool==='hand'?'note':tool);updateToolHint();});
+roll.on('tool',({tool})=>{if(tool!=='hand')chordTool?.stop();syncDrawTool(tool!=='hand'?tool:chordTool?.on?'chord':'note');updateToolHint();});
 roll.on('clipboard',()=>syncClipboard());
 roll.on('pointer',({time,pitch,note})=>{
  $('pointer-readout').textContent=time.toFixed(4)+' s · '+hz(pitch).toFixed(4)+' Hz'+fromRoot(pitch)+(note?' · Duration '+note.duration.toFixed(4)+' s':'');
@@ -561,7 +561,12 @@ function updateToolHint(){
  const {tool}=roll;
  $('hint').textContent=tool==='hand'?'Tap to add a note or choose one. Drag a note to move it.':tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
-const syncDrawTool=installDrawTools(setTool);
+// Chord is the hand tool of a phone with a chord in it (chord-tool.mjs).
+let chordTool=null;
+const syncDrawTool=installDrawTools(tool=>{
+ if(tool==='chord'){const quietly=roll.tool==='erase';chordTool?.start({quietly});setTool('hand');}
+ else{chordTool?.stop();setTool(tool);}
+});
 /** Every note on the active track, since the others can't be picked by hand either, or on all tracks when asked for. */
 function selectNotes({everyTrack=false}={}){
  const d=canonical(),ids=projectEventIds(d.project);
@@ -1125,6 +1130,7 @@ import {installSystems} from './systems.mjs';
 import {installPhone,narrow} from './phone.mjs';
 import {installNoteKeys} from './note-keys.mjs';
 import {installNoteZoom} from './note-zoom.mjs';
+import {installChordTool} from './chord-tool.mjs';
 import {installSoundWall} from './sound-wall.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
 const systems=installSystems({host,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
@@ -1135,6 +1141,10 @@ installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
 installSoundWall({host,tracks:tracksPanel,sound:soundControls,card:systems.card,phoneOnly:narrow,onError:message=>status(message,true)});
 installNoteKeys({roll,lesson:!!lessonId,phoneOnly:narrow});
 installNoteZoom({roll,host});
+if(lessonId)document.querySelector('#draw-choices [data-tool=chord]').hidden=true;
+chordTool=installChordTool({roll,host,track:tracksPanel.active,status,wake:async()=>{if($('audition').checked&&soundLocked())await turnOnSound();},
+ edit:(plan,label,options)=>{stopPlayback();if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},
+ voice:hz=>{const {id,instrument}=tracksPanel.active();return $('audition').checked&&soundOn()&&!transportActive()?soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8):null;}});
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

@@ -1,11 +1,11 @@
 /* XenStudio on a phone, up to 600 px wide. phone.mjs opens the sheets. After style.css, which this only rearranges:
    the menu, the tracks, the piano roll from edge to edge with tunings on its left and rhythms below it, and
    one bar with playback and tools. Rules begin with main:not(.canvas-focus), so focus view stays as it is. */
-.phone-only,#note-keys{display:none}
+.phone-only,#draw-choices .phone-only,#note-keys{display:none}
 @media(max-width:600px){
 :root{--font:"Montserrat","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 main *,[popover],[popover] *,dialog,dialog *{border-radius:2px!important}
-main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]){display:flex}
+main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]),#draw-choices .phone-only:not([hidden]){display:flex}
 main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;
  --quiet:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px,100dvh - 396px)}
@@ -45,7 +45,7 @@ main #systems .guide-card button{min-height:44px;min-width:32px;padding:0 4px;fo
 main #systems .guide-card .system-tag{font-family:"Secor Signs",var(--mono);padding:0 8px;background:none;border:0}
 main :is(#pitch-stack,#systems) .guide-card button[aria-pressed=true]{background:none}
 main :is(#pitch-stack,#systems) .guide-card .system-tag[aria-expanded=true]{background:var(--quiet);box-shadow:none}
-main:not(.canvas-focus) .canvas-layout #systems{grid-area:4/1/5/-1;margin-top:var(--sheet);z-index:auto;height:46px}
+main:not(.canvas-focus) .canvas-layout #systems{grid-area:4/1/5/-1;margin-top:calc(var(--sheet) + var(--chord-line,0px));z-index:auto;height:46px}
 main #systems .systems-group{padding:0 2px;gap:0}
 main #systems #beat-list{order:-1;flex:0 1 auto;scrollbar-width:none}
 main #systems #phone-tempo{min-height:44px;padding:0 8px 0 4px;align-items:center;border:0;background:none;color:var(--text);font:500 13px var(--mono)}
@@ -389,3 +389,48 @@ main #rhythm-board .how div{grid-template-columns:repeat(5,1fr)}
 #note-zoom .cents{fill:var(--text);font-size:11px;font-weight:600}
 #canvas[data-carry] :is(.draft,.event.selected){stroke:var(--alert);opacity:1}
 @media(prefers-reduced-motion:reduce){#note-zoom{transition:none}}
+
+/* Chords (chord-tool.mjs): a line that says what a tap does, with its own place under the roll, and the menu it opens. */
+@media(max-width:600px){
+main[data-chords=true]{--chord-line:40px}
+main[data-chords=true][data-sheet]:not([data-sheet=""],.canvas-focus){--chord-line:0px}
+main[data-chords=true][data-sheet]:not([data-sheet=""],.canvas-focus) :is(#chords,#chord-change){display:none}
+main.canvas-focus[data-chords=true] .workspace{padding-bottom:var(--chord-line)}
+main #chords{position:fixed;z-index:22;left:0;right:0;display:grid;grid-template-columns:80px minmax(0,1fr);background:var(--panel);color:var(--text);border-top:1px solid var(--border);user-select:none;-webkit-user-select:none}
+main #chords[data-folded=false]{box-shadow:0 -8px 24px #0a163022}
+main #chords button{min-width:0;min-height:40px;margin:0;padding:0 2px;border:0;box-shadow:none;background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--text);font:600 14px/1.1 var(--font);touch-action:manipulation}
+main #chords button[aria-pressed=true]{background:var(--accent);color:var(--on-blue)}
+main #chords .line{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-height:39px;padding:0 10px 0 12px;background:var(--panel);color:var(--muted);font-weight:500}
+main #chords .line b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font:600 15px/1.2 var(--mono)}
+main #chords .line[data-on=true]{background:color-mix(in srgb,var(--title) 12%,var(--panel));color:var(--title);font-weight:600}
+main #chords .line svg{flex:none;width:22px;height:22px;margin-left:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main #chords[data-folded=false] .line{border-bottom:1px solid var(--border)}
+main #chords .rail{display:grid;background:var(--well)}
+main #chords .rail button{min-height:35px;padding:0 4px 0 10px;background:none;font-size:13px;font-weight:500;text-align:left}
+main #chords .rail button[aria-selected=true]{background:var(--panel);color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+main #chords .tiles{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px}
+main #chords .tile{display:grid;align-content:center;justify-items:center;gap:4px;min-height:47px}
+main #chords .tile b{font:600 15px/1 var(--mono)}
+main #chords .tile b.long{font-size:13px}
+main #chords .tile small{color:var(--muted);font:500 12px/1 var(--font)}
+main #chords .tile[aria-pressed=true] small{color:var(--on-blue)}
+main #chords .build{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);gap:4px;padding:6px}
+main #chords .circle{position:relative}
+main #chords .circle svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+main #chords .intervals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+main #chords .intervals button{min-height:41px;font:600 14px/1 var(--mono)}
+main #chords .ring{fill:none;stroke:var(--border);stroke-width:1.5}
+main #chords .poly{fill:var(--accent);fill-opacity:.14;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+main #chords .dot{fill:color-mix(in srgb,var(--accent) 45%,var(--panel))}
+main #chords .dot.on{fill:var(--accent)}
+main #chords .root{fill:var(--gold)}
+main #chords .aim{fill:none;stroke:var(--alert);stroke-width:3}
+main #chords text{text-anchor:middle;fill:var(--text);font:600 24px/1 var(--mono)}
+main #chords text.small{fill:var(--muted);font-size:17px;font-weight:500}
+main #chord-change{position:fixed;z-index:21;min-height:42px;margin:0;padding:0 14px;border:1px solid var(--title);background:var(--panel);color:var(--title);box-shadow:0 4px 14px #0a163033;font:600 14px/1 var(--font);touch-action:manipulation}
+#canvas :is(.chord-ghost,.chord-now){fill:none;pointer-events:none;vector-effect:non-scaling-stroke}
+#canvas .chord-ghost{stroke:var(--alert);stroke-width:7;opacity:.55}
+#canvas .chord-now{stroke:var(--gold);stroke-width:14}
+}
+@media(max-width:350px){main #chords{grid-template-columns:68px minmax(0,1fr)}main #chords .rail button{padding-left:7px;font-size:12px}main #chords .tile b{font-size:13px}main #chords .tile b.long{font-size:11px}main #chords .build{grid-template-columns:minmax(0,.6fr) minmax(0,1fr);gap:3px;padding:4px}main #chords .intervals button{font-size:12px}}
+@media(max-width:600px) and (max-height:619px){main[data-chords=true]{--chord-line:36px}main #chords .line{min-height:35px}main #chords .rail button{min-height:30px}main #chords .tiles{padding:4px;gap:4px}main #chords .tile{min-height:42px}main #chords .intervals button{min-height:36px}}

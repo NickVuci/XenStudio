@@ -126,8 +126,8 @@ export function installDrawTools(choose){
  panel.addEventListener('keydown',e=>{
   if(!['ArrowDown','ArrowUp'].includes(e.key))return;
   e.preventDefault();
-  const next=choices.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1);
-  choices[(next+choices.length)%choices.length].focus();
+  const shown=choices.filter(b=>b.offsetParent!==null||b.getClientRects().length),next=shown.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1);
+  shown[(next+shown.length)%shown.length].focus();
  });
  for(const b of choices)onToolTap(b,()=>{choose(b.dataset.tool);trigger.focus({preventScroll:true});});
  onToolTap(erase,()=>choose(current==='erase'?last:'erase'));
