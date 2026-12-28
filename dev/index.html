@@ -2849,9 +2849,9 @@ fifth 3/2</textarea></label>
   function rdBits(n2) {
     return (n2 < 0n ? -n2 : n2).toString(2).length;
   }
-  function rdCharge(cost2) {
+  function rdCharge(cost) {
     if (rationalDocumentWork === null) return;
-    rationalDocumentWork += cost2;
+    rationalDocumentWork += cost;
     if (rationalDocumentWork > RATIONAL_DOCUMENT_LIMITS.workBits) throw new InvariantViolationError("Rational document arithmetic work limit exceeded.");
   }
   function rdSize(...values) {
@@ -3038,10 +3038,10 @@ fifth 3/2</textarea></label>
       symbolicBudget = null;
     }
   }
-  function chargeSymbolicDocumentWork(kind2, cost2) {
+  function chargeSymbolicDocumentWork(kind2, cost) {
     if (!symbolicBudget) return;
-    if (!Number.isSafeInteger(cost2) || cost2 < 0 || !Object.prototype.hasOwnProperty.call(symbolicBudget.work, kind2)) ivFail("invalid document work charge.");
-    if ((symbolicBudget.work[kind2] += cost2) > SYMBOLIC_DOCUMENT_LIMITS[kind2]) ivFail("document " + kind2 + " budget exceeded.");
+    if (!Number.isSafeInteger(cost) || cost < 0 || !Object.prototype.hasOwnProperty.call(symbolicBudget.work, kind2)) ivFail("invalid document work charge.");
+    if ((symbolicBudget.work[kind2] += cost) > SYMBOLIC_DOCUMENT_LIMITS[kind2]) ivFail("document " + kind2 + " budget exceeded.");
   }
   function ivDocumentKey(key5, count7) {
     const b = symbolicBudget;
@@ -3561,9 +3561,9 @@ fifth 3/2</textarea></label>
     if (typeof x !== "bigint" || (x < 0n ? -x : x).toString(2).length > bits) rtFail("integer size limit exceeded or invalid integer.");
     return x;
   }
-  function rtTick(b, cost2 = 1) {
-    chargeSymbolicDocumentWork("latticeWork", cost2);
-    b.work += cost2;
+  function rtTick(b, cost = 1) {
+    chargeSymbolicDocumentWork("latticeWork", cost);
+    b.work += cost;
     if (b.work > TEMPERAMENT_LIMITS.work) rtFail("integer lattice work limit exceeded.");
   }
   function rtIntermediate(x, b) {
@@ -11643,154 +11643,6 @@ fifth 3/2</textarea></label>
     const most = Math.max(...found.values()), best = [...found].filter(([, n2]) => n2 === most).map(([shift]) => shift), rooted = best.filter((s) => mod3(s, tuning.size) === 0);
     return (rooted.length ? rooted : best).reduce((a, b) => Math.abs(b - middle) < Math.abs(a - middle) - 1e-9 ? b : a);
   }
-  var BEND = 1.5;
-  var REACH = 2;
-  var BEAM = 64;
-  var STARTS = 8;
-  var POLISHED = 3;
-  var PASSES = 8;
-  var turn = (a, b, c) => (b.right - a.right) * (c.up - a.up) - (b.up - a.up) * (c.right - a.right);
-  function cost(keys, before, line) {
-    if (keys.length === 1) return (line.length === 2 && turn(line[0], line[1], keys[0]) ? BEND : 0) + apart(before, keys[0]);
-    let bends = 0, reach = 0, way = apart(before, keys[0]);
-    for (let i = 1; i < keys.length; i++) {
-      way += apart(keys[i - 1], keys[i]);
-      if (i > 1 && turn(keys[i - 2], keys[i - 1], keys[i])) bends++;
-      for (let j = 0; j < i; j++) reach = Math.max(reach, apart(keys[j], keys[i]));
-    }
-    return BEND * bends + REACH * reach + way;
-  }
-  var home = HEX_KEYS.find((k) => k.index === MIDDLE);
-  var outward = (keys) => keys.reduce((sum, k) => sum + apart(home, k), 0);
-  var better = (a, b) => a.cost - b.cost || a.outward - b.outward || a.keys.reduce((d, k, i) => d || k.index - b.keys[i].index, 0);
-  var rated = (keys, before, line) => ({ keys, cost: cost(keys, before, line), outward: outward(keys) });
-  function shapes(choices, before, line) {
-    const search = (lists) => {
-      let beam = [[]];
-      for (const list3 of lists) beam = beam.flatMap((keys) => list3.map((k) => rated([...keys, k], before, line))).sort(better).slice(0, BEAM).map((x) => x.keys);
-      return beam.map((keys) => rated(keys, before, line));
-    };
-    if (choices.length === 1) return search(choices);
-    const straight = [], seen = /* @__PURE__ */ new Set();
-    for (const a of choices[0]) for (const b of choices[1]) {
-      if (a === b) continue;
-      const on = choices.map((list3) => list3.filter((k) => !turn(a, b, k))), id4 = on.map((list3) => list3.map((k) => k.index)).join("/");
-      if (!seen.has(id4) && on.every((list3) => list3.length)) straight.push(search(on)[0]);
-      seen.add(id4);
-    }
-    return [...straight, ...search(choices)].sort(better);
-  }
-  function hexFingering(notes, board) {
-    const key5 = new Map(board.keys.map((k) => [k.index, k])), times = /* @__PURE__ */ new Map(), slots = /* @__PURE__ */ new Map();
-    for (const { start, pitch } of notes) {
-      const note2 = board.find(pitch);
-      if (!note2) continue;
-      const at3 = Math.round(start * 1e3);
-      if (!times.has(at3)) times.set(at3, /* @__PURE__ */ new Set());
-      times.get(at3).add(note2);
-    }
-    const onsets = [...times].sort((a, b) => a[0] - b[0]).map(([, set2]) => [...set2].sort((a, b) => a.step - b.step));
-    for (const onset of onsets) for (const note2 of onset) {
-      if (!slots.has(note2.step)) slots.set(note2.step, { order: slots.size, step: note2.step, keys: note2.keys.map((i) => key5.get(i)), key: null, uses: 0 });
-      slots.get(note2.step).uses++;
-    }
-    const all = [...slots.values()], free = all.filter((s) => s.keys.length > 1);
-    if (!all.length) return /* @__PURE__ */ new Map();
-    const kinds = /* @__PURE__ */ new Map(), parts = onsets.map((onset) => onset.map((n2) => slots.get(n2.step)));
-    let line = [];
-    parts.forEach((own5, i) => {
-      own5.before = i ? parts[i - 1][0] : null;
-      own5.line = own5.length > 1 ? [] : line;
-      if (own5.length > 1) line = [];
-      else if (line.at(-1) !== own5[0]) line = [...line, own5[0]].slice(-2);
-      const id4 = own5.map((s) => s.order) + "/" + (own5.before?.order ?? "") + "/" + own5.line.map((s) => s.order);
-      if (!kinds.has(id4)) kinds.set(id4, { own: own5, count: 0 });
-      kinds.get(id4).count++;
-    });
-    const chain = [...kinds.values()], touched = new Map(all.map((s) => [s, []]));
-    for (const kind2 of chain) for (const s of /* @__PURE__ */ new Set([...kind2.own, kind2.own.before, ...kind2.own.line])) if (s) touched.get(s).push(kind2);
-    function total(list3) {
-      let sum = 0, far = 0;
-      for (const { own: own5, count: count7 } of list3) {
-        const keys = own5.map((s) => s.key);
-        sum += count7 * cost(keys, own5.before?.key ?? home, own5.line.map((s) => s.key));
-        far += count7 * outward(keys);
-      }
-      return { sum, far };
-    }
-    const less = (a, b) => a.sum < b.sum - 1e-9 || Math.abs(a.sum - b.sum) <= 1e-9 && a.far < b.far;
-    const starts = /* @__PURE__ */ new Map(), keep2 = () => {
-      const keys = all.map((s) => s.key);
-      starts.set(keys.map((k) => k.index).join(), keys);
-    };
-    for (let nth = 0; nth < STARTS; nth++) {
-      for (const s of all) s.key = s.keys.length === 1 ? s.keys[0] : null;
-      let first = true, found = true;
-      for (const own5 of parts) {
-        if (own5.every((s) => s.key)) continue;
-        const pick = shapes(own5.map((s) => s.key ? [s.key] : s.keys), own5.before?.key ?? home, own5.line.map((s) => s.key))[first ? nth : 0];
-        if (!pick) {
-          found = false;
-          break;
-        }
-        pick.keys.forEach((k, i) => {
-          own5[i].key ??= k;
-        });
-        first = false;
-      }
-      if (found) keep2();
-      if (first) break;
-    }
-    const often = [...free].sort((a, b) => b.uses - a.uses || a.order - b.order)[0];
-    for (const middle of often?.keys ?? []) {
-      const far = (k) => apart(middle, k) * 1e3 + (k.x - middle.x) ** 2 + (k.y - middle.y) ** 2;
-      for (const s of all) s.key = s.keys.reduce((a, b) => far(b) < far(a) ? b : a);
-      keep2();
-    }
-    const chords = /* @__PURE__ */ new Map();
-    for (const { own: own5 } of chain) if (own5.filter((s) => s.keys.length > 1).length > 1) {
-      const id4 = own5.map((s) => s.order).join();
-      if (!chords.has(id4)) chords.set(id4, { own: own5, options: shapes(own5.map((s) => s.keys), home, []).slice(0, BEAM).map((x) => x.keys), list: [...new Set(own5.flatMap((s) => touched.get(s)))] });
-    }
-    function improve(own5, options3, list3) {
-      const was = own5.map((s) => s.key);
-      let best = was, least = total(list3);
-      for (const keys of options3) {
-        own5.forEach((s, i) => {
-          s.key = keys[i];
-        });
-        const now = total(list3);
-        if (less(now, least)) {
-          best = keys;
-          least = now;
-        }
-      }
-      own5.forEach((s, i) => {
-        s.key = best[i];
-      });
-      return best !== was;
-    }
-    const put = (keys) => all.forEach((s, i) => {
-      s.key = keys[i];
-    });
-    let result = null;
-    const begin = [...starts.values()].map((keys) => {
-      put(keys);
-      return { keys, ...total(chain) };
-    }).sort((a, b) => a.sum - b.sum || a.far - b.far).slice(0, POLISHED);
-    for (const { keys } of begin) {
-      put(keys);
-      for (let pass = 0, moved = true; moved && pass < PASSES; pass++) {
-        moved = false;
-        for (const s of free) if (improve([s], s.keys.map((k) => [k]), touched.get(s))) moved = true;
-        for (const { own: own5, options: options3, list: list3 } of chords.values()) if (improve(own5, options3, list3)) moved = true;
-      }
-      const now = total(chain);
-      if (!result || less(now, result)) result = { ...now, keys: all.map((s) => s.key) };
-    }
-    put(result.keys);
-    return new Map(all.map((s) => [s.step, s.key.index]));
-  }
   var PARTIAL = 500;
   var WIDEST = Math.max(...HEX_KEYS.flatMap((a) => HEX_KEYS.map((b) => apart(a, b))));
   function hexChordShapes(board, degrees, { reach = 8, range = 2700, most = 48 } = {}) {
@@ -11814,13 +11666,13 @@ fifth 3/2</textarea></label>
       sets = next.length > PARTIAL * 4 ? next.sort((a, b) => a.size - b.size).slice(0, PARTIAL * 4) : next;
     }
     if (!sets.length && reach < WIDEST) return hexChordShapes(board, degrees, { reach: reach + 1, range, most });
-    const shapes2 = /* @__PURE__ */ new Map(), far = (keys) => keys.reduce((sum, k) => sum + Math.hypot(k.x, k.y), 0);
+    const shapes = /* @__PURE__ */ new Map(), far = (keys) => keys.reduce((sum, k) => sum + Math.hypot(k.x, k.y), 0);
     for (const { keys, size: size3 } of sets) {
       const [first] = keys, low = keys.reduce((least, k, i) => k.pitch < keys[least].pitch ? i : least, 0), id4 = keys.map((k) => k.right - first.right + "," + (k.up - first.up)).join(" ") + " " + low;
-      if (!shapes2.has(id4)) shapes2.set(id4, { id: id4, low, size: size3, all: [] });
-      shapes2.get(id4).all.push(keys);
+      if (!shapes.has(id4)) shapes.set(id4, { id: id4, low, size: size3, all: [] });
+      shapes.get(id4).all.push(keys);
     }
-    return freeze22([...shapes2.values()].sort((a, b) => a.size - b.size || (a.id < b.id ? -1 : 1)).slice(0, most).map(({ id: id4, low, all }) => {
+    return freeze22([...shapes.values()].sort((a, b) => a.size - b.size || (a.id < b.id ? -1 : 1)).slice(0, most).map(({ id: id4, low, all }) => {
       const places = all.sort((a, b) => far(a) - far(b) || a[0].index - b[0].index), [keys] = places;
       return freeze22({ id: id4, low, reach: Math.max(...keys.flatMap((a) => keys.map((b) => apart(a, b)))), keys: freeze22(keys.map((k) => k.index)), places: freeze22(places.map((p) => freeze22(p.map((k) => k.index)))) });
     }));
@@ -13228,6 +13080,287 @@ fifth 3/2</textarea></label>
     return freeze23([...groups3].sort((a, b) => at3(a[0]) - at3(b[0])).map(([k, list3]) => freeze23({ id: String(k), ...tell(k), chords: freeze23(list3) })));
   }
 
+  // node_modules/xencore/packages/xen-project/hex-fingering.mjs
+  var freeze24 = Object.freeze;
+  var HOME = HEX_KEYS.find((k) => !k.right && !k.up);
+  var KEYS2 = new Map(HEX_KEYS.map((k) => [k.index, k]));
+  var BEND = 1.5;
+  var NEXT = 0.5;
+  var REACH = 2;
+  var HAND = 0.4;
+  var STRETCH = 1.5;
+  var SPAN = 6;
+  var CROSS = 0.3;
+  var FAR = 0.03;
+  var SHARED = 1;
+  var BEAM = 64;
+  var POLISHED = 4;
+  var PASSES = 8;
+  var SAME3 = 1e-3;
+  var LEGATO = 0.15;
+  var held = (a, b) => a.start + a.duration - b.start > Math.max(0.03, LEGATO * Math.min(a.duration, b.duration));
+  var across = [(k) => k.x, (k) => k.y, (k) => -k.x, (k) => -k.y];
+  var turn = (a, b, c) => (b.right - a.right) * (c.up - a.up) - (b.up - a.up) * (c.right - a.right);
+  function moments(list3) {
+    const out = [];
+    for (const n2 of list3) {
+      const last = out.at(-1);
+      if (last && n2.start - last[0].start <= SAME3) last.push(n2);
+      else out.push([n2]);
+    }
+    return out;
+  }
+  function linesOf(list3) {
+    let overlaps = 0;
+    list3.forEach((b, i) => {
+      for (let j = i - 1; j >= 0 && j > i - 12; j--) if (b.start - list3[j].start > 0.03 && held(list3[j], b)) {
+        overlaps++;
+        break;
+      }
+    });
+    if (overlaps < list3.length / 5) return [list3];
+    const lines = [];
+    for (const together of moments(list3)) {
+      const taken = /* @__PURE__ */ new Set();
+      for (const n2 of together) {
+        let line = null;
+        for (const l of lines) {
+          const last = l.at(-1);
+          if (!taken.has(l) && !held(last, n2) && (!line || Math.abs(last.pitch - n2.pitch) < Math.abs(line.at(-1).pitch - n2.pitch))) line = l;
+        }
+        if (!line) lines.push(line = []);
+        line.push(n2);
+        taken.add(line);
+      }
+    }
+    return lines;
+  }
+  function hexFingering(notes, board, { quarters = 0 } = {}) {
+    const list3 = [];
+    for (const { start, duration = 0, pitch, voice = null } of notes) {
+      const note2 = board.find(pitch);
+      if (note2) list3.push({ start, duration, pitch: note2.pitch, step: note2.step, keys: note2.keys, voice });
+    }
+    list3.sort((a, b) => a.start - b.start || a.step - b.step || a.duration - b.duration);
+    const own5 = /* @__PURE__ */ new Map();
+    for (const n2 of list3) {
+      if (!own5.has(n2.voice)) own5.set(n2.voice, []);
+      own5.get(n2.voice).push(n2);
+    }
+    const lines = [...own5.values()].flatMap(linesOf).map((l) => ({ notes: l, height: l.reduce((sum, n2) => sum + n2.pitch, 0) / l.length })).sort((a, b) => a.height - b.height);
+    lines.forEach((l, i) => {
+      l.order = i;
+      l.right = i >= Math.floor(lines.length / 2);
+      for (const n2 of l.notes) n2.line = l;
+    });
+    const slots = [], find = /* @__PURE__ */ new Map();
+    for (const n2 of [...list3].sort((a, b) => a.start - b.start || a.line.order - b.line.order || a.step - b.step)) {
+      if (!find.has(n2.voice)) find.set(n2.voice, /* @__PURE__ */ new Map());
+      const mine = find.get(n2.voice);
+      if (!mine.has(n2.step)) {
+        const s = { id: slots.length, step: n2.step, voice: n2.voice, options: n2.keys.map((i) => KEYS2.get(i)), uses: 0, parts: [] };
+        slots.push(s);
+        mine.set(n2.step, s);
+      }
+      n2.slot = mine.get(n2.step);
+      n2.slot.uses++;
+    }
+    const alone = slots.map((s) => Float64Array.from(s.options, (k) => apart(HOME, k) * 1e-3)), two2 = /* @__PURE__ */ new Map(), three = /* @__PURE__ */ new Map(), chords = /* @__PURE__ */ new Map(), count7 = slots.length;
+    const pair = (a, b, kind2, times = 1) => {
+      if (a === b) return;
+      if (a.id > b.id) [a, b] = [b, a];
+      const id4 = a.id * count7 + b.id;
+      if (!two2.has(id4)) two2.set(id4, { a, b, way: 0, hand: 0, hands: 0, crossed: 0, shared: 0 });
+      two2.get(id4)[kind2] += times;
+    };
+    const bend = (a, b, c) => {
+      if (a === b || b === c || a === c) return;
+      const id4 = (a.id * count7 + b.id) * count7 + c.id;
+      if (!three.has(id4)) three.set(id4, { all: [a, b, c], times: 0 });
+      three.get(id4).times++;
+    };
+    for (const l of lines) {
+      let before = null, earlier = null, line = [];
+      for (const together of moments(l.notes)) {
+        const now = [...new Set([...together].sort((a, b) => a.step - b.step).map((n2) => n2.slot))];
+        if (before) pair(before, now[0], "way");
+        if (earlier) pair(earlier, now[0], "way", NEXT);
+        if (now.length > 1) {
+          line = [];
+          now.forEach((s, i) => {
+            if (i) pair(now[i - 1], s, "way");
+            if (i > 1) bend(now[i - 2], now[i - 1], s);
+          });
+          if (now.length === 2) pair(...now, "way", REACH);
+          else {
+            const id4 = now.map((s) => s.id).sort((a, b) => a - b).join();
+            if (!chords.has(id4)) chords.set(id4, { all: now, times: 0 });
+            chords.get(id4).times++;
+          }
+        } else {
+          if (line.length === 2) bend(...line, now[0]);
+          if (line.at(-1) !== now[0]) line = [...line, now[0]].slice(-2);
+        }
+        if (before !== now[0]) {
+          earlier = before;
+          before = now[0];
+        }
+      }
+    }
+    const x = across[(quarters % 4 + 4) % 4], sounding = [];
+    for (const together of moments([...list3].sort((a, b) => a.start - b.start))) {
+      for (let i = sounding.length; i--; ) if (!(sounding[i].start + sounding[i].duration > together[0].start + 0.02)) sounding.splice(i, 1);
+      for (const a of together) {
+        for (const b of sounding) {
+          if (a.line === b.line || a.slot === b.slot) continue;
+          const [low, high] = a.line.order < b.line.order ? [a.slot, b.slot] : [b.slot, a.slot];
+          if (a.line.right === b.line.right) pair(low, high, "hand");
+          else pair(low, high, low.id < high.id ? "hands" : "crossed");
+        }
+        sounding.push(a);
+      }
+    }
+    const same8 = /* @__PURE__ */ new Map();
+    for (const s of slots) {
+      for (const o of same8.get(s.step) ?? []) pair(o, s, "shared");
+      same8.set(s.step, [...same8.get(s.step) ?? [], s]);
+    }
+    const beside = slots.map(() => []), turns = slots.map(() => []), within = slots.map(() => []);
+    for (const { a, b, way, hand, hands, crossed, shared } of two2.values()) {
+      const wide = b.options.length, cost = new Float64Array(a.options.length * wide);
+      a.options.forEach((k, i) => b.options.forEach((o, j) => {
+        const far = apart(k, o);
+        cost[i * wide + j] = way * far + hand * (HAND * far + STRETCH * Math.max(0, far - SPAN)) + (hands + crossed) * FAR * far + CROSS * (hands * Math.max(0, x(k) - x(o) + 1) + crossed * Math.max(0, x(o) - x(k) + 1)) + (k === o ? 0 : shared * SHARED);
+      }));
+      const line = way > 0;
+      beside[a.id].push({ other: b.id, cost, mine: wide, its: 1, line });
+      beside[b.id].push({ other: a.id, cost, mine: 1, its: wide, line });
+    }
+    for (const { all, times } of three.values()) {
+      const [a, b, c] = all, sizes = [b.options.length * c.options.length, c.options.length, 1], cost = new Float64Array(a.options.length * sizes[0]);
+      let n2 = 0;
+      for (const i of a.options) for (const j of b.options) for (const k of c.options) cost[n2++] = turn(i, j, k) ? times * BEND : 0;
+      const ids = all.map((s) => s.id);
+      ids.forEach((id4, i) => turns[id4].push({ cost, mine: sizes[i], one: ids[(i + 1) % 3], ones: sizes[(i + 1) % 3], two: ids[(i + 2) % 3], twos: sizes[(i + 2) % 3] }));
+    }
+    for (const { all, times } of chords.values()) for (const s of all) within[s.id].push({ others: all.filter((o) => o !== s), times });
+    function costs(s, at3, without = -1) {
+      const out = Float64Array.from(alone[s.id]), n2 = out.length;
+      for (const { other, cost, mine, its } of beside[s.id]) {
+        const o = at3[other];
+        if (o >= 0 && other !== without) for (let i = 0, p = o * its; i < n2; i++, p += mine) out[i] += cost[p];
+      }
+      for (const { cost, mine, one: one3, ones, two: two3, twos } of turns[s.id]) if (at3[one3] >= 0 && at3[two3] >= 0 && one3 !== without && two3 !== without) for (let i = 0, p = at3[one3] * ones + at3[two3] * twos; i < n2; i++, p += mine) out[i] += cost[p];
+      for (const { others, times } of within[s.id]) {
+        const there = [];
+        let reach = 0;
+        for (const o of others) if (at3[o.id] >= 0 && o.id !== without) {
+          const k = o.options[at3[o.id]];
+          for (const h2 of there) reach = Math.max(reach, apart(h2, k));
+          there.push(k);
+        }
+        for (let i = 0; i < n2; i++) {
+          let all = reach;
+          for (const h2 of there) all = Math.max(all, apart(h2, s.options[i]));
+          out[i] += times * REACH * (all - reach);
+        }
+      }
+      return out;
+    }
+    let ways = [{ at: new Int16Array(count7).fill(-1), sum: 0 }];
+    for (const s of slots) {
+      const next = [];
+      for (const way of ways) costs(s, way.at).forEach((cost, i) => next.push({ way, i, sum: way.sum + cost }));
+      ways = next.sort((a, b) => a.sum - b.sum).slice(0, BEAM).map(({ way, i, sum }) => {
+        const at3 = way.at.slice();
+        at3[s.id] = i;
+        return { at: at3, sum };
+      });
+    }
+    const total = (at3) => {
+      const begun = new Int16Array(count7).fill(-1);
+      let sum = 0;
+      for (const s of slots) {
+        sum += costs(s, begun)[at3[s.id]];
+        begun[s.id] = at3[s.id];
+      }
+      return sum;
+    };
+    let best = null;
+    for (const { at: at3 } of ways.slice(0, POLISHED)) {
+      for (let pass = 0, moved = true; moved && pass < PASSES; pass++) {
+        moved = false;
+        for (const s of slots) {
+          if (s.options.length < 2) continue;
+          const own6 = costs(s, at3);
+          let pick = at3[s.id];
+          own6.forEach((c, i) => {
+            if (c < own6[pick] - 1e-9) pick = i;
+          });
+          if (pick !== at3[s.id]) {
+            at3[s.id] = pick;
+            moved = true;
+          }
+          for (const { other, cost, mine, its, line } of beside[s.id]) {
+            const o = slots[other];
+            if (!line || other < s.id || o.options.length < 2) continue;
+            const was = at3[s.id], then = at3[other], mineOnly = costs(s, at3, other), both = turns[s.id].filter((t) => t.one === other || t.two === other);
+            let least = Infinity, choice = [was, then];
+            const itsOnly = costs(o, at3, s.id), shared = within[s.id].filter((w) => w.others.includes(o));
+            const price = (i, j) => {
+              let sum2 = mineOnly[i] + itsOnly[j] + cost[i * mine + j * its];
+              for (const t of both) {
+                const third = t.one === other ? at3[t.two] : at3[t.one];
+                sum2 += t.cost[i * t.mine + j * (t.one === other ? t.ones : t.twos) + third * (t.one === other ? t.twos : t.ones)];
+              }
+              for (const { others, times } of shared) {
+                const rest = others.filter((z) => z !== o).map((z) => z.options[at3[z.id]]), a = s.options[i], b = o.options[j], span = (...keys2) => Math.max(0, ...keys2.flatMap((k, n2) => keys2.slice(0, n2).map((h2) => apart(h2, k))));
+                sum2 += times * REACH * (span(...rest, a, b) - span(...rest, a) - span(...rest, b) + span(...rest));
+              }
+              return sum2;
+            };
+            const now = price(was, then);
+            for (let i = 0; i < s.options.length; i++) for (let j = 0; j < o.options.length; j++) {
+              const sum2 = price(i, j);
+              if (sum2 < least - 1e-9) {
+                least = sum2;
+                choice = [i, j];
+              }
+            }
+            if (least < now - 1e-9) {
+              [at3[s.id], at3[other]] = choice;
+              moved = true;
+            }
+          }
+        }
+      }
+      const sum = total(at3);
+      if (!best || sum < best.sum - 1e-9) best = { at: at3, sum };
+    }
+    const voices = new Map([...find].map(([voice, mine]) => [voice, new Map([...mine].map(([step, s]) => [step, s.options[best.at[s.id]].index]))])), keys = /* @__PURE__ */ new Map();
+    for (const [step, all] of same8) {
+      const uses = /* @__PURE__ */ new Map();
+      for (const s of all) {
+        const k = voices.get(s.voice).get(step);
+        uses.set(k, (uses.get(k) ?? 0) + s.uses);
+      }
+      keys.set(step, [...uses].reduce((a, b) => b[1] > a[1] ? b : a)[0]);
+    }
+    return freeze24({ keys, voices, effort: best?.sum ?? 0 });
+  }
+  var OCTAVES = [0, -1, 1, -2, 2];
+  function easiestHexShift(tuning, layout, notes, { quarters = 0 } = {}) {
+    const near2 = bestHexShift(tuning, layout, notes.map((n2) => n2.pitch));
+    let best = null;
+    for (const by of OCTAVES) {
+      const shift = near2 + by * tuning.size, board = createHexBoard(tuning, { ...layout, shift }), there = notes.filter((n2) => board.find(n2.pitch)).length;
+      if (!there || best && there < best.there) continue;
+      const { effort } = hexFingering(notes, board, { quarters });
+      if (!best || there > best.there || effort < best.effort * (best.by ? 1 : 0.9)) best = { by, shift, there, effort };
+    }
+    return best?.shift ?? near2;
+  }
+
   // node_modules/xencore/packages/xen-project/hand-model.mjs
   var FINGER_NAMES = Object.freeze(["Thumb", "Index", "Middle", "Ring", "Little"]);
   var DEFAULTS2 = Object.freeze({
@@ -13600,7 +13733,7 @@ fifth 3/2</textarea></label>
     return { rate: rate2, baseline, model: model2, hand, rotation };
   }
   function rateBothHands(left, right, keys) {
-    const [e1, e2] = handBasis(right.rotation), across = (key5) => (key5.right + key5.up) * e1[0] - key5.up * e2[0], order = keys.map((_, i) => i).sort((a, b) => across(keys[a]) - across(keys[b]) || a - b);
+    const [e1, e2] = handBasis(right.rotation), across2 = (key5) => (key5.right + key5.up) * e1[0] - key5.up * e2[0], order = keys.map((_, i) => i).sort((a, b) => across2(keys[a]) - across2(keys[b]) || a - b);
     let best = null;
     for (let split = Math.max(1, keys.length - 5); split < keys.length && split <= 5; split++) {
       const own5 = [order.slice(0, split), order.slice(split)], [l, r2] = own5.map((list3, i) => (i ? right : left).rate(list3.map((k) => keys[k])));
@@ -13619,7 +13752,7 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/xencore/packages/xen-project/rhythm-steps-model.mjs
-  var freeze24 = Object.freeze;
+  var freeze25 = Object.freeze;
   var number3 = (beat3) => {
     const [n2, d] = canonicalBeat(beat3).split("/").map(Number);
     return n2 / d;
@@ -13637,7 +13770,7 @@ fifth 3/2</textarea></label>
       const a = level.accents ? number3(level.accents[i]) : 1;
       return a === 0 ? 0 : a > 1 ? 2 : 1;
     });
-    return freeze24({ levelId: level.id, period: canonicalBeat(grid.period), origin: canonicalBeat(grid.origin), starts: freeze24(starts), hits: freeze24(hits) });
+    return freeze25({ levelId: level.id, period: canonicalBeat(grid.period), origin: canonicalBeat(grid.origin), starts: freeze25(starts), hits: freeze25(hits) });
   }
   function spreadHits(count7, steps) {
     if (!Number.isSafeInteger(steps) || steps < 1 || steps > MAX_CYCLE_STEPS) throw new RangeError("Enter a whole number of steps.");
@@ -13671,14 +13804,14 @@ fifth 3/2</textarea></label>
       if (e.id === id4 || e.grid.period !== before.period || readLane(e.grid)?.mode !== "span") continue;
       rhythm2 = planLane({ ...doc, rhythm: rhythm2 }, e.id, { period: after.period })?.command.rhythm ?? rhythm2;
     }
-    return freeze24({ ...plan2, command: freeze24({ ...plan2.command, rhythm: rhythm2 }) });
+    return freeze25({ ...plan2, command: freeze25({ ...plan2.command, rhythm: rhythm2 }) });
   }
 
   // node_modules/xencore/packages/xen-project/rhythm-tempo-model.mjs
-  var freeze25 = Object.freeze;
+  var freeze26 = Object.freeze;
   var BEAT_GRID = 48;
   var BPM_GRID = 100;
-  var DEFAULT_ROWS = freeze25([freeze25({ beat: "0", bpm: "120", interpolation: "step" })]);
+  var DEFAULT_ROWS = freeze26([freeze26({ beat: "0", bpm: "120", interpolation: "step" })]);
   function canonicalSignedText(text4, label2 = "Value") {
     if (typeof text4 !== "string") throw new RangeError(label2 + ": enter a number.");
     const t = text4.trim(), m = /^([+-]?)(.*)$/.exec(t), sign = m[1] === "-" ? "-" : "";
@@ -13702,7 +13835,7 @@ fifth 3/2</textarea></label>
   }
   function tempoRows(map2) {
     if (!map2) return DEFAULT_ROWS;
-    return freeze25(validateTempoMap(map2).points.map((p) => freeze25({ beat: formatExact(p.beat), bpm: formatExact(p.bpm), interpolation: p.interpolation })));
+    return freeze26(validateTempoMap(map2).points.map((p) => freeze26({ beat: formatExact(p.beat), bpm: formatExact(p.bpm), interpolation: p.interpolation })));
   }
   function tempoStartText(map2) {
     return map2 ? formatExact(validateTempoMap(map2).startSeconds) : "0";
@@ -13731,7 +13864,7 @@ fifth 3/2</textarea></label>
   }
   function planTempoMap(doc, map2, label2 = "Set tempo map") {
     if (sameTempoMap(doc.project.tempoMap, map2)) return null;
-    return freeze25({ command: freeze25({ kind: "tempo", tempoMap: map2 }), label: label2, confirm: null });
+    return freeze26({ command: freeze26({ kind: "tempo", tempoMap: map2 }), label: label2, confirm: null });
   }
   var spec = (map2, points2) => ({ startSeconds: map2.startSeconds, points: points2 });
   var exactPoints = (map2) => validateTempoMap(map2).points.map((p) => ({ beat: p.beat, bpm: p.bpm, interpolation: p.interpolation }));
@@ -13823,7 +13956,7 @@ fifth 3/2</textarea></label>
         unknown++;
       }
     }
-    return freeze25({ beats, moved, seconds: seconds3, unknown });
+    return freeze26({ beats, moved, seconds: seconds3, unknown });
   }
 
   // node_modules/xencore/packages/xen-project/tempo-editor.mjs
@@ -13846,7 +13979,7 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/xencore/packages/xen-project/rhythm-editing-model.mjs
-  var freeze26 = Object.freeze;
+  var freeze27 = Object.freeze;
   function mixedBeat(value2) {
     const m = /^(-?)(\d+)\/(\d+)$/.exec(String(value2));
     if (!m) return String(value2);
@@ -13859,7 +13992,7 @@ fifth 3/2</textarea></label>
     const count7 = chosen.length, inBeats = chosen.filter((e) => e.anchor === "beats"), inSeconds = chosen.filter((e) => e.anchor !== "beats");
     const beats = inBeats.length, seconds3 = inSeconds.length, mixed = beats > 0 && seconds3 > 0;
     const boundBeats = inBeats.filter(isBound).length, boundSeconds = inSeconds.filter(isBound).length;
-    return freeze26({
+    return freeze27({
       count: count7,
       beats,
       seconds: seconds3,
@@ -13873,14 +14006,14 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/xencore/packages/xen-project/midi-export.mjs
-  var freeze27 = Object.freeze;
-  var MIDI_MODES = freeze27(["mpe", "split", "tuning"]);
-  var BEND_RANGES = freeze27([2, 12, 24, 48, 96]);
-  var DEFAULT_BEND = freeze27({ mpe: 48, split: 2 });
+  var freeze28 = Object.freeze;
+  var MIDI_MODES = freeze28(["mpe", "split", "tuning"]);
+  var BEND_RANGES = freeze28([2, 12, 24, 48, 96]);
+  var DEFAULT_BEND = freeze28({ mpe: 48, split: 2 });
   var PPQ = 960;
-  var MIDI_LIMITS = freeze27({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
+  var MIDI_LIMITS = freeze28({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
   var A4_CENTS = 1200 * Math.log2(440);
-  var METRE_SIGNATURES = freeze27({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
+  var METRE_SIGNATURES = freeze28({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
   function midiFloat(cents2) {
     return 69 + (cents2 - A4_CENTS) / 100;
   }
@@ -13894,7 +14027,7 @@ fifth 3/2</textarea></label>
   function midiTimeline(tempoMap) {
     if (!tempoMap) {
       const usPerQuarter = 5e5;
-      return freeze27({ tempos: freeze27([freeze27({ tick: 0, usPerQuarter })]), ticks: (s) => Math.round(s * 2 * PPQ), beatOrigin: 0, stepped: false });
+      return freeze28({ tempos: freeze28([freeze28({ tick: 0, usPerQuarter })]), ticks: (s) => Math.round(s * 2 * PPQ), beatOrigin: 0, stepped: false });
     }
     const points2 = tempoMap.points.map((p) => ({ beat: num2(p.beat), bpm: num2(p.bpm), interpolation: p.interpolation }));
     const origin = Math.min(0, secondsToBeat(tempoMap, 0));
@@ -13902,7 +14035,7 @@ fifth 3/2</textarea></label>
     const push2 = (beat3, usPerQuarter) => {
       const tick = Math.round((beat3 - origin) * PPQ);
       if (tempos.length && tempos.at(-1).tick === tick) tempos.pop();
-      if (!tempos.length || tempos.at(-1).usPerQuarter !== usPerQuarter) tempos.push(freeze27({ tick, usPerQuarter }));
+      if (!tempos.length || tempos.at(-1).usPerQuarter !== usPerQuarter) tempos.push(freeze28({ tick, usPerQuarter }));
     };
     push2(origin, us(points2[0].bpm));
     let stepped = false;
@@ -13921,7 +14054,7 @@ fifth 3/2</textarea></label>
         if (tempos.length > MIDI_LIMITS.maxTempoEvents) throw new RangeError("The tempo map needs too many MIDI tempo events.");
       }
     }
-    return freeze27({ tempos: freeze27(tempos), ticks: (s) => Math.round((secondsToBeat(tempoMap, s) - origin) * PPQ), beatOrigin: origin, stepped });
+    return freeze28({ tempos: freeze28(tempos), ticks: (s) => Math.round((secondsToBeat(tempoMap, s) - origin) * PPQ), beatOrigin: origin, stepped });
   }
   function timeSignature(rhythm2) {
     const read2 = rhythm2 ? readMain(rhythm2) : null;
@@ -14085,7 +14218,7 @@ fifth 3/2</textarea></label>
       return (c % period2 + period2) % period2;
     }))].map((c) => Math.abs(c - period2) < 1e-9 ? 0 : c).sort((a, b) => a - b);
     const unique2 = degrees.filter((c, i) => i === 0 || c - degrees[i - 1] > 1e-9);
-    return freeze27({ reference: r2.tuningRef, rootHz: r2.root.hz, period: period2, degrees: freeze27(unique2), label: r2.tuning?.label ?? "Tuning" });
+    return freeze28({ reference: r2.tuningRef, rootHz: r2.root.hz, period: period2, degrees: freeze28(unique2), label: r2.tuning?.label ?? "Tuning" });
   }
   function tuningKeys(notes, tuning, report2) {
     const n2 = tuning.degrees.length, rootCents = 1200 * Math.log2(tuning.rootHz);
@@ -14159,7 +14292,7 @@ fifth 3/2</textarea></label>
   function midiAvailability(doc) {
     const notes = doc?.project.events.length ?? 0;
     const tuning = doc ? railTuning(doc.project.context) : null;
-    return freeze27({
+    return freeze28({
       mpe: notes ? null : "The project has no notes.",
       split: notes ? null : "The project has no notes.",
       tuning: !notes ? "The project has no notes." : !tuning ? "Choose a tuning in the tuning panel first." : null
@@ -14257,8 +14390,8 @@ fifth 3/2</textarea></label>
     report2.tracks = tracks.length - 1;
     const mid = smf(tracks);
     if (mode !== "tuning") {
-      const file = freeze27({ name: name + "-" + mode + ".mid", type: "audio/midi", bytes: mid });
-      return freeze27({ files: freeze27([file]), download: file, report: freeze27(report2) });
+      const file = freeze28({ name: name + "-" + mode + ".mid", type: "audio/midi", bytes: mid });
+      return freeze28({ files: freeze28([file]), download: file, report: freeze28(report2) });
     }
     const tuning = railTuning(doc.project.context), enc = (s) => new TextEncoder().encode(s);
     const keys = mapKeyboard(tuning.reference, report2.refKey);
@@ -14268,9 +14401,9 @@ fifth 3/2</textarea></label>
       { name: name + ".kbm", type: "text/plain", bytes: enc(exportKbm(keys)) },
       { name: name + ".tun", type: "text/plain", bytes: enc(exportTun(keys)) },
       { name: "README.txt", type: "text/plain", bytes: enc(readme(tuning, keys)) }
-    ].map(freeze27);
-    const zip = freeze27({ name: name + "-tuning.zip", type: "application/zip", bytes: zipStore(files) });
-    return freeze27({ files: freeze27(files), download: zip, report: freeze27(report2) });
+    ].map(freeze28);
+    const zip = freeze28({ name: name + "-tuning.zip", type: "application/zip", bytes: zipStore(files) });
+    return freeze28({ files: freeze28(files), download: zip, report: freeze28(report2) });
   }
   function readme(tuning, keys) {
     return [
@@ -14319,7 +14452,7 @@ fifth 3/2</textarea></label>
     "data"
   ]);
   var MAX_HARMONICS = 256;
-  var freeze28 = Object.freeze;
+  var freeze29 = Object.freeze;
   var PATH = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*$/;
   function defineParameter(spec2) {
     const { path, label: label2, unit } = spec2;
@@ -14329,7 +14462,7 @@ fifth 3/2</textarea></label>
     const out = { path, label: label2, unit, rate: spec2.rate ?? "init", modulatable: spec2.modulatable ?? false };
     if (unit === "enum") {
       if (!Array.isArray(spec2.enumValues) || !spec2.enumValues.length) throw new TypeError(path + ": enumValues required.");
-      out.enumValues = freeze28([...spec2.enumValues]);
+      out.enumValues = freeze29([...spec2.enumValues]);
       out.interpolation = "step";
     } else if (unit === "harmonics") {
       out.interpolation = "step";
@@ -14340,14 +14473,14 @@ fifth 3/2</textarea></label>
     } else {
       const [min, max] = spec2.range ?? [];
       if (!Number.isFinite(min) || !Number.isFinite(max) || !(min <= max)) throw new RangeError(path + ": invalid range.");
-      out.range = freeze28([min, max]);
+      out.range = freeze29([min, max]);
       out.scale = spec2.scale ?? "linear";
       out.interpolation = spec2.interpolation ?? (out.scale === "log" ? "log" : "linear");
       if ((out.scale === "log" || out.interpolation === "log") && !(min > 0)) throw new RangeError(path + ": log scale needs a positive range.");
       if (unit === "hz" || unit === "ratio") out.frequencyReference = spec2.frequencyReference ?? (unit === "ratio" ? "nominal" : "absolute");
     }
     out.default = checkValue(out, spec2.default);
-    return freeze28(out);
+    return freeze29(out);
   }
   function checkValue(spec2, value2) {
     const where = spec2.path + ": ";
@@ -14365,7 +14498,7 @@ fifth 3/2</textarea></label>
           throw new RangeError(where + "harmonics must be an array of 1\u2013" + MAX_HARMONICS + " amplitudes.");
         if (!value2.every((a) => Number.isFinite(a) && a >= 0 && a <= 1)) throw new RangeError(where + "harmonic amplitudes must lie in [0, 1].");
         if (!value2.some((a) => a > 0)) throw new RangeError(where + "at least one harmonic must be nonzero.");
-        return freeze28([...value2]);
+        return freeze29([...value2]);
       }
       default: {
         const [min, max] = spec2.range;
@@ -14506,7 +14639,7 @@ fifth 3/2</textarea></label>
   var getInstanceAdapter = () => instanceAdapter;
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/definitions.mjs
-  var freeze29 = Object.freeze;
+  var freeze30 = Object.freeze;
   var WAVES = ["sine", "triangle", "sawtooth", "square", "pulse", "custom"];
   function oscillator(n2, level) {
     const o = "osc" + n2;
@@ -14533,7 +14666,7 @@ fifth 3/2</textarea></label>
   function definition(d) {
     const byPath = new Map(d.parameters.map((s) => [s.path, s]));
     if (byPath.size !== d.parameters.length) throw new Error("Duplicate parameter in " + d.definitionId);
-    return freeze29({ ...d, parameters: freeze29(d.parameters), byPath });
+    return freeze30({ ...d, parameters: freeze30(d.parameters), byPath });
   }
   var BASIC_OSCILLATOR = definition({
     definitionId: "xs.basic-oscillator",
@@ -14570,7 +14703,7 @@ fifth 3/2</textarea></label>
       defineParameter({ path: "output.level", label: "Output level (loudness normalisation)", unit: "gain", range: [0, 8], default: 1 })
     ]
   });
-  var BUILTIN_DEFINITIONS = freeze29([BASIC_OSCILLATOR, SUBTRACTIVE]);
+  var BUILTIN_DEFINITIONS = freeze30([BASIC_OSCILLATOR, SUBTRACTIVE]);
   function getDefinition(id4, version) {
     const found = BUILTIN_DEFINITIONS.find((d) => d.definitionId === id4 && d.version === version) ?? findRegisteredDefinition(id4, version);
     if (!found) throw new RangeError("Unknown instrument definition " + id4 + "@" + version + ".");
@@ -14578,7 +14711,7 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/instrument.mjs
-  var freeze30 = Object.freeze;
+  var freeze31 = Object.freeze;
   var ID3 = /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/;
   function plain3(object3, label2) {
     if (!object3 || typeof object3 !== "object" || Array.isArray(object3)) throw new TypeError(label2 + " must be an object.");
@@ -14595,7 +14728,7 @@ fifth 3/2</textarea></label>
     const out = {};
     for (const spec2 of definition2.parameters)
       out[spec2.path] = Object.hasOwn(partial, spec2.path) ? checkValue(spec2, partial[spec2.path]) : spec2.default;
-    return freeze30(out);
+    return freeze31(out);
   }
   function validatePreset(preset2) {
     plain3(preset2, "Preset");
@@ -14604,13 +14737,13 @@ fifth 3/2</textarea></label>
     if (typeof name !== "string" || !name) throw new TypeError(presetId + ": preset name required.");
     if (typeof category !== "string" || !category) throw new TypeError(presetId + ": preset category required.");
     const definition2 = definitionOf(preset2.definition);
-    return freeze30({
+    return freeze31({
       presetId,
       name,
       category,
-      tags: freeze30([...preset2.tags ?? []]),
+      tags: freeze31([...preset2.tags ?? []]),
       description: preset2.description ?? "",
-      definition: freeze30({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze31({ id: definition2.definitionId, version: definition2.version }),
       values: resolveValues(definition2, preset2.values)
     });
   }
@@ -14619,12 +14752,12 @@ fifth 3/2</textarea></label>
     const preset2 = source && source.presetId !== void 0 ? validatePreset(source) : null;
     const definition2 = definitionOf((preset2 ?? plain3(source, "Instrument source")).definition);
     const values = resolveValues(definition2, preset2 ? preset2.values : source.values);
-    return freeze30({
+    return freeze31({
       instanceId,
       name: name ?? preset2?.name ?? definition2.name,
-      definition: freeze30({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze31({ id: definition2.definitionId, version: definition2.version }),
       values,
-      presetOrigin: preset2 ? freeze30({ presetId: preset2.presetId }) : null
+      presetOrigin: preset2 ? freeze31({ presetId: preset2.presetId }) : null
     });
   }
   function validateInstance(instance2) {
@@ -14638,7 +14771,7 @@ fifth 3/2</textarea></label>
   function editInstance(instance2, changes, { name } = {}) {
     const definition2 = definitionOf(instance2.definition);
     const values = resolveValues(definition2, { ...instance2.values, ...plain3(changes, "Parameter changes") });
-    return freeze30({ ...instance2, name: name ?? instance2.name, values });
+    return freeze31({ ...instance2, name: name ?? instance2.name, values });
   }
   function differences(instance2, origin) {
     const definition2 = definitionOf(instance2.definition);
@@ -14677,7 +14810,7 @@ fifth 3/2</textarea></label>
     const p = played(definition2, values);
     return p.engine.tailSeconds(p.values);
   }
-  var COST = freeze30({ basic: 1 });
+  var COST = freeze31({ basic: 1 });
   function costPerVoice(definition2, values) {
     if (definition2.engine === "basic-oscillator") return COST.basic;
     const p = played(definition2, values);
@@ -14700,9 +14833,9 @@ fifth 3/2</textarea></label>
   var BUILTIN_PRESETS = Object.freeze(RAW.map(validatePreset));
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/spectra.mjs
-  var freeze31 = Object.freeze;
+  var freeze32 = Object.freeze;
   var SPECTRUM_FORMAT = "xs-spectrum-1";
-  var SPECTRUM_LIMITS = freeze31({
+  var SPECTRUM_LIMITS = freeze32({
     partials: 256,
     ratioMin: 1 / 64,
     ratioMax: 1024,
@@ -14711,7 +14844,7 @@ fifth 3/2</textarea></label>
     harmonicMax: 1024,
     optimiseIterations: 2e3
   });
-  var NORMALIZATIONS = freeze31(["none", "sum", "peak", "rms", "first"]);
+  var NORMALIZATIONS = freeze32(["none", "sum", "peak", "rms", "first"]);
   var TWO_PI = 2 * Math.PI;
   var R = (n2, d = 1) => BigRational.from(BigInt(n2), BigInt(d));
   var exactRatio = (n2, d = 1) => normalizeIntervalValue(makeRationalExpr(R(n2, d)));
@@ -14721,7 +14854,7 @@ fifth 3/2</textarea></label>
   function deepFreeze2(v) {
     if (v && typeof v === "object" && !Object.isFrozen(v)) {
       for (const x of Object.values(v)) deepFreeze2(x);
-      freeze31(v);
+      freeze32(v);
     }
     return v;
   }
@@ -14991,7 +15124,7 @@ fifth 3/2</textarea></label>
     const options3 = { harmonics: d.parameters.harmonics, amplitudes: d.parameters.amplitudes, normalization: spectrum.normalization };
     return d.method === "S4" ? mappedSpectrum(source, d.parameters.count, options3) : temperedSpectrum(source, d.parameters.count, options3);
   }
-  var FREE_BAR_BETA_L = freeze31([
+  var FREE_BAR_BETA_L = freeze32([
     4.730040744862704,
     7.853204624095838,
     10.995607838001671,
@@ -15029,7 +15162,7 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/definitions.mjs
-  var freeze32 = Object.freeze;
+  var freeze33 = Object.freeze;
   function envelope2(prefix, label2, d) {
     return [
       defineParameter({ path: prefix + ".attack", label: label2 + " attack", unit: "seconds", range: [1e-3, 20], scale: "log", default: d.attack }),
@@ -15063,14 +15196,14 @@ fifth 3/2</textarea></label>
       output()
     ]
   });
-  var ALGORITHMS = freeze32({
-    "2>1": freeze32({ carriers: [0], edges: [[1, 0]] }),
-    "3>2>1": freeze32({ carriers: [0], edges: [[1, 0], [2, 1]] }),
-    "4>3>2>1": freeze32({ carriers: [0], edges: [[1, 0], [2, 1], [3, 2]] }),
-    "2+3>1": freeze32({ carriers: [0], edges: [[1, 0], [2, 0]] }),
-    "2+3+4>1": freeze32({ carriers: [0], edges: [[1, 0], [2, 0], [3, 0]] }),
-    "2>1,4>3": freeze32({ carriers: [0, 2], edges: [[1, 0], [3, 2]] }),
-    "1+2+3+4": freeze32({ carriers: [0, 1, 2, 3], edges: [] })
+  var ALGORITHMS = freeze33({
+    "2>1": freeze33({ carriers: [0], edges: [[1, 0]] }),
+    "3>2>1": freeze33({ carriers: [0], edges: [[1, 0], [2, 1]] }),
+    "4>3>2>1": freeze33({ carriers: [0], edges: [[1, 0], [2, 1], [3, 2]] }),
+    "2+3>1": freeze33({ carriers: [0], edges: [[1, 0], [2, 0]] }),
+    "2+3+4>1": freeze33({ carriers: [0], edges: [[1, 0], [2, 0], [3, 0]] }),
+    "2>1,4>3": freeze33({ carriers: [0, 2], edges: [[1, 0], [3, 2]] }),
+    "1+2+3+4": freeze33({ carriers: [0, 1, 2, 3], edges: [] })
   });
   function operator(n2, { ratio: ratio4 = 1, level = 0, index = 0 } = {}) {
     const o = "op" + n2 + ".";
@@ -15180,19 +15313,19 @@ fifth 3/2</textarea></label>
       output()
     ]
   });
-  var XENSOUND_DEFINITIONS = freeze32([ADDITIVE, FM, PM, SAMPLE]);
+  var XENSOUND_DEFINITIONS = freeze33([ADDITIVE, FM, PM, SAMPLE]);
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/dissonance.mjs
-  var freeze33 = Object.freeze;
-  var PLOMP_LEVELT = freeze33({ b1: 3.5, b2: 5.75, dStar: 0.24, s1: 0.0207, s2: 18.96 });
-  var DISSONANCE_MODELS = freeze33({
-    "sethares1993-product": freeze33({
+  var freeze34 = Object.freeze;
+  var PLOMP_LEVELT = freeze34({ b1: 3.5, b2: 5.75, dStar: 0.24, s1: 0.0207, s2: 18.96 });
+  var DISSONANCE_MODELS = freeze34({
+    "sethares1993-product": freeze34({
       id: "sethares1993-product",
       weight: (a, b) => a * b,
       label: "Plomp\u2013Levelt roughness, Sethares (1993) parameterisation, product amplitude weighting a1\xB7a2",
       citation: "Sethares, W. A. (1993). Local consonance and the relationship between timbre and scale. JASA 94(3), 1218\u20131228."
     }),
-    "sethares-min": freeze33({
+    "sethares-min": freeze34({
       id: "sethares-min",
       weight: (a, b) => Math.min(a, b),
       label: "Plomp\u2013Levelt roughness, Sethares parameterisation, minimum amplitude weighting min(a1, a2)",
@@ -15361,15 +15494,15 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/modulation.mjs
-  var freeze34 = Object.freeze;
-  var LANE_LIMITS = freeze34({ knots: 4096, modulators: 16, randomSteps: 16384, depthCents: 1200, depthDb: 48 });
-  var TIME_BASES = freeze34(["event", "absolute", "rhythmic"]);
-  var LAWS = freeze34(["linear", "db", "log", "step"]);
-  var TARGETS = freeze34({
-    "amp.level": freeze34({ unit: "db", law: "db", range: [-120, 24] }),
-    "pitch.offset": freeze34({ unit: "cents", law: "linear", range: [-1200, 1200] }),
-    "filter.cutoff": freeze34({ unit: "cents", law: "linear", range: [-9600, 9600] }),
-    "fm.index": freeze34({ unit: "factor", law: "linear", range: [-1, 8] })
+  var freeze35 = Object.freeze;
+  var LANE_LIMITS = freeze35({ knots: 4096, modulators: 16, randomSteps: 16384, depthCents: 1200, depthDb: 48 });
+  var TIME_BASES = freeze35(["event", "absolute", "rhythmic"]);
+  var LAWS = freeze35(["linear", "db", "log", "step"]);
+  var TARGETS = freeze35({
+    "amp.level": freeze35({ unit: "db", law: "db", range: [-120, 24] }),
+    "pitch.offset": freeze35({ unit: "cents", law: "linear", range: [-1200, 1200] }),
+    "filter.cutoff": freeze35({ unit: "cents", law: "linear", range: [-9600, 9600] }),
+    "fm.index": freeze35({ unit: "factor", law: "linear", range: [-1, 8] })
   });
   function fail12(message) {
     throw new RangeError("Expression: " + message);
@@ -15398,9 +15531,9 @@ fifth 3/2</textarea></label>
       if (v < target.range[0] || v > target.range[1]) fail12(path + ": value " + v + " outside [" + target.range + "].");
       if (law === "log" && !(v > 0)) fail12(path + ": log interpolation needs positive values.");
       previous = t;
-      return freeze34({ t, v });
+      return freeze35({ t, v });
     });
-    return freeze34({ timeBase, interpolation: law, mode, knots: freeze34(knots) });
+    return freeze35({ timeBase, interpolation: law, mode, knots: freeze35(knots) });
   }
   function sampleLane(lane, t) {
     const k = lane.knots;
@@ -15430,9 +15563,9 @@ fifth 3/2</textarea></label>
     }
     const knots = lane.knots.map((k) => ({ t: map2(k.t), v: k.v }));
     const at0 = sampleLane({ ...lane, knots }, 0), kept = knots.filter((k) => k.t > 0);
-    return freeze34({ ...lane, timeBase: "event", knots: freeze34([freeze34({ t: 0, v: at0 }), ...kept.map(freeze34)]) });
+    return freeze35({ ...lane, timeBase: "event", knots: freeze35([freeze35({ t: 0, v: at0 }), ...kept.map(freeze35)]) });
   }
-  var MODULATOR_TYPES = freeze34(["lfo", "random", "envelope"]);
+  var MODULATOR_TYPES = freeze35(["lfo", "random", "envelope"]);
   function validateModulator(m, i) {
     const where = "modulator " + i + ": ";
     if (!m || typeof m !== "object" || !MODULATOR_TYPES.includes(m.type)) fail12(where + "type must be lfo, random or envelope.");
@@ -15453,14 +15586,14 @@ fifth 3/2</textarea></label>
       if (!(rateHz > 0 && rateHz <= 200)) fail12(where + "rateHz must lie in (0, 200].");
       finite6(fadeIn, where + "fadeIn");
       if (fadeIn < 0 || fadeIn > 60) fail12(where + "fadeIn must lie in [0, 60] s.");
-      return freeze34({ ...base2, shape: shape2, rateHz, fadeIn, timeOffset });
+      return freeze35({ ...base2, shape: shape2, rateHz, fadeIn, timeOffset });
     }
     if (m.type === "random") {
       const rateHz = finite6(m.rateHz, where + "rateHz"), smooth = m.smooth ?? "step";
       if (!(rateHz > 0 && rateHz <= 200)) fail12(where + "rateHz must lie in (0, 200].");
       if (!["step", "linear"].includes(smooth)) fail12(where + "smooth must be step or linear.");
       if (m.seed != null && typeof m.seed !== "string") fail12(where + "seed must be a string.");
-      return freeze34({ ...base2, rateHz, smooth, seed: m.seed ?? null, timeOffset });
+      return freeze35({ ...base2, rateHz, smooth, seed: m.seed ?? null, timeOffset });
     }
     const source = m.envelope ?? m;
     const env = {
@@ -15474,7 +15607,7 @@ fifth 3/2</textarea></label>
     };
     for (const [k, v] of Object.entries(env)) finite6(v, where + k);
     if (!(env.attack > 0 && env.decay > 0 && env.release > 0 && env.sustain >= 0 && env.sustain <= 1)) fail12(where + "invalid envelope.");
-    return freeze34({ ...base2, envelope: freeze34(env) });
+    return freeze35({ ...base2, envelope: freeze35(env) });
   }
   var RETIRED = ["xs.subtractive", "xs.additive", "xs.fm", "xs.pm", "xs.sample"];
   function expressionTargets(definition2) {
@@ -15494,18 +15627,18 @@ fifth 3/2</textarea></label>
         if (v.timeBase !== "event") fail12(path + ": realise " + v.timeBase + " lanes to event seconds (realiseLane) before scheduling.");
         lanes2[path] = v;
       }
-      out.automation = freeze34(lanes2);
+      out.automation = freeze35(lanes2);
     }
     if (expression.modulators !== void 0) {
       if (!Array.isArray(expression.modulators) || expression.modulators.length > LANE_LIMITS.modulators) fail12("modulators must be a list of up to 16.");
-      out.modulators = freeze34(expression.modulators.map((m, i) => {
+      out.modulators = freeze35(expression.modulators.map((m, i) => {
         const v = validateModulator(m, i);
         if (!supports(v.target)) fail12(definition2.engine + " has no modulation target " + v.target + ".");
         return v;
       }));
     }
     for (const key5 of Object.keys(expression)) if (key5 !== "automation" && key5 !== "modulators") fail12("unknown field " + key5 + ".");
-    return freeze34(out);
+    return freeze35(out);
   }
   var RANDOM_HORIZON = 120;
   function connectSignal(source, target, nodes) {
@@ -15631,11 +15764,11 @@ fifth 3/2</textarea></label>
     for (const s of startAtOnset) s.start(at3);
     return { nodes, sources: sources2 };
   }
-  var EXPRESSION_HANDLER = freeze34({ validate: validateExpression, apply: apply2 });
+  var EXPRESSION_HANDLER = freeze35({ validate: validateExpression, apply: apply2 });
   function registerExpression() {
     return registerExpressionHandler(EXPRESSION_HANDLER);
   }
-  var mapLanes = (expression, fn) => expression.automation ? freeze34({ ...expression, automation: freeze34(Object.fromEntries(Object.entries(expression.automation).map(([p, l]) => [p, l.timeBase === "event" ? fn(l, p) : l]))) }) : expression;
+  var mapLanes = (expression, fn) => expression.automation ? freeze35({ ...expression, automation: freeze35(Object.fromEntries(Object.entries(expression.automation).map(([p, l]) => [p, l.timeBase === "event" ? fn(l, p) : l]))) }) : expression;
   function resizeExpression(expression, { oldDuration, newDuration, anchor = "start" }) {
     if (!(oldDuration > 0 && newDuration > 0)) fail12("durations must be positive.");
     if (anchor === "start") return expression;
@@ -15644,15 +15777,15 @@ fifth 3/2</textarea></label>
     return mapLanes(expression, (l) => {
       const shifted = l.knots.map((k) => ({ t: k.t + d, v: k.v }));
       const at0 = sampleLane({ ...l, knots: shifted }, 0);
-      return freeze34({ ...l, knots: freeze34([freeze34({ t: 0, v: at0 }), ...shifted.filter((k) => k.t > 0).map(freeze34)]) });
+      return freeze35({ ...l, knots: freeze35([freeze35({ t: 0, v: at0 }), ...shifted.filter((k) => k.t > 0).map(freeze35)]) });
     });
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/assets.mjs
-  var freeze35 = Object.freeze;
+  var freeze36 = Object.freeze;
   var assets = /* @__PURE__ */ new Map();
   var ID4 = /^[a-z0-9][a-z0-9._-]{0,127}$/;
-  var ASSET_LIMITS = freeze35({ frames: 48e3 * 60, sampleRateMin: 8e3, sampleRateMax: 192e3 });
+  var ASSET_LIMITS = freeze36({ frames: 48e3 * 60, sampleRateMin: 8e3, sampleRateMax: 192e3 });
   function pcmBytes(data3) {
     const bytes = new Uint8Array(data3.length * 4), view = new DataView(bytes.buffer);
     for (let i = 0; i < data3.length; i++) view.setFloat32(i * 4, data3[i], true);
@@ -15675,13 +15808,13 @@ fifth 3/2</textarea></label>
     const l = m.licence;
     if (!l || typeof l.spdx !== "string" || !l.spdx || typeof l.holder !== "string" || !l.holder || typeof l.source !== "string" || !l.source)
       throw new RangeError(m.assetId + ": a licence record {spdx, holder, source} is required.");
-    return freeze35({
+    return freeze36({
       assetId: m.assetId,
       sha256: m.sha256,
       sampleRate: m.sampleRate,
       frames: m.frames,
       channels: 1,
-      licence: freeze35({ spdx: l.spdx, holder: l.holder, source: l.source }),
+      licence: freeze36({ spdx: l.spdx, holder: l.holder, source: l.source }),
       description: String(m.description ?? "")
     });
   }
@@ -15693,7 +15826,7 @@ fifth 3/2</textarea></label>
     if (hash !== m.sha256) throw new Error(m.assetId + ": content hash mismatch (expected " + m.sha256 + ", got " + hash + ").");
     const existing = assets.get(m.assetId);
     if (existing && existing.manifest.sha256 !== m.sha256) throw new Error(m.assetId + ": a different asset is already registered under this id.");
-    const entry4 = existing ?? freeze35({ manifest: m, data: Float32Array.from(data3) });
+    const entry4 = existing ?? freeze36({ manifest: m, data: Float32Array.from(data3) });
     assets.set(m.assetId, entry4);
     return m;
   }
@@ -16731,7 +16864,7 @@ fifth 3/2</textarea></label>
   var FRAME_STRIDE = LEVEL_SIZES.reduce((s, n2) => s + n2 + 3, 0);
   var CYCLE_LIMITS = Object.freeze({ frames: 8, sizes: Object.freeze([256, 512, 1024, 2048]), totalSamples: 8192, wavBytes: 1 << 20, wavFrames: 1 << 16 });
   var TWO_PI2 = 2 * Math.PI;
-  var freeze36 = Object.freeze;
+  var freeze37 = Object.freeze;
   function fft(re, im, inverse2 = false) {
     const n2 = re.length;
     if (n2 & n2 - 1) throw new RangeError("FFT size must be a power of two.");
@@ -16867,7 +17000,7 @@ fifth 3/2</textarea></label>
   var saw = (h2) => 2 / (Math.PI * h2) * (h2 % 2 ? 1 : -1);
   var square = (h2) => h2 % 2 ? 4 / (Math.PI * h2) : 0;
   var triangle = (h2) => h2 % 2 ? 8 / (Math.PI * h2) ** 2 * ((h2 - 1) / 2 % 2 ? -1 : 1) : 0;
-  var WAVETABLES = freeze36({
+  var WAVETABLES = freeze37({
     classic: {
       name: "Classic",
       category: "Classic",
@@ -17052,7 +17185,7 @@ fifth 3/2</textarea></label>
       }
     }
   });
-  var WAVETABLE_IDS = freeze36(Object.keys(WAVETABLES));
+  var WAVETABLE_IDS = freeze37(Object.keys(WAVETABLES));
   var recipeCache = /* @__PURE__ */ new Map();
   function tableSpectra(id4) {
     const t = WAVETABLES[id4];
@@ -17070,7 +17203,7 @@ fifth 3/2</textarea></label>
   function deepFreeze4(v) {
     if (v && typeof v === "object") {
       Object.values(v).forEach(deepFreeze4);
-      freeze36(v);
+      freeze37(v);
     }
     return v;
   }
@@ -17212,15 +17345,15 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/hybrid/definition.mjs
-  var freeze37 = Object.freeze;
+  var freeze38 = Object.freeze;
   var K = createHybridKernel();
-  var HYBRID_SOURCES = freeze37([...K.SOURCES]);
-  var HYBRID_DESTINATIONS = freeze37(K.DESTINATIONS.map(([id4, unit, bound4, lo, hi]) => freeze37({ id: id4, unit, bound: bound4, lo, hi })));
-  var HYBRID_LIMITS = freeze37({ routes: 16, partials: 256, macroName: 24, unison: 4 });
-  var LFO_SHAPES = freeze37([...K.LFO_SHAPES]);
-  var SYNC_BEATS = freeze37({ "8": 8, "4": 4, "2": 2, "1": 1, "1/2": 0.5, "1/3": 1 / 3, "1/4": 0.25, "1/6": 1 / 6, "1/8": 0.125 });
-  var DELAY_BEATS = freeze37({ "1": 1, "3/4": 0.75, "2/3": 2 / 3, "1/2": 0.5, "3/8": 0.375, "1/3": 1 / 3, "1/4": 0.25, "1/6": 1 / 6, "1/8": 0.125 });
-  var SOURCE_LABELS = freeze37({
+  var HYBRID_SOURCES = freeze38([...K.SOURCES]);
+  var HYBRID_DESTINATIONS = freeze38(K.DESTINATIONS.map(([id4, unit, bound4, lo, hi]) => freeze38({ id: id4, unit, bound: bound4, lo, hi })));
+  var HYBRID_LIMITS = freeze38({ routes: 16, partials: 256, macroName: 24, unison: 4 });
+  var LFO_SHAPES = freeze38([...K.LFO_SHAPES]);
+  var SYNC_BEATS = freeze38({ "8": 8, "4": 4, "2": 2, "1": 1, "1/2": 0.5, "1/3": 1 / 3, "1/4": 0.25, "1/6": 1 / 6, "1/8": 0.125 });
+  var DELAY_BEATS = freeze38({ "1": 1, "3/4": 0.75, "2/3": 2 / 3, "1/2": 0.5, "3/8": 0.375, "1/3": 1 / 3, "1/4": 0.25, "1/6": 1 / 6, "1/8": 0.125 });
+  var SOURCE_LABELS = freeze38({
     macro1: "Macro 1",
     macro2: "Macro 2",
     macro3: "Macro 3",
@@ -17235,7 +17368,7 @@ fifth 3/2</textarea></label>
     key: "Key (pitch)",
     random: "Per-voice random"
   });
-  var DESTINATION_LABELS = freeze37({
+  var DESTINATION_LABELS = freeze38({
     pitch: "Pitch (all sources)",
     "a.pitch": "A pitch",
     "b.pitch": "B pitch",
@@ -17265,7 +17398,7 @@ fifth 3/2</textarea></label>
     "a.unisonDetune": "A unison detune",
     "b.unisonDetune": "B unison detune"
   });
-  var DESTINATION_UNITS = freeze37({
+  var DESTINATION_UNITS = freeze38({
     cents: "cents",
     gain: "",
     pan: "",
@@ -17281,7 +17414,7 @@ fifth 3/2</textarea></label>
   function deepFreeze5(v) {
     if (v && typeof v === "object") {
       Object.values(v).forEach(deepFreeze5);
-      freeze37(v);
+      freeze38(v);
     }
     return v;
   }
@@ -17303,7 +17436,7 @@ fifth 3/2</textarea></label>
   }
   var DEST_INDEX = new Map(HYBRID_DESTINATIONS.map((d, i) => [d.id, i]));
   var SRC_INDEX = new Map(HYBRID_SOURCES.map((s, i) => [s, i]));
-  var POLARITIES = freeze37(["natural", "bipolar", "unipolar"]);
+  var POLARITIES = freeze38(["natural", "bipolar", "unipolar"]);
   function validateRoutes(list3, path = "routes") {
     if (!Array.isArray(list3) || list3.length > HYBRID_LIMITS.routes) fail13(path, "up to " + HYBRID_LIMITS.routes + " routes.");
     return deepFreeze5(list3.map((r2, i) => {
@@ -17615,7 +17748,7 @@ fifth 3/2</textarea></label>
       sample: voiceSample(v, hz4, dynamic)
     };
   }
-  var HYBRID_COST = freeze37({
+  var HYBRID_COST = freeze38({
     base: 4,
     filter: 1,
     wavetableMember: 2.4,
@@ -17634,20 +17767,20 @@ fifth 3/2</textarea></label>
   function hybridCost(v) {
     checkHybrid(v);
     const C = HYBRID_COST, cfg = compileHybrid(v), routed = (d) => v.routes.some((r2) => r2.destination === d);
-    let cost2 = C.base;
+    let cost = C.base;
     cfg.slots.forEach((s, i) => {
       const slot2 = i === 0 ? "a." : "b.";
-      if (s.mode === 1) cost2 += s.wt.unison * (C.wavetableMember + (s.wt.oddEven !== 0 || routed(slot2 + "oddEven") ? C.oddEvenMember : 0));
-      if (s.mode === 2) cost2 += C.additiveSlot + C.additivePartial * s.add.n;
-      if (s.mode === 3) cost2 += C.pmOperator * s.pm.ops.length * (s.pm.oversample === 2 ? 2.5 : 1);
-      if (s.mode === 4) cost2 += C.sample;
+      if (s.mode === 1) cost += s.wt.unison * (C.wavetableMember + (s.wt.oddEven !== 0 || routed(slot2 + "oddEven") ? C.oddEvenMember : 0));
+      if (s.mode === 2) cost += C.additiveSlot + C.additivePartial * s.add.n;
+      if (s.mode === 3) cost += C.pmOperator * s.pm.ops.length * (s.pm.oversample === 2 ? 2.5 : 1);
+      if (s.mode === 4) cost += C.sample;
     });
-    if (cfg.sub.level > 0 || routed("sub.level")) cost2 += C.sub;
-    if (cfg.noise.level > 0 || routed("noise.level")) cost2 += C.noise;
-    if (cfg.filter.mode !== 0) cost2 += C.filter;
-    if (cfg.drive.amount > 0 || routed("drive")) cost2 += cfg.drive.oversample === 2 ? C.driveOversampled : C.drive;
-    cost2 += C.route * cfg.routes.src.length;
-    return cost2 + (cfg.stereo ? C.stereo : 0);
+    if (cfg.sub.level > 0 || routed("sub.level")) cost += C.sub;
+    if (cfg.noise.level > 0 || routed("noise.level")) cost += C.noise;
+    if (cfg.filter.mode !== 0) cost += C.filter;
+    if (cfg.drive.amount > 0 || routed("drive")) cost += cfg.drive.oversample === 2 ? C.driveOversampled : C.drive;
+    cost += C.route * cfg.routes.src.length;
+    return cost + (cfg.stereo ? C.stereo : 0);
   }
   function costRating(ove) {
     return ove <= 8 ? "light" : ove <= 16 ? "moderate" : ove <= 28 ? "heavy" : "very heavy";
@@ -18184,20 +18317,20 @@ registerProcessor('xs-silence', Silence);
   }
   function fxSections(v, instanceId, destination, timing = null) {
     if (!fxActive(v)) return [];
-    return sectionKeys(v, instanceId, "d:" + String(destination)).map(({ key: key5, cost: cost2, parts }) => {
+    return sectionKeys(v, instanceId, "d:" + String(destination)).map(({ key: key5, cost, parts }) => {
       let tail = 0;
       if (parts === "instance") tail = stage.chorus(v) ? 0.05 : 0;
       else {
         if (stage.delay(v)) tail = Math.max(tail, delayTail(v, longestDelay(v, timing)));
         if (stage.reverb(v)) tail = Math.max(tail, v["fx.reverb.size"] + v["fx.reverb.preDelay"]);
       }
-      return { key: key5, cost: cost2, tail };
+      return { key: key5, cost, tail };
     });
   }
   function pendingFxCost(resources, values, instanceId, destination) {
     if (!fxActive(values)) return 0;
     const r2 = registry(resources);
-    return sectionsFor(r2, values, instanceId, destination).map(({ key: key5, cost: cost2 }) => ({ key: key5, cost: r2.racks.has(key5) ? 0 : cost2 }));
+    return sectionsFor(r2, values, instanceId, destination).map(({ key: key5, cost }) => ({ key: key5, cost: r2.racks.has(key5) ? 0 : cost }));
   }
   function insertFx({ context: context3, resources, values, instanceId, destination, timing, at: at3, group, revision, reserve }) {
     if (!fxActive(values)) return { node: destination, release() {
@@ -18240,8 +18373,8 @@ registerProcessor('xs-silence', Silence);
       }
     } };
   }
-  function openSection(r2, key5, context3, resources, values, destination, cost2, reserve, options3) {
-    const release = reserve ? reserve(cost2, "racks") : () => {
+  function openSection(r2, key5, context3, resources, values, destination, cost, reserve, options3) {
+    const release = reserve ? reserve(cost, "racks") : () => {
     };
     let built;
     try {
@@ -18762,17 +18895,17 @@ registerProcessor('xs-silence', Silence);
   registerInstanceAdapter((instance2) => toHybrid(instance2).instance);
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/mixer.mjs
-  var freeze38 = Object.freeze;
+  var freeze39 = Object.freeze;
   var RELEASE = 0.06;
   var fadeOut = Float32Array.from({ length: 129 }, (_, i) => (1 + Math.cos(Math.PI * i / 128)) / 2);
-  var EFFECT_TYPES = freeze38({
-    eq: freeze38({ alterPitch: false, reason: "static biquad filters change amplitude and phase per frequency, not frequency" }),
-    delay: freeze38({ alterPitch: false, reason: "a fixed delay time repeats the signal without changing its frequency", modulatedReason: "a modulated delay time changes the instantaneous playback rate (Doppler shift): repeats are detuned by up to \xB1depth\xB7rate\xB72\u03C0\xB71200/ln 2 cents" }),
-    chorus: freeze38({ alterPitch: true, reason: "modulated delay lines detune the wet signal periodically (Doppler shift)" }),
-    reverb: freeze38({ alterPitch: false, reason: "a fixed impulse response (generated, seeded) smears time, it does not shift frequency" }),
-    compressor: freeze38({ alterPitch: false, reason: "gain control only; DynamicsCompressorNode behaviour is implementation-defined between browsers" })
+  var EFFECT_TYPES = freeze39({
+    eq: freeze39({ alterPitch: false, reason: "static biquad filters change amplitude and phase per frequency, not frequency" }),
+    delay: freeze39({ alterPitch: false, reason: "a fixed delay time repeats the signal without changing its frequency", modulatedReason: "a modulated delay time changes the instantaneous playback rate (Doppler shift): repeats are detuned by up to \xB1depth\xB7rate\xB72\u03C0\xB71200/ln 2 cents" }),
+    chorus: freeze39({ alterPitch: true, reason: "modulated delay lines detune the wet signal periodically (Doppler shift)" }),
+    reverb: freeze39({ alterPitch: false, reason: "a fixed impulse response (generated, seeded) smears time, it does not shift frequency" }),
+    compressor: freeze39({ alterPitch: false, reason: "gain control only; DynamicsCompressorNode behaviour is implementation-defined between browsers" })
   });
-  var EFFECT_COST = freeze38({ eqBand: 0.5, delay: 2.5, chorusVoice: 1.5, compressor: 11, reverbPerSecond: 9 });
+  var EFFECT_COST = freeze39({ eqBand: 0.5, delay: 2.5, chorusVoice: 1.5, compressor: 11, reverbPerSecond: 9 });
   function effectCost(e) {
     switch (e.type) {
       case "eq":
@@ -18800,9 +18933,9 @@ registerProcessor('xs-silence', Silence);
     switch (e.type) {
       case "eq": {
         if (!Array.isArray(e.bands) || !e.bands.length || e.bands.length > 8) fail14(where + ": 1\u20138 EQ bands.");
-        return freeze38({ type: "eq", bands: freeze38(e.bands.map((b, i) => {
+        return freeze39({ type: "eq", bands: freeze39(e.bands.map((b, i) => {
           if (!["peaking", "lowshelf", "highshelf", "lowpass", "highpass"].includes(b.kind)) fail14(where + " band " + i + ": unknown kind.");
-          return freeze38({
+          return freeze39({
             kind: b.kind,
             hz: num3(b.hz, 20, 2e4, where + " band hz"),
             gainDb: num3(b.gainDb ?? 0, -24, 24, where + " band gainDb"),
@@ -18811,7 +18944,7 @@ registerProcessor('xs-silence', Silence);
         })) });
       }
       case "delay":
-        return freeze38({
+        return freeze39({
           type: "delay",
           time: num3(e.time, 1e-3, 4, where + " time"),
           feedback: num3(e.feedback ?? 0, 0, 0.95, where + " feedback"),
@@ -18821,7 +18954,7 @@ registerProcessor('xs-silence', Silence);
           damping: num3(e.damping ?? 8e3, 500, 2e4, where + " damping")
         });
       case "chorus":
-        return freeze38({
+        return freeze39({
           type: "chorus",
           depth: num3(e.depth ?? 2e-3, 1e-4, 0.01, where + " depth"),
           rate: num3(e.rate ?? 0.8, 0.05, 8, where + " rate"),
@@ -18829,7 +18962,7 @@ registerProcessor('xs-silence', Silence);
           voices: num3(e.voices ?? 2, 1, 4, where + " voices")
         });
       case "reverb":
-        return freeze38({
+        return freeze39({
           type: "reverb",
           seconds: num3(e.seconds ?? 2, 0.1, 12, where + " seconds"),
           mix: num3(e.mix ?? 0.25, 0, 1, where + " mix"),
@@ -18837,7 +18970,7 @@ registerProcessor('xs-silence', Silence);
           seed: String(e.seed ?? "xs-reverb")
         });
       case "compressor":
-        return freeze38({
+        return freeze39({
           type: "compressor",
           threshold: num3(e.threshold ?? -18, -60, 0, where + " threshold"),
           ratio: num3(e.ratio ?? 4, 1, 20, where + " ratio"),
@@ -18867,7 +19000,7 @@ registerProcessor('xs-silence', Silence);
     const ID5 = /^[A-Za-z][A-Za-z0-9_.:-]{0,63}$/;
     const returns = (spec2.returns ?? []).map((r2, i) => {
       if (!ID5.test(r2.returnId ?? "")) fail14("return " + i + ": invalid returnId.");
-      return freeze38({ returnId: r2.returnId, gainDb: num3(r2.gainDb ?? 0, -96, 12, "return gainDb"), effect: validateEffect(r2.effect, "return " + r2.returnId) });
+      return freeze39({ returnId: r2.returnId, gainDb: num3(r2.gainDb ?? 0, -96, 12, "return gainDb"), effect: validateEffect(r2.effect, "return " + r2.returnId) });
     });
     const returnIds = new Set(returns.map((r2) => r2.returnId));
     if (returnIds.size !== returns.length) fail14("duplicate returnId.");
@@ -18876,21 +19009,21 @@ registerProcessor('xs-silence', Silence);
       if (!ID5.test(b.busId ?? "")) fail14("bus " + i + ": invalid busId.");
       const sends = (b.sends ?? []).map((s) => {
         if (!returnIds.has(s.returnId)) fail14("bus " + b.busId + " sends to unknown return " + s.returnId + ".");
-        return freeze38({ returnId: s.returnId, levelDb: num3(s.levelDb ?? -12, -96, 6, "send levelDb") });
+        return freeze39({ returnId: s.returnId, levelDb: num3(s.levelDb ?? -12, -96, 6, "send levelDb") });
       });
       if ((b.inserts ?? []).length > 8) fail14("bus " + b.busId + ": at most 8 inserts.");
-      return freeze38({
+      return freeze39({
         busId: b.busId,
         gainDb: num3(b.gainDb ?? 0, -96, 12, "bus gainDb"),
         pan: num3(b.pan ?? 0, -1, 1, "bus pan"),
         mute: !!b.mute,
         solo: !!b.solo,
-        inserts: freeze38((b.inserts ?? []).map((e, j) => validateEffect(e, "bus " + b.busId + " insert " + j))),
-        sends: freeze38(sends)
+        inserts: freeze39((b.inserts ?? []).map((e, j) => validateEffect(e, "bus " + b.busId + " insert " + j))),
+        sends: freeze39(sends)
       });
     });
     if (new Set(buses.map((b) => b.busId)).size !== buses.length) fail14("duplicate busId.");
-    return freeze38({ buses: freeze38(buses), returns: freeze38(returns) });
+    return freeze39({ buses: freeze39(buses), returns: freeze39(returns) });
   }
   function mixReport(mix) {
     const describe = (e) => ({ type: e.type, ...pitchEffect(e), tailSeconds: effectTail(e), latency: effectLatency(e) });
@@ -19732,8 +19865,8 @@ registerProcessor('xs-silence', Silence);
   var LEGACY_PRESETS = Object.freeze(LEGACY_PRESET_DATA.map(validatePreset));
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/hybrid/bank.mjs
-  var freeze39 = Object.freeze;
-  var HY = freeze39({ id: "xs.hybrid", version: 1 });
+  var freeze40 = Object.freeze;
+  var HY = freeze40({ id: "xs.hybrid", version: 1 });
   function ratioKey(n2, d) {
     return intervalValueKey(normalizeIntervalValue(makeRationalExpr(BigRational.from(BigInt(n2), BigInt(d)))));
   }
@@ -19779,7 +19912,7 @@ registerProcessor('xs-silence', Silence);
   var e22 = edo(22);
   var t13 = edo(13, 3);
   var seq = (ratios2, step = 0.3, length = 0.28, last = 0.8) => ratios2.map((x, i) => [x, i * step, i === ratios2.length - 1 ? last : length]);
-  var FAMILIES = freeze39([
+  var FAMILIES = freeze40([
     "Reference",
     "Bass",
     "Keys and mallets",
@@ -20937,21 +21070,21 @@ registerProcessor('xs-silence', Silence);
     const preset2 = validatePreset({ presetId, name, category: family, tags: ["hybrid", ...tags], description, definition: HY, values: v });
     const d = FAMILY_DEFAULTS[family];
     const root = meta.root ?? d.root;
-    const cost2 = hybridCost(preset2.values);
-    return freeze39({
+    const cost = hybridCost(preset2.values);
+    return freeze40({
       preset: preset2,
       family,
       reference: family === "Reference" || family === "Init",
-      register: freeze39({ lo: meta.register?.[0] ?? d.register[0], hi: meta.register?.[1] ?? d.register[1], root }),
-      phrase: freeze39((meta.phrase ?? d.phrase).map(([ratio4, start, duration]) => freeze39({ ratio: ratio4, start, duration }))),
-      chord: freeze39([...meta.chord ?? d.chord]),
-      costOVE: Number(cost2.toFixed(2)),
-      costRating: costRating(cost2),
+      register: freeze40({ lo: meta.register?.[0] ?? d.register[0], hi: meta.register?.[1] ?? d.register[1], root }),
+      phrase: freeze40((meta.phrase ?? d.phrase).map(([ratio4, start, duration]) => freeze40({ ratio: ratio4, start, duration }))),
+      chord: freeze40([...meta.chord ?? d.chord]),
+      costOVE: Number(cost.toFixed(2)),
+      costRating: costRating(cost),
       calibration: cal ?? null
     });
   }
-  var HYBRID_BANK = freeze39(RAW2.map(finish2));
-  var HYBRID_PRESETS = freeze39(HYBRID_BANK.map((e) => e.preset));
+  var HYBRID_BANK = freeze40(RAW2.map(finish2));
+  var HYBRID_PRESETS = freeze40(HYBRID_BANK.map((e) => e.preset));
   var HYBRID_INIT_ID = "xss.init";
   var byId2 = new Map(HYBRID_BANK.map((e) => [e.preset.presetId, e]));
   var bankEntry = (presetId) => byId2.get(presetId) ?? null;
@@ -21028,12 +21161,12 @@ registerProcessor('xs-silence', Silence);
         items.push({ start, end: release + BASIC_END + margin, cost: 1, kind: "voices", onset, voiceId });
         continue;
       }
-      const { definition: definition2, values, engine, instanceId, cost: cost2 } = resolve(instance2, event2.expression);
+      const { definition: definition2, values, engine, instanceId, cost } = resolve(instance2, event2.expression);
       let end2;
       if (!engine) end2 = release + BASIC_END;
       else if (engine.voiceEnd) end2 = engine.voiceEnd({ values, at: onset, release, sampleRate });
       else end2 = release + tailSecondsFor(definition2, values);
-      items.push({ start, end: end2 + margin, cost: cost2, kind: "voices", onset, voiceId });
+      items.push({ start, end: end2 + margin, cost, kind: "voices", onset, voiceId });
       if (!engine?.insertSections) continue;
       const destination = event2.busId === void 0 || event2.busId === null ? DIRECT : event2.busId;
       for (const s of engine.insertSections({ values, instanceId, destination, timing: event2.timing ?? null })) {
@@ -21319,15 +21452,15 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
     const voiceSources = (voice) => voice.sources ?? [voice.oscillator];
     const voiceNodes = (voice) => voice.nodes ?? [voice.oscillator, voice.gain, voice.gate];
     const usedBudget = () => ove.voices + ove.racks + ove.mixer;
-    function charge(owner, cost2) {
-      ove[owner] += cost2;
+    function charge(owner, cost) {
+      ove[owner] += cost;
       holders[owner]++;
     }
-    function discharge(owner, cost2) {
+    function discharge(owner, cost) {
       if (--holders[owner] <= 0) {
         holders[owner] = 0;
         ove[owner] = 0;
-      } else ove[owner] -= cost2;
+      } else ove[owner] -= cost;
     }
     const tempoUse = /* @__PURE__ */ new Map();
     function addVoice(voice) {
@@ -21832,9 +21965,9 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
         let newVoices = 0, newRacks = 0;
         for (const { voice, inserts } of needs) {
           newVoices += voice;
-          for (const { key: key5, cost: cost2 } of inserts) if (!charged.has(key5)) {
+          for (const { key: key5, cost } of inserts) if (!charged.has(key5)) {
             charged.add(key5);
-            newRacks += cost2;
+            newRacks += cost;
           }
         }
         required = usedBudget() + newVoices + newRacks;
@@ -21924,12 +22057,12 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       const admitted = [], charged = /* @__PURE__ */ new Set();
       let window2 = 0, count7 = 0;
       const steal = overloadPolicy === "steal-releases" ? releasingVoices(now) : [];
-      const overBudget = (cost2) => required !== null && usedBudget() + window2 + cost2 > budget;
+      const overBudget = (cost) => required !== null && usedBudget() + window2 + cost > budget;
       const overVoices = () => voices.size + count7 + 1 > maxVoices;
       for (const { event: event2, voice, inserts } of [...needs].sort((a, b) => a.event.onset - b.event.onset)) {
-        let cost2 = voice;
-        for (const { key: key5, cost: c } of inserts) if (!charged.has(key5)) cost2 += c;
-        while ((overBudget(cost2) || overVoices()) && steal.length) {
+        let cost = voice;
+        for (const { key: key5, cost: c } of inserts) if (!charged.has(key5)) cost += c;
+        while ((overBudget(cost) || overVoices()) && steal.length) {
           const victim = steal.shift(), freed = victim.cost ?? 1;
           removeVoice(victim);
           fadeVoice(victim, now);
@@ -21943,14 +22076,14 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
             policy: overloadPolicy
           });
         }
-        if (overBudget(cost2) || overVoices()) {
+        if (overBudget(cost) || overVoices()) {
           reportOverload({
             kind: "skipped",
             voiceId: event2.voiceId,
             at: now,
             onset: event2.onset,
-            limit: overBudget(cost2) ? "budget" : "voices",
-            neededOVE: required === null ? null : round2(usedBudget() + window2 + cost2),
+            limit: overBudget(cost) ? "budget" : "voices",
+            neededOVE: required === null ? null : round2(usedBudget() + window2 + cost),
             budget,
             windowRequiredOVE: required === null ? null : round2(required),
             maxVoices,
@@ -21958,7 +22091,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
           });
           continue;
         }
-        window2 += cost2;
+        window2 += cost;
         count7++;
         for (const { key: key5 } of inserts) charged.add(key5);
         admitted.push(event2);
@@ -22064,9 +22197,9 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       const registered = findEngine(definition2.engine);
       if (!registered)
         throw new RangeError("Unsupported synthesis engine " + definition2.engine + " (" + definition2.definitionId + "): import synthesis.mjs.");
-      const cost2 = costPerVoice(definition2, values);
+      const cost = costPerVoice(definition2, values);
       if (voices.size >= maxVoices) throw new RangeError("Audio voice capacity exceeded (" + maxVoices + ").");
-      if (usedBudget() + cost2 > budget) throw budgetError(usedBudget() + cost2, { voices: cost2 });
+      if (usedBudget() + cost > budget) throw budgetError(usedBudget() + cost, { voices: cost });
       const insert = registered?.insert ? registered.insert({
         context: context3,
         resources: resourcesFor(context3),
@@ -22171,7 +22304,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
         ended: false,
         group,
         revision: voiceRevision,
-        cost: cost2,
+        cost,
         handle: built,
         musicalReleaseAt: release,
         extraSources: extra.sources,
@@ -22271,21 +22404,21 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
     function scheduleInstrumentVoices(list3, { groupId, revision: wanted } = {}) {
       return scheduleVoiceWindow([], list3, { groupId, revision: wanted });
     }
-    function reserveAudioCost(cost2, owner = "mixer") {
-      if (!Number.isFinite(cost2) || cost2 < 0) throw new RangeError("Invalid audio cost.");
+    function reserveAudioCost(cost, owner = "mixer") {
+      if (!Number.isFinite(cost) || cost < 0) throw new RangeError("Invalid audio cost.");
       if (owner !== "mixer" && owner !== "racks") throw new RangeError("Audio cost owner must be mixer or racks.");
-      const required = usedBudget() + cost2;
+      const required = usedBudget() + cost;
       if (required > budget) {
-        const error = budgetError(required, { [owner]: cost2 });
+        const error = budgetError(required, { [owner]: cost });
         error.message = (owner === "mixer" ? "Mixer" : "Effects rack") + " needs " + round2(required) + " OVE, budget is " + budget + " OVE" + error.message.slice(error.message.indexOf(" ("));
         throw error;
       }
-      charge(owner, cost2);
+      charge(owner, cost);
       let released = false;
       return () => {
         if (released) return;
         released = true;
-        discharge(owner, cost2);
+        discharge(owner, cost);
       };
     }
     function startInstrumentVoice(hz4, instrument, options3 = {}) {
@@ -24815,7 +24948,7 @@ registerProcessor('xen-mic',Capture);`;
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/project/instruments.mjs
-  var freeze40 = Object.freeze;
+  var freeze41 = Object.freeze;
   function definitionAvailable(definition2) {
     try {
       getDefinition(definition2.id, definition2.version);
@@ -24828,7 +24961,7 @@ registerProcessor('xen-mic',Capture);`;
   var sampleZones = (instance2) => instance2.definition.id === "xs.sample" ? instance2.values.zones ?? [] : engineOf(instance2) === "xs-hybrid" && (instance2.values["a.mode"] === "sample" || instance2.values["b.mode"] === "sample") ? instance2.values["sample.zones"] : [];
   function soundReport(sound, eventIds, { assetAvailable = (id4) => getSampleAsset(id4) !== null } = {}) {
     const empty3 = { unavailableInstruments: [], missingAssets: [], inactiveLanes: [], ok: true };
-    if (!sound) return freeze40(empty3);
+    if (!sound) return freeze41(empty3);
     const users = /* @__PURE__ */ new Map();
     for (const id4 of eventIds) {
       const inst = instrumentFor(sound, id4);
@@ -24840,7 +24973,7 @@ registerProcessor('xen-mic',Capture);`;
     for (const inst of Object.values(sound.instruments)) {
       const events = users.get(inst.instanceId) ?? [];
       if (!definitionAvailable(inst.definition)) {
-        unavailable2.push(freeze40({ instanceId: inst.instanceId, name: inst.name, definition: inst.definition.id + "@" + inst.definition.version, eventIds: freeze40(events) }));
+        unavailable2.push(freeze41({ instanceId: inst.instanceId, name: inst.name, definition: inst.definition.id + "@" + inst.definition.version, eventIds: freeze41(events) }));
         continue;
       }
       for (const z of sampleZones(inst)) if (!assetAvailable(z.assetId)) {
@@ -24859,15 +24992,15 @@ registerProcessor('xen-mic',Capture);`;
       const targets = [...Object.keys(expression.automation ?? {}), ...(expression.modulators ?? []).map((m) => m.target)];
       const accepted = inst && definitionAvailable(inst.definition) ? expressionTargets(getDefinition(inst.definition.id, inst.definition.version)) : [];
       for (const target of new Set(targets)) if (!accepted.includes(target))
-        inactive.push(freeze40({ eventId: id4, target, instanceId: inst?.instanceId ?? null }));
+        inactive.push(freeze41({ eventId: id4, target, instanceId: inst?.instanceId ?? null }));
     }
     const report2 = {
-      unavailableInstruments: freeze40(unavailable2),
-      missingAssets: freeze40([...missing.values()].map((m) => freeze40({ ...m, instanceIds: freeze40(m.instanceIds), eventIds: freeze40(m.eventIds) }))),
-      inactiveLanes: freeze40(inactive)
+      unavailableInstruments: freeze41(unavailable2),
+      missingAssets: freeze41([...missing.values()].map((m) => freeze41({ ...m, instanceIds: freeze41(m.instanceIds), eventIds: freeze41(m.eventIds) }))),
+      inactiveLanes: freeze41(inactive)
     };
     report2.ok = !report2.unavailableInstruments.length && !report2.missingAssets.length && !report2.inactiveLanes.length;
-    return freeze40(report2);
+    return freeze41(report2);
   }
   function instance(sound, instanceId) {
     const inst = sound?.instruments[instanceId];
@@ -25644,7 +25777,7 @@ registerProcessor('xen-mic',Capture);`;
   function createGestures(core) {
     const { element: element2, session, camera, snap, tip, hand, layers: { cell: cell2 }, emit, notice } = core, { plot, point, inside, timeAt, pitchAt: pitchAt2 } = camera;
     const fingers = /* @__PURE__ */ new Map();
-    let held = null;
+    let held2 = null;
     const listen = (target, type, handler, options3) => target.addEventListener(type, handler, { signal: core.signal, ...options3 });
     const focus = () => element2.focus({ preventScroll: true });
     const letGo = (pointer) => {
@@ -26080,7 +26213,7 @@ registerProcessor('xen-mic',Capture);`;
       return { x: (p.x + q2.x) / 2, y: (p.y + q2.y) / 2, distance: Math.hypot((q2.x - p.x) * size3.width / WIDTH, (q2.y - p.y) * size3.height / HEIGHT) };
     }
     const hold = () => {
-      held = fingers.size ? { ...spread(), view: { ...camera.view } } : null;
+      held2 = fingers.size ? { ...spread(), view: { ...camera.view } } : null;
     };
     function beginPan(e) {
       const p = point(e);
@@ -26093,9 +26226,9 @@ registerProcessor('xen-mic',Capture);`;
     }
     function movePan(e) {
       fingers.set(e.pointerId, point(e));
-      if (!held || core.tool !== "pan" && fingers.size < 2) return;
-      const now = spread(), a = camera.fraction(held), b = camera.fraction(now), { view } = held;
-      const scale2 = fingers.size === 2 && held.distance > 0 ? held.distance / Math.max(1, now.distance) : 1;
+      if (!held2 || core.tool !== "pan" && fingers.size < 2) return;
+      const now = spread(), a = camera.fraction(held2), b = camera.fraction(now), { view } = held2;
+      const scale2 = fingers.size === 2 && held2.distance > 0 ? held2.distance / Math.max(1, now.distance) : 1;
       const span = clamp2(view.span * scale2, 0.25, camera.longest(view.span)), range = clamp2(view.range * scale2, 120, camera.widest);
       core.setView(anchoredView(view, { timeFraction: a.t, pitchFraction: a.p, span, range, nextTimeFraction: b.t, nextPitchFraction: b.p }), { keep: true });
     }
@@ -26107,7 +26240,7 @@ registerProcessor('xen-mic',Capture);`;
     function clearPan() {
       const pointers = [...fingers.keys()];
       fingers.clear();
-      held = null;
+      held2 = null;
       pointers.forEach(letGo);
     }
     function startTouch(g) {
@@ -26224,16 +26357,16 @@ registerProcessor('xen-mic',Capture);`;
   }
 
   // node_modules/xenroll/src/guide-style.mjs
-  var freeze41 = Object.freeze;
+  var freeze42 = Object.freeze;
   var num4 = (v) => {
     const [n2, d = "1"] = String(v).split("/");
     return Number(n2) / Number(d);
   };
-  var GUIDE_PALETTE = freeze41(["#d9822b", "#2aa876", "#b04fc4", "#c0392b", "#7f8c2d", "#1f9bb4", "#8e6c3e", "#d6458a"]);
-  var DEFAULT_OPACITY = freeze41({ rhythm: 0.7, tonal: 0.55 });
+  var GUIDE_PALETTE = freeze42(["#d9822b", "#2aa876", "#b04fc4", "#c0392b", "#7f8c2d", "#1f9bb4", "#8e6c3e", "#d6458a"]);
+  var DEFAULT_OPACITY = freeze42({ rhythm: 0.7, tonal: 0.55 });
   function effectiveStyle(style, index, kind2) {
     const offset = kind2 === "tonal" ? GUIDE_PALETTE.length / 2 : 0;
-    return freeze41({
+    return freeze42({
       color: style?.color ?? (index > 0 ? GUIDE_PALETTE[(index - 1 + offset) % GUIDE_PALETTE.length] : null),
       opacity: style?.opacity ?? null,
       line: style?.line ?? null,
@@ -27125,8 +27258,8 @@ registerProcessor('xen-mic',Capture);`;
       for (const [side, px, pitch] of [["left", x(e.start) - 20 * sx, e.pitchCurve[0].pitch], ["right", x(e.start + e.duration) + 20 * sx, e.pitchCurve.at(-1).pitch]]) {
         const cy = y(pitch);
         if (cy < plot.top || cy > plot.bottom || px < plot.left - 40 * sx || px > plot.right + 40 * sx) continue;
-        const across = Math.max(edge, Math.min(WIDTH - edge, px)), aside = Math.abs(across - px) > 3 * sx ? (cy + 45 * sy > plot.bottom ? -26 : 26) * sy : 0;
-        const grip = node("g", { class: "grip", "data-grip": side, transform: `translate(${across} ${cy + aside}) scale(${sx} ${sy})` });
+        const across2 = Math.max(edge, Math.min(WIDTH - edge, px)), aside = Math.abs(across2 - px) > 3 * sx ? (cy + 45 * sy > plot.bottom ? -26 : 26) * sy : 0;
+        const grip = node("g", { class: "grip", "data-grip": side, transform: `translate(${across2} ${cy + aside}) scale(${sx} ${sy})` });
         grip.append(node("circle", { class: "grip-reach", r: 24 }), node("circle", { class: "grip-knob", r: 17 }), node("path", { d: "M-4 -5l-5 5 5 5M4 -5l5 5-5 5" }));
         grips.append(grip);
       }
@@ -27521,7 +27654,7 @@ registerProcessor('xen-mic',Capture);`;
     watch.observe(element2);
     function geometry() {
       const { view, plot, x, y, timeAt, pitchAt: pitchAt2 } = camera, r2 = camera.size(), shown = r2.width > 0 && r2.height > 0;
-      const across = (units) => units / WIDTH * r2.width, down = (units) => units / HEIGHT * r2.height;
+      const across2 = (units) => units / WIDTH * r2.width, down = (units) => units / HEIGHT * r2.height;
       const pixel = shown ? { x: WIDTH / r2.width, y: HEIGHT / r2.height } : { x: 1, y: 1 };
       return {
         view: { ...view },
@@ -27535,8 +27668,8 @@ registerProcessor('xen-mic',Capture);`;
         node,
         pixel,
         text: (x2, y2, string2, attributes) => node("text", { ...attributes, transform: `translate(${x2} ${y2}) scale(${pixel.x} ${pixel.y})` }, string2),
-        margins: shown ? { left: across(plot.left), top: down(plot.top), right: across(WIDTH - plot.right), bottom: down(HEIGHT - plot.bottom) } : null,
-        client: shown ? { left: r2.left + across(plot.left), right: r2.left + across(plot.right) } : null
+        margins: shown ? { left: across2(plot.left), top: down(plot.top), right: across2(WIDTH - plot.right), bottom: down(HEIGHT - plot.bottom) } : null,
+        client: shown ? { left: r2.left + across2(plot.left), right: r2.left + across2(plot.right) } : null
       };
     }
     function locate(e) {
@@ -27682,24 +27815,24 @@ registerProcessor('xen-mic',Capture);`;
   }
 
   // src/rhythm-view.mjs
-  var freeze42 = Object.freeze;
-  var DEFAULT_VIEW = freeze42({ guides: false, snap: false, click: false, newAnchor: "seconds", coincidence: "merge", clickOnly: false, clickEnd: 60 });
+  var freeze43 = Object.freeze;
+  var DEFAULT_VIEW = freeze43({ guides: false, snap: false, click: false, newAnchor: "seconds", coincidence: "merge", clickOnly: false, clickEnd: 60 });
   function reconcileView(view, doc) {
     const grids = (doc.rhythm?.grids.length ?? 0) > 0, mapped = !!doc.project.tempoMap;
     let next = { ...view };
     if (!grids) next = { ...next, guides: false, snap: false, click: false };
     if (!mapped) next.newAnchor = "seconds";
     if (!next.click) next.clickOnly = false;
-    return freeze42(next);
+    return freeze43(next);
   }
-  var RAIL_HEIGHT = freeze42({ min: 140, initial: 220, step: 16 });
+  var RAIL_HEIGHT = freeze43({ min: 140, initial: 220, step: 16 });
   function clampRailHeight(px, viewportHeight) {
     const max = Math.max(RAIL_HEIGHT.min, Math.min(420, Math.round(viewportHeight * 0.5)));
     return Math.max(RAIL_HEIGHT.min, Math.min(max, Math.round(px === Infinity ? max : Number.isFinite(px) ? px : RAIL_HEIGHT.initial)));
   }
 
   // src/rhythm-wording.mjs
-  var freeze43 = Object.freeze;
+  var freeze44 = Object.freeze;
   var plural = (n2, one3, many = one3 + "s") => n2 + " " + (n2 === 1 ? one3 : many);
   function stateText(doc) {
     const m = doc.project.tempoMap, grids = doc.rhythm?.grids.length ?? 0;
@@ -27736,7 +27869,7 @@ registerProcessor('xen-mic',Capture);`;
     if (grids.length === 1) return "Alignment: " + grids[0].id + " repeats every " + formatExact(common) + " beats.";
     return "Alignment: all " + grids.length + " grids repeat together every " + formatExact(common) + " beats; " + (starts ? "their cycle starts coincide every " + formatExact(starts.period) + " beats, first at beat " + formatExact(starts.phase) + "." : "their cycle starts never coincide.");
   }
-  var INTERPOLATION_LABELS = freeze43({ step: "Step", "linear-bpm": "Linear BPM", "linear-period": "Linear period" });
+  var INTERPOLATION_LABELS = freeze44({ step: "Step", "linear-bpm": "Linear BPM", "linear-period": "Linear period" });
   function modeText(map2) {
     if (!map2) return "No tempo map: free time. Set \u2669 = above or apply points below.";
     const m = validateTempoMap(map2);
@@ -27754,10 +27887,10 @@ registerProcessor('xen-mic',Capture);`;
     const m = validateTempoMap(map2);
     try {
       const beat3 = secondsToBeat(m, seconds3), i = segmentAt(m, beat3), p = m.points[Math.max(0, i)], next = m.points[i + 1];
-      if (i < 0 || !next || p.interpolation === "step" || p.bpm === next.bpm || beat3 === evaluateRhythmValue(p.beat)) return freeze43({ exact: true, beat: beat3, text: "\u2669 = " + formatExact(p.bpm) });
-      return freeze43({ exact: false, beat: beat3, text: "\u2669 \u2248 " + tempoAtBeat(m, beat3).toFixed(2) });
+      if (i < 0 || !next || p.interpolation === "step" || p.bpm === next.bpm || beat3 === evaluateRhythmValue(p.beat)) return freeze44({ exact: true, beat: beat3, text: "\u2669 = " + formatExact(p.bpm) });
+      return freeze44({ exact: false, beat: beat3, text: "\u2669 \u2248 " + tempoAtBeat(m, beat3).toFixed(2) });
     } catch (e) {
-      return freeze43({ exact: false, beat: null, text: "\u2669 unavailable here (" + e.message + ")" });
+      return freeze44({ exact: false, beat: null, text: "\u2669 unavailable here (" + e.message + ")" });
     }
   }
   function affectedText(c) {
@@ -27778,7 +27911,7 @@ registerProcessor('xen-mic',Capture);`;
     if (e.anchor === "beats") return "Stored: beat " + mixedBeat(e.startBeat) + ", length " + mixedBeat(e.durationBeats) + " " + (isOne(e.durationBeats) ? "beat" : "beats") + ". Follows the tempo; the seconds above are evaluated from the tempo map.";
     return "Stored: seconds. Stays in place when the tempo changes.";
   }
-  var REASONS = freeze43({
+  var REASONS = freeze44({
     toBeats: { empty: "Select notes to anchor them.", "no-tempo": "Set a tempo first: beat positions need a tempo map.", already: "Already anchored to beats." },
     toSeconds: { empty: "Select notes to anchor them.", already: "Already anchored to seconds." },
     quantize: {
@@ -27804,9 +27937,9 @@ registerProcessor('xen-mic',Capture);`;
     };
     const button2 = (name) => {
       const why = edits[name];
-      return freeze43({ enabled: !why, text: !why ? effects[name] : why === "bound" ? bound4(name === "toBeats" ? boundSeconds : boundBeats) : REASONS[name][why] });
+      return freeze44({ enabled: !why, text: !why ? effects[name] : why === "bound" ? bound4(name === "toBeats" ? boundSeconds : boundBeats) : REASONS[name][why] });
     };
-    return freeze43({ count: n2, seconds: seconds3, beats, mixed, state, toBeats: button2("toBeats"), toSeconds: button2("toSeconds"), quantize: button2("quantize") });
+    return freeze44({ count: n2, seconds: seconds3, beats, mixed, state, toBeats: button2("toBeats"), toSeconds: button2("toSeconds"), quantize: button2("quantize") });
   }
   function anchorSummary(chosen) {
     const beats = chosen.filter((e) => e.anchor === "beats").length, seconds3 = chosen.length - beats;
@@ -28442,9 +28575,9 @@ registerProcessor('xen-mic',Capture);`;
   var LIBRARY_STORAGE_KEY = "xen-workstation-instrument-library-v1";
   var LIBRARY_LIMITS = Object.freeze({ user: 200, favorites: 400, recents: 20, fileBytes: 1 << 20, name: 80, description: 400, tags: 12 });
   var SCOPES = Object.freeze(["all", "favorites", "recent", "user", "factory"]);
-  var freeze44 = Object.freeze;
+  var freeze45 = Object.freeze;
   function emptyLibrary() {
-    return freeze44({ format: LIBRARY_FORMAT, user: freeze44([]), favorites: freeze44([]), recents: freeze44([]), draft: null });
+    return freeze45({ format: LIBRARY_FORMAT, user: freeze45([]), favorites: freeze45([]), recents: freeze45([]), draft: null });
   }
   function cleanText(value2, max, field3) {
     if (typeof value2 !== "string") throw new TypeError(field3 + " must be text.");
@@ -28476,11 +28609,11 @@ registerProcessor('xen-mic',Capture);`;
   function withUser(library, user) {
     if (user.length > LIBRARY_LIMITS.user) throw new RangeError("The local bank holds at most " + LIBRARY_LIMITS.user + " patches.");
     const ids = new Set(user.map((p) => p.presetId));
-    return freeze44({
+    return freeze45({
       ...library,
-      user: freeze44(user),
-      favorites: freeze44(library.favorites.filter((id4) => !id4.startsWith("user.") || ids.has(id4))),
-      recents: freeze44(library.recents.filter((id4) => !id4.startsWith("user.") || ids.has(id4)))
+      user: freeze45(user),
+      favorites: freeze45(library.favorites.filter((id4) => !id4.startsWith("user.") || ids.has(id4))),
+      recents: freeze45(library.recents.filter((id4) => !id4.startsWith("user.") || ids.has(id4)))
     });
   }
   function saveAs(library, source, meta = {}) {
@@ -28517,15 +28650,15 @@ registerProcessor('xen-mic',Capture);`;
   }
   function toggleFavorite(library, presetId) {
     const favorites = isFavorite(library, presetId) ? library.favorites.filter((id4) => id4 !== presetId) : [...library.favorites, presetId].slice(-LIBRARY_LIMITS.favorites);
-    return freeze44({ ...library, favorites: freeze44(favorites) });
+    return freeze45({ ...library, favorites: freeze45(favorites) });
   }
   function touchRecent(library, presetId) {
-    return freeze44({ ...library, recents: freeze44([presetId, ...library.recents.filter((id4) => id4 !== presetId)].slice(0, LIBRARY_LIMITS.recents)) });
+    return freeze45({ ...library, recents: freeze45([presetId, ...library.recents.filter((id4) => id4 !== presetId)].slice(0, LIBRARY_LIMITS.recents)) });
   }
   function setDraft(library, draft) {
-    if (draft === null) return freeze44({ ...library, draft: null });
+    if (draft === null) return freeze45({ ...library, draft: null });
     const preset2 = validatePreset({ presetId: "draft", name: draft.name || "Draft", category: "Draft", definition: draft.definition, values: draft.values });
-    return freeze44({ ...library, draft: freeze44({
+    return freeze45({ ...library, draft: freeze45({
       basePresetId: draft.basePresetId ?? null,
       instanceId: draft.instanceId ?? null,
       name: preset2.name,
@@ -28593,11 +28726,11 @@ registerProcessor('xen-mic',Capture);`;
       }
     }
     const ids = (list3) => Array.isArray(list3) ? list3.filter((id4) => typeof id4 === "string" && ID3.test(id4)) : [];
-    let library = freeze44({
+    let library = freeze45({
       format: LIBRARY_FORMAT,
-      user: freeze44(user),
-      favorites: freeze44([...new Set(ids(raw.favorites))].slice(-LIBRARY_LIMITS.favorites)),
-      recents: freeze44([...new Set(ids(raw.recents))].slice(0, LIBRARY_LIMITS.recents)),
+      user: freeze45(user),
+      favorites: freeze45([...new Set(ids(raw.favorites))].slice(-LIBRARY_LIMITS.favorites)),
+      recents: freeze45([...new Set(ids(raw.recents))].slice(0, LIBRARY_LIMITS.recents)),
       draft: null
     });
     if (raw.draft) {
@@ -28638,7 +28771,7 @@ registerProcessor('xen-mic',Capture);`;
     return list3;
   }
   function userEntries(library) {
-    return library.user.map((preset2) => freeze44({ preset: preset2, family: "User", factory: false }));
+    return library.user.map((preset2) => freeze45({ preset: preset2, family: "User", factory: false }));
   }
 
   // src/instrument-panel.mjs
@@ -29350,13 +29483,13 @@ registerProcessor('xen-mic',Capture);`;
           { label: "Output level (relative to the loaded patch)", unit: "dB" }
         ));
       }
-      const cost2 = live(h("p", { class: "subtle", id: "instrument-cost" }), (node3) => {
+      const cost = live(h("p", { class: "subtle", id: "instrument-cost" }), (node3) => {
         if (!working?.values) return;
         const inst = previewInstrument(), info = audio2.getInstrumentInfo(inst), status2 = audio2.getStatus();
         const fx2 = isHybrid() ? fxCost(working.values) : 0;
         node3.textContent = "Cost " + fmt2(info.costPerVoice) + " OVE per voice" + (isHybrid() ? " (" + costRating(info.costPerVoice) + ")" : "") + (fx2 ? " + " + fmt2(fx2) + " OVE effects per instrument" : "") + " \xB7 about " + Math.floor((status2.budget - fx2) / info.costPerVoice) + " voices fit the " + status2.budget + " OVE budget \xB7 tail " + fmt2(info.tailSeconds) + " s";
       });
-      pane.replaceChildren(head, ab, ...controls2, cost2, h(
+      pane.replaceChildren(head, ab, ...controls2, cost, h(
         "div",
         { class: "buttons" },
         h("button", { type: "button", text: "Init patch", onclick: () => choose(HYBRID_INIT_ID) }),
@@ -32696,7 +32829,7 @@ registerProcessor('xen-mic',Capture);`;
   }
 
   // src/tempo-lane.mjs
-  var freeze45 = Object.freeze;
+  var freeze46 = Object.freeze;
   var knotCache = /* @__PURE__ */ new WeakMap();
   function knotSeconds(map2) {
     let s = knotCache.get(map2);
@@ -32727,8 +32860,8 @@ registerProcessor('xen-mic',Capture);`;
     let t = start, budget = px * 2;
     while (t < end) {
       const segEnd = i + 1 < n2 ? Math.min(S[i + 1], end) : end;
-      const p = Math.max(0, i), held = i < 0 || i >= n2 - 1 || m.points[i].interpolation === "step" || bpm[i] === bpm[i + 1];
-      if (held) {
+      const p = Math.max(0, i), held2 = i < 0 || i >= n2 - 1 || m.points[i].interpolation === "step" || bpm[i] === bpm[i + 1];
+      if (held2) {
         add2(t, bpm[p]);
         add2(segEnd, bpm[p]);
       } else {
@@ -32745,7 +32878,7 @@ registerProcessor('xen-mic',Capture);`;
       } else break;
     }
     if (i >= 0 && S[i] === end) add2(end, bpm[i]);
-    for (let k = 0; k < n2; k++) if (S[k] >= start && S[k] <= end) knots.push(freeze45({ index: k, t: S[k], bpm: bpm[k], interpolation: m.points[k].interpolation }));
+    for (let k = 0; k < n2; k++) if (S[k] >= start && S[k] <= end) knots.push(freeze46({ index: k, t: S[k], bpm: bpm[k], interpolation: m.points[k].interpolation }));
     const finalKnot = knots.at(-1);
     if (finalKnot?.t === end) add2(end, finalKnot.bpm);
     let lo = Infinity, hi = -Infinity;
@@ -32753,7 +32886,7 @@ registerProcessor('xen-mic',Capture);`;
       lo = Math.min(lo, q2.bpm);
       hi = Math.max(hi, q2.bpm);
     }
-    return freeze45({ path: freeze45(path), knots: freeze45(knots), min: lo, max: hi });
+    return freeze46({ path: freeze46(path), knots: freeze46(knots), min: lo, max: hi });
   }
   function laneRange(...samples) {
     let lo = Infinity, hi = -Infinity;
@@ -32761,8 +32894,8 @@ registerProcessor('xen-mic',Capture);`;
       lo = Math.min(lo, s.min);
       hi = Math.max(hi, s.max);
     }
-    if (!Number.isFinite(lo)) return freeze45({ min: 60, max: 180 });
-    return freeze45({ min: lo / 1.1, max: hi * 1.1 });
+    if (!Number.isFinite(lo)) return freeze46({ min: 60, max: 180 });
+    return freeze46({ min: lo / 1.1, max: hi * 1.1 });
   }
   function bpmToY(bpm, range, top, height) {
     return top + height * (1 - Math.log(bpm / range.min) / Math.log(range.max / range.min));
@@ -34478,7 +34611,7 @@ registerProcessor('xen-mic',Capture);`;
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "21c26a77bfbff0370aba0291fa40d706374c42ff" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "9a32d615b808ac649fd1b13b7d56a7bce90c8bd1" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -35700,9 +35833,9 @@ ${d.actual}`)
         tab.focus();
       }
     }, true);
-    const home2 = () => show(isPhone2() ? null : shown ?? $15("file-menu-tab"));
-    matchMedia("(max-width:600px)").addEventListener("change", home2);
-    home2();
+    const home = () => show(isPhone2() ? null : shown ?? $15("file-menu-tab"));
+    matchMedia("(max-width:600px)").addEventListener("change", home);
+    home();
     return { resize() {
       for (const set2 of sets) if (set2.open) place3(set2);
     } };
@@ -35875,7 +36008,7 @@ ${d.actual}`)
       };
       function button2(text4, by) {
         const b = el9("button", Math.abs(by) > 1 ? "far" : "", text4, { type: "button", "aria-label": label2 + (by < 0 ? " down" : " up") + (Math.abs(by) > 1 ? " by " + Math.abs(by) : "") });
-        let timer = 0, held = false;
+        let timer = 0, held2 = false;
         const stop = () => {
           clearInterval(timer);
           clearTimeout(timer);
@@ -35887,17 +36020,17 @@ ${d.actual}`)
           }
         };
         b.onclick = () => {
-          if (held) {
-            held = false;
+          if (held2) {
+            held2 = false;
             return;
           }
           set2(read2() + by);
         };
         b.onpointerdown = (e) => {
-          held = false;
+          held2 = false;
           if (e.button) return;
           timer = setTimeout(() => {
-            held = true;
+            held2 = true;
             draft = read2();
             timer = setInterval(() => {
               draft = Math.max(min, Math.min(max, draft + by));
@@ -37427,23 +37560,23 @@ ${d.actual}`)
         sync();
         reveal();
       };
-      let timer = 0, held = false;
+      let timer = 0, held2 = false;
       const stop = () => {
         clearTimeout(timer);
         clearInterval(timer);
       };
       if (b.hasAttribute("data-repeat")) b.onpointerdown = (e) => {
         stop();
-        held = false;
+        held2 = false;
         if (!e.button) timer = setTimeout(() => {
-          held = true;
+          held2 = true;
           timer = setInterval(run, REPEAT2);
         }, HOLD3);
       };
       for (const end of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(end, stop);
       b.oncontextmenu = (e) => e.preventDefault();
       onToolTap(b, () => {
-        if (held) held = false;
+        if (held2) held2 = false;
         else run();
       });
     }
@@ -37866,13 +37999,13 @@ ${d.actual}`)
       }
       const aim = svg3("circle", { class: "aim", r: 11, cx: -50, cy: -50 }), big = svg3("text", { class: "big", x: 100, y: 100 }), under = svg3("text", { class: "small", x: 100, y: 124 });
       picture.append(aim, big, under);
-      let held = null;
+      let held2 = null;
       const equal2 = describeSystem(ref)?.family === "equal";
       function move2(e) {
         const b = picture.getBoundingClientRect(), angle = (Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2) / (2 * Math.PI) + 1.25) % 1 * period2, far = (c2) => Math.min(Math.abs(c2 - angle), period2 - Math.abs(c2 - angle));
         const c = steps.reduce((a, b2) => far(b2) < far(a) ? b2 : a);
-        if (c === held) return;
-        held = c;
+        if (c === held2) return;
+        held2 = c;
         const [x, y] = at3(c), just = intervals2.reduce((a, b2) => Math.abs(b2.cents - c) < Math.abs(a.cents - c) ? b2 : a);
         aim.setAttribute("cx", x);
         aim.setAttribute("cy", y);
@@ -37882,20 +38015,20 @@ ${d.actual}`)
       }
       picture.onpointerdown = (e) => {
         picture.setPointerCapture(e.pointerId);
-        held = null;
+        held2 = null;
         move2(e);
       };
       picture.onpointermove = (e) => {
-        if (held !== null) move2(e);
+        if (held2 !== null) move2(e);
       };
       picture.onpointerup = () => {
-        const c = held;
-        held = null;
+        const c = held2;
+        held2 = null;
         if (c) toggle(c);
         else paint2();
       };
       picture.onpointercancel = () => {
-        held = null;
+        held2 = null;
         paint2();
       };
       const circle = el12("div", "circle"), grid = el12("div", "intervals", null, { role: "group", "aria-label": "Intervals over the root" });
@@ -38283,9 +38416,9 @@ ${d.actual}`)
       onKnob(what);
       if (what === "press") pressed = timeStamp;
       else if (what === "release") {
-        const held = pressed !== null && timeStamp - pressed > 4900;
+        const held2 = pressed !== null && timeStamp - pressed > 4900;
         pressed = null;
-        if (held) {
+        if (held2) {
           forget();
           say("disconnected", { reason: "knob" });
         }
@@ -38380,7 +38513,7 @@ ${d.actual}`)
   var LEVELS = [0.55, 0.2, 0.08, 0.04];
   var PART = 0.22;
   var TRACKS = ["#1e4bff", "#1e4bff", "#00d264", "#ff8c00", "#b032ff", "#ff1eb4", "#d2ff00"];
-  function hexLights({ keys, outside = /* @__PURE__ */ new Set() }, marks = [], { held = /* @__PURE__ */ new Set(), brightness = 1 } = {}) {
+  function hexLights({ keys, outside = /* @__PURE__ */ new Set() }, marks = [], { held: held2 = /* @__PURE__ */ new Set(), brightness = 1 } = {}) {
     const lights = new Map(Array.from({ length: BUTTONS }, (_, i) => [i, DARK])), light = (hex2, level) => lightOf(hex2, level * brightness), cache5 = /* @__PURE__ */ new Map();
     const base2 = (hex2, level) => {
       const id4 = hex2 + level;
@@ -38392,7 +38525,7 @@ ${d.actual}`)
       const [hex2, level] = kind2 === "aim" ? [WHITE, 0.75] : kind2 === "down" ? [WHITE, 1] : [kind2 === "chosen" || kind2 === "chord" ? CHOSEN : TRACKS[voice] ?? TRACKS[0], kind2 === "part" ? PART : 1];
       lights.set(key5, light(hex2, level));
     }
-    for (const index of held) if (keys.some((k) => k.index === index)) lights.set(index, light(WHITE, 1));
+    for (const index of held2) if (keys.some((k) => k.index === index)) lights.set(index, light(WHITE, 1));
     return lights;
   }
 
@@ -38496,12 +38629,13 @@ ${d.actual}`)
     });
     const turn2 = button2([icon("M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4"), word("Turn")], "Turn the board a quarter to the right", () => {
       quarters = (quarter() + 1) % 4;
+      route = null;
       draw2();
       arrange();
       tellBoard();
     });
     const fit = button2([icon("M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"), word("Fit")], "Fit the board to the notes, and the piano roll to the board", () => {
-      const shift = reach(now.layout);
+      const shift = ease(now.layout);
       if (now.song) keep2({ ...now.layout, shift }, "Fit the HexBoard to the notes");
       else {
         now.usual = { ...now.usual, shift };
@@ -38572,6 +38706,8 @@ ${d.actual}`)
       lay();
     }
     const reach = (l) => bestHexShift(now.tuning, { root: now.root, ...l }, pitches());
+    const played2 = () => host2.snapshot().realized.events.map((e) => ({ start: e.start, duration: e.duration, pitch: steady(e), voice: trackOf2(e.id) }));
+    const ease = (l) => easiestHexShift(now.tuning, { root: now.root, ...only(l) }, played2().filter((n2) => n2.pitch !== null), { quarters: quarters ?? (l.turned ?? now.layouts[0].turned ? 1 : 0) });
     function reaching() {
       const list3 = pitches(), of = (l) => {
         const b = createHexBoard(now.tuning, { root: now.root, ...only(l), shift: reach(l) });
@@ -38584,7 +38720,7 @@ ${d.actual}`)
       if (!now.tuning) return;
       if (!now.song && !now.usual) {
         const l = kept.get(now.key) ?? reaching();
-        now.usual = { ...only(l), shift: reach(l) };
+        now.usual = { ...only(l), shift: ease(l) };
       }
       const { shift, ...own5 } = now.song ?? now.usual, presets5 = now.layouts.filter((l) => l.id !== "custom"), known = presets5.find((l) => sameHexLayout(l, own5));
       const layout = known ?? { id: "custom", label: "Custom", turned: presets5[0].turned, ...own5 };
@@ -38611,7 +38747,7 @@ ${d.actual}`)
       quarters = null;
       remember();
       const known = now.layouts.find((l) => l.id !== "custom" && sameHexLayout(l, own5));
-      keep2({ ...own5, shift: reach(own5) }, known ? "Change to " + known.label : "Change the HexBoard layout");
+      keep2({ ...own5, shift: ease(layout) }, known ? "Change to " + known.label : "Change the HexBoard layout");
     }
     function move2(by) {
       const shift = now.shift + by * now.tuning.size, own5 = only(now.layout);
@@ -38620,11 +38756,11 @@ ${d.actual}`)
     }
     let route = null, wait = 0;
     function fingers() {
-      const { realized } = host2.snapshot();
+      const { realized, value: { tracks } } = host2.snapshot();
       if (!route) {
-        const notes = realized.events.map((e) => ({ start: e.start, pitch: steady(e) }));
-        route = { realized, keys: hexFingering(notes.filter((n2) => n2.pitch !== null), now.board), none: notes.filter((n2) => n2.pitch === null || !now.board.find(n2.pitch)).length, all: notes.length };
-      } else if (route.realized !== realized && !wait) wait = setTimeout(() => {
+        const notes = played2();
+        route = { realized, tracks, ...hexFingering(notes.filter((n2) => n2.pitch !== null), now.board, { quarters: quarter() }), none: notes.filter((n2) => n2.pitch === null || !now.board.find(n2.pitch)).length, all: notes.length };
+      } else if ((route.realized !== realized || route.tracks !== tracks) && !wait) wait = setTimeout(() => {
         wait = 0;
         route = null;
         paint2();
@@ -38632,7 +38768,7 @@ ${d.actual}`)
       }, 120);
       return route;
     }
-    const best = (note2) => fingers().keys.get(note2.step) ?? note2.keys.reduce((a, b) => {
+    const best = (note2, track2) => fingers().voices.get(track2)?.get(note2.step) ?? fingers().keys.get(note2.step) ?? note2.keys.reduce((a, b) => {
       const far = (i) => {
         const k = now.keys.get(i);
         return Math.hypot(k.x, k.y);
@@ -38712,7 +38848,7 @@ ${d.actual}`)
       return { y, frame: frame3, perPixel: g.view.range / (g.plot.height / g.pixel.y), top: y(g.view.low + g.view.range), bottom: y(g.view.low) };
     }
     function middleOf({ perPixel, top, bottom }) {
-      const { view: { low } } = roll2.geometry(), high = low + (bottom - top) * perPixel, xs = [...fingers().keys].filter(([step]) => {
+      const { view: { low } } = roll2.geometry(), high = low + (bottom - top) * perPixel, xs = [...fingers().voices.values()].flatMap((m) => [...m]).filter(([step]) => {
         const p = now.board.notes.find((n2) => n2.step === step).pitch;
         return p >= low && p <= high;
       }).map(([, index]) => picture.spots.get(index).x);
@@ -38723,17 +38859,17 @@ ${d.actual}`)
       if (!on || !picture || stale || !now?.board) return;
       const r2 = scaled = rollScale();
       if (!r2 || !r2.frame.width) return;
-      const { across, down } = picture;
+      const { across: across2, down } = picture;
       let scale2, x, y, width = r2.frame.width;
       if (levelled()) {
         scale2 = now.board.rise.cents / r2.perPixel;
-        width = Math.max(width, scale2 * (across[1] - across[0]));
+        width = Math.max(width, scale2 * (across2[1] - across2[0]));
         y = r2.y(now.middle);
       } else {
-        scale2 = Math.min(width / (across[1] - across[0]), r2.frame.height / (down[1] - down[0]));
+        scale2 = Math.min(width / (across2[1] - across2[0]), r2.frame.height / (down[1] - down[0]));
         y = (r2.frame.height - scale2 * (down[0] + down[1])) / 2;
       }
-      x = (width - scale2 * (across[0] + across[1])) / 2;
+      x = (width - scale2 * (across2[0] + across2[1])) / 2;
       const at3 = "translate(" + x.toFixed(2) + " " + y.toFixed(2) + ") scale(" + (scale2 / UNIT).toFixed(5) + ")";
       if (placed !== at3 || picture.scale !== scale2) {
         placed = at3;
@@ -38755,12 +38891,19 @@ ${d.actual}`)
     function voiceOf(id4) {
       const { tracks } = host2.snapshot().value;
       if (!voices || voices.tracks !== tracks) {
-        const list3 = readTracks(tracks), numbers = trackVoices(list3), of = /* @__PURE__ */ new Map(), number7 = (t) => Number(numbers.get(t.id) ?? 0);
-        for (const t of list3.slice(1)) for (const e of t.events ?? []) if (!of.has(e)) of.set(e, number7(t));
-        voices = { tracks, of, first: number7(list3[0]) };
+        const list3 = readTracks(tracks), numbers = trackVoices(list3), of = /* @__PURE__ */ new Map(), own5 = /* @__PURE__ */ new Map(), number7 = (t) => Number(numbers.get(t.id) ?? 0);
+        for (const t of list3.slice(1)) for (const e of t.events ?? []) if (!of.has(e)) {
+          of.set(e, number7(t));
+          own5.set(e, t.id);
+        }
+        voices = { tracks, of, own: own5, first: number7(list3[0]), main: list3[0].id };
       }
       return voices.of.get(id4) ?? voices.first;
     }
+    const trackOf2 = (id4) => {
+      voiceOf(id4);
+      return voices.own.get(id4) ?? voices.main;
+    };
     let part = null;
     function parts() {
       const { value: value2, realized } = host2.snapshot(), { start, span } = roll2.view, { keys } = fingers(), own5 = track().id, at3 = [realized, value2.tracks, keys, start, span, own5];
@@ -38770,8 +38913,8 @@ ${d.actual}`)
           if (e.start >= start + span || e.start + e.duration <= start) continue;
           const pitch = steady(e), note2 = pitch === null ? null : noteAt(pitch);
           if (!note2) continue;
-          const voice2 = voiceOf(e.id);
-          if (!list3.has(note2.step) || voice2 === mine) list3.set(note2.step, { note: note2, kind: "part", voice: voice2, key: best(note2) });
+          const voice2 = voiceOf(e.id), key5 = best(note2, trackOf2(e.id));
+          if (!list3.has(key5) || voice2 === mine) list3.set(key5, { note: note2, kind: "part", voice: voice2, key: key5 });
         }
         part = { at: at3, list: [...list3.values()] };
       }
@@ -38779,11 +38922,13 @@ ${d.actual}`)
     }
     function marks() {
       const { realized } = host2.snapshot(), out = /* @__PURE__ */ new Map(), { selection: selection3 } = roll2, INK = { down: "var(--text)", aim: "var(--text)", chosen: "var(--selected)", chord: "var(--selected)" };
-      const add2 = (pitch, kind2, { key: key5, voice: voice2, from: from2 } = {}) => {
+      const add2 = (pitch, kind2, { key: key5, voice: voice2, from: from2, id: id4 } = {}) => {
         const note2 = pitch === null ? null : noteAt(pitch);
-        if (note2 && !out.has(note2.step)) out.set(note2.step, { note: note2, kind: kind2, color: INK[kind2] ?? colour(voice2), voice: voice2, from: from2, key: key5 ?? best(note2) });
+        if (!note2) return;
+        const own5 = key5 ?? best(note2, id4 === void 0 ? void 0 : trackOf2(id4)), there2 = out.get(note2.step), at3 = there2 && id4 !== void 0 && there2.kind === kind2 && there2.key !== own5 ? note2.step + " " + own5 : note2.step;
+        if (!out.has(at3)) out.set(at3, { note: note2, kind: kind2, color: INK[kind2] ?? colour(voice2), voice: voice2, from: from2, key: own5 });
       };
-      for (const index of held.keys()) add2(now.keys.get(index)?.pitch ?? null, "down", { key: index });
+      for (const index of held2.keys()) add2(now.keys.get(index)?.pitch ?? null, "down", { key: index });
       for (const index of asked?.keys ?? []) {
         const k = now.keys.get(index);
         if (k) {
@@ -38795,10 +38940,10 @@ ${d.actual}`)
         }
       }
       if (selection3.size) {
-        for (const e of realized.events) if (selection3.has(e.id)) add2(steady(e), "chosen", { from: e.start });
+        for (const e of realized.events) if (selection3.has(e.id)) add2(steady(e), "chosen", { from: e.start, id: e.id });
       }
       const when = playing() ? time2 : aim ? aim.time : selection3.size || asked ? null : time2;
-      if (when !== null) for (const e of sounding(when)) add2(steady(e), "now", { voice: voiceOf(e.id), from: e.start });
+      if (when !== null) for (const e of sounding(when)) add2(steady(e), "now", { voice: voiceOf(e.id), from: e.start, id: e.id });
       const near2 = over !== null ? now.keys.get(over) ?? null : aim && aim.pitch !== null ? noteAt(aim.pitch, true) : null, there = near2 && out.get(near2.step);
       if (there) there.at = true;
       else if (near2) add2(near2.pitch, "aim", over !== null ? { key: over } : {});
@@ -38808,7 +38953,7 @@ ${d.actual}`)
       if (!live() || !now?.board) return;
       ran = playing();
       marked = marks();
-      const others = parts(), seen2 = others.map((m) => m.key + " " + m.voice).join(), key5 = [ran, ...held.keys(), ...marked.map((m) => [m.note.step, m.kind, m.color, m.key, m.from, m.at].join()), seen2].join(";");
+      const others = parts(), seen2 = others.map((m) => m.key + " " + m.voice).join(), key5 = [ran, ...held2.keys(), ...marked.map((m) => [m.note.step, m.kind, m.color, m.key, m.from, m.at].join()), seen2].join(";");
       if (key5 === shown) return;
       shown = key5;
       shine();
@@ -38823,7 +38968,8 @@ ${d.actual}`)
         picture.seen = seen2;
         picture.others.replaceChildren(...others.map((m) => mark(m.key, "main part", colour(m.voice), 0.52)));
       }
-      picture.marks.replaceChildren(...marked.flatMap((m) => m.note.keys.map((index) => mark(index, (index === m.key ? "main " : "copy ") + m.kind + (m.at ? " at" : ""), m.color, index === m.key ? 0.55 : 0.5))));
+      const mains = new Set(marked.map((m) => m.key));
+      picture.marks.replaceChildren(...marked.flatMap((m) => m.note.keys.filter((index) => index === m.key || !mains.has(index)).map((index) => mark(index, (index === m.key ? "main " : "copy ") + m.kind + (m.at ? " at" : ""), m.color, index === m.key ? 0.55 : 0.5))));
       said.textContent = describe(marked.find((m) => m.kind === "down") ?? marked.find((m) => m.at || m.kind === "aim"));
       drawLines();
       guides.redraw();
@@ -38967,7 +39113,7 @@ ${d.actual}`)
         panel.style.setProperty("--hex-head", head + "px");
         panel.dataset.short = String(head < 54);
         panel.style.setProperty("--hex-foot", own6.bottom - canvas2.bottom + g.margins.bottom + "px");
-        const most = wide * 0.56, { across, down } = picture ?? { across: [-6, 6], down: [-6, 6] }, full = plot / (down[1] - down[0]), span = across[1] - across[0], each = now?.board?.rise ? now.board.rise.cents / (now.tuning.period / now.tuning.size) : 0;
+        const most = wide * 0.56, { across: across2, down } = picture ?? { across: [-6, 6], down: [-6, 6] }, full = plot / (down[1] - down[0]), span = across2[1] - across2[0], each = now?.board?.rise ? now.board.rise.cents / (now.tuning.period / now.tuning.size) : 0;
         const scale2 = Math.min(full, Math.max((most - 12) / span, levelled() ? plot * each / (LINES + 6) : 0)), wanted2 = Math.round(clamp4(scale2 * span + 12, Math.min(300, most), most));
         resize2(wanted2);
         if (fit2 && picture && levelled()) {
@@ -39074,25 +39220,25 @@ ${d.actual}`)
         remember();
       }
     };
-    const pointers = /* @__PURE__ */ new Map(), held = /* @__PURE__ */ new Map();
+    const pointers = /* @__PURE__ */ new Map(), held2 = /* @__PURE__ */ new Map();
     let asleep = false, shifted = false;
     const keyUnder = (e) => {
       const n2 = document.elementFromPoint(e.clientX, e.clientY)?.closest?.(".hex-key");
       return n2 && view.contains(n2) ? Number(n2.dataset.key) : null;
     };
     function press(index, real = false) {
-      if (index === null || held.has(index) || !now?.keys?.has(index)) return;
+      if (index === null || held2.has(index) || !now?.keys?.has(index)) return;
       const v = voice(pitchToHz(now.keys.get(index).pitch));
       asleep ||= !v;
-      held.set(index, { voice: v, stays: false });
-      onKeys([...held.keys()], { key: index, real });
+      held2.set(index, { voice: v, stays: false });
+      onKeys([...held2.keys()], { key: index, real });
     }
     function settle(shiftKey = shifted, show2 = paint2) {
-      for (const [index, h2] of held) {
+      for (const [index, h2] of held2) {
         h2.stays = shiftKey && (h2.stays || [...pointers.values()].includes(index));
         if (!h2.stays && ![...pointers.values()].includes(index)) {
           h2.voice?.finish();
-          held.delete(index);
+          held2.delete(index);
         }
       }
       show2();
@@ -39157,12 +39303,12 @@ ${d.actual}`)
     addEventListener("keyup", (e) => {
       if (e.key === "Shift") {
         shifted = false;
-        if (held.size) settle();
+        if (held2.size) settle();
       }
     });
     addEventListener("blur", () => {
       shifted = false;
-      if (held.size) release();
+      if (held2.size) release();
     });
     view.addEventListener("contextmenu", (e) => e.preventDefault());
     view.addEventListener("wheel", (e) => {
@@ -39189,7 +39335,7 @@ ${d.actual}`)
       });
     }
     function shine(force = false) {
-      if (device.connected) device.show(hexLights(now?.board ? { keys: now.board.keys, outside: now.outside } : { keys: [] }, [...marked, ...now?.board ? parts() : []], { held: new Set(held.keys()), brightness }), { force });
+      if (device.connected) device.show(hexLights(now?.board ? { keys: now.board.keys, outside: now.outside } : { keys: [] }, [...marked, ...now?.board ? parts() : []], { held: new Set(held2.keys()), brightness }), { force });
     }
     async function connect() {
       if (device.connected) {
@@ -39322,7 +39468,7 @@ ${d.actual}`)
       },
       /** The pitches of the keys that are held down, on the picture or on a real board. */
       get pressed() {
-        return [...held.keys()].map((index) => now?.keys?.get(index)?.pitch).filter((p) => p !== void 0);
+        return [...held2.keys()].map((index) => now?.keys?.get(index)?.pitch).filter((p) => p !== void 0);
       },
       /** The playhead is at a time, in seconds. */
       position(seconds3) {
@@ -39379,7 +39525,7 @@ ${d.actual}`)
     };
     let book = null, base2 = null, shown = false, need = [], at3 = { root: 0, shape: null, place: 0 }, picked = [], source = "", fresh = true, armed = false, idle = false, unasked = false, opened = /* @__PURE__ */ new Set();
     const chord3 = () => book.byId.get(S.chord) ?? book.chords[0];
-    let raters = {}, rated2 = /* @__PURE__ */ new Map(), shapes2 = /* @__PURE__ */ new Map(), grades = /* @__PURE__ */ new Map();
+    let raters = {}, rated = /* @__PURE__ */ new Map(), shapes = /* @__PURE__ */ new Map(), grades = /* @__PURE__ */ new Map();
     const degreeOf = (place3) => base2.tuning.chain.places.indexOf(place3), placeOf = (index) => base2.tuning.chain.places[base2.keys.get(index).degree];
     function readBoard() {
       const b = hexBoard2.board, next = b ? chordCatalogue(b.ref, b.scale) : null;
@@ -39392,16 +39538,16 @@ ${d.actual}`)
       const lies = base2?.quarters === b.quarters;
       book = next;
       base2 = { ...b, keys: new Map(b.board.keys.map((k) => [k.index, k])) };
-      shapes2 = /* @__PURE__ */ new Map();
+      shapes = /* @__PURE__ */ new Map();
       grades = /* @__PURE__ */ new Map();
       if (!lies) {
-        rated2 = /* @__PURE__ */ new Map();
+        rated = /* @__PURE__ */ new Map();
         for (const hand of ["L", "R"]) {
           const own5 = createHandRater({ hand, rotation: b.quarters });
           raters[hand] = { rotation: own5.rotation, rate(keys) {
             const id4 = hand + keys.map((k) => k.right - keys[0].right + "," + (k.up - keys[0].up)).join(" ");
-            if (!rated2.has(id4)) rated2.set(id4, own5.rate(keys));
-            return rated2.get(id4);
+            if (!rated.has(id4)) rated.set(id4, own5.rate(keys));
+            return rated.get(id4);
           } };
         }
       }
@@ -39412,8 +39558,8 @@ ${d.actual}`)
     }
     function shapesOf(c, root) {
       const id4 = c.id + " " + root;
-      if (!shapes2.has(id4)) shapes2.set(id4, hexChordShapes(base2.board, chordPlaces(c, root).map(degreeOf)).map((s) => ({ ...s, grades: gradeOf2(s.keys) })));
-      return shapes2.get(id4);
+      if (!shapes.has(id4)) shapes.set(id4, hexChordShapes(base2.board, chordPlaces(c, root).map(degreeOf)).map((s) => ({ ...s, grades: gradeOf2(s.keys) })));
+      return shapes.get(id4);
     }
     const strain = (s, hand) => s.grades[hand]?.strain ?? Infinity, easiest = (list4, hand) => [...list4].sort((a, b) => strain(a, hand) - strain(b, hand));
     const good = (g) => g === "A" || g === "B";
@@ -40032,13 +40178,13 @@ ${d.actual}`)
       } else if (shown && was !== base2.board) {
         picked = [];
         fresh = true;
-        idle = unasked = quiet2;
+        idle = unasked = quiet2 || unasked;
         reveal = true;
         const c = chord3(), roots = chordRoots(book, c);
         at3 = { root: roots.includes(at3.root) ? at3.root : usualRoot(c), shape: null, place: 0, own: null };
         middle();
         paint2();
-        if (quiet2) hexBoard2.ask(null);
+        if (unasked) hexBoard2.ask(null);
         else light();
       }
       first = false;
@@ -41852,7 +41998,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("21c26a77bfbff0370aba0291fa40d706374c42ff", () => {
+    watchDeployment("9a32d615b808ac649fd1b13b7d56a7bce90c8bd1", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || !$21("reference-editor").hidden || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();

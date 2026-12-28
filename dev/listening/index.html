@@ -3750,7 +3750,6 @@
     return Math.max(Math.abs(right), Math.abs(up), Math.abs(right + up));
   };
   var SECOR = freeze14([1200 * 3 / 31, 1200 * 4 / 41]);
-  var home = HEX_KEYS.find((k) => k.index === MIDDLE);
   var WIDEST = Math.max(...HEX_KEYS.flatMap((a) => HEX_KEYS.map((b) => apart(a, b))));
 
   // node_modules/xencore/packages/xen-project/miracle-chords.mjs
@@ -3762,6 +3761,10 @@
   var INTERVALS = freeze15(["3/2", "5/4", "6/5", "7/4", "7/6", "7/5", "9/8", "9/5", "9/7", "11/8", "11/6", "11/10", "11/7", "11/9", "15/8", "15/11"]);
   var mapping = catalogMapping("miracle11");
   var basis = createPrimeBasis([2n, 3n, 5n, 7n, 11n]);
+
+  // node_modules/xencore/packages/xen-project/hex-fingering.mjs
+  var HOME = HEX_KEYS.find((k) => !k.right && !k.up);
+  var KEYS2 = new Map(HEX_KEYS.map((k) => [k.index, k]));
 
   // node_modules/xencore/packages/xen-project/hand-model.mjs
   var FINGER_NAMES = Object.freeze(["Thumb", "Index", "Middle", "Ring", "Little"]);
