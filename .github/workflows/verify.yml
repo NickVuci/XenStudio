@@ -1,10 +1,6 @@
 name: Verify XenStudio
 # check:      Node tests, the site build and one short look at the built app in Chrome. About a minute.
-#             A push to main waits for this and nothing else.
-# site:       on main and dev, builds both branches: main for the root, dev for the folder dev/ in it.
-# publish:    puts that live: main at https://nickvuci.github.io/XenStudio/, where lessons open it too, and dev at
-#             https://nickvuci.github.io/XenStudio/dev/ to try. GitHub replaces the whole site each time, so a push to
-#             either branch builds both. The github-pages environment has to allow dev, under Settings > Environments.
+# It publishes nothing: .github/publish-pages.sh puts main and dev live (AGENTS.md, Ship).
 # What is strict has been tested before it gets here, in XenCore, XenSound and XenRoll. Every panel, and other
 # browsers, are looked at every night, and when the libraries move: nightly.yml.
 on:
@@ -41,65 +37,3 @@ jobs:
           name: xenstudio
           path: dist/xenstudio/
           if-no-files-found: error
-
-  site:
-    needs: check
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    env:
-      PLAYWRIGHT_CHANNEL: chrome
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref == 'refs/heads/main' && github.sha || 'refs/heads/main' }}
-          path: main
-          persist-credentials: false
-      - uses: actions/checkout@v4
-        continue-on-error: true   # there may be no dev branch
-        with:
-          ref: ${{ github.ref == 'refs/heads/dev' && github.sha || 'refs/heads/dev' }}
-          path: dev
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: '*/package-lock.json'
-      # Each page has to know its own commit, not the one that started this run.
-      - name: main, for the root
-        working-directory: main
-        run: |
-          export GITHUB_SHA=$(git rev-parse HEAD)
-          npm ci && npm test && npm run build:site && npm run test:smoke
-      - name: dev, for the folder dev/
-        id: preview
-        continue-on-error: true   # a broken preview never keeps main from going live
-        run: |
-          cd dev
-          export GITHUB_SHA=$(git rev-parse HEAD)
-          npm ci && npm test && npm run build:site && npm run test:smoke
-      - name: Both in one site
-        run: |
-          mv main/dist/pages site
-          test ! -e site/dev
-          if [ "${{ steps.preview.outcome }}" = success ]; then mv dev/dist/pages site/dev; fi
-          head site/version.txt site/dev/version.txt || true
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site/
-
-  publish:
-    needs: site
-    concurrency:
-      group: pages
-    runs-on: ubuntu-24.04
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
