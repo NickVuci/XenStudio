@@ -3733,35 +3733,35 @@
   ]);
   var CHORD_INTERVALS = freeze13(["9/8", "7/6", "6/5", "11/9", "5/4", "9/7", "4/3", "11/8", "7/5", "3/2", "8/5", "5/3", "7/4", "9/5", "15/8", "2/1"]);
 
-  // node_modules/xencore/packages/xen-project/miracle-chords.mjs
-  var MIRACLE_KINDS = Object.freeze(["otonal", "utonal", "ambitonal", "marvel", "keenanismic", "swetismic", "werckismic", "rastmic", "undecimal marvel", "jove", "prodigy", "portent", "miracle"]);
-  var MIRACLE_COMMAS = Object.freeze(["225/224", "243/242", "385/384", "441/440", "540/539"]);
-
-  // node_modules/xencore/packages/xen-project/chord-catalogue-model.mjs
-  var freeze14 = Object.freeze;
-  var INTERVALS = freeze14(["3/2", "5/4", "6/5", "7/4", "7/6", "7/5", "9/8", "9/5", "9/7", "11/8", "11/6", "11/10", "11/7", "11/9", "15/8", "15/11"]);
-  var mapping = catalogMapping("miracle11");
-  var basis = createPrimeBasis([2n, 3n, 5n, 7n, 11n]);
-  var SECOR = [1200 * 3 / 31, 1200 * 4 / 41];
-
   // node_modules/xencore/packages/xen-project/hexboard-model.mjs
-  var freeze15 = Object.freeze;
+  var freeze14 = Object.freeze;
   var TALL = Math.sqrt(3) / 2;
   var MIDDLE = 65;
   function place(index2) {
     const row = Math.floor(index2 / 10), column = index2 % 10, half = 2 * column + (row & 1);
     return { row, column, half };
   }
-  var HEX_KEYS = freeze15(Array.from({ length: 140 }, (_, index2) => index2).filter((index2) => index2 % 20).map((index2) => {
+  var HEX_KEYS = freeze14(Array.from({ length: 140 }, (_, index2) => index2).filter((index2) => index2 % 20).map((index2) => {
     const at2 = place(index2), from = place(MIDDLE), up = from.row - at2.row, right = (at2.half - from.half - up) / 2;
-    return freeze15({ index: index2, row: at2.row, column: at2.column, right, up, x: right + up / 2, y: up * TALL });
+    return freeze14({ index: index2, row: at2.row, column: at2.column, right, up, x: right + up / 2, y: up * TALL });
   }));
   var apart = (a, b) => {
     const right = b.right - a.right, up = b.up - a.up;
     return Math.max(Math.abs(right), Math.abs(up), Math.abs(right + up));
   };
+  var SECOR = freeze14([1200 * 3 / 31, 1200 * 4 / 41]);
   var home = HEX_KEYS.find((k) => k.index === MIDDLE);
   var WIDEST = Math.max(...HEX_KEYS.flatMap((a) => HEX_KEYS.map((b) => apart(a, b))));
+
+  // node_modules/xencore/packages/xen-project/miracle-chords.mjs
+  var MIRACLE_KINDS = Object.freeze(["otonal", "utonal", "ambitonal", "marvel", "keenanismic", "swetismic", "werckismic", "rastmic", "undecimal marvel", "jove", "prodigy", "portent", "miracle"]);
+  var MIRACLE_COMMAS = Object.freeze(["225/224", "243/242", "385/384", "441/440", "540/539"]);
+
+  // node_modules/xencore/packages/xen-project/chord-catalogue-model.mjs
+  var freeze15 = Object.freeze;
+  var INTERVALS = freeze15(["3/2", "5/4", "6/5", "7/4", "7/6", "7/5", "9/8", "9/5", "9/7", "11/8", "11/6", "11/10", "11/7", "11/9", "15/8", "15/11"]);
+  var mapping = catalogMapping("miracle11");
+  var basis = createPrimeBasis([2n, 3n, 5n, 7n, 11n]);
 
   // node_modules/xencore/packages/xen-project/hand-model.mjs
   var FINGER_NAMES = Object.freeze(["Thumb", "Index", "Middle", "Ring", "Little"]);
