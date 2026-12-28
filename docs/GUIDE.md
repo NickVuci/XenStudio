@@ -29,7 +29,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 - To change a chord that is there, tap **Change** at the one you just added, or tap any chord and then the line, and pick another. **Build** puts notes in or takes them out one at a time: tap an interval, or slide around the circle of steps and let go. It stays open until you tap the line or the notes. With a chord selected, a tap beside it adds the next one.
 - The bottom bar has undo, playback, **Erase** and the drawing tool. The drawing button shows the tool in hand: hold it and slide up, or tap it, for **Chord**, for **Curve**, or for **Select**, which draws a box around notes.
 - Two fingers pan and zoom. **View → Bars** brings back the bars that do the same, and the exact ends of the view.
-- **More → HexBoard** puts a [HexBoard](#hexboard) under the notes. In the full view it is as wide as the screen. With Miracle, the button at the end of the row of tunings opens its [chords](#chords) over the notes.
+- **More → HexBoard** puts a [HexBoard](#hexboard) under the notes. In the full view it is as wide as the screen. With Miracle, the button at the end of the row of tunings opens its [chords](#chords) over the notes. **More → Practice** is for [practising](#practice) with your fingers on the picture. Its **Options** fold away.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
 
 ## Notes
@@ -113,6 +113,19 @@ If playback stutters, choose another profile under **More → Playback profile**
 - **On the roll.** **Add at playhead** puts in the shape that you see, a beat long, and moves the playhead on, so the next chord follows it. **Draw it** hands the chord to the drawing tool.
 - **Order.** **Just** chords are ratios of whole numbers, and **Tempered** ones exist only because Miracle leaves out small differences, which are named. **Sort by** groups them by the first interval they have out of 3/2, 5/4, 6/5 and so on, with the chord they grow from, by kind, by number of notes or by the scale they first fit. **More filters** has the number of notes, the grade, and intervals that a chord must have. **All of Miracle** has the ones that need a longer chain too.
 - **Fingers.** **L**, **R** and **L+R** grade a chord for the left hand, the right and both: **A** easy, **B** fair, **C** a stretch, **D** awkward, on the layout you have. Choose a hand to see which finger goes where, or **Ratios** for the notes. From six notes up it takes two hands. The grades come from an estimate of a typical adult hand, and nobody has tested them on an instrument, so trust your own hands first.
+
+### Practice
+
+**Practice**, beside **HexBoard**, is for learning a piece on the board. It lights what to play in the colours of the tracks: bright for the keys to press, and dim for the ones after them. A key that you press by mistake is red. It works with a real HexBoard, and with the mouse or fingers on the picture.
+
+- **Step by step** has no clock. The board waits until all the keys of a step are down and no wrong one is, and goes on. **Hear it** plays the step, and **Back** and **Skip** move. At the end it says how many steps were right at the first try, and is ready to go again.
+- **In time** plays the piece after about a bar of clicks, from 20 to 150% of its speed, without the notes that are yours. A press within 40 ms of its note is on time, and up to 130 ms off it counts for less. Wrong keys count against you, and the same key twice doesn't.
+- **What to play.** Choose the tracks: one is one hand, and the piece plays the others in time. **Whole piece** or **Selected notes** is the part. Select notes on the piano roll before you open it, or while it is open.
+- **Click** goes on after the count-in, **Hear my notes** has the piece play yours as well, and **Repeat** begins again after each run. **Lights** can also show only the keys to press now, or none, to play from the notes.
+- **How it went.** A grade from **A** to **D**, what you missed, how late or early you are on average, and each hand on its own. The notes on the roll are gold, or red and broken where you missed them. Below is what may help: the weakest bar to practise by itself, another speed, or **Allow for 30 ms** when you are always as late, which may be the sound and not you. This browser remembers your best run of each piece.
+- **From the board.** Press its knob to hear the step, or to start and stop. Turn it for another step, or for the speed.
+
+Nothing in the piece changes, and **Done** goes back to it.
 
 ## Recording
 

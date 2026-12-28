@@ -41,14 +41,16 @@ const only=({right,upRight,chain})=>({right,upRight,...(chain===undefined?{}:{ch
 const steady=e=>e.pitchCurve.every(k=>Math.abs(k.pitch-e.pitchCurve[0].pitch)<.01)?e.pitchCurve[0].pitch:null;
 
 /**
- * `track()` is the active track, and `playing()` whether the piece plays. `voice(hz)` starts a note of that track, or is
- * null while sound is off. `warm()` gets its instrument ready, and `wake()` turns sound on from a tap. `onEdit(label)`
+ * `track()` is the active track, and `playing()` whether the piece plays. `voice(hz,track)` starts a note of a track, or of
+ * that one without its id, or is null while sound is off. `warm()` gets its instrument ready, and `wake()` turns sound on from a tap. `onEdit(label)`
  * follows a change to the song, `onSeek(seconds)` moves the playhead, and `onPlay()` starts or pauses the piece.
  *
  * `onBoard()` says that the tuning, the layout or the way the board lies has changed, and `onKeys(keys,{key,real})` which keys
- * are down once a `key` has just been pressed, on the picture or on a real board.
+ * are down once a `key` has just been pressed, on the picture or on a real board. `onPlayed({key,step,down,time})` says each
+ * key that goes down or up while there is a cue, with the time in the page's milliseconds. `onTurn(by)` can take the turns of a
+ * real board's knob, and then returns true.
  */
-export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,onEdit,onSeek,onPlay,onBoard=()=>{},onKeys=()=>{}}){
+export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,onEdit,onSeek,onPlay,onBoard=()=>{},onKeys=()=>{},onPlayed=()=>{},onTurn=()=>false}){
  const toggle=document.getElementById('hex-toggle'),check=document.getElementById('hex-check'),panel=document.getElementById('hex-board'),shell=document.getElementById('plot-shell'),area=shell.parentElement;
  let on=false,open=false,beside=true,roomy=false,apart=false,level=true,quarters=null,height=null,brightness=1;
  const kept=new Map();   // the layout that was chosen last for each kind of tuning, in any song
@@ -99,6 +101,8 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  // ---- What is on the board ----------------------------------------------------------------
  // `now` is the tuning, its layouts, the one in use and the board it makes, or null when there is no tuning to lay out.
  let now=null,seen=null,stale=false,wanted=false,asked=null;   // `asked` are the keys of a chord that is to be shown
+ // While someone practises: the ids of the notes to play `now` and of those that come `next`, and the keys that are `wrong`.
+ let cue=null;
  let telling=0;const tellBoard=()=>{telling||=setTimeout(()=>{telling=0;onBoard();});};
  const pitches=()=>host.snapshot().realized.events.map(steady).filter(p=>p!==null);
  /** How many of these pitches are steps of a tuning, wherever they are. */
@@ -261,11 +265,11 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  /** Every note on the screen, by the key to use for it. Where two tracks share a key it is the one in hand's. */
  let part=null;
  function parts(){
-  const {value,realized}=host.snapshot(),{start,span}=roll.view,{keys}=fingers(),own=track().id,at=[realized,value.tracks,keys,start,span,own];
+  const {value,realized}=host.snapshot(),{start,span}=roll.view,{keys}=fingers(),own=track().id,at=[realized,value.tracks,keys,start,span,own,cue];
   if(!part||part.at.some((x,i)=>x!==at[i])){
    const list=new Map(),mine=Number(trackVoices(readTracks(value.tracks)).get(own)??0);
    for(const e of realized.events){
-    if(e.start>=start+span||e.start+e.duration<=start)continue;const pitch=steady(e),note=pitch===null?null:noteAt(pitch);if(!note)continue;
+    if(cue?!cue.next.has(e.id):e.start>=start+span||e.start+e.duration<=start)continue;const pitch=steady(e),note=pitch===null?null:noteAt(pitch);if(!note)continue;
     const voice=voiceOf(e.id),key=best(note,trackOf(e.id));if(!list.has(key)||voice===mine)list.set(key,{note,kind:'part',voice,key});
    }
    part={at,list:[...list.values()]};
@@ -277,12 +281,13 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   * note begins, and `at` says that the pointer is on it.
   */
  function marks(){
-  const {realized}=host.snapshot(),out=new Map(),{selection}=roll,INK={down:'var(--text)',aim:'var(--text)',chosen:'var(--selected)',chord:'var(--selected)'};
+  const {realized}=host.snapshot(),out=new Map(),{selection}=roll,INK={down:'var(--text)',wrong:'var(--alert)',aim:'var(--text)',chosen:'var(--selected)',chord:'var(--selected)'};
   const add=(pitch,kind,{key,voice,from,id}={})=>{
    const note=pitch===null?null:noteAt(pitch);if(!note)return;const own=key??best(note,id===undefined?undefined:trackOf(id)),there=out.get(note.step),at=there&&id!==undefined&&there.kind===kind&&there.key!==own?note.step+' '+own:note.step;
    if(!out.has(at))out.set(at,{note,kind,color:INK[kind]??colour(voice),voice,from,key:own});
   };
-  for(const index of held.keys())add(now.keys.get(index)?.pitch??null,'down',{key:index});
+  for(const index of held.keys())add(now.keys.get(index)?.pitch??null,cue?.wrong.has(index)?'wrong':'down',{key:index});
+  if(cue){for(const e of realized.events)if(cue.now.has(e.id))add(steady(e),'now',{voice:voiceOf(e.id),from:e.start,id:e.id});return [...out.values()];}
   for(const index of asked?.keys??[]){const k=now.keys.get(index);if(k){add(k.pitch,'chord',{key:index});if(index===asked.root){const m=out.get(k.step);if(m.kind==='chord')m.at=true;}}}
   if(selection.size)for(const e of realized.events)if(selection.has(e.id))add(steady(e),'chosen',{from:e.start,id:e.id});
   // At rest, the notes under the pointer are what is asked about, or else the chosen ones, or else those at the playhead.
@@ -438,12 +443,14 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  // Each finger or the mouse holds the key it is on, and slides to the next. With Shift, keys stay down until it is let go.
  const pointers=new Map(),held=new Map();let asleep=false,shifted=false;
  const keyUnder=e=>{const n=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.hex-key');return n&&view.contains(n)?Number(n.dataset.key):null;};
- function press(index,real=false){
-  if(index===null||held.has(index)||!now?.keys?.has(index))return;const v=voice(pitchToHz(now.keys.get(index).pitch));asleep||=!v;held.set(index,{voice:v,stays:false});
-  onKeys([...held.keys()],{key:index,real});
+ function press(index,real=false,time=performance.now()){
+  if(index===null||held.has(index)||!now?.keys?.has(index))return;const {pitch,step}=now.keys.get(index),v=voice(pitchToHz(pitch),cue?cueTrack(step):undefined);asleep||=!v;held.set(index,{voice:v,stays:false});
+  if(cue)onPlayed({key:index,step,down:true,time});else onKeys([...held.keys()],{key:index,real});
  }
- function settle(shiftKey=shifted,show=paint){
-  for(const [index,h] of held){h.stays=shiftKey&&(h.stays||[...pointers.values()].includes(index));if(!h.stays&&![...pointers.values()].includes(index)){h.voice?.finish();held.delete(index);}}
+ /** The track whose note a key plays while someone practises, among those that are due. */
+ function cueTrack(step){for(const ids of [cue.now,cue.next])for(const id of ids){const e=host.snapshot().realized.events.find(x=>x.id===id),pitch=e?steady(e):null;if(pitch!==null&&noteAt(pitch)?.step===step)return trackOf(id);}}
+ function settle(shiftKey=shifted,show=paint,time=performance.now()){
+  for(const [index,h] of held){h.stays=shiftKey&&(h.stays||[...pointers.values()].includes(index));if(!h.stays&&![...pointers.values()].includes(index)){h.voice?.finish();held.delete(index);if(cue)onPlayed({key:index,step:now?.keys?.get(index)?.step,down:false,time});}}
   show();
  }
  /** Let go of what is held on the picture. A real board says itself when its keys come up. */
@@ -478,14 +485,14 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  // ---- A real board ------------------------------------------------------------------------------
  // Its keys are held like fingers on the picture, and its lights show what is marked there.
  const live=()=>on||wanted||device.connected;
- const device=createHexDevice({onStatus:connection,pages:globalThis.BroadcastChannel?new BroadcastChannel('xenstudio-hexboard'):null,onKnob:what=>({press:onPlay,down:()=>walk(1),up:()=>walk(-1)})[what]?.(),onKey(index,down){
-  if(live()&&!now)read();if(down){pointers.set('board '+index,index);press(index,true);}else pointers.delete('board '+index);settle(shifted,soon);
+ const device=createHexDevice({onStatus:connection,pages:globalThis.BroadcastChannel?new BroadcastChannel('xenstudio-hexboard'):null,onKnob:what=>({press:onPlay,down:()=>onTurn(1)||walk(1),up:()=>onTurn(-1)||walk(-1)})[what]?.(),onKey(index,down,time){
+  if(live()&&!now)read();if(down){pointers.set('board '+index,index);press(index,true,time);}else pointers.delete('board '+index);settle(shifted,soon,time);
  }});
  // The keys of a chord come one after another. They all sound before anything is drawn.
  let again=0,drawing=0;
  function soon(){drawing||=setTimeout(()=>{drawing=0;paint();});}
  function shine(force=false){
-  if(device.connected)device.show(hexLights(now?.board?{keys:now.board.keys,outside:now.outside}:{keys:[]},[...marked,...now?.board?parts():[]],{held:new Set(held.keys()),brightness}),{force});
+  if(device.connected)device.show(hexLights(now?.board?{keys:now.board.keys,outside:now.outside}:{keys:[]},[...marked,...now?.board?parts():[]],{held:new Set(held.keys()),wrong:cue?.wrong,brightness}),{force});
  }
  async function connect(){
   if(device.connected){device.disconnect();return;}
@@ -538,6 +545,13 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   get board(){read();return now?.board?{ref:now.ref,scale:now.scale,tuning:now.tuning,board:now.board,layout:now.layout,root:now.root,quarters:quarter()}:null;},
   /** Light the keys of a chord, `root` among them, or none with null. */
   ask(chord){asked=chord;if(now)paint();},
+  /**
+   * What to light while someone practises, `{now,next,wrong}`: the ids of the notes to play and of those after them, and the
+   * keys that are down by mistake. Nothing else is marked then. Null is the end of it.
+   */
+  cue(next){cue=next&&{now:new Set(next.now),next:new Set(next.next),wrong:new Set(next.wrong)};if(next){asked=null;read();}if(now)paint();},
+  /** The step of the board that a note of the piece plays, or null when no key does. */
+  stepOf(e){read();const pitch=steady(e);return pitch===null||!now?.board?null:now.board.find(pitch)?.step??null;},
   /** The pitches of the keys that are held down, on the picture or on a real board. */
   get pressed(){return [...held.keys()].map(index=>now?.keys?.get(index)?.pitch).filter(p=>p!==undefined);},
   /** The playhead is at a time, in seconds. */

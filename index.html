@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./src/phone.css">
   <link rel="stylesheet" href="./src/hex-board.css">
   <link rel="stylesheet" href="./src/chord-book.css">
+  <link rel="stylesheet" href="./src/practice.css">
 </head>
 <body>
   <main>
@@ -143,6 +144,7 @@
         <output id="position" for="seek" class="sr-only">0.00 s</output>
         </div>
         <div id="more-menu" class="menu-pane" role="tabpanel" aria-label="More" hidden>
+          <button id="practice-phone" type="button" class="mc phone-only" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
           <label class="mc check phone-only"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19.800 7.500v9L12 21l-7.800-4.500v-9Z"/></svg><span class="wide">Show the HexBoard</span><span class="short">HexBoard</span><input id="hex-check" type="checkbox"></label>
           <details id="audio-profile" class="menu-set"><summary class="mc" aria-label="Playback profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0M12 16l4-5"/></svg><span class="wide">Playback profile</span><span class="short">Profile</span></summary><div class="menu-body"><div class="sync-panel"><label>Profile <select id="profile-choice"></select></label><p id="profile-description" class="subtle"></p><button id="calibrate-device" type="button">Calibrate this device</button><p id="profile-info" role="status" class="subtle"></p><p id="playback-load" role="status" class="subtle">Audio load: not playing.</p><div id="overload-report" hidden><p id="overload-summary"></p><ol id="overload-list" class="subtle"></ol></div></div></div></details>
           <details id="audio-sync" class="menu-set"><summary class="mc" aria-label="Audio sync"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2"/></svg><span class="wide">Audio sync</span><span class="short">Sync</span></summary><div class="menu-body"><div class="sync-panel"><p>Pause to adjust the line. If it arrives early, increase the delay. If it arrives late, reduce it or use a negative value. This browser remembers your setting.</p><label>Extra delay (ms) <input id="sync-delay" type="number" min="-1000" max="1000" step="1" value="0"></label><button id="apply-sync" type="button">Apply</button><button id="reset-sync" type="button">Reset</button><p id="sync-info" role="status" class="subtle">Audio not initialized.</p></div></div></details>
@@ -268,6 +270,7 @@
               <div id="pitch-list"></div>
               <button id="add-tuning" type="button" popovertarget="new-pitch" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <small id="pitch-density" hidden>Zoom in for guides</small>
+              <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
               <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
               <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
               <span id="tuning-rail-summary" hidden></span>
@@ -622,6 +625,7 @@ fifth 3/2</textarea></label>
         <button type="button" id="draw-tool" aria-controls="draw-choices" aria-expanded="false" aria-pressed="true" data-help="Tap or hold and slide to choose Note, Curve or Select"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M3 9v6M21 9v6"/></svg><span>Draw<small>Note</small></span><i aria-hidden="true"></i></button>
         <button type="button" id="erase" aria-label="Erase" aria-pressed="false" data-help="Tap or sweep across notes on the active track · E"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14 14 3l7 7-10 11H8zM8 9l7 7M11 21h10"/></svg><span>Erase</span></button>
       </div>
+      <section id="practice" aria-label="Practice" hidden></section>
     </footer>
     <div id="note-keys" role="group" aria-label="Chosen notes" hidden>
      <div id="move-keys" role="group" aria-label="Move" hidden>

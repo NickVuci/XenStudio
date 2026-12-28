@@ -316,5 +316,8 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  }
  host.subscribe(({kind})=>queueMicrotask(()=>follow(kind)));
  const listeners={board:()=>follow('board'),keys:pressed};
- return Object.freeze({...listeners,start:()=>follow('load'),get on(){return shown;},toggle:()=>show(!shown)});
+ let resting=false;
+ /** Step aside while the board is needed for something else, and come back. */
+ function aside(yes){if(yes){resting=shown;if(shown)show(false,{remember:false});}else if(resting){resting=false;show(true,{remember:false,quiet:true});}}
+ return Object.freeze({...listeners,aside,start:()=>follow('load'),get on(){return shown;},toggle:()=>show(!shown)});
 }

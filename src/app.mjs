@@ -553,7 +553,7 @@ async function play(){
   }catch(e){playbackStatus(e.message,true);}
 }
 function pausePlayback(){if(transportActive()){stopPlayback();playbackStatus('Paused.');}}
-function togglePlayback(){if(transportActive())pausePlayback();else void play();}
+function togglePlayback(){if(practice?.on){practice.press();return;}if(transportActive())pausePlayback();else void play();}
 function seek(t){
   if(!Number.isFinite(t)||t<0){status('Enter a finite, nonnegative playback position.',true);return;}
   const resume=['playing','starting'].includes(transport.snapshot().state);
@@ -566,7 +566,7 @@ function updateToolHint(){
  $('hint').textContent=tool==='hand'?'Tap to add a note or choose one. Drag a note to move it.':tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
 // Chord is the hand tool of a phone with a chord in it (chord-tool.mjs).
-let chordTool=null,hexBoard=null,chordBook=null;
+let chordTool=null,hexBoard=null,chordBook=null,practice=null;
 const syncDrawTool=installDrawTools(tool=>{
  if(tool==='chord'){const quietly=roll.tool==='erase';chordTool?.start({quietly});setTool('hand');}
  else{chordTool?.stop();setTool(tool);}
@@ -643,7 +643,7 @@ document.addEventListener('keydown',e=>{
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(e.key.toLowerCase()==='l'){e.preventDefault();if(!e.repeat)setLoop(!looping);return;}
     if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat){roll.cancel();togglePlayback();}return;}
-    if(e.key==='Home'){e.preventDefault();if(!e.repeat)stopAndReset();return;}
+    if(e.key==='Home'&&!practice?.on){e.preventDefault();if(!e.repeat)stopAndReset();return;}
     if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&rhythmRail.expanded())rhythmRail.toggle();tuningRail.toggle();}return;}
     if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}return;}
     if(e.key.toLowerCase()==='b'&&!e.shiftKey&&!lessonId){e.preventDefault();if(!e.repeat)hexBoard.toggle();return;}
@@ -1139,6 +1139,7 @@ import {installChordTool} from './chord-tool.mjs';
 import {installSoundWall} from './sound-wall.mjs';
 import {installHexBoard} from './hex-board.mjs';
 import {installChordBook} from './chord-book.mjs';
+import {installPractice} from './practice.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
@@ -1158,8 +1159,12 @@ chordTool=installChordTool({roll,host,track:tracksPanel.active,status,wake:async
 if(lessonId)$('hex-toggle').hidden=true;
 else hexBoard=installHexBoard({roll,host,track:tracksPanel.active,playing:transportActive,status,wake:turnOnSound,onPlay:togglePlayback,onSeek:seek,
  warm:()=>soundControls.warm(tracksPanel.active().instrument),onEdit:label=>{applyHistory();render();editNotice(label+'.');},
- voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id));},
- onBoard:()=>chordBook?.board(),onKeys:(keys,how)=>chordBook?.keys(keys,how)});
+ voice:playTrack,onPlayed:how=>practice?.played(how),onTurn:by=>practice?.turn(by)??false,
+ onBoard:()=>{chordBook?.board();practice?.board();},onKeys:(keys,how)=>chordBook?.keys(keys,how)});
+/** Start a note as a track sounds, the active one unless there is another `of`. Null while sound is off. */
+function playTrack(hz,of){
+ const {id,instrument}=readTracks(canonical().tracks).find(t=>t.id===of)??tracksPanel.active();return soundLocked()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id));
+}
 /** Put notes at the playhead, a beat long, choose them, and move the playhead behind them. */
 function addChord(pitches,label){
  roll.cancel();stopPlayback();
@@ -1182,7 +1187,9 @@ if(!lessonId){
   voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()||transportActive()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8);},
   join:(ids,pitches,label)=>{stopPlayback();if(assignPrepared(host.prepare({kind:'chord',ids,pitches,newIds:pitches.map(()=>'chord-'+crypto.randomUUID())}),label,{join:true})){render();editNotice(label+'.');}}});
  chordBook.start();
-}
+ practice=installPractice({roll,host,hexBoard,audio,run:soundPlayback(audio,canonical,{trackMix}),status,seek,cursor:t=>drawCursor({follow:false},t),wake:async()=>{if(soundLocked()||!soundOn())await turnOnSound();},
+  voice:(pitch,of)=>playTrack(pitchToHz(pitch),of),quiet:()=>{roll.cancel();stopPlayback();soundControls?.stopPreview();},aside:chordBook.aside});
+}else $('practice-toggle').hidden=true;
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.
