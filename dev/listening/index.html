@@ -474,6 +474,48 @@
     assertFinitePositive(numeric, "Ratio value");
     return numeric;
   }
+  function isPrimeBigInt(n2) {
+    if (n2 < 2n) {
+      return false;
+    }
+    if (n2 === 2n) {
+      return true;
+    }
+    if (n2 % 2n === 0n) {
+      return false;
+    }
+    for (let divisor = 3n; divisor * divisor <= n2; divisor += 2n) {
+      if (n2 % divisor === 0n) {
+        return false;
+      }
+    }
+    return true;
+  }
+  function createPrimeBasis(primes) {
+    for (let i = 0; i < primes.length; i += 1) {
+      const prime = primes[i];
+      if (prime === void 0) {
+        throw new InvariantViolationError("Prime basis contains an undefined entry.");
+      }
+      if (!isPrimeBigInt(prime)) {
+        throw new InvariantViolationError(
+          `Prime basis entries must be prime integers >= 2; got ${prime.toString()}.`
+        );
+      }
+      if (i > 0) {
+        const previous = primes[i - 1];
+        if (previous === void 0) {
+          throw new InvariantViolationError("Prime basis contains an undefined entry.");
+        }
+        if (prime <= previous) {
+          throw new InvariantViolationError(
+            "Prime basis must be strictly ascending with unique entries."
+          );
+        }
+      }
+    }
+    return { primes: [...primes] };
+  }
   var INTEGER_PATTERN = /^[+-]?\d+$/;
   var FRACTION_PATTERN = /^([+-]?\d+)\/([+-]?\d+)$/;
   var parseSignedInteger = (value) => {
@@ -646,9 +688,9 @@
     }
     return out;
   }
-  function createTemperamentSubgroup(basis) {
-    if (!Array.isArray(basis) || !basis.length || basis.length > TEMPERAMENT_LIMITS.dimension) rtFail("subgroup dimension limit or empty basis.");
-    const values = Array.from(basis, (v) => {
+  function createTemperamentSubgroup(basis2) {
+    if (!Array.isArray(basis2) || !basis2.length || basis2.length > TEMPERAMENT_LIMITS.dimension) rtFail("subgroup dimension limit or empty basis.");
+    const values = Array.from(basis2, (v) => {
       intervalValueKey(v);
       if (v.terms.some((t) => t.exponent.den !== 1n)) rtFail("subgroup basis must be rational JI intervals.");
       return v;
@@ -662,13 +704,24 @@
     rtSubgroups.set(s, d);
     return s;
   }
+  function createPrimeTemperamentSubgroup(primes) {
+    if (!Array.isArray(primes) || !primes.length || primes.length > TEMPERAMENT_LIMITS.dimension) rtFail("prime basis dimension limit.");
+    let previous = 1n;
+    const keys = Array.from(primes, (p) => {
+      rtInt(p);
+      if (p <= previous) rtFail("prime basis must be strictly ascending.");
+      previous = p;
+      return p + ":1/1";
+    });
+    return createTemperamentSubgroup(parseIntervalValueKeys(keys));
+  }
   function subgroupCoordinates(s, value) {
     const d = rtSubgroupData(s), v = rtMonzo(value, s.primes);
     return v === null ? null : rtSolve(d, v, { work: 0 });
   }
-  function rtCompose(basis, coordinates) {
+  function rtCompose(basis2, coordinates) {
     let out = normalizeIntervalValue(makeRationalExpr(BigRational.from(1n)));
-    for (let i = 0; i < basis.length; i++) out = composeIntervalValues(out, powerIntervalValue(basis[i], BigRational.from(coordinates[i])));
+    for (let i = 0; i < basis2.length; i++) out = composeIntervalValues(out, powerIntervalValue(basis2[i], BigRational.from(coordinates[i])));
     return out;
   }
   function createRegularTemperamentMapping(subgroup2, matrix) {
@@ -682,26 +735,26 @@
     rtMappings.set(result, d);
     return result;
   }
-  function mapSubgroupCoordinates(mapping, coordinates) {
-    rtMappingData(mapping);
-    return Object.freeze(rtMultiply(mapping.matrix, rtVector(coordinates, mapping.subgroup.dimension), { work: 0 }).map((x) => rtInt(x)));
+  function mapSubgroupCoordinates(mapping2, coordinates) {
+    rtMappingData(mapping2);
+    return Object.freeze(rtMultiply(mapping2.matrix, rtVector(coordinates, mapping2.subgroup.dimension), { work: 0 }).map((x) => rtInt(x)));
   }
-  function mapTemperamentInterval(mapping, source) {
-    rtMappingData(mapping);
-    const coordinates = subgroupCoordinates(mapping.subgroup, source);
+  function mapTemperamentInterval(mapping2, source) {
+    rtMappingData(mapping2);
+    const coordinates = subgroupCoordinates(mapping2.subgroup, source);
     if (coordinates === null) rtFail("interval outside integer JI subgroup.");
-    return Object.freeze({ mapping, source, subgroupCoordinates: coordinates, generatorCoordinates: mapSubgroupCoordinates(mapping, coordinates) });
+    return Object.freeze({ mapping: mapping2, source, subgroupCoordinates: coordinates, generatorCoordinates: mapSubgroupCoordinates(mapping2, coordinates) });
   }
-  function createTemperamentGeneratorTuning(mapping, generators) {
-    rtMappingData(mapping);
-    if (!Array.isArray(generators) || generators.length !== mapping.rank) rtFail("generator count must equal mapping rank.");
+  function createTemperamentGeneratorTuning(mapping2, generators) {
+    rtMappingData(mapping2);
+    if (!Array.isArray(generators) || generators.length !== mapping2.rank) rtFail("generator count must equal mapping rank.");
     let terms = 0;
     const g = Array.from(generators, (v) => {
       intervalValueKey(v);
       if ((terms += v.terms.length) > 4096) rtFail("aggregate generator term limit exceeded.");
       return v;
     });
-    const t = Object.freeze({ mapping, generators: Object.freeze(g) });
+    const t = Object.freeze({ mapping: mapping2, generators: Object.freeze(g) });
     rtTunings.add(t);
     return t;
   }
@@ -715,8 +768,8 @@
     return Object.freeze({ ...mapped, tuning, interval: realizeTemperamentCoordinates(tuning, mapped.generatorCoordinates) });
   }
   var n = (values) => values.map((value) => BigInt(value));
-  function entry(key3, name, basis, rows, commas, source) {
-    return { key: key3, name, basis: n(basis), mapping: rows.map(n), commas: [...commas], source, core: CORE_KEYS.has(key3) };
+  function entry(key3, name, basis2, rows, commas, source) {
+    return { key: key3, name, basis: n(basis2), mapping: rows.map(n), commas: [...commas], source, core: CORE_KEYS.has(key3) };
   }
   var CORE_KEYS = /* @__PURE__ */ new Set(["magic", "magic7", "mavila", "meantone", "miracle7", "orwell", "pajara7", "porcupine", "porcupine7", "septimal", "superpyth"]);
   var TEMPERAMENT_CATALOG = [
@@ -768,9 +821,26 @@
     entry("ennealimmal", "Ennealimmal (7-limit)", [2, 3, 5, 7], [[9, 13, 19, 24], [0, 2, 3, 2]], ["2401/2400", "4375/4374"], "https://en.xen.wiki/w/Ennealimmal"),
     entry("compton", "Compton (7-limit)", [2, 3, 5, 7], [[12, 19, 27, 32], [0, 0, 1, 2]], ["225/224", "250047/250000"], "https://en.xen.wiki/w/Compton_family")
   ];
+  function findCatalogTemperament(key3) {
+    return TEMPERAMENT_CATALOG.find((temperament) => temperament.key === key3);
+  }
   var rational = (x) => normalizeIntervalValue(makeRationalExpr(x));
   var one = rational(BigRational.from(1n));
   var octave = BigRational.from(2n);
+  function check(ok, msg = "Incompatible ordered subgroup bases.") {
+    if (!ok) throw new InvariantViolationError(msg);
+  }
+  function subgroup(b) {
+    return "embedding" in b ? b : createPrimeTemperamentSubgroup(b.primes);
+  }
+  function createMapping(b, rows) {
+    return createRegularTemperamentMapping(subgroup(b), rows);
+  }
+  function catalogMapping(key3) {
+    const item = findCatalogTemperament(key3);
+    check(!!item, "Unknown temperament.");
+    return createMapping({ primes: item.basis }, item.mapping);
+  }
   function continuousFinite(value, label) {
     if (!Number.isFinite(value)) {
       throw new InvariantViolationError(label + " must be finite.");
@@ -1423,10 +1493,10 @@
   }
   var chains = /* @__PURE__ */ new WeakMap();
   function createChainTuning(id, rootHz, recipe) {
-    const { period, generator, count, down, mapping } = recipe;
+    const { period, generator, count, down, mapping: mapping2 } = recipe;
     if (!Number.isSafeInteger(down) || down < 0 || down >= count)
       throw new InvariantViolationError("Expected a generator chain including the root.");
-    if (mapping) createTemperamentGeneratorTuning(mapping, [period, generator]);
+    if (mapping2) createTemperamentGeneratorTuning(mapping2, [period, generator]);
     const chain = createGeneratorScale({ id, period, generator, start: -BigInt(down), count });
     const t = createTuningReference({
       id,
@@ -1434,7 +1504,7 @@
       period,
       members: chain.degrees.map((d) => ({ id: d.id, interval: d.interval }))
     });
-    chains.set(t, Object.freeze({ period, generator, count, down, ...mapping ? { mapping } : {} }));
+    chains.set(t, Object.freeze({ period, generator, count, down, ...mapping2 ? { mapping: mapping2 } : {} }));
     return t;
   }
 
@@ -2320,8 +2390,8 @@
       prior = offsetBeats;
       return Object.freeze({ offsetBeats, pitch: finite3(p.pitch, "Pitch") });
     }));
-    const check = createEvent({ id: input.id, start: 0, duration: pitchCurve.length, amplitude: input.amplitude, pitchCurve: pitchCurve.map((p, i) => ({ offsetSeconds: i, pitch: p.pitch })) });
-    const result = Object.freeze({ anchor: "beats", id: check.id, startBeat, durationBeats, amplitude: check.amplitude, pitchCurve });
+    const check2 = createEvent({ id: input.id, start: 0, duration: pitchCurve.length, amplitude: input.amplitude, pitchCurve: pitchCurve.map((p, i) => ({ offsetSeconds: i, pitch: p.pitch })) });
+    const result = Object.freeze({ anchor: "beats", id: check2.id, startBeat, durationBeats, amplitude: check2.amplitude, pitchCurve });
     beatsCache.add(result);
     return result;
   }
@@ -2862,21 +2932,21 @@
       });
     } else if (r?.kind === "chain") {
       record4(r, ["kind", "generator", "count", "down", "mapping"], [], p);
-      let mapping;
+      let mapping2;
       if (r.mapping !== null) {
         record4(r.mapping, ["basis", "rows"], [], p);
-        const basis = array(r.mapping.basis, 16, p, 1).map((s) => read2(s, p));
+        const basis2 = array(r.mapping.basis, 16, p, 1).map((s) => read2(s, p));
         const rows = array(r.mapping.rows, 2, p, 2).map(
           (row) => array(row, 16, p, 1).map((x) => bigintString(x, 128, p))
         );
-        mapping = createRegularTemperamentMapping(createTemperamentSubgroup(basis), rows);
+        mapping2 = createRegularTemperamentMapping(createTemperamentSubgroup(basis2), rows);
       }
       rebuilt = createChainTuning(t.id, t.rootHz, {
         period: t.period,
         generator: read2(r.generator, p),
         count: r.count,
         down: r.down,
-        mapping
+        mapping: mapping2
       });
     } else reject("KIND", p, "unknown tuning construction.");
     if ((rebuilt.period ? key(rebuilt.period) : null) !== (t.period ? key(t.period) : null) || t.members.length !== rebuilt.members.length || t.members.some(
@@ -2982,11 +3052,11 @@
       }));
     } else if (r.kind === "temperament") {
       record4(r, ["kind", "period", "subgroup", "mapping", "generators", "members"], [], p);
-      const basis = array(r.subgroup, 16, p + ".subgroup", 1).map((x, i) => read2(x, p + ".subgroup[" + i + "]"));
+      const basis2 = array(r.subgroup, 16, p + ".subgroup", 1).map((x, i) => read2(x, p + ".subgroup[" + i + "]"));
       const matrix = array(r.mapping, 16, p + ".mapping", 1).map((row, i) => array(row, 16, p + ".mapping[" + i + "]", 1).map((x, j) => bigintString(x, 128, p + ".mapping[" + i + "][" + j + "]")));
       const gens = array(r.generators, 16, p + ".generators", 1).map((x, i) => read2(x, p + ".generators[" + i + "]"));
       base = at(p, () => {
-        const subgroup = createTemperamentSubgroup(basis), mapping = createRegularTemperamentMapping(subgroup, matrix), tuning = createTemperamentGeneratorTuning(mapping, gens);
+        const subgroup2 = createTemperamentSubgroup(basis2), mapping2 = createRegularTemperamentMapping(subgroup2, matrix), tuning = createTemperamentGeneratorTuning(mapping2, gens);
         return createScaleFromTemperament({ id, period: readPeriod(r.period, read2, p + ".period"), tuning, members: readMembers(r.members, read2, p + ".members") });
       });
     } else reject("KIND", p, "unknown scale recipe.");
@@ -3437,7 +3507,7 @@
   var DEFAULT_TRACK = freeze6({ id: "t1", name: "Track 1" });
 
   // node_modules/xencore/packages/xen-project/hexboard-document.mjs
-  var HEX_LAYOUT_LIMITS = Object.freeze({ layouts: 256, idLength: 128, steps: 512, key: 999, shift: 99999 });
+  var HEX_LAYOUT_LIMITS = Object.freeze({ layouts: 256, idLength: 128, steps: 512, key: 999, shift: 99999, chain: 9 });
   var FIELDS = ["steps", "right", "upRight", "shift"];
   var dangerous4 = /* @__PURE__ */ new Set(["__proto__", "constructor", "prototype"]);
   var freeze7 = Object.freeze;
@@ -3447,9 +3517,15 @@
     return n2 || 0;
   }
   function checkLayout(raw, path) {
-    record4(raw, FIELDS, [], path);
-    const { steps, key: key3, shift } = HEX_LAYOUT_LIMITS;
-    const out = { steps: whole(raw.steps, 1, steps, path + ".steps"), right: whole(raw.right, -key3, key3, path + ".right"), upRight: whole(raw.upRight, -key3, key3, path + ".upRight"), shift: whole(raw.shift, -shift, shift, path + ".shift") };
+    record4(raw, FIELDS, ["chain"], path);
+    const { steps, key: key3, shift, chain } = HEX_LAYOUT_LIMITS;
+    const out = {
+      steps: whole(raw.steps, 1, steps, path + ".steps"),
+      right: whole(raw.right, -key3, key3, path + ".right"),
+      upRight: whole(raw.upRight, -key3, key3, path + ".upRight"),
+      shift: whole(raw.shift, -shift, shift, path + ".shift"),
+      ...raw.chain === void 0 ? {} : { chain: whole(raw.chain, -chain, chain, path + ".chain") }
+    };
     if (!out.right && !out.upRight) reject("RANGE", path, "every key would play the same step.");
     return freeze7(out);
   }
@@ -3547,7 +3623,16 @@
     freeze9({ id: "mavila", label: "Mavila \xB7 16-EDO fifth", generator: "2^(9/16)", count: 9, down: 4 }),
     freeze9({ id: "porcupine", label: "Porcupine \xB7 22-EDO 3rd step", generator: "2^(3/22)", count: 8, down: 0 }),
     freeze9({ id: "orwell", label: "Orwell \xB7 31-EDO 7th step", generator: "2^(7/31)", count: 9, down: 0 }),
-    freeze9({ id: "magic", label: "Magic \xB7 19-EDO 6th step", generator: "2^(6/19)", count: 10, down: 0 })
+    freeze9({ id: "magic", label: "Magic \xB7 19-EDO 6th step", generator: "2^(6/19)", count: 10, down: 0 }),
+    // Blackjack begins 7 secors below the root, so that the root has both 4:5:6 and 10:12:15. In Canasta it has the whole of
+    // 4:5:6:7:9:11 and its mirror, and in the scales of 10 and 11 it is the lowest of the chain.
+    freeze9({ id: "miracle", label: "Miracle \xB7 72-EDO 7th step", generator: "2^(7/72)", count: 21, down: 7, scales: freeze9([
+      freeze9({ name: "Miracle[10]", count: 10, down: 0 }),
+      freeze9({ name: "Miracle[11]", count: 11, down: 0 }),
+      freeze9({ name: "Blackjack", count: 21, down: 7 }),
+      freeze9({ name: "Canasta", count: 31, down: 15 }),
+      freeze9({ name: "StudLoco", count: 41, down: 20 })
+    ]) })
   ]);
   var NAMED_SCALES_12 = freeze9([
     freeze9({ id: "major", label: "Major", steps: [0, 2, 4, 5, 7, 9, 11] }),
@@ -3648,32 +3733,85 @@
   ]);
   var CHORD_INTERVALS = freeze13(["9/8", "7/6", "6/5", "11/9", "5/4", "9/7", "4/3", "11/8", "7/5", "3/2", "8/5", "5/3", "7/4", "9/5", "15/8", "2/1"]);
 
-  // node_modules/xencore/packages/xen-project/hexboard-model.mjs
+  // node_modules/xencore/packages/xen-project/miracle-chords.mjs
+  var MIRACLE_KINDS = Object.freeze(["otonal", "utonal", "ambitonal", "marvel", "keenanismic", "swetismic", "werckismic", "rastmic", "undecimal marvel", "jove", "prodigy", "portent", "miracle"]);
+  var MIRACLE_COMMAS = Object.freeze(["225/224", "243/242", "385/384", "441/440", "540/539"]);
+
+  // node_modules/xencore/packages/xen-project/chord-catalogue-model.mjs
   var freeze14 = Object.freeze;
+  var INTERVALS = freeze14(["3/2", "5/4", "6/5", "7/4", "7/6", "7/5", "9/8", "9/5", "9/7", "11/8", "11/6", "11/10", "11/7", "11/9", "15/8", "15/11"]);
+  var mapping = catalogMapping("miracle11");
+  var basis = createPrimeBasis([2n, 3n, 5n, 7n, 11n]);
+  var SECOR = [1200 * 3 / 31, 1200 * 4 / 41];
+
+  // node_modules/xencore/packages/xen-project/hexboard-model.mjs
+  var freeze15 = Object.freeze;
   var TALL = Math.sqrt(3) / 2;
   var MIDDLE = 65;
   function place(index2) {
     const row = Math.floor(index2 / 10), column = index2 % 10, half = 2 * column + (row & 1);
     return { row, column, half };
   }
-  var HEX_KEYS = freeze14(Array.from({ length: 140 }, (_, index2) => index2).filter((index2) => index2 % 20).map((index2) => {
+  var HEX_KEYS = freeze15(Array.from({ length: 140 }, (_, index2) => index2).filter((index2) => index2 % 20).map((index2) => {
     const at2 = place(index2), from = place(MIDDLE), up = from.row - at2.row, right = (at2.half - from.half - up) / 2;
-    return freeze14({ index: index2, row: at2.row, column: at2.column, right, up, x: right + up / 2, y: up * TALL });
+    return freeze15({ index: index2, row: at2.row, column: at2.column, right, up, x: right + up / 2, y: up * TALL });
   }));
+  var apart = (a, b) => {
+    const right = b.right - a.right, up = b.up - a.up;
+    return Math.max(Math.abs(right), Math.abs(up), Math.abs(right + up));
+  };
   var home = HEX_KEYS.find((k) => k.index === MIDDLE);
+  var WIDEST = Math.max(...HEX_KEYS.flatMap((a) => HEX_KEYS.map((b) => apart(a, b))));
+
+  // node_modules/xencore/packages/xen-project/hand-model.mjs
+  var FINGER_NAMES = Object.freeze(["Thumb", "Index", "Middle", "Ring", "Little"]);
+  var DEFAULTS2 = Object.freeze({
+    // Distance between neighbouring key centres, in millimetres (the HexBoard's is 20).
+    spacing: 20,
+    // Hand size as a percentage of the rest spots below.
+    scale: 100,
+    // Wrist: resting turn and limits in degrees. Inward turns the fingers toward the body's midline.
+    rest: 10,
+    inward: 70,
+    outward: 35,
+    // Strain per squared degree turned away from rest.
+    turnCost: 0.02,
+    // Least sideways distance between neighbouring fingertips, in millimetres.
+    gap: 8,
+    // How far the thumb may tuck under (sideways) or reach past the nearest fingertip (forward).
+    tuck: 15,
+    past: 20,
+    // One finger may press two touching keys on the seam between them; each such press adds
+    // `doubleCost` strain, the thumb half of it.
+    double: false,
+    doubleCost: 40,
+    // Grade bands: strain above the natural hand below which a position is A, B or C; D is the rest.
+    grades: Object.freeze([30, 90, 170]),
+    // Per finger: rest spot (right, forward), sideways and reach stiffness, cost of using the finger,
+    // the direction it reaches along (degrees, null for the thumb, which moves freely), and whether it
+    // is in use.
+    fingers: Object.freeze([
+      Object.freeze({ x: -34, y: -36, sideways: 0.2, along: 0.2, use: 8, direction: null, on: true }),
+      Object.freeze({ x: -20, y: -6, sideways: 1, along: 0.35, use: 0, direction: 100, on: true }),
+      Object.freeze({ x: 0, y: 0, sideways: 1.2, along: 0.35, use: 0, direction: 90, on: true }),
+      Object.freeze({ x: 20, y: -5, sideways: 1.4, along: 0.45, use: 14, direction: 80, on: true }),
+      Object.freeze({ x: 40, y: -20, sideways: 1, along: 0.5, use: 20, direction: 70, on: true })
+    ])
+  });
+  var ROW = Math.sqrt(3) / 2;
 
   // node_modules/xencore/packages/xen-project/rhythm-tempo-model.mjs
-  var freeze15 = Object.freeze;
-  var DEFAULT_ROWS = freeze15([freeze15({ beat: "0", bpm: "120", interpolation: "step" })]);
+  var freeze16 = Object.freeze;
+  var DEFAULT_ROWS = freeze16([freeze16({ beat: "0", bpm: "120", interpolation: "step" })]);
 
   // node_modules/xencore/packages/xen-project/midi-export.mjs
-  var freeze16 = Object.freeze;
-  var MIDI_MODES = freeze16(["mpe", "split", "tuning"]);
-  var BEND_RANGES = freeze16([2, 12, 24, 48, 96]);
-  var DEFAULT_BEND = freeze16({ mpe: 48, split: 2 });
-  var MIDI_LIMITS = freeze16({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
+  var freeze17 = Object.freeze;
+  var MIDI_MODES = freeze17(["mpe", "split", "tuning"]);
+  var BEND_RANGES = freeze17([2, 12, 24, 48, 96]);
+  var DEFAULT_BEND = freeze17({ mpe: 48, split: 2 });
+  var MIDI_LIMITS = freeze17({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
   var A4_CENTS = 1200 * Math.log2(440);
-  var METRE_SIGNATURES = freeze16({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
+  var METRE_SIGNATURES = freeze17({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
   var CRC = (() => {
     const t = new Uint32Array(256);
     for (let n2 = 0; n2 < 256; n2++) {
@@ -3699,7 +3837,7 @@
     "data"
   ]);
   var MAX_HARMONICS = 256;
-  var freeze17 = Object.freeze;
+  var freeze18 = Object.freeze;
   var PATH = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*$/;
   function defineParameter(spec) {
     const { path, label, unit } = spec;
@@ -3709,7 +3847,7 @@
     const out = { path, label, unit, rate: spec.rate ?? "init", modulatable: spec.modulatable ?? false };
     if (unit === "enum") {
       if (!Array.isArray(spec.enumValues) || !spec.enumValues.length) throw new TypeError(path + ": enumValues required.");
-      out.enumValues = freeze17([...spec.enumValues]);
+      out.enumValues = freeze18([...spec.enumValues]);
       out.interpolation = "step";
     } else if (unit === "harmonics") {
       out.interpolation = "step";
@@ -3720,14 +3858,14 @@
     } else {
       const [min, max] = spec.range ?? [];
       if (!Number.isFinite(min) || !Number.isFinite(max) || !(min <= max)) throw new RangeError(path + ": invalid range.");
-      out.range = freeze17([min, max]);
+      out.range = freeze18([min, max]);
       out.scale = spec.scale ?? "linear";
       out.interpolation = spec.interpolation ?? (out.scale === "log" ? "log" : "linear");
       if ((out.scale === "log" || out.interpolation === "log") && !(min > 0)) throw new RangeError(path + ": log scale needs a positive range.");
       if (unit === "hz" || unit === "ratio") out.frequencyReference = spec.frequencyReference ?? (unit === "ratio" ? "nominal" : "absolute");
     }
     out.default = checkValue(out, spec.default);
-    return freeze17(out);
+    return freeze18(out);
   }
   function checkValue(spec, value) {
     const where = spec.path + ": ";
@@ -3745,7 +3883,7 @@
           throw new RangeError(where + "harmonics must be an array of 1\u2013" + MAX_HARMONICS + " amplitudes.");
         if (!value.every((a) => Number.isFinite(a) && a >= 0 && a <= 1)) throw new RangeError(where + "harmonic amplitudes must lie in [0, 1].");
         if (!value.some((a) => a > 0)) throw new RangeError(where + "at least one harmonic must be nonzero.");
-        return freeze17([...value]);
+        return freeze18([...value]);
       }
       default: {
         const [min, max] = spec.range;
@@ -3773,7 +3911,7 @@
   var getInstanceAdapter = () => instanceAdapter;
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/definitions.mjs
-  var freeze18 = Object.freeze;
+  var freeze19 = Object.freeze;
   var WAVES = ["sine", "triangle", "sawtooth", "square", "pulse", "custom"];
   function oscillator(n2, level) {
     const o = "osc" + n2;
@@ -3800,7 +3938,7 @@
   function definition(d) {
     const byPath = new Map(d.parameters.map((s) => [s.path, s]));
     if (byPath.size !== d.parameters.length) throw new Error("Duplicate parameter in " + d.definitionId);
-    return freeze18({ ...d, parameters: freeze18(d.parameters), byPath });
+    return freeze19({ ...d, parameters: freeze19(d.parameters), byPath });
   }
   var BASIC_OSCILLATOR = definition({
     definitionId: "xs.basic-oscillator",
@@ -3837,7 +3975,7 @@
       defineParameter({ path: "output.level", label: "Output level (loudness normalisation)", unit: "gain", range: [0, 8], default: 1 })
     ]
   });
-  var BUILTIN_DEFINITIONS = freeze18([BASIC_OSCILLATOR, SUBTRACTIVE]);
+  var BUILTIN_DEFINITIONS = freeze19([BASIC_OSCILLATOR, SUBTRACTIVE]);
   function getDefinition(id, version) {
     const found = BUILTIN_DEFINITIONS.find((d) => d.definitionId === id && d.version === version) ?? findRegisteredDefinition(id, version);
     if (!found) throw new RangeError("Unknown instrument definition " + id + "@" + version + ".");
@@ -3845,7 +3983,7 @@
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/instrument.mjs
-  var freeze19 = Object.freeze;
+  var freeze20 = Object.freeze;
   var ID3 = /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/;
   function plain(object2, label) {
     if (!object2 || typeof object2 !== "object" || Array.isArray(object2)) throw new TypeError(label + " must be an object.");
@@ -3862,7 +4000,7 @@
     const out = {};
     for (const spec of definition2.parameters)
       out[spec.path] = Object.hasOwn(partial, spec.path) ? checkValue(spec, partial[spec.path]) : spec.default;
-    return freeze19(out);
+    return freeze20(out);
   }
   function validatePreset(preset2) {
     plain(preset2, "Preset");
@@ -3871,13 +4009,13 @@
     if (typeof name !== "string" || !name) throw new TypeError(presetId + ": preset name required.");
     if (typeof category !== "string" || !category) throw new TypeError(presetId + ": preset category required.");
     const definition2 = definitionOf(preset2.definition);
-    return freeze19({
+    return freeze20({
       presetId,
       name,
       category,
-      tags: freeze19([...preset2.tags ?? []]),
+      tags: freeze20([...preset2.tags ?? []]),
       description: preset2.description ?? "",
-      definition: freeze19({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze20({ id: definition2.definitionId, version: definition2.version }),
       values: resolveValues(definition2, preset2.values)
     });
   }
@@ -3886,12 +4024,12 @@
     const preset2 = source && source.presetId !== void 0 ? validatePreset(source) : null;
     const definition2 = definitionOf((preset2 ?? plain(source, "Instrument source")).definition);
     const values = resolveValues(definition2, preset2 ? preset2.values : source.values);
-    return freeze19({
+    return freeze20({
       instanceId,
       name: name ?? preset2?.name ?? definition2.name,
-      definition: freeze19({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze20({ id: definition2.definitionId, version: definition2.version }),
       values,
-      presetOrigin: preset2 ? freeze19({ presetId: preset2.presetId }) : null
+      presetOrigin: preset2 ? freeze20({ presetId: preset2.presetId }) : null
     });
   }
   function validateInstance(instance) {
@@ -3934,7 +4072,7 @@
     const p = played(definition2, values);
     return p.engine.tailSeconds(p.values);
   }
-  var COST = freeze19({ basic: 1 });
+  var COST = freeze20({ basic: 1 });
   function costPerVoice(definition2, values) {
     if (definition2.engine === "basic-oscillator") return COST.basic;
     const p = played(definition2, values);
