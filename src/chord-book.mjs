@@ -308,8 +308,9 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
   if(!book){if(shown)show(false,{remember:false});first=false;return;}
   if(!had){if(kind==='edit'&&!first&&!isPhone()){settled();if(!hexBoard.on)hexBoard.toggle();show(true);}else if(S.open&&!isPhone())show(true,{remember:false,quiet});}
   else if(shown&&was!==base.board){
-   // Another layout or scale: the same chord over the same root if it is there, and nothing of the keys before.
-   picked=[];fresh=true;idle=unasked=quiet;reveal=true;const c=chord(),roots=chordRoots(book,c);at={root:roots.includes(at.root)?at.root:usualRoot(c),shape:null,place:0,own:null};middle();paint();if(quiet)hexBoard.ask(null);else light();
+   // Another layout or scale: the same chord over the same root if it is there, and nothing of the keys before. When no
+   // chord was asked for, there is still none.
+   picked=[];fresh=true;idle=unasked=quiet||unasked;reveal=true;const c=chord(),roots=chordRoots(book,c);at={root:roots.includes(at.root)?at.root:usualRoot(c),shape:null,place:0,own:null};middle();paint();if(unasked)hexBoard.ask(null);else light();
   }
   first=false;
  }

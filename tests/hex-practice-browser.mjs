@@ -3,6 +3,7 @@
 // "What Blackjack can do" exports: 72edo with the 21 notes of Blackjack chosen, and names for them.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {HEX_KEYS} from 'xencore/project';
 import {plugIn} from './support/hexboard.mjs';
 
 // By place along the chain of secors, from -10 to 10. The root is a G, unlike the 220 Hz that a new tuning has.
@@ -10,6 +11,8 @@ const NAMES=['0v','1v','2v','3v','4v','5v','6v','7v','8v','9v','0','1','2','3','
 const notes=NAMES.map((name,i)=>[mod(7*(i-10),72),name]).sort((a,b)=>a[0]-b[0]),schema='#tonnetz='+encodeURIComponent(JSON.stringify([3,72,'2/1',ROOT,80,notes,[['Bass',[[0,4,-72],[4,4,-65]]],['Middle',[[0,4,23],[4,4,30]]],['Top',[[0,4,42],[4,4,49]]]]]));
 // Blackjack as the tuning list has it, from -7 to 13, in steps of 72edo.
 const miracle=Array.from({length:21},(_,i)=>mod(7*(i-7),72)).sort((a,b)=>a-b);
+// Two voices that go along rows: 3 2 1 0 9 8 7 7^ 6 5 under 6^ 5^ 4^ 5^ 6^ 5^ 4^ 4 3^ 5, in eighths and steps.
+const line=list=>{let at=0;return list.map(([s,d])=>{const n=[at,d,s];at+=d;return n;});},rows='#tonnetz='+encodeURIComponent(JSON.stringify([3,72,'2/1',ROOT,80,[...notes],[['Low',line([[21,2],[14,4],[7,4],[0,2],[-9,2],[-16,4],[-23,4],[-21,4],[-30,4],[-37,2]])],['High',line([[44,4],[37,4],[30,2],[37,2],[44,4],[37,4],[30,4],[28,4],[23,2],[35,2]])]]]));
 const other='#tonnetz='+encodeURIComponent(JSON.stringify([2,31,'2/1',250,100,[[4,0,0,10,18],[4,0,13,23,0]]]));
 /** What sounds, and each picture that the lights make, once it has settled. */
 const watch=()=>{
@@ -57,6 +60,17 @@ export async function verifyHexPractice(browser,url){
 
   // Another piece in another tuning, over the first.
   const three=await tab(other),last=await save(three);await load(one,last);await one.waitForTimeout(1800);assert.equal(await one.evaluate(()=>window.pictures.length),2,'and once again');await agree(one,250,{steps:31,named:Number});
+
+  // The keys to use follow each track along a row, so that a hand can stay where it is.
+  const four=await tab(rows),places=new Map(HEX_KEYS.map(k=>[k.index,k])),keys=await (async()=>{
+   await four.locator('.hex-pick').selectOption('bosanquet');await four.mouse.move(700,20);await four.waitForTimeout(400);assert.equal(await marked(four,'chord'),'','another layout brings no chord');const out=[[],[]];
+   for(let i=0;i<16;i++){
+    for(const {key,track} of await four.evaluate(()=>{const centre=n=>{const r=n.querySelector('polygon').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];},all=[...document.querySelectorAll('.hex-key')].map(n=>({key:Number(n.dataset.key),at:centre(n)}));return [...document.querySelectorAll('.hex-marks .main.now')].map(n=>{const [x,y]=centre(n);return {key:all.find(k=>Math.hypot(k.at[0]-x,k.at[1]-y)<2).key,track:Number(/voice-(\d)/.exec(n.style.getPropertyValue('--c'))[1])-1};});}))if(out[track].at(-1)!==key)out[track].push(key);
+    await four.getByRole('button',{name:'Go to the next notes'}).click();await four.waitForTimeout(60);
+   }
+   return out.map(list=>list.map(i=>places.get(i)));
+  })();
+  assert.deepEqual(keys[0].map(k=>k.right+' '+k.up),['0 3','0 2','0 1','0 0','1 0','1 -1','1 -2','0 -3','1 -3','1 -4']);const top=keys[1].slice(0,7).map(k=>k.up-keys[1][0].up);assert.deepEqual(top,[0,-1,-2,-1,0,-1,-2]);assert.equal(new Set(keys[1].slice(0,7).map(k=>k.right)).size,1);
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }
