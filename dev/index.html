@@ -34435,7 +34435,7 @@ registerProcessor('xen-mic',Capture);`;
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "ecf0a6eff815dbdb0e16e610e190f105645a3ed9" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "7a85f4f26562e37a4d96371aaffea0cfeaf0c8cc" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -38322,21 +38322,18 @@ ${d.actual}`)
   var TONIC = "#ffc400";
   var CHOSEN = "#ff1020";
   var LEVELS = [0.55, 0.2, 0.08, 0.04];
-  var BACK = 0.3;
   var PART = 0.22;
-  var ALSO = 0.07;
   var TRACKS = ["#1e4bff", "#1e4bff", "#00d264", "#ff8c00", "#b032ff", "#ff1eb4", "#d2ff00"];
-  function hexLights({ keys, outside = /* @__PURE__ */ new Set() }, marks = [], { held = /* @__PURE__ */ new Set(), playing = false, brightness = 1 } = {}) {
-    const lights = new Map(Array.from({ length: BUTTONS }, (_, i) => [i, DARK])), light = (hex2, level) => lightOf(hex2, level * brightness), back = playing || marks.some((m) => ["now", "part", "chosen", "chord"].includes(m.kind)) ? BACK : 1, cache5 = /* @__PURE__ */ new Map();
+  function hexLights({ keys, outside = /* @__PURE__ */ new Set() }, marks = [], { held = /* @__PURE__ */ new Set(), brightness = 1 } = {}) {
+    const lights = new Map(Array.from({ length: BUTTONS }, (_, i) => [i, DARK])), light = (hex2, level) => lightOf(hex2, level * brightness), cache5 = /* @__PURE__ */ new Map();
     const base2 = (hex2, level) => {
       const id4 = hex2 + level;
       if (!cache5.has(id4)) cache5.set(id4, light(hex2, level));
       return cache5.get(id4);
     };
-    for (const k of keys) if (!outside.has(k.memberId)) lights.set(k.index, k.degree ? base2(WHITE, LEVELS[k.layer] * back) : base2(TONIC, LEVELS[0] * back));
-    for (const { kind: kind2, voice, key: key5, keys: all } of [...marks].reverse()) {
+    for (const k of keys) if (!outside.has(k.memberId)) lights.set(k.index, k.degree ? base2(WHITE, LEVELS[k.layer]) : base2(TONIC, LEVELS[0]));
+    for (const { kind: kind2, voice, key: key5 } of [...marks].reverse()) {
       const [hex2, level] = kind2 === "aim" ? [WHITE, 0.75] : kind2 === "down" ? [WHITE, 1] : [kind2 === "chosen" || kind2 === "chord" ? CHOSEN : TRACKS[voice] ?? TRACKS[0], kind2 === "part" ? PART : 1];
-      if (kind2 !== "part") for (const index of all) lights.set(index, light(hex2, level * ALSO));
       lights.set(key5, light(hex2, level));
     }
     for (const index of held) if (keys.some((k) => k.index === index)) lights.set(index, light(WHITE, 1));
@@ -39135,7 +39132,7 @@ ${d.actual}`)
       });
     }
     function shine(force = false) {
-      if (device.connected) device.show(hexLights(now?.board ? { keys: now.board.keys, outside: now.outside } : { keys: [] }, [...marked, ...now?.board ? parts() : []].map((m) => ({ kind: m.kind, voice: m.voice, key: m.key, keys: m.note.keys })), { held: new Set(held.keys()), playing: ran, brightness }), { force });
+      if (device.connected) device.show(hexLights(now?.board ? { keys: now.board.keys, outside: now.outside } : { keys: [] }, [...marked, ...now?.board ? parts() : []], { held: new Set(held.keys()), brightness }), { force });
     }
     async function connect() {
       if (device.connected) {
@@ -41787,7 +41784,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("ecf0a6eff815dbdb0e16e610e190f105645a3ed9", () => {
+    watchDeployment("7a85f4f26562e37a4d96371aaffea0cfeaf0c8cc", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || !$21("reference-editor").hidden || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
