@@ -4,7 +4,7 @@
 // moved without an explicit choice.
 import {
   affectedDependencies,JI_PRESETS,TEMPERAMENT_PRESETS,NOTE_NAMES,PERIOD_PRESETS,periodName,EDO_CHIPS,readRail,planRail,
-  railSelection,noteLabel,noteToHz,parsePeriod,MAX_RAIL_NOTES,presetMappingKey,scaleIndices,mosOptions,mosModes,scaleLabel,RAIL_TUNING,
+  railSelection,noteLabel,noteToHz,parsePeriod,MAX_RAIL_NOTES,presetMappingKey,namedScale,scaleIndices,mosOptions,mosModes,scaleLabel,RAIL_TUNING,
   RAIL_SCALE,describeTuning,planExtraTuning,memberName,centsOf,memberLabel,NAMED_SCALES_12,nearestNote,parseIntervalText,guideLabelFor
 } from 'xencore/project';
 import {installTuningTools} from './tuning-tools.mjs';
@@ -161,6 +161,12 @@ export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onTog
   if(!p){render();$('rail-generator').focus();return;}
   Object.assign(draft,{family:'temperament',mappingKey:presetMappingKey(p.id),generator:p.generator,count:p.count,down:p.down});apply(p.label);
  });
+ // A preset may have scales with names of their own, such as Blackjack in Miracle.
+ const scaled=()=>TEMPERAMENT_PRESETS.find(x=>x.id===draft.temperamentPreset&&x.scales);
+ $('rail-temp-scale').addEventListener('change',()=>{
+  const p=scaled(),s=namedScale(p,Number($('rail-temp-scale').value));if(!s)return;
+  Object.assign(draft,{family:'temperament',mappingKey:presetMappingKey(p.id),count:s.count,down:s.down});apply(s.name);
+ });
  for(const [id,field] of [['rail-generator','generator'],['rail-temp-count','count'],['rail-temp-down','down']])
   $(id).addEventListener('change',()=>{if(field==='generator')draft.mappingKey='';draft[field]=field==='generator'?$(id).value.trim():Math.round($(id).valueAsNumber);draft.family='temperament';draft.temperamentPreset='';apply('Generator chain');});
  $('rail-scale').addEventListener('change',()=>{
@@ -267,6 +273,8 @@ export function createTuningRail(host,{onBegin,onCommit,onSettings,onError,onTog
   $('rail-ji-preset').value=draft.jiPreset;
   if(document.activeElement!==$('rail-ji-ratios'))$('rail-ji-ratios').value=draft.ratios;
   $('rail-temp-preset').value=draft.temperamentPreset;
+  const named=scaled();$('rail-temp-scale-row').hidden=!named;
+  if(named){const own=namedScale(named,Number(draft.count));$('rail-temp-scale').replaceChildren(...named.scales.map(s=>el('option',s.name+(s.name.includes('[')?'':' · '+s.count),{value:String(s.count)})),...(own?[]:[el('option',draft.count+' notes',{value:''})]));$('rail-temp-scale').value=own?String(own.count):'';}
   if(document.activeElement!==$('rail-generator'))$('rail-generator').value=draft.generator;
   $('rail-temp-count').value=String(draft.count);$('rail-temp-down').value=String(draft.down);
   let gc='';try{gc=centsOf(parseIntervalText(draft.generator)).toFixed(2)+'¢';}catch{}

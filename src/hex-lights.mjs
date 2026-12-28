@@ -15,11 +15,11 @@ const TRACKS=['#1e4bff','#1e4bff','#00d264','#ff8c00','#b032ff','#ff1eb4','#d2ff
  * light.
  */
 export function hexLights({keys,outside=new Set()},marks=[],{held=new Set(),playing=false,brightness=1}={}){
- const lights=new Map(Array.from({length:BUTTONS},(_,i)=>[i,DARK])),light=(hex,level)=>lightOf(hex,level*brightness),back=playing||marks.some(m=>['now','part','chosen'].includes(m.kind))?BACK:1,cache=new Map();
+ const lights=new Map(Array.from({length:BUTTONS},(_,i)=>[i,DARK])),light=(hex,level)=>lightOf(hex,level*brightness),back=playing||marks.some(m=>['now','part','chosen','chord'].includes(m.kind))?BACK:1,cache=new Map();
  const base=(hex,level)=>{const id=hex+level;if(!cache.has(id))cache.set(id,light(hex,level));return cache.get(id);};
  for(const k of keys)if(!outside.has(k.memberId))lights.set(k.index,k.degree?base(WHITE,LEVELS[k.layer]*back):base(TONIC,LEVELS[0]*back));
  for(const {kind,voice,key,keys:all} of [...marks].reverse()){
-  const [hex,level]=kind==='aim'?[WHITE,.75]:kind==='down'?[WHITE,1]:[kind==='chosen'?CHOSEN:TRACKS[voice]??TRACKS[0],kind==='part'?PART:1];
+  const [hex,level]=kind==='aim'?[WHITE,.75]:kind==='down'?[WHITE,1]:[kind==='chosen'||kind==='chord'?CHOSEN:TRACKS[voice]??TRACKS[0],kind==='part'?PART:1];
   // Other keys with the pitch show faintly for a note to play now, and not at all for the others.
   if(kind!=='part')for(const index of all)lights.set(index,light(hex,level*ALSO));lights.set(key,light(hex,level));
  }

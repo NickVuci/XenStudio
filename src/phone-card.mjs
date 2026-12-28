@@ -3,7 +3,7 @@
 // Nothing to type and nothing to apply. It makes the same edits as the panels, which its last line opens for the rest.
 import {
   planTempo,isConstantMap,formatExact,
-  JI_PRESETS,TEMPERAMENT_PRESETS,NOTE_NAMES,noteToHz,nearestNote,RAIL_TUNING,MAX_RAIL_NOTES
+  JI_PRESETS,TEMPERAMENT_PRESETS,presetMappingKey,NOTE_NAMES,noteToHz,nearestNote,RAIL_TUNING,MAX_RAIL_NOTES
 } from 'xencore/project';
 import {describeSystem,planSystem} from './guide-editor.mjs';
 
@@ -99,7 +99,7 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,status,onCh
    parts.push(row(first.family==='just'?'Ratios':'Temperament',select('Preset',()=>[...(known()?[]:[['','Custom']]),...presets.map(p=>[p.id,p.label])],known,preset=>{
     if(main){change({preset});return;}
     const {id:key,label,...values}=presets.find(p=>p.id===preset);
-    change({...values,preset:key,...(first.family==='temperament'?{mappingKey:key}:{})});
+    change({...values,preset:key,...(first.family==='temperament'?{mappingKey:presetMappingKey(key)}:{})});
    }),{under:true}));
   }
   const context=doc().project.context,rootId=context.bindings.find(b=>b.referenceId===id)?.rootId;

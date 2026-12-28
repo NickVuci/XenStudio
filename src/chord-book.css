@@ -1,0 +1,131 @@
+/* The chords of a temperament at the right of the notes (chord-book.mjs). A list that is sorted, and above it the chord that is
+   chosen, with its shapes on the board. Grades are green, blue, brown and red, and always a letter too. */
+#book-toggle{display:inline-flex;align-items:center;gap:7px;flex:none;margin-left:auto;min-height:32px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap;border-radius:7px}
+#book-toggle[hidden]{display:none}
+#book-toggle svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#book-toggle:not([hidden])+#hex-toggle{margin-left:4px}
+
+/* The room that it takes from the notes and the board. */
+.canvas-layout{--book-size:clamp(330px,29vw,430px)}
+.canvas-layout[data-book] :is(.plot-shell,.time-axis-controls){margin-right:var(--book-size)}
+.canvas-layout[data-book][data-hex=below]>#hex-board{margin-right:var(--book-size)}
+#chord-book{grid-area:2/4/4/5;justify-self:end;z-index:2;display:flex;flex-direction:column;width:var(--book-size);min-width:0;min-height:0;height:100%;box-sizing:border-box;border-left:1px solid var(--border);background:var(--panel);color:var(--text);font-size:12px;overflow:hidden}
+#chord-book button{min-height:26px;padding:2px 8px;font-size:12px}
+.book-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:3px 4px 3px 12px;border-bottom:1px solid var(--border)}
+.book-head strong{font-size:13px;color:var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chord-book .book-head button{border:0;background:none;font-size:18px;width:30px;padding:0}
+
+/* The chord, right under its row in the list. Its parts keep their places while it changes. */
+.book-chord{border:1px solid var(--border);border-radius:8px;margin:2px 0 8px;background:color-mix(in srgb,var(--accent) 4%,var(--panel))}
+.book-chord[hidden]{display:none}
+.book-body{display:grid;gap:7px;padding:8px 9px 9px;min-width:0}
+.book-body>*{min-width:0}
+.book-word{display:grid;gap:1px}
+.book-word b{font:500 21px/1.3 "IBM Plex Mono",monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-word b.some{font-size:17px}.book-word b.long{font-size:13px}
+.book-word u{text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:4px}
+.book-word span{font-weight:600}
+.book-word :is(span,small){line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-word small{color:var(--muted);font-size:12px}
+.book-chord[data-inline=true] .book-word :is(b,span){display:none}
+.book-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.book-step{display:flex;align-items:center;gap:3px}
+.book-step span,.book-set>span,.book-strip>span{color:var(--muted)}
+.book-step span{margin-right:3px}
+.book-step output{min-width:62px;text-align:center;font:500 12px "IBM Plex Mono",monospace}
+#chord-book .book-step button{width:26px;padding:0;font-size:14px}
+.book-two{color:var(--muted)}
+#chord-book .seg{display:inline-flex;min-width:0;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+#chord-book .seg button{flex:1 1 auto;border:0;border-radius:0;background:none;padding:2px 8px;white-space:nowrap}
+#chord-book .seg button+button{border-left:1px solid var(--border)}
+#chord-book .seg button[aria-pressed=true]{background:var(--accent);color:var(--on-blue)}
+#chord-book .seg.wide{display:flex}
+.book-shapes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;height:192px;align-items:stretch}
+#chord-book .book-card{flex:none;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;gap:3px;min-width:96px;padding:5px 7px;border:1px solid var(--border);border-radius:7px;background:none}
+#chord-book .book-card[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.book-card svg{align-self:center;max-height:136px;width:auto}
+.book-card small{color:var(--muted);font-size:11px;white-space:nowrap}
+.book-grades{display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap}
+.book-grades .grade{margin-right:4px}
+#chord-book .book-more{flex:none;align-self:center;min-width:44px}
+#chord-book svg .near{fill:color-mix(in srgb,var(--muted) 12%,var(--panel));stroke:var(--panel);stroke-width:2}
+#chord-book svg .key{fill:var(--selected);stroke:var(--panel);stroke-width:2}
+#chord-book svg .left{fill:var(--voice-1)}
+#chord-book svg .root{stroke:var(--gold);stroke-width:5;paint-order:fill}
+#chord-book svg text{font:600 22px "IBM Plex Mono",monospace;text-anchor:middle;fill:var(--on-blue)}
+#chord-book svg text.ratio{font-size:15px}
+.grade{display:inline-grid;place-items:center;min-width:18px;height:17px;padding:0 4px;border-radius:4px;font:600 11px "IBM Plex Mono",monospace;color:var(--on-blue);background:var(--muted)}
+.grade[data-grade=A]{background:var(--voice-2)}.grade[data-grade=B]{background:var(--accent)}.grade[data-grade=C]{background:var(--gold);color:#121933}.grade[data-grade=D]{background:var(--alert)}
+.grade[data-grade=""]{background:none;color:var(--muted)}
+.book-said{margin:0;height:3em;line-height:1.5;overflow:hidden;color:var(--muted)}
+.book-act{display:flex;gap:6px}
+#chord-book .book-act button{flex:1;min-height:32px;font-weight:600}
+#chord-book .book-act button[aria-pressed=true]{background:var(--accent);color:var(--on-blue);border-color:var(--accent)}
+.book-none{margin:4px 0;color:var(--muted);line-height:1.5}
+
+/* The list. */
+.book-list{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;padding:8px 12px 16px;overscroll-behavior:contain}
+.book-filters{display:grid;gap:5px}
+.book-set{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:6px}
+.book-set .seg{justify-self:start;max-width:100%}
+.book-strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin-top:8px}
+.book-strip>span{grid-column:1/-1}
+#chord-book .book-strip button{padding:0;font:500 11px "IBM Plex Mono",monospace;border-bottom-width:3px;border-radius:5px}
+.book-strip [data-prime="3"]{border-bottom-color:var(--muted)!important}.book-strip [data-prime="5"]{border-bottom-color:var(--accent)!important}.book-strip [data-prime="7"]{border-bottom-color:var(--gold)!important}.book-strip [data-prime="11"]{border-bottom-color:var(--burgundy)!important}
+#chord-book .book-strip button[aria-pressed=true]{background:var(--accent);color:var(--on-blue)}
+#chord-book .book-strip button:disabled{opacity:.35}
+.book-more-filters>summary{padding:5px 0;color:var(--accent);font-weight:600}
+.book-count small{color:var(--muted);font-weight:400;font-size:11px}
+.book-count{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin:8px 0 2px;font-weight:600}
+.book-groups h3{margin:12px 0 2px;font-size:12px;color:var(--title)}
+.book-groups details{border-top:1px solid var(--border)}
+.book-groups summary{display:flex;align-items:baseline;gap:8px;padding:6px 0;color:var(--text);cursor:pointer;list-style:none}
+.book-groups summary::before{content:"";flex:none;width:6px;height:6px;border:solid var(--muted);border-width:0 1.500px 1.500px 0;transform:rotate(-45deg);margin:0 3px 1px 1px}
+.book-groups details[open]>summary::before{transform:rotate(45deg)}
+.book-groups summary .ratio{font-family:"IBM Plex Mono",monospace;font-weight:500}
+.book-groups summary span{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-groups summary i{font-style:normal;color:var(--muted)}
+#chord-book .book-row{display:grid;grid-template-columns:minmax(0,1fr) 62px 20px 20px 26px 32px;align-items:center;gap:4px;width:100%;min-height:46px;padding:2px 4px;border:0;border-radius:5px;background:none;text-align:left}
+#chord-book .book-columns{position:sticky;top:-8px;z-index:1;min-height:22px;background:var(--panel);color:var(--muted);font-size:11px}
+#chord-book .book-columns span:nth-child(n+2){text-align:center}
+#chord-book .book-columns span:last-child{text-align:right}
+.book-row .cell{justify-self:center}
+#chord-book .book-columns:hover{background:var(--panel)}
+#chord-book .book-row:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+#chord-book .book-row[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.book-row[data-out=true]{opacity:.55}
+.book-name{display:grid;min-width:0}
+.book-name b{font:500 13px/1.35 "IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.book-name small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-row .mini{display:grid;place-items:center}
+.book-row .mini svg{max-width:60px;max-height:40px}
+.book-row i{font-style:normal;text-align:right;color:var(--muted);font:500 11px "IBM Plex Mono",monospace}
+
+.xenroll .chord-ghost{fill:none;stroke:var(--accent);stroke-width:7;stroke-linecap:round;opacity:.4;vector-effect:non-scaling-stroke}
+
+/* The board says how far along the chain the next keys are. */
+.hex-along{display:flex;align-items:center;gap:10px;font:500 13px "IBM Plex Mono",monospace}
+.hex-along[hidden]{display:none}
+.hex-along span{display:inline-flex;align-items:center;gap:3px}
+.hex-along small{color:var(--muted);font-family:var(--font);font-size:11px}
+
+main.canvas-focus .canvas-layout[data-book] :is(.plot-shell,.time-axis-controls){margin-right:0}
+main.canvas-focus .canvas-layout[data-book]>#hex-board{margin-right:0!important}
+
+@media(max-width:600px){
+ .canvas-layout{--book-size:100%}
+ .canvas-layout[data-book] :is(.plot-shell,.time-axis-controls),.canvas-layout[data-book][data-hex=below]>#hex-board{margin-right:0}
+ #chord-book{grid-area:3/1/4/-1;border-left:0;height:auto}
+ .canvas-layout[data-hex=below]>#chord-book{margin-bottom:var(--hex-size)}
+ #book-toggle{min-height:36px;width:44px;padding:0;justify-content:center}
+ #book-toggle span{display:none}
+ #chord-book button{min-height:38px;font-size:13px}
+ #chord-book :is(.seg button,.book-strip button){min-height:36px}
+ #chord-book .book-step button{width:34px}
+ .book-step{gap:2px}
+ .book-step output{min-width:56px}
+ #chord-book .book-act button{padding:2px 4px}
+ #chord-book .book-head button{width:44px}
+ .book-shapes{height:200px}
+ main[data-sheet]:not([data-sheet=""],.canvas-focus) .canvas-layout>#chord-book{display:none}
+}

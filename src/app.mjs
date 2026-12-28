@@ -566,7 +566,7 @@ function updateToolHint(){
  $('hint').textContent=tool==='hand'?'Tap to add a note or choose one. Drag a note to move it.':tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
 // Chord is the hand tool of a phone with a chord in it (chord-tool.mjs).
-let chordTool=null,hexBoard=null;
+let chordTool=null,hexBoard=null,chordBook=null;
 const syncDrawTool=installDrawTools(tool=>{
  if(tool==='chord'){const quietly=roll.tool==='erase';chordTool?.start({quietly});setTool('hand');}
  else{chordTool?.stop();setTool(tool);}
@@ -1138,7 +1138,11 @@ import {installNoteZoom} from './note-zoom.mjs';
 import {installChordTool} from './chord-tool.mjs';
 import {installSoundWall} from './sound-wall.mjs';
 import {installHexBoard} from './hex-board.mjs';
+import {installChordBook} from './chord-book.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
+import {createSecondsEvent,createBeatEvent} from 'xencore/music';
+import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
+import {rationaliseBeat} from 'xencore/project';
 const systems=installSystems({host,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
 installAxisLabels(roll);
@@ -1154,7 +1158,31 @@ chordTool=installChordTool({roll,host,track:tracksPanel.active,status,wake:async
 if(lessonId)$('hex-toggle').hidden=true;
 else hexBoard=installHexBoard({roll,host,track:tracksPanel.active,playing:transportActive,status,wake:turnOnSound,onPlay:togglePlayback,onSeek:seek,
  warm:()=>soundControls.warm(tracksPanel.active().instrument),onEdit:label=>{applyHistory();render();editNotice(label+'.');},
- voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id));}});
+ voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id));},
+ onBoard:()=>chordBook?.board(),onKeys:(keys,how)=>chordBook?.keys(keys,how)});
+/** Put notes at the playhead, a beat long, choose them, and move the playhead behind them. */
+function addChord(pitches,label){
+ roll.cancel();stopPlayback();
+ const map=canonical().project.tempoMap,id='chord-'+crypto.randomUUID(),note={id,amplitude:.14},[first]=pitches;let event,end;
+ if(map&&rhythmView().newAnchor==='beats'){
+  const startBeat=rationaliseBeat(numberOf(inverseProjectedBeat(map,position))),endBeat=rationaliseBeat(numberOf(startBeat)+1);
+  event=createBeatEvent({...note,anchor:'beats',startBeat,durationBeats:'1/1',pitchCurve:[{offsetBeats:'0/1',pitch:first}]});end=projectBeat(map,endBeat).seconds;
+ }else{
+  const beat=map?projectBeat(map,rationaliseBeat(numberOf(inverseProjectedBeat(map,position))+1)).seconds-position:1;
+  event=createSecondsEvent({...note,start:position,duration:beat,pitchCurve:[{offsetSeconds:0,pitch:first}]});end=position+beat;
+ }
+ if(!assignPrepared(host.prepare({kind:'draw',event}),label))return;
+ const plan=host.prepare({kind:'chord',ids:[id],pitches,newIds:pitches.map(()=>'chord-'+crypto.randomUUID())});
+ assignPrepared(plan,label,{join:true});roll.select([...plan.details.ids]);render();editNotice(label+'.');seek(end);
+ const {start,span}=roll.view;if(end<start||end>start+span*.94)roll.setView({...roll.view,start:Math.max(0,end-span*.6)});
+}
+const numberOf=text=>{const [a,b=1]=String(text).split('/').map(Number);return a/b;};
+if(!lessonId){
+ chordBook=installChordBook({roll,host,hexBoard,status,settled:()=>{if(tuningRail.expanded()&&document.getElementById('reference-editor').hidden===false)tuningRail.toggle();},wake:async()=>{if(soundLocked())await turnOnSound();},drawing:()=>!!chordTool?.on,add:addChord,
+  voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()||transportActive()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8);},
+  join:(ids,pitches,label)=>{stopPlayback();if(assignPrepared(host.prepare({kind:'chord',ids,pitches,newIds:pitches.map(()=>'chord-'+crypto.randomUUID())}),label,{join:true})){render();editNotice(label+'.');}}});
+ chordBook.start();
+}
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

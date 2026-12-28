@@ -1,6 +1,6 @@
 # XenStudio: where it stands
 
-Updated 23 December 2026. The [master plan](https://github.com/NickVuci/IntroToXen/blob/main/PROJECT_GUIDE.md) has the order of work for the whole platform. This page has what is open in the Studio. What it can do is in the [guide](GUIDE.md), and what is underneath is in the pages of [XenCore](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md), [XenSound](https://github.com/NickVuci/XenSound/blob/main/docs/STATUS.md) and [XenRoll](https://github.com/NickVuci/XenRoll#readme).
+Updated 28 December 2026. The [master plan](https://github.com/NickVuci/IntroToXen/blob/main/PROJECT_GUIDE.md) has the order of work for the whole platform. This page has what is open in the Studio. What it can do is in the [guide](GUIDE.md), and what is underneath is in the pages of [XenCore](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md), [XenSound](https://github.com/NickVuci/XenSound/blob/main/docs/STATUS.md) and [XenRoll](https://github.com/NickVuci/XenRoll#readme).
 
 XenStudio has no version numbers. Every push to `main` that passes its check is live a minute later.
 
@@ -10,7 +10,7 @@ XenStudio has no version numbers. Every push to `main` that passes its check is 
 2. **Work through the [Testing Centre](TESTING_CENTRE.md)**: **Quick smoke** first, then the listening, composition and performance tasks. The tasks exist, and nobody has done them yet.
 3. **Decide about the redesign that was taken back.** Two commits of 12 December 2026 (`d4d788c` and `1ee2d4f` in XenCore's history) changed the look further, and were undone the same day. Keep any part of them?
 4. **Lessons** (phase 3 of the master plan): a view that any lesson can set up with its own scale, hidden panels and report back, and the 15-limit scale builder from IntroToXen's old Studio.
-5. **HexBoard**: the Studio shows it and plays from a real one. Next are chords both ways, between the board and the notes, and recording what is played, then practising a piece and being graded on it.
+5. **HexBoard**: the Studio shows it and plays from a real one. For Miracle it has Wilson's grid and a list of chords that works both ways with the board; other temperaments have no such list yet. The grades of the fingerings haven't been compared with real hands. Next are recording what is played, then practising a piece and being graded on it.
 6. **GitHub's actions** warn that their version (`@v4`) is old. They still run. The other repositories have the same.
 
 ## To look at after using it for real

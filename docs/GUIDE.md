@@ -29,7 +29,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 - To change a chord that is there, tap **Change** at the one you just added, or tap any chord and then the line, and pick another. **Build** puts notes in or takes them out one at a time: tap an interval, or slide around the circle of steps and let go. It stays open until you tap the line or the notes. With a chord selected, a tap beside it adds the next one.
 - The bottom bar has undo, playback, **Erase** and the drawing tool. The drawing button shows the tool in hand: hold it and slide up, or tap it, for **Chord**, for **Curve**, or for **Select**, which draws a box around notes.
 - Two fingers pan and zoom. **View → Bars** brings back the bars that do the same, and the exact ends of the view.
-- **More → HexBoard** puts a [HexBoard](#hexboard) under the notes. In the full view it is as wide as the screen.
+- **More → HexBoard** puts a [HexBoard](#hexboard) under the notes. In the full view it is as wide as the screen. With Miracle, the button at the end of the row of tunings opens its [chords](#chords) over the notes.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
 
 ## Notes
@@ -58,7 +58,7 @@ Beside the notes, each line is named by its step. Where two tunings meet and the
 
 - **Root:** a note name and octave, or Hz.
 - **Period:** octave, tritave, fifth, or any exact interval such as `5/2` or `2^(19/12)`.
-- **Tuning:** equal divisions, just intonation from a preset or your own ratios, or a temperament from a generator such as `5^(1/4)`.
+- **Tuning:** equal divisions, just intonation from a preset or your own ratios, or a temperament from a generator such as `5^(1/4)`. *Miracle* also has a choice of its scales: 10 or 11 notes, Blackjack, Canasta and StudLoco.
 - **Scale:** moment-of-symmetry patterns and their modes, common 12-note scales, or tap degrees on and off.
 
 Every change is one step to undo. If notes are bound to a degree that would move, the panel asks whether they move with the tuning or keep their pitch.
@@ -99,9 +99,20 @@ If playback stutters, choose another profile under **More → Playback profile**
 - **Place.** Beside the notes, the board is turned so that each key is level with its line. Scroll over it to move both, or press **Level** to turn it the way it lies on a table. **Below** puts it under the notes, with the layouts next to it, and the notes to play say the names of their keys. Drag its upper edge for its height, or double-click that for the usual one. A narrow window has it below.
 - **Layouts.** *Compact* has the whole tone and the semitone next to each key, so chords stay close together. *Bosanquet* rises from left to right like a keyboard, with the sharps above. *Wicki–Hayden* has whole tones in a row, the fifth up to the right and the fourth up to the left. *Harmonic table* has the fifth above and its two thirds on either side, so three keys that touch are a triad. *In order* goes up one step to the right. **−** and **+** change how many steps higher the next key is, in the direction of the arrow. **Lower** and **Higher** move the board by a period, and **Fit** brings it to the notes.
 - **A song keeps the layout** that you choose in it, one for each of its tunings, and choosing is a step to undo. Until then it has the one that you chose last for such a tuning. Copies of XenStudio from before this was added can't open a song that keeps one.
+- **Miracle** begins with the grid of Erv Wilson, in which the next keys are 1, 10 and 11 secors along the chain. It is turned a quarter, because that way all 21 notes of Blackjack are on the board. *Compact* and *Bosanquet* keep most chords under one hand, and *In order* goes up one step to the right. Above the board it says how far along the chain each direction goes.
 - **Playing.** Press keys with the mouse or your fingers, and slide from one to the next. With **Shift** they stay down until you let it go. You hear the instrument of the track. Nothing is written.
 
 **With a real HexBoard,** plug it in with a USB cable and press **Connect**, in Chrome or Edge, and allow MIDI devices when the browser asks. Its keys then play these notes with the instrument of the track, and its lights show the same picture. The tuning is white and dimmer, and the tonic gold. Notes have the colour of their track, bright for the ones to press and dimmer for the others on the screen, and selected notes are red. Turn its knob for the next or previous notes, and press it to play and pause. **Lights** makes the lights dimmer. It stays connected while the picture is closed. **Connected** gives the board back to itself, and so does closing the page or holding the knob for five seconds. If another program is using it, close that first.
+
+### Chords
+
+**Chords**, beside **HexBoard**, has every chord of Miracle in which any two notes are an interval of the 15-odd limit without 13: 1,250, of which 939 are in Blackjack. It opens with the HexBoard when you choose Miracle, and is there for scales of Miracle that keep to its names of intervals.
+
+- **From the list to the board.** Click a chord, and you hear it and see its keys. It opens under its row: **Root** goes through the notes of the scale that it can stand on, each picture is another shape of it, and **Place** is where on the board that shape lies.
+- **From the board to the list.** Press keys, on the screen or on a real HexBoard, and the list has the chords with those notes. Press a key again to let go of it, or **Clear keys** for all. Notes that you select on the roll find their chord too.
+- **On the roll.** **Add at playhead** puts in the shape that you see, a beat long, and moves the playhead on, so the next chord follows it. **Draw it** hands the chord to the drawing tool.
+- **Order.** **Just** chords are ratios of whole numbers, and **Tempered** ones exist only because Miracle leaves out small differences, which are named. **Sort by** groups them by the first interval they have out of 3/2, 5/4, 6/5 and so on, with the chord they grow from, by kind, by number of notes or by the scale they first fit. **More filters** has the number of notes, the grade, and intervals that a chord must have. **All of Miracle** has the ones that need a longer chain too.
+- **Fingers.** **L**, **R** and **L+R** grade a chord for the left hand, the right and both: **A** easy, **B** fair, **C** a stretch, **D** awkward, on the layout you have. Choose a hand to see which finger goes where, or **Ratios** for the notes. From six notes up it takes two hands. The grades come from an estimate of a typical adult hand, and nobody has tested them on an instrument, so trust your own hands first.
 
 ## Recording
 

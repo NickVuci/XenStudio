@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./src/fonts.css">
   <link rel="stylesheet" href="./src/phone.css">
   <link rel="stylesheet" href="./src/hex-board.css">
+  <link rel="stylesheet" href="./src/chord-book.css">
 </head>
 <body>
   <main>
@@ -267,6 +268,7 @@
               <div id="pitch-list"></div>
               <button id="add-tuning" type="button" popovertarget="new-pitch" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <small id="pitch-density" hidden>Zoom in for guides</small>
+              <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
               <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
               <span id="tuning-rail-summary" hidden></span>
             </div>
@@ -308,6 +310,7 @@
                 </div>
                 <div data-rail-family="temperament" class="rail-family-body" hidden>
                   <label>Preset <select id="rail-temp-preset"></select></label>
+                  <label id="rail-temp-scale-row" hidden>Scale <select id="rail-temp-scale"></select></label>
                   <label>Generator <span class="rail-row"><input id="rail-generator" type="text" spellcheck="false" aria-describedby="rail-generator-cents"><span id="rail-generator-cents" class="rail-hint"></span></span></label>
                   <div class="rail-row"><label>Notes <input id="rail-temp-count" type="number" min="1" max="512" step="1"></label><label>Below root <input id="rail-temp-down" type="number" min="0" max="511" step="1"></label></div>
                 </div>
@@ -418,6 +421,7 @@ fifth 3/2</textarea></label>
           </div>
 
           <section id="hex-board" aria-label="HexBoard" hidden></section>
+          <section id="chord-book" aria-label="Chords" hidden></section>
           <span id="time-range" class="sr-only"></span>
           <div id="systems" aria-label="Rhythm guides" role="region">
 

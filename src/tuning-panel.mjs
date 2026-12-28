@@ -4,7 +4,7 @@
 // closes. The pictures follow Nick's EDO, JI, MOS and temperament explorers. The cards and the Tuning panel have the rest.
 import {
  RATIO_SETS,TEMPERAMENT_PRESETS,RAIL_TUNING,MAX_RAIL_NOTES,ratioLattice,toggleRatio,horogram,chainCents,temperamentSizes,
- generatorNear,presetMappingKey,centsOf,parsePeriod,tonalStyleKeys,tonalStyleKey,readTracks,trackOf
+ generatorNear,presetMappingKey,namedScale,centsOf,parsePeriod,tonalStyleKeys,tonalStyleKey,readTracks,trackOf
 } from 'xencore/project';
 import {describeSystem,planNewSystem,planSystem} from './guide-editor.mjs';
 
@@ -28,7 +28,7 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
   if(kind==='equal')return {family:'equal',divisions:set.equal.n,period:set.equal.period};
   if(kind==='just')return {family:'just',ratios:set.just.ratios.join(' '),period:set.just.period,preset:'custom'};
   if(kind==='mos')return {family:'temperament',...set.mos,preset:'custom',mappingKey:''};
-  const p=preset(),count=set.temperament.count;return {family:'temperament',generator:p.generator,count,down:Math.min(p.down,count-1),period:'2/1',preset:p.id,mappingKey:presetMappingKey(p.id)};
+  const p=preset(),count=set.temperament.count;return {family:'temperament',generator:p.generator,count,down:namedScale(p,count)?.down??Math.min(p.down,count-1),period:'2/1',preset:p.id,mappingKey:presetMappingKey(p.id)};
  }
  function cents(){
   const v=values(),period=size(v.period);
@@ -195,9 +195,10 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
   },
   temperament(){
    const s=set.temperament,p=preset(),sizes=temperamentSizes(p),{down}=values(),is=isSet(),middle=el('div','middle'),go=count=>{if(count){s.count=count;take();}};
-   middle.append(el('b','',s.count),el('small','','notes'));
+   middle.append(el('b','',s.count),el('small','',namedScale(p,s.count)?.name.replace(/\[.*/,'')??'notes'));
+   const named=p.scales?[grid(3,p.scales.map(x=>button(x.name.replace(/^.*\[(\d+)\]$/,'$1 notes'),x.name,()=>go(x.count),is&&s.count===x.count)))]:[];
    const chain=Array.from({length:s.count},(_,i)=>(i-down)*size(p.generator));
-   return [dial(circle(chain),[middle],'notes',()=>go(sizes.findLast(n=>n<s.count)),()=>go(sizes.find(n=>n>s.count))),grid(2,TEMPERAMENT_PRESETS.map(q=>button(nameOf(q),nameOf(q),()=>{set.temperament={id:q.id,count:q.count};take();},is&&q.id===s.id)))];
+   return [dial(circle(chain),[middle],'notes',()=>go(sizes.findLast(n=>n<s.count)),()=>go(sizes.find(n=>n>s.count))),...named,grid(2,TEMPERAMENT_PRESETS.map(q=>button(nameOf(q),nameOf(q),()=>{set.temperament={id:q.id,count:q.count};take();},is&&q.id===s.id)))];
   }
  };
  const KINDS=[['equal','Equal'],['just','Just'],['mos','MOS'],['temperament','Tempered']];

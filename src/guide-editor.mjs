@@ -2,7 +2,7 @@
 // checks and exact interval constructors as the main rail.
 import * as math from 'xencore';
 import {
-  describeTuning,mosModes,periodText,centsOf,parsePeriod,intervalSpecText,tuningSpec,JI_PRESETS,TEMPERAMENT_PRESETS,presetMappingKey,
+  describeTuning,mosModes,periodText,centsOf,parsePeriod,intervalSpecText,tuningSpec,JI_PRESETS,TEMPERAMENT_PRESETS,presetMappingKey,namedScale,
   proposeTonalContext,affectedDependencies,dependencyOptions
 } from 'xencore/project';
 
@@ -129,16 +129,26 @@ export function createGuideEditor({host,commit,onDone,onAdvanced}){
   if(family==='just'||family==='temperament'){
    const presets=family==='just'?JI_PRESETS:TEMPERAMENT_PRESETS;
    const select=field('Preset','preset',info.preset||(!old?presets[0].id:'custom'),{tag:'select',items:[['custom','Custom'],...presets.map(p=>[p.id,p.label])]});
+   // The scales of a preset that have names, such as Blackjack in Miracle.
+   const scale=family==='temperament'?field('Scale','scale','',{tag:'select',items:[]}):null;
+   const showScales=()=>{
+    if(!scale)return;const p=presets.find(p=>p.id===select.value&&p.scales),count=Number(fields[1]?.value),own=namedScale(p,count);scale.parentElement.hidden=!p;scale.required=false;
+    if(p){scale.replaceChildren(...p.scales.map(s=>new Option(s.name+(s.name.includes('[')?'':' · '+s.count),String(s.count))),...(own?[]:[new Option(count+' notes','')]));scale.value=own?String(count):'';}
+   };
    const fields=family==='just'?[field('Ratios','ratios',info.ratios??presets[0].ratios,{tag:'textarea'})]:
     [field('Generator','generator',info.generator??presets[0].generator),number('Notes','count',info.count??12),number('Below root','down',info.down??3,0,511)];
    if(!old&&family==='temperament')mappingKey=presetMappingKey(select.value);
-   fields[0].oninput=()=>{select.value='custom';mappingKey='';};
+   if(scale){
+    scale.onchange=()=>{const s=namedScale(presets.find(p=>p.id===select.value),Number(scale.value));if(s){fields[1].value=s.count;fields[2].value=s.down;}};
+    fields[1].oninput=showScales;showScales();
+   }
+   fields[0].oninput=()=>{select.value='custom';mappingKey='';showScales();};
    select.onchange=()=>{
     if(family==='temperament')mappingKey=presetMappingKey(select.value);
     const preset=presets.find(p=>p.id===select.value);
     if(!preset)return;
     for(const el of fields)el.value=preset[el.name];
-    period.value=preset.period??'2/1';
+    period.value=preset.period??'2/1';showScales();
    };
   }
   if(family==='mos'){
