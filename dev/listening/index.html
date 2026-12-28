@@ -3766,6 +3766,11 @@
   var HOME = HEX_KEYS.find((k) => !k.right && !k.up);
   var KEYS2 = new Map(HEX_KEYS.map((k) => [k.index, k]));
 
+  // node_modules/xencore/packages/xen-project/practice-model.mjs
+  var freeze16 = Object.freeze;
+  var PRACTICE_WINDOWS = freeze16({ perfect: 0.04, great: 0.08, good: 0.13 });
+  var POINTS = freeze16({ perfect: 1, great: 0.75, good: 0.4, miss: 0 });
+
   // node_modules/xencore/packages/xen-project/hand-model.mjs
   var FINGER_NAMES = Object.freeze(["Thumb", "Index", "Middle", "Ring", "Little"]);
   var DEFAULTS2 = Object.freeze({
@@ -3804,17 +3809,17 @@
   var ROW = Math.sqrt(3) / 2;
 
   // node_modules/xencore/packages/xen-project/rhythm-tempo-model.mjs
-  var freeze16 = Object.freeze;
-  var DEFAULT_ROWS = freeze16([freeze16({ beat: "0", bpm: "120", interpolation: "step" })]);
+  var freeze17 = Object.freeze;
+  var DEFAULT_ROWS = freeze17([freeze17({ beat: "0", bpm: "120", interpolation: "step" })]);
 
   // node_modules/xencore/packages/xen-project/midi-export.mjs
-  var freeze17 = Object.freeze;
-  var MIDI_MODES = freeze17(["mpe", "split", "tuning"]);
-  var BEND_RANGES = freeze17([2, 12, 24, 48, 96]);
-  var DEFAULT_BEND = freeze17({ mpe: 48, split: 2 });
-  var MIDI_LIMITS = freeze17({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
+  var freeze18 = Object.freeze;
+  var MIDI_MODES = freeze18(["mpe", "split", "tuning"]);
+  var BEND_RANGES = freeze18([2, 12, 24, 48, 96]);
+  var DEFAULT_BEND = freeze18({ mpe: 48, split: 2 });
+  var MIDI_LIMITS = freeze18({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
   var A4_CENTS = 1200 * Math.log2(440);
-  var METRE_SIGNATURES = freeze17({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
+  var METRE_SIGNATURES = freeze18({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
   var CRC = (() => {
     const t = new Uint32Array(256);
     for (let n2 = 0; n2 < 256; n2++) {
@@ -3840,7 +3845,7 @@
     "data"
   ]);
   var MAX_HARMONICS = 256;
-  var freeze18 = Object.freeze;
+  var freeze19 = Object.freeze;
   var PATH = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*$/;
   function defineParameter(spec) {
     const { path, label, unit } = spec;
@@ -3850,7 +3855,7 @@
     const out = { path, label, unit, rate: spec.rate ?? "init", modulatable: spec.modulatable ?? false };
     if (unit === "enum") {
       if (!Array.isArray(spec.enumValues) || !spec.enumValues.length) throw new TypeError(path + ": enumValues required.");
-      out.enumValues = freeze18([...spec.enumValues]);
+      out.enumValues = freeze19([...spec.enumValues]);
       out.interpolation = "step";
     } else if (unit === "harmonics") {
       out.interpolation = "step";
@@ -3861,14 +3866,14 @@
     } else {
       const [min, max] = spec.range ?? [];
       if (!Number.isFinite(min) || !Number.isFinite(max) || !(min <= max)) throw new RangeError(path + ": invalid range.");
-      out.range = freeze18([min, max]);
+      out.range = freeze19([min, max]);
       out.scale = spec.scale ?? "linear";
       out.interpolation = spec.interpolation ?? (out.scale === "log" ? "log" : "linear");
       if ((out.scale === "log" || out.interpolation === "log") && !(min > 0)) throw new RangeError(path + ": log scale needs a positive range.");
       if (unit === "hz" || unit === "ratio") out.frequencyReference = spec.frequencyReference ?? (unit === "ratio" ? "nominal" : "absolute");
     }
     out.default = checkValue(out, spec.default);
-    return freeze18(out);
+    return freeze19(out);
   }
   function checkValue(spec, value) {
     const where = spec.path + ": ";
@@ -3886,7 +3891,7 @@
           throw new RangeError(where + "harmonics must be an array of 1\u2013" + MAX_HARMONICS + " amplitudes.");
         if (!value.every((a) => Number.isFinite(a) && a >= 0 && a <= 1)) throw new RangeError(where + "harmonic amplitudes must lie in [0, 1].");
         if (!value.some((a) => a > 0)) throw new RangeError(where + "at least one harmonic must be nonzero.");
-        return freeze18([...value]);
+        return freeze19([...value]);
       }
       default: {
         const [min, max] = spec.range;
@@ -3914,7 +3919,7 @@
   var getInstanceAdapter = () => instanceAdapter;
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/definitions.mjs
-  var freeze19 = Object.freeze;
+  var freeze20 = Object.freeze;
   var WAVES = ["sine", "triangle", "sawtooth", "square", "pulse", "custom"];
   function oscillator(n2, level) {
     const o = "osc" + n2;
@@ -3941,7 +3946,7 @@
   function definition(d) {
     const byPath = new Map(d.parameters.map((s) => [s.path, s]));
     if (byPath.size !== d.parameters.length) throw new Error("Duplicate parameter in " + d.definitionId);
-    return freeze19({ ...d, parameters: freeze19(d.parameters), byPath });
+    return freeze20({ ...d, parameters: freeze20(d.parameters), byPath });
   }
   var BASIC_OSCILLATOR = definition({
     definitionId: "xs.basic-oscillator",
@@ -3978,7 +3983,7 @@
       defineParameter({ path: "output.level", label: "Output level (loudness normalisation)", unit: "gain", range: [0, 8], default: 1 })
     ]
   });
-  var BUILTIN_DEFINITIONS = freeze19([BASIC_OSCILLATOR, SUBTRACTIVE]);
+  var BUILTIN_DEFINITIONS = freeze20([BASIC_OSCILLATOR, SUBTRACTIVE]);
   function getDefinition(id, version) {
     const found = BUILTIN_DEFINITIONS.find((d) => d.definitionId === id && d.version === version) ?? findRegisteredDefinition(id, version);
     if (!found) throw new RangeError("Unknown instrument definition " + id + "@" + version + ".");
@@ -3986,7 +3991,7 @@
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/instrument.mjs
-  var freeze20 = Object.freeze;
+  var freeze21 = Object.freeze;
   var ID3 = /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/;
   function plain(object2, label) {
     if (!object2 || typeof object2 !== "object" || Array.isArray(object2)) throw new TypeError(label + " must be an object.");
@@ -4003,7 +4008,7 @@
     const out = {};
     for (const spec of definition2.parameters)
       out[spec.path] = Object.hasOwn(partial, spec.path) ? checkValue(spec, partial[spec.path]) : spec.default;
-    return freeze20(out);
+    return freeze21(out);
   }
   function validatePreset(preset2) {
     plain(preset2, "Preset");
@@ -4012,13 +4017,13 @@
     if (typeof name !== "string" || !name) throw new TypeError(presetId + ": preset name required.");
     if (typeof category !== "string" || !category) throw new TypeError(presetId + ": preset category required.");
     const definition2 = definitionOf(preset2.definition);
-    return freeze20({
+    return freeze21({
       presetId,
       name,
       category,
-      tags: freeze20([...preset2.tags ?? []]),
+      tags: freeze21([...preset2.tags ?? []]),
       description: preset2.description ?? "",
-      definition: freeze20({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze21({ id: definition2.definitionId, version: definition2.version }),
       values: resolveValues(definition2, preset2.values)
     });
   }
@@ -4027,12 +4032,12 @@
     const preset2 = source && source.presetId !== void 0 ? validatePreset(source) : null;
     const definition2 = definitionOf((preset2 ?? plain(source, "Instrument source")).definition);
     const values = resolveValues(definition2, preset2 ? preset2.values : source.values);
-    return freeze20({
+    return freeze21({
       instanceId,
       name: name ?? preset2?.name ?? definition2.name,
-      definition: freeze20({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze21({ id: definition2.definitionId, version: definition2.version }),
       values,
-      presetOrigin: preset2 ? freeze20({ presetId: preset2.presetId }) : null
+      presetOrigin: preset2 ? freeze21({ presetId: preset2.presetId }) : null
     });
   }
   function validateInstance(instance) {
@@ -4075,7 +4080,7 @@
     const p = played(definition2, values);
     return p.engine.tailSeconds(p.values);
   }
-  var COST = freeze20({ basic: 1 });
+  var COST = freeze21({ basic: 1 });
   function costPerVoice(definition2, values) {
     if (definition2.engine === "basic-oscillator") return COST.basic;
     const p = played(definition2, values);
