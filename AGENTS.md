@@ -58,6 +58,10 @@ The browser tests need `npx playwright install chromium` once.
 
 - **Most changes: commit to `main` and push.** CI runs the first two lines above and puts the Studio live
   at <https://nickvuci.github.io/XenStudio/>, for lessons too, in about a minute. Nothing else to do.
+- **Something to try first: push it to `dev`.** The same check runs, and then it is at
+  <https://nickvuci.github.io/XenStudio/dev/>, with `main` unchanged at the root. It keeps its own working copies, apart
+  from the live Studio's. `dev` may use a branch of a library, by its commit. Before it goes to `main`, that branch is
+  released and `package.json` pinned to the release. Open a pull request from `dev` to `main` when Nick wants it live.
 - **Moving to other versions of the libraries: open a pull request** and merge when its checks are green. The
   whole app is then tried in Chromium, Firefox and WebKit, about 5 minutes.
 - **Every night** the same runs on `main`, with the one-file app opened from disk. It never blocks a push. If the

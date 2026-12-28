@@ -58,7 +58,11 @@ const lessonId=testing?null:lessonKey(evaluationParams.get('xen-lesson'),window.
 let lesson=null;
 // A progression opens in a tab of its own, or in a frame of a page from the same origin.
 const tonnetzLink=!testing&&(window.top===window||window.frameElement)&&location.hash.startsWith('#tonnetz=')?location.hash:null;
-const recoveryName=tonnetzLink?'xen-tonnetz-recovery':lessonId?'xen-lesson-'+lessonId:recoveryOnly?'xen-evaluation-recovery-'+scratchKey:'xen-workstation-recovery';
+// The preview of the dev branch shares the browser's storage with the live Studio. It keeps working copies of its own, since
+// what it writes may be something that the live one can't read yet.
+const onDev=isPreview();
+const recoveryName=(onDev?'xen-dev-':'')+(tonnetzLink?'xen-tonnetz-recovery':lessonId?'xen-lesson-'+lessonId:recoveryOnly?'xen-evaluation-recovery-'+scratchKey:'xen-workstation-recovery');
+if(onDev)document.title='XenStudio dev';
 let evaluation,refreshSystems;
 const host=createPitchWorkstationSession(createPitchDocument({project:createPitchContourProject()}),{
  onChange({kind}){if(refreshSystems)queueMicrotask(refreshSystems);evaluation?.observe(kind);}
@@ -1029,7 +1033,7 @@ evaluation=installEvaluation({
  }
 });
 
-import {watchDeployment} from './live-update.mjs';
+import {watchDeployment,isPreview} from './live-update.mjs';
 if (!testing && !lessonId && typeof __XENCORE_BUILD__ !== 'undefined') {
   watchDeployment(__XENCORE_BUILD__, () => {
     // Keep the live session intact when a reload would discard work or history.
