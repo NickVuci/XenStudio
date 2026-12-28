@@ -476,7 +476,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  let again=0,drawing=0;
  function soon(){drawing||=setTimeout(()=>{drawing=0;paint();});}
  function shine(force=false){
-  if(device.connected)device.show(hexLights(now?.board?{keys:now.board.keys,outside:now.outside}:{keys:[]},[...marked,...now?.board?parts():[]].map(m=>({kind:m.kind,voice:m.voice,key:m.key,keys:m.note.keys})),{held:new Set(held.keys()),playing:ran,brightness}),{force});
+  if(device.connected)device.show(hexLights(now?.board?{keys:now.board.keys,outside:now.outside}:{keys:[]},[...marked,...now?.board?parts():[]],{held:new Set(held.keys()),brightness}),{force});
  }
  async function connect(){
   if(device.connected){device.disconnect();return;}

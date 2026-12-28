@@ -84,12 +84,12 @@ export async function verifyHexBoard(browser,url){
   const compare=async()=>{
    const shown=(await lights()).map(l=>shownBy(l)),keys=await page.locator('.hex-key').evaluateAll(all=>all.map(k=>({index:Number(k.dataset.key),layer:Number(k.dataset.layer),root:k.classList.contains('root'),text:k.textContent}))),at=new Map(keys.map(k=>[k.index,k]));
    const marked=await page.locator('.hex-marks g').evaluateAll(all=>all.map(g=>{const r=g.querySelector('polygon').getBoundingClientRect(),k=[...document.querySelectorAll('.hex-key')].find(k=>{const b=k.querySelector('polygon').getBoundingClientRect();return Math.hypot(b.x+b.width/2-r.x-r.width/2,b.y+b.height/2-r.y-r.height/2)<2;});return {index:Number(k.dataset.key),kind:g.classList[1],main:g.classList[0]==='main',track:/voice-(\d)/.exec(g.style.getPropertyValue('--c'))?.[1]};}));
-   const by=new Map(marked.map(m=>[m.index,m])),plain=[[],[],[],[]];
+   const by=new Map(marked.filter(m=>m.main).map(m=>[m.index,m])),plain=[[],[],[],[]];
    for(const [index,[r,g,b]] of shown.entries()){
     const key=at.get(index),mark=by.get(index),say='key '+index+' '+JSON.stringify([key,mark,[r,g,b]]);
     if(!key)assert.deepEqual([r,g,b],[0,0,0],say);
-    else if(mark?.kind==='down')assert.ok(!mark.main||r===255&&g===255&&b===255,say);
-    else if(mark){const [strong,weak]=mark.track==='1'?[b,Math.max(r,g)]:[g,Math.max(r,b)];assert.ok(strong>3*weak&&(mark.kind==='part'?strong>30&&strong<100:mark.main?strong>200:strong<30),say);}
+    else if(mark?.kind==='down')assert.ok(r===255&&g===255&&b===255,say);
+    else if(mark){const [strong,weak]=mark.track==='1'?[b,Math.max(r,g)]:[g,Math.max(r,b)];assert.ok(strong>3*weak&&(mark.kind==='part'?strong>30&&strong<100:strong>200),say);}
     else if(key.root)assert.ok(r>g&&g>b,say);else{assert.ok(r===g&&g===b,say);plain[key.layer].push(r);}
    }
    const levels=plain.map(l=>new Set(l));assert.ok(levels.every(l=>l.size<=1),'each layer has one level');const list=levels.map(l=>[...l][0]).filter(x=>x!==undefined);assert.ok(list.every((x,i)=>!i||x<=list[i-1])&&list[0]>list.at(-1),'dimmer along the chain: '+list);return marked.length;

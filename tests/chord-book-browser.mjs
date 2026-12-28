@@ -67,6 +67,11 @@ export async function verifyChordBook(browser,url){
   const three=await page.evaluate(()=>['0','5','12'].map(t=>Number([...document.querySelectorAll('.hex-key')].filter(k=>k.textContent===t).at(-1).dataset.key)));
   for(const k of three)await page.evaluate(k=>window.hexBoard.key(k),k);await pause();assert.equal(await chosen(),'10:12:15');for(const k of three)await page.evaluate(k=>window.hexBoard.key(k,false),k);
   await press('Clear keys');await rows.first().click();await pause();const red=await page.evaluate(()=>window.hexBoard.lights.filter(l=>l.v>100&&l.s>100&&(l.h<6||l.h>121)).length),marked=await page.locator('.hex-marks .main.chord').count();assert.equal(red,marked);
+  // The rest of the board is as bright with a chord as without one, and stays so while its keys are played.
+  const lights=()=>page.evaluate(()=>window.hexBoard.lights.map(l=>[l.h,l.s,l.v].join())),keys=await page.evaluate(()=>[...document.querySelectorAll('.hex-key')].filter(k=>{const r=k.querySelector('polygon').getBoundingClientRect();return [...document.querySelectorAll('.hex-marks .main.chord polygon')].some(m=>{const b=m.getBoundingClientRect();return Math.hypot(b.x+b.width/2-r.x-r.width/2,b.y+b.height/2-r.y-r.height/2)<2;});}).map(k=>Number(k.dataset.key))),chordOn=await lights(),rest=list=>list.filter((_,i)=>!keys.includes(i));assert.equal(keys.length,marked);
+  for(let i=0;i<keys.length;i++){await page.evaluate(k=>window.hexBoard.key(k),keys[i]);await pause();const now=await lights();assert.deepEqual(rest(now),rest(chordOn),'with '+(i+1)+' down');assert.notEqual(now[keys[i]],chordOn[keys[i]],'a key that is down shows');}
+  for(const k of keys)await page.evaluate(k=>window.hexBoard.key(k,false),k);await pause();assert.deepEqual(await lights(),chordOn,'and it is as before');
+  await q('book-toggle').click();await pause();assert.deepEqual(rest(await lights()),rest(chordOn),'without the chord');await q('book-toggle').click();await pause();
 
   // Closed, it stays closed. Another scale and another tuning are followed.
   await book.getByRole('button',{name:'Close the chords'}).click();assert.equal(await book.isVisible(),false);assert.equal(await lit(),'');await q('book-toggle').click();assert.ok(await book.isVisible());

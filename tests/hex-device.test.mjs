@@ -105,20 +105,20 @@ test('at rest, the first notes are brightest and the tonic is gold',()=>{
  assert.ok([...hexLights({keys:[]}).values()].every(l=>l===DARK));
 });
 
-test('notes have the colour of their track, and the rest steps back',()=>{
- const rest=hexLights({keys}),note=voice=>hexLights({keys},[{kind:'now',voice,key:4,keys:[4,8]},{kind:'part',voice,key:4,keys:[4,8]},{kind:'part',voice,key:6,keys:[6,10]}]),one=note(2);
- // To play now, on the screen, and another key with the pitch: bright, dimmer, faint. Another key of a note further on is as it was.
- for(const dimmer of [255,110]){const [now,later,copy]=[4,6,8].map(i=>strength(at(one,i,dimmer)));assert.ok(now>3*later&&later>2*copy&&copy>0,[now,later,copy].join(' '));}
- for(const i of [4,6,8]){const [r,g,b]=at(one,i);assert.ok(g>3*Math.max(r,b),'in its colour: '+[r,g,b]);}
- const plain=at(one,10);assert.ok(plain[0]===plain[1]&&plain[1]===plain[2],String(plain));
- for(const i of [1,3,5])assert.ok(strength(at(one,i))<strength(at(rest,i))/2,'key '+i+' steps back');
- const colours=[1,2,3,4,5,6].map(v=>at(note(v),4,110)),chosen=at(hexLights({keys},[{kind:'chosen',key:4,keys:[4]}]),4,110),all=[...colours,chosen,at(rest,1,110)];
+test('notes have the colour of their track, and leave the rest of the board as it is',()=>{
+ const rest=hexLights({keys}),note=voice=>hexLights({keys},[{kind:'now',voice,key:4},{kind:'part',voice,key:4},{kind:'part',voice,key:6}]),one=note(2);
+ // To play now, and later on the screen: bright, and dimmer.
+ for(const dimmer of [255,110]){const [now,later]=[4,6].map(i=>strength(at(one,i,dimmer)));assert.ok(now>3*later&&later>0,[now,later].join(' '));}
+ for(const i of [4,6]){const [r,g,b]=at(one,i);assert.ok(g>3*Math.max(r,b),'in its colour: '+[r,g,b]);}
+ for(const kind of ['now','part','chosen','chord','aim','down'])for(const held of [new Set(),new Set([4])]){
+  const lit=hexLights({keys},[{kind,voice:2,key:4}],{held});for(const [index,l] of rest)if(index===4)assert.notDeepEqual(l,lit.get(4),kind);else assert.deepEqual(lit.get(index),l,kind+' leaves key '+index);
+ }
+ const colours=[1,2,3,4,5,6].map(v=>at(note(v),4,110)),chosen=at(hexLights({keys},[{kind:'chosen',key:4}]),4,110),all=[...colours,chosen,at(rest,1,110)];
  for(let i=0;i<all.length;i++)for(let j=0;j<i;j++)assert.ok(far(all[i],all[j])>5,'colours '+i+' and '+j+' can be told apart at the usual brightness: '+all[i]+' / '+all[j]);
- assert.deepEqual(hexLights({keys},[],{playing:true}).get(3),one.get(3),'between two notes nothing flickers');
 });
 
 test('a key that is down is white, whatever sounds, and everything can be turned down',()=>{
- const mark={kind:'now',voice:1,key:4,keys:[4]},lights=hexLights({keys},[{kind:'down',key:3,keys:[3]},mark],{held:new Set([3,60])});
+ const mark={kind:'now',voice:1,key:4},lights=hexLights({keys},[{kind:'down',key:3},mark],{held:new Set([3,60])});
  assert.deepEqual(lights.get(3),lightOf('#ffffff'));assert.deepEqual(lights.get(60),DARK,'but not one without a note');
  assert.deepEqual(hexLights({keys},[mark],{held:new Set([4])}).get(4),lightOf('#ffffff'));
  const low=hexLights({keys},[mark],{brightness:.3});for(const i of [1,3,4]){const high=hexLights({keys},[mark]);assert.ok(strength(at(low,i))<=strength(at(high,i))*.36+1);}
