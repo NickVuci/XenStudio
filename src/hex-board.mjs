@@ -114,7 +114,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   const locked=find(settings.pitchTargets[0]?.referenceId)??find(settings.pitchVisible[0]?.referenceId),rest=[...new Set([locked,...refs.filter(r=>r.id!==RAIL_SCALE)])].filter(Boolean);
   const list=pitches(),ref=find(own)??(rest.length>1?rest.map(r=>[r,within(r,settings.trackRootHz,list)]).reduce((a,b)=>b[1]>a[1]?b:a)[0]:rest[0]??null);
   const scale=ref?.id===RAIL_TUNING?refs.find(r=>r.id===RAIL_SCALE)??null:null,hz=settings.trackRootHz??ref?.rootHz;
-  const tuning=hexTuning(ref),song=tuning?hexLayoutFor(value.hexboard,ref.id,tuning.size):null;
+  const tuning=hexTuning(ref,scale),song=tuning?hexLayoutFor(value.hexboard,ref.id,tuning.size):null;
   if(now&&now.ref===ref&&now.scale===scale&&now.hz===hz&&JSON.stringify(now.song)===JSON.stringify(song)){now.context=context;return;}
   if(!now||now.tuning?.size!==tuning?.size||now.tuning?.period!==tuning?.period)quarters=null;
   const usual=now?.tuning===tuning?now.usual:undefined;now={context,ref,scale,hz,tuning,song,usual,problem:!ref?'Add a tuning to see it on the board.':tuning?'':'This tuning has no period, so the board can’t go past its last note.'};
@@ -300,10 +300,10 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   drawLines();guides.redraw();strike();
  }
  const describe=m=>m?(guideLabelFor(now.context,{referenceId:now.ref.id,memberId:now.keys.get(m.key).memberId})?.text??'')+'  '+((m.note.pitch-now.root).toFixed(1)).replace('-','−')+'¢':'';
- /** Move the playhead to the next notes, or back to the ones before. */
+ /** Move the playhead to the next notes, or back to the ones before. They take the place of a chord that is shown. */
  function walk(by){
   const starts=host.snapshot().realized.events.map(e=>e.start),to=by>0?Math.min(...starts.filter(s=>s>time+.001)):Math.max(...starts.filter(s=>s<time-(playing()?.3:.001)));
-  if(!Number.isFinite(to))return;onSeek(to);const {start,span}=roll.view;if(to<start||to>start+span*.9)roll.setView({...roll.view,start:Math.max(0,to-span*.15)});
+  if(!Number.isFinite(to))return;asked=null;onSeek(to);const {start,span}=roll.view;if(to<start||to>start+span*.9)roll.setView({...roll.view,start:Math.max(0,to-span*.15)});
  }
  /** Beside the roll, a line leads from a key to its place there. */
  function drawLines(r=scaled){
@@ -469,7 +469,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  // ---- A real board ------------------------------------------------------------------------------
  // Its keys are held like fingers on the picture, and its lights show what is marked there.
  const live=()=>on||wanted||device.connected;
- const device=createHexDevice({onStatus:connection,onKnob:what=>({press:onPlay,down:()=>walk(1),up:()=>walk(-1)})[what]?.(),onKey(index,down){
+ const device=createHexDevice({onStatus:connection,pages:globalThis.BroadcastChannel?new BroadcastChannel('xenstudio-hexboard'):null,onKnob:what=>({press:onPlay,down:()=>walk(1),up:()=>walk(-1)})[what]?.(),onKey(index,down){
   if(live()&&!now)read();if(down){pointers.set('board '+index,index);press(index,true);}else pointers.delete('board '+index);settle(shifted,soon);
  }});
  // The keys of a chord come one after another. They all sound before anything is drawn.
@@ -488,7 +488,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   const help=there?'Give the HexBoard back to itself':'Connect a HexBoard that is plugged in with a USB cable';plug.setAttribute('aria-label',help);plug.dataset.help=help;lamp.hidden=!there;toggle.dataset.connected=String(there);
   clearInterval(again);for(const id of [...pointers.keys()])if(typeof id==='string')pointers.delete(id);settle(false);
   if(there){read();shown='';paint();shine(true);again=setInterval(()=>shine(true),1500);status('The HexBoard is connected.');}
-  else if(state==='error')status(message,true);else if(reason)status({user:'The HexBoard is disconnected.',knob:'The HexBoard was disconnected with its knob.',unplugged:'The HexBoard was unplugged.'}[reason],reason==='unplugged');
+  else if(state==='error')status(message,true);else if(reason)status({user:'The HexBoard is disconnected.',knob:'The HexBoard was disconnected with its knob.',unplugged:'The HexBoard was unplugged.',elsewhere:'Another XenStudio tab has the HexBoard now. Press Connect to use it here.'}[reason],reason==='unplugged');
  }
  bright.value=String(Math.round(brightness*100));bright.oninput=()=>{brightness=bright.valueAsNumber/100;shine();remember();};
  addEventListener('pagehide',()=>device.disconnect());
@@ -521,11 +521,12 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  return Object.freeze({
   get on(){return on;},get connected(){return device.connected;},toggle:()=>show(!on),
   /**
-   * The board as it is, `{ref,tuning,board,layout,root,quarters}`, or null without a tuning to lay out. `quarters` is how it lies.
+   * The board as it is, `{ref,scale,tuning,board,layout,root,quarters}`, or null without a tuning to lay out. `scale` is the
+   * one that is chosen in the tuning, or null, and `quarters` is how it lies.
    * While it is `want`ed, it follows the tuning also when it isn't shown.
    */
   want(yes){wanted=yes;if(!yes)asked=null;if(yes)read();if(now)paint();},
-  get board(){read();return now?.board?{ref:now.ref,tuning:now.tuning,board:now.board,layout:now.layout,root:now.root,quarters:quarter()}:null;},
+  get board(){read();return now?.board?{ref:now.ref,scale:now.scale,tuning:now.tuning,board:now.board,layout:now.layout,root:now.root,quarters:quarter()}:null;},
   /** Light the keys of a chord, `root` among them, or none with null. */
   ask(chord){asked=chord;if(now)paint();},
   /** The pitches of the keys that are held down, on the picture or on a real board. */

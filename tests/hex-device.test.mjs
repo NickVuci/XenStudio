@@ -88,6 +88,22 @@ test('pulling the cable is noticed, and so is stopping half way',async()=>{
  const early=plugged({settle:20}),done=early.device.connect();await new Promise(r=>setTimeout(r,5));early.device.disconnect();assert.equal(await done,false);assert.equal(early.board.host,null);assert.equal(early.device.connected,false);
 });
 
+test('the page that connects last has the board alone',async()=>{
+ // Two pages with one board between them. What one says on the channel, the other hears a moment later.
+ const board=plugIn(),pages=[{},{}],told=[[],[]],keys=[[],[]];pages.forEach((p,i)=>p.postMessage=data=>setTimeout(()=>pages[1-i].onmessage?.({data})));
+ const [one,two]=pages.map((page,i)=>createHexDevice({request:board.request,settle:5,pace:0,pages:page,onStatus:(...a)=>told[i].push(a),onKey:index=>keys[i].push(index)}));
+ assert.equal(await one.connect(),true);one.show(new Map([[5,lightOf('#ffffff')]]));assert.equal(await two.connect(),true);
+ assert.deepEqual([one.connected,two.connected],[false,true]);assert.deepEqual(told[0].at(-1),['disconnected',{reason:'elsewhere'}]);assert.ok(board.host,'it is not given back');
+ const before=board.messages.length;assert.equal(one.show(new Map([[5,lightOf('#ff0000')]]),{force:true}),0);one.disconnect();assert.equal(board.messages.length,before,'and the first says nothing more');
+ assert.equal(await one.connect(),true);await new Promise(r=>setTimeout(r,5));assert.deepEqual([one.connected,two.connected],[true,false],'it can be fetched back');one.disconnect();
+});
+test('a new light is never overtaken by an old one that is still on its way',async()=>{
+ const {board,device}=plugged({pace:4});await device.connect();board.messages.length=0;
+ const all=hex=>new Map(Array.from({length:BUTTONS},(_,i)=>[i,lightOf(hex)]));device.show(all('#ffffff'),{force:true});device.show(new Map([[139,lightOf('#ff0000')]]));device.show(new Map([[138,lightOf('#0000ff')]]));
+ const now=performance.now(),times=board.messages.map(m=>m.at??0);assert.ok(times.every((t,i)=>!i||t>times[i-1]),times.join(' '));assert.ok(times.at(-1)-now<40,'and soon');
+ await new Promise(r=>setTimeout(r,40));board.messages.length=0;device.show(new Map([[139,lightOf('#ffffff')]]));assert.equal(board.messages[0].at,undefined,'at once when nothing is on its way');
+});
+
 // ---- What the lights show ---------------------------------------------------------------------
 // Ten keys: the tonic twice, then two in each of the four layers.
 const keys=[0,0,5,6,12,13,20,21,28,29].map((degree,i)=>({index:i+1,degree,memberId:'d'+degree,layer:i<2?0:(i>>1)-1}));

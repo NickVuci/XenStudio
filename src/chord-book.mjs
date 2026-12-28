@@ -27,7 +27,7 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  try{const old=JSON.parse(localStorage.getItem(STORE)??'{}');for(const k in S)if(typeof old[k]===typeof S[k])S[k]=old[k];}catch{}
  const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(S));}catch{}};
  // `book` is the catalogue for the tuning on the board. `at` is what the panel shows of a chord: its root, a shape and a place.
- let book=null,base=null,shown=false,need=[],at={root:0,shape:null,place:0},picked=[],source='',fresh=true,armed=false,idle=false,opened=new Set();   // `idle` is while the picked keys are no chord
+ let book=null,base=null,shown=false,need=[],at={root:0,shape:null,place:0},picked=[],source='',fresh=true,armed=false,idle=false,unasked=false,opened=new Set();   // `idle` is while the picked keys are no chord, and until one is chosen in a piece that has just been opened, which `unasked` says
  const chord=()=>book.byId.get(S.chord)??book.chords[0];
 
  // ---- Shapes and hands --------------------------------------------------------------------
@@ -35,7 +35,7 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  let raters={},rated=new Map(),shapes=new Map(),grades=new Map();
  const degreeOf=place=>base.tuning.chain.places.indexOf(place),placeOf=index=>base.tuning.chain.places[base.keys.get(index).degree];
  function readBoard(){
-  const b=hexBoard.board,next=b?chordCatalogue(b.ref):null;
+  const b=hexBoard.board,next=b?chordCatalogue(b.ref,b.scale):null;
   if(!next){book=null;base=null;return;}
   if(book===next&&base?.board===b.board&&base.quarters===b.quarters)return;
   const lies=base?.quarters===b.quarters;book=next;base={...b,keys:new Map(b.board.keys.map(k=>[k.index,k]))};shapes=new Map();grades=new Map();
@@ -99,9 +99,9 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  function light(){
   if(!shown||!book)return;const keys=keysNow();hexBoard.ask(keys.length?{keys,root:keys[0]}:picked.length?{keys:picked,root:null}:null);
  }
- /** Show a chord, over a root of its own choice unless one is given. */
- function choose(c,{root,own=null,quiet=false}={}){
-  S.chord=c.id;idle=false;save();at={root:root??usualRoot(c),shape:null,place:0,own};middle();paintChord();mark();light();if(!quiet)void hear();
+ /** Show a chord, over a root of its own choice unless one is given. With `keep` the board goes on showing what it does. */
+ function choose(c,{root,own=null,quiet=false,keep=false}={}){
+  S.chord=c.id;idle=false;save();at={root:root??usualRoot(c),shape:null,place:0,own};middle();paintChord();mark();if(!keep){unasked=false;light();}if(!quiet)void hear();
  }
  /** The place nearest to the middle of the board. */
  function middle(){const s=current();at.place=s?Math.max(0,placesOf(s).findIndex(p=>p.join()===s.keys.join())):0;}
@@ -187,7 +187,10 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  for(const end of ['pointerup','pointercancel'])addEventListener(end,()=>setTimeout(()=>ghost([])));
 
  // ---- From the board, and from the notes ---------------------------------------------------------
- /** Keys were pressed on the board. On the picture they add up, one click at a time; on a real one they are held together. */
+ /**
+  * Keys were pressed on the board. On the picture they add up, one click at a time, and stay lit. On a real one they are held
+  * together, and it goes on showing what is to be played.
+  */
  function pressed(keys,{key,real}){
   if(!shown||!book||real===null||!base.keys.has(key))return;
   if(real)picked=keys.filter(k=>base.keys.has(k));
@@ -201,11 +204,11 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
    const order=chordPlaces(hit.chord,hit.root).map(p=>picked.filter(k=>placeOf(k)===p)),once=order.every(l=>l.length===1),keys=order.map(l=>l[0]);
    const own=once?{id:'own',keys,places:[keys],low:keys.reduce((m,k,i)=>base.keys.get(k).pitch<base.keys.get(keys[m]).pitch?i:m,0),grades:gradeOf(keys)}:null;
    if(S.set!=='all'&&hit.chord.just!==(S.set==='just'))S.set='all';
-   choose(hit.chord,{root:hit.root,own,quiet:true});
-  }else{idle=picked.length>0;paintChord();hexBoard.ask(picked.length?{keys:picked,root:null}:null);if(!picked.length)light();}
+   choose(hit.chord,{root:hit.root,own,quiet:true,keep:source==='board'});
+  }else{idle=picked.length>0;paintChord();if(source!=='board'){if(picked.length)hexBoard.ask({keys:picked,root:null});else light();}}
   reveal=!!hit;paintList();
  }
- function clearPicks(){picked=[];fresh=true;idle=false;reveal=true;paintChord();paintList();light();}
+ function clearPicks(){picked=[];fresh=true;idle=unasked;reveal=true;paintChord();paintList();if(source!=='board'){if(unasked)hexBoard.ask(null);else light();}}
  // Notes that are chosen on the roll, and sound together, show which chord they are.
  let asked='';
  roll.on('notes',()=>{
@@ -290,22 +293,23 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  // ---- The panel -----------------------------------------------------------------------------------
  const title=el('strong'),head=el('div','book-head');head.append(title,button('×','Close the chords',()=>show(false)));stage.append(stageBody);panel.append(head,scroller);
  function paint(){title.textContent='Chords of '+book.name+' · '+book.scale;paintChord();paintList();}
- function show(on,{remember=true}={}){
+ function show(on,{remember=true,quiet=false}={}){
   if(remember&&S.open!==on){S.open=on;save();}
   if(on===shown||on&&!book)return;shown=on;panel.hidden=!on;toggle.setAttribute('aria-pressed',String(on));area.toggleAttribute('data-book',on);
-  if(on){hexBoard.want(true);readBoard();at={root:usualRoot(chord()),shape:null,place:0,own:null};idle=false;middle();reveal=true;paint();light();}
+  if(on){hexBoard.want(true);readBoard();at={root:usualRoot(chord()),shape:null,place:0,own:null};idle=unasked=quiet;middle();reveal=true;paint();if(quiet)hexBoard.ask(null);else light();}
   else{hush();armed=false;ghost([]);picked=[];fresh=true;idle=false;watch?.disconnect();clearTimeout(timer);timer=0;hexBoard.want(false);}
  }
  toggle.onclick=()=>show(!shown);
  let first=true;
  /** Follow the tuning. When Miracle has just been chosen, its chords and the board are there without being asked for. */
  function follow(kind){
-  const had=book,was=base?.board;readBoard();toggle.hidden=!book;
+  // The notes of a piece that is opened are what its board is for, so no chord lies over them until one is chosen.
+  const quiet=kind==='load'&&host.snapshot().realized.events.length>0,had=book,was=base?.board;readBoard();toggle.hidden=!book;
   if(!book){if(shown)show(false,{remember:false});first=false;return;}
-  if(!had){if(kind==='edit'&&!first&&!isPhone()){settled();if(!hexBoard.on)hexBoard.toggle();show(true);}else if(S.open&&!isPhone())show(true,{remember:false});}
+  if(!had){if(kind==='edit'&&!first&&!isPhone()){settled();if(!hexBoard.on)hexBoard.toggle();show(true);}else if(S.open&&!isPhone())show(true,{remember:false,quiet});}
   else if(shown&&was!==base.board){
    // Another layout or scale: the same chord over the same root if it is there, and nothing of the keys before.
-   picked=[];fresh=true;idle=false;reveal=true;const c=chord(),roots=chordRoots(book,c);at={root:roots.includes(at.root)?at.root:usualRoot(c),shape:null,place:0,own:null};middle();paint();light();
+   picked=[];fresh=true;idle=unasked=quiet;reveal=true;const c=chord(),roots=chordRoots(book,c);at={root:roots.includes(at.root)?at.root:usualRoot(c),shape:null,place:0,own:null};middle();paint();if(quiet)hexBoard.ask(null);else light();
   }
   first=false;
  }

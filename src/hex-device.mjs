@@ -45,15 +45,20 @@ export const DARK=Object.freeze(lightOf('#000000'));
 // ---- The connection ------------------------------------------------------------------------------
 /**
  * `onKey(index,down,time)`, `onKnob(what)` and `onStatus(state,detail)` tell what happens. The states are 'connecting',
- * 'connected' with a `name`, 'error' with a `message`, and 'disconnected' with a `reason`: 'user', 'unplugged' or 'knob'.
+ * 'connected' with a `name`, 'error' with a `message`, and 'disconnected' with a `reason`: 'user', 'unplugged', 'knob' or
+ * 'elsewhere'.
+ *
+ * A browser lets every page send to the board at once, and two of them would take turns with its lights and both play its
+ * keys. So the page that connects last has it alone: it says so on `pages`, a BroadcastChannel, and any other lets go.
  *
  * The board forgets its colours when it is taken over, and needs a moment (`settle`, in milliseconds) before it takes new
- * ones. Lights go out a few at a time (`chunk`), a little apart (`pace`), since a long message can lose some.
+ * ones. Lights go out a few at a time (`chunk`), a little apart (`pace`), since a long message can lose some. What is sent
+ * while some are still on their way goes after them, or an old light would end up over a new one.
  */
-export function createHexDevice({name='XenStudio',request=options=>globalThis.navigator.requestMIDIAccess(options),onKey=()=>{},onKnob=()=>{},onStatus=()=>{},settle=300,pace=4,chunk=32}={}){
- let access=null,input=null,output=null,state='disconnected',sent=new Map(),pressed=null;
+export function createHexDevice({name='XenStudio',request=options=>globalThis.navigator.requestMIDIAccess(options),onKey=()=>{},onKnob=()=>{},onStatus=()=>{},pages=null,settle=300,pace=4,chunk=32}={}){
+ let access=null,input=null,output=null,state='disconnected',sent=new Map(),pressed=null,clear=0;
  const say=(next,detail={})=>{state=next;onStatus(next,detail);};
- function forget(){if(input)input.onmidimessage=null;if(access)access.onstatechange=null;input=output=access=pressed=null;sent=new Map();}
+ function forget(){if(input)input.onmidimessage=null;if(access)access.onstatechange=null;input=output=access=pressed=null;sent=new Map();clear=0;}
  function fail(message){forget();say('error',{message});return false;}
  function hear({data,timeStamp}){
   const key=readKey(data),what=key?null:readKnob(data);if(key)onKey(key.index,key.down,timeStamp);if(!what)return;
@@ -61,6 +66,8 @@ export function createHexDevice({name='XenStudio',request=options=>globalThis.na
   // Holding the knob for five seconds takes the board back. All that it says then is that the knob is let go.
   if(what==='press')pressed=timeStamp;else if(what==='release'){const held=pressed!==null&&timeStamp-pressed>4900;pressed=null;if(held){forget();say('disconnected',{reason:'knob'});}}
  }
+ // Another page has it now. It gets no goodbye from this one, which would take it from that page as well.
+ if(pages)pages.onmessage=({data})=>{if(data==='take'&&output){forget();say('disconnected',{reason:'elsewhere'});}};
  /** Ask for MIDI, find the port that calls itself a HexBoard, and take over its keys and lights. */
  async function connect(){
   if(state==='connected'||state==='connecting')return state==='connected';
@@ -80,7 +87,7 @@ export function createHexDevice({name='XenStudio',request=options=>globalThis.na
   input.onmidimessage=hear;access.onstatechange=e=>{if(e.port?.state==='disconnected'&&mine.has(e.port.id)){forget();say('disconnected',{reason:'unplugged'});}};
   try{
    await Promise.all([input.open?.(),port.open?.()]);if(state!=='connecting'||output!==port)return false;
-   port.send(enterMessage(name));
+   pages?.postMessage('take');port.send(enterMessage(name));
   }catch(error){return fail('The HexBoard did not open'+why(error)+'. Another program may be using it. Close that, then connect again.');}
   if(settle)await new Promise(done=>setTimeout(done,settle));
   if(state!=='connecting'||output!==port)return false;
@@ -88,8 +95,8 @@ export function createHexDevice({name='XenStudio',request=options=>globalThis.na
  }
  /** Send the lights that have changed, or all of them with `force`, which mends any that went missing. `lights` maps keys to colours. */
  function show(lights,{force=false}={}){
-  if(state!=='connected')return 0;const changed=[...lights].filter(([key,{h,s,v}])=>{const now=h+','+s+','+v;if(!force&&sent.get(key)===now)return false;sent.set(key,now);return true;}),start=performance.now();
-  try{for(let i=0;i<changed.length;i+=chunk)output.send(lightsMessage(changed.slice(i,i+chunk)),...(i&&pace?[start+pace*i/chunk]:[]));}catch{sent=new Map();}
+  if(state!=='connected')return 0;const changed=[...lights].filter(([key,{h,s,v}])=>{const now=h+','+s+','+v;if(!force&&sent.get(key)===now)return false;sent.set(key,now);return true;}),now=performance.now();let at=Math.max(now,clear);
+  try{for(let i=0;i<changed.length;i+=chunk){output.send(lightsMessage(changed.slice(i,i+chunk)),...(at>now?[at]:[]));at+=pace;}if(changed.length)clear=at;}catch{sent=new Map();}
   return changed.length;
  }
  /** Turn its lights off and give the board back. */
