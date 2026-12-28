@@ -418,7 +418,7 @@ function syncInspector(force=false){
 function showPosition(display=position){
   $('position').textContent=display.toFixed(2)+' s';
   if(!seekDraft)$('seek').value=String(Number(position.toFixed(4)));
-  rhythmTempo?.playhead(display);mic?.drawMarker();
+  rhythmTempo?.playhead(display);mic?.drawMarker();hexBoard?.position(display);
 }
 function drawCursor(options,display=position){roll.setPlayhead(display,options);showPosition(display);}
 function transportActive(){return ['playing','starting'].includes(transport.snapshot().state);}
@@ -566,7 +566,7 @@ function updateToolHint(){
  $('hint').textContent=tool==='hand'?'Tap to add a note or choose one. Drag a note to move it.':tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
 // Chord is the hand tool of a phone with a chord in it (chord-tool.mjs).
-let chordTool=null;
+let chordTool=null,hexBoard=null;
 const syncDrawTool=installDrawTools(tool=>{
  if(tool==='chord'){const quietly=roll.tool==='erase';chordTool?.start({quietly});setTool('hand');}
  else{chordTool?.stop();setTool(tool);}
@@ -646,6 +646,7 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Home'){e.preventDefault();if(!e.repeat)stopAndReset();return;}
     if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&rhythmRail.expanded())rhythmRail.toggle();tuningRail.toggle();}return;}
     if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}return;}
+    if(e.key.toLowerCase()==='b'&&!e.shiftKey&&!lessonId){e.preventDefault();if(!e.repeat)hexBoard.toggle();return;}
     if(e.key.toLowerCase()==='f'&&e.shiftKey){e.preventDefault();if(!e.repeat)toggleCanvasFocus();return;}
   }
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='a'){e.preventDefault();if(!e.repeat)selectNotes({everyTrack:e.shiftKey});return;}
@@ -1136,6 +1137,7 @@ import {installNoteKeys} from './note-keys.mjs';
 import {installNoteZoom} from './note-zoom.mjs';
 import {installChordTool} from './chord-tool.mjs';
 import {installSoundWall} from './sound-wall.mjs';
+import {installHexBoard} from './hex-board.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
 const systems=installSystems({host,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
@@ -1149,6 +1151,10 @@ if(lessonId)document.querySelector('#draw-choices [data-tool=chord]').hidden=tru
 chordTool=installChordTool({roll,host,track:tracksPanel.active,status,wake:async()=>{if($('audition').checked&&soundLocked())await turnOnSound();},
  edit:(plan,label,options)=>{stopPlayback();if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},
  voice:hz=>{const {id,instrument}=tracksPanel.active();return $('audition').checked&&soundOn()&&!transportActive()?soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8):null;}});
+if(lessonId)$('hex-toggle').hidden=true;
+else hexBoard=installHexBoard({roll,host,track:tracksPanel.active,playing:transportActive,status,wake:turnOnSound,onPlay:togglePlayback,onSeek:seek,
+ warm:()=>soundControls.warm(tracksPanel.active().instrument),onEdit:label=>{applyHistory();render();editNotice(label+'.');},
+ voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id));}});
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

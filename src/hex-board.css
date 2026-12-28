@@ -1,0 +1,172 @@
+/* The HexBoard beside the piano roll or below it (hex-board.mjs). Its keys are ivory, and darker the later their note
+   joins the chain that the tuning is made of. Colour is for what they play: a track's notes, the tonic, the selection. */
+#hex-toggle{display:inline-flex;align-items:center;gap:7px;flex:none;margin-left:auto;min-height:32px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap;border-radius:7px}
+#pitch-density:not([hidden])+#hex-toggle{margin-left:8px}
+#hex-toggle svg,#hex-board .ic{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#hex-board .ic{width:16px;height:16px}
+
+/* The room that it takes from the notes. */
+.canvas-layout[data-hex=below] .plot-shell,.canvas-layout[data-hex=below] .pitch-axis-controls{margin-bottom:var(--hex-size)}
+.canvas-layout[data-hex=beside] .plot-shell,.canvas-layout[data-hex=beside] .time-axis-controls{margin-left:var(--hex-size)}
+#hex-board{--hex-body:color-mix(in srgb,var(--muted) 16%,var(--well));position:relative;z-index:1;container:hex/inline-size;min-width:0;min-height:0;box-sizing:border-box;background:var(--panel);color:var(--text);font-size:12px}
+.canvas-layout[data-hex=below]>#hex-board{grid-area:3/3/4/-1;align-self:end;height:var(--hex-size);border-top:1px solid var(--border);display:grid;grid-template:minmax(0,1fr) auto auto minmax(0,1fr)/minmax(170px,1fr) auto minmax(170px,1fr);gap:0 18px;padding:10px 14px}
+.canvas-layout[data-hex=beside]>#hex-board{grid-area:2/4/4/5;justify-self:start;width:var(--hex-size);border-right:1px solid var(--border);display:grid;grid-template:var(--hex-head,72px) minmax(0,1fr) var(--hex-foot,30px)/minmax(0,1fr)}
+
+/* The keys. In dark mode the first ones are still the lightest. */
+.canvas-layout{--k0:var(--panel);--k1:color-mix(in srgb,var(--text) 17%,var(--panel));--k2:color-mix(in srgb,var(--text) 32%,var(--panel));--k3:color-mix(in srgb,var(--text) 46%,var(--panel));--ink0:var(--text);--ink1:var(--text);--tonic:color-mix(in srgb,var(--gold) 46%,var(--panel))}
+@media(prefers-color-scheme:dark){.canvas-layout{--k0:color-mix(in srgb,var(--text) 90%,var(--panel));--k1:color-mix(in srgb,var(--text) 66%,var(--panel));--k2:color-mix(in srgb,var(--text) 33%,var(--panel));--k3:color-mix(in srgb,var(--text) 17%,var(--panel));--ink0:var(--panel);--ink1:var(--panel);--tonic:color-mix(in srgb,var(--gold) 84%,var(--panel))}}
+.hex-view{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hex-picture{display:block;height:100%;font-family:"IBM Plex Mono",monospace}
+.hex-body{fill:var(--hex-body);stroke:var(--border);stroke-width:1;vector-effect:non-scaling-stroke}
+.hex-command{fill:none;stroke:color-mix(in srgb,var(--muted) 45%,transparent);stroke-width:1;vector-effect:non-scaling-stroke}
+.hex-key{cursor:pointer}
+.hex-key polygon{fill:var(--k);stroke:var(--hex-body);stroke-width:2.4;stroke-linejoin:round}
+.hex-key text,.hex-marks text{font-size:var(--letters);font-weight:500;text-anchor:middle;fill:var(--ink,var(--text));pointer-events:none}
+.hex-key .ratio,.hex-marks .ratio{font-size:calc(var(--letters)*.86)}
+.hex-picture[data-names=false] text{display:none}
+[data-layer="0"]{--k:var(--k0);--ink:var(--ink0)}[data-layer="1"]{--k:var(--k1);--ink:var(--ink1)}[data-layer="2"]{--k:var(--k2)}[data-layer="3"]{--k:var(--k3)}
+.hex-key.root{--k:var(--tonic);--ink:var(--ink0)}
+.hex-key.out{opacity:.34}
+
+/* What sounds, is chosen, pressed or pointed at. The key to use is full, and others with the same pitch have a ring. The
+   note under the pointer has a dark ring. The keys of the other notes on the screen are lighter. */
+.hex-marks{pointer-events:none}
+.hex-marks polygon{fill:none;stroke:var(--c);stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.hex-marks .main polygon{fill:var(--c)}
+.hex-marks .main text{fill:var(--on-blue)}
+.hex-marks .main.part polygon{fill:color-mix(in srgb,var(--c) 40%,var(--panel));stroke-width:2}
+.hex-marks .main.part text{fill:var(--text)}
+.hex-marks .main:is(.down,.at) polygon{stroke:var(--accent);stroke-width:4}
+.hex-marks .main.at polygon{stroke:var(--text);stroke-width:3}
+.hex-marks .aim polygon{stroke-width:2}
+.hex-marks .main.aim polygon{fill:none}
+.hex-marks .main.aim text{fill:none}
+.hex-marks .copy.aim polygon{stroke-dasharray:3 3}
+.hex-lines{pointer-events:none}
+.hex-lines line{stroke-width:1.5;opacity:.75}
+.hex-lines .aim,.xenroll .hex-line.aim{stroke-dasharray:4 3}
+
+/* On the piano roll */
+.xenroll .hex-swatch{fill:var(--k)}
+.xenroll .hex-swatch.root{fill:var(--gold)}
+.xenroll .hex-beyond,.xenroll .hex-none{fill:var(--burgundy);fill-opacity:.1}
+.xenroll .hex-line{stroke-width:1.5;opacity:.75;vector-effect:non-scaling-stroke}
+.xenroll .no-key .event{stroke-dasharray:5 4}
+.xenroll .hit .event{stroke:var(--text);opacity:1}
+.xenroll .hex-name{font:600 11px "IBM Plex Mono",monospace;paint-order:stroke;stroke:var(--well);stroke-width:3px;stroke-linejoin:round}
+
+/* Its controls */
+.hex-problem{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--muted);font-size:14px}
+.hex-layouts{display:grid;gap:4px;align-content:center}
+.hex-layouts button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:32px;padding:4px 10px;font-size:13px;text-align:left}
+.hex-layouts small{color:var(--muted);font:500 11px "IBM Plex Mono",monospace;white-space:nowrap}
+.hex-pick{width:100%;min-height:30px;font-size:13px}
+.hex-steps,.hex-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.hex-step{display:flex;align-items:center;gap:3px}
+.hex-step output{width:34px;min-width:0;text-align:center;font:500 13px "IBM Plex Mono",monospace}
+.hex-step button{width:28px;min-height:28px;padding:0;font-size:15px}
+.hex-buttons button{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.hex-lamp{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted)}
+.hex-lamp input{width:72px;accent-color:var(--accent)}
+#hex-toggle[data-connected=true]::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--voice-2)}
+.hex-walk{display:flex;gap:4px;flex:none}
+.hex-walk button{display:inline-flex;align-items:center;gap:3px;min-height:28px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.hex-tell{min-width:0}
+.hex-read p{margin:0;min-height:1.5em;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hex-sum{color:var(--muted)}
+.hex-sum span{display:block}
+.hex-missing[data-some=true]{color:var(--alert)}
+.hex-said{font:500 12px/1.5 "IBM Plex Mono",monospace;white-space:pre!important}
+.hex-grip{display:none}
+/* Without a tuning a board can still be connected, and moved. */
+#hex-board[data-empty=true] :is(.hex-choose,.hex-steps,.hex-read,.hex-buttons button:nth-last-child(n+3)){visibility:hidden}
+
+/* Below: the layouts, the board, and what can be changed about it, side by side. */
+[data-hex=below]>#hex-board .hex-choose{grid-area:1/1/-1/2;display:grid;justify-self:end;align-content:center;width:min(100%,290px)}
+[data-hex=below]>#hex-board .hex-pick{display:none}
+[data-hex=below]>#hex-board .hex-view{grid-area:1/2/-1/3;width:calc((var(--hex-size) - 21px)*var(--hex-shape,1.15))}
+[data-hex=below]>#hex-board .hex-controls{grid-area:2/3;display:grid;gap:10px;padding-bottom:12px}
+[data-hex=below]>#hex-board .hex-read{grid-area:3/3;display:flex;gap:14px;align-items:flex-start}
+/* With less room the layouts are a menu. In a narrow place it is above the rest, and the board at the left. */
+[data-hex=below]>#hex-board:is([data-low=true],[data-narrow=true]) .hex-layouts{display:none}
+[data-hex=below]>#hex-board:is([data-low=true],[data-narrow=true]) .hex-pick{display:block}
+.canvas-layout[data-hex=below]>#hex-board[data-narrow=true]{grid-template:minmax(0,1fr) auto auto auto minmax(0,1fr)/auto minmax(0,1fr)}
+[data-hex=below]>#hex-board[data-narrow=true] .hex-view{grid-area:1/1/-1/2}
+[data-hex=below]>#hex-board[data-narrow=true] .hex-choose{grid-area:2/2;justify-self:start;width:min(100%,220px);padding-bottom:10px}
+[data-hex=below]>#hex-board[data-narrow=true] .hex-controls{grid-area:3/2}
+[data-hex=below]>#hex-board[data-narrow=true] .hex-read{grid-area:4/2}
+[data-hex=below]>#hex-board[data-narrow=true] .hex-buttons button:not(:last-child){width:34px;padding:0;justify-content:center}
+[data-hex=below]>#hex-board[data-narrow=true] .hex-buttons button:not(:last-child) span{display:none}
+/* In a low one too, three rows are what there is room for. */
+.canvas-layout[data-hex=below]>#hex-board[data-narrow=true][data-low=true]{grid-template:minmax(0,1fr) auto auto auto minmax(0,1fr)/auto auto minmax(0,1fr);gap:0 12px}
+[data-hex=below]>#hex-board[data-narrow=true][data-low=true] .hex-choose{width:130px;padding-bottom:8px}
+[data-hex=below]>#hex-board[data-narrow=true][data-low=true] .hex-controls{display:contents}
+[data-hex=below]>#hex-board[data-narrow=true][data-low=true] .hex-steps{grid-area:2/3;flex-wrap:nowrap}
+[data-hex=below]>#hex-board[data-narrow=true][data-low=true] .hex-buttons{grid-area:3/2/4/-1;padding-bottom:8px}
+[data-hex=below]>#hex-board[data-narrow=true][data-low=true] .hex-read{grid-area:4/2/5/-1;align-items:center}
+[data-hex=below]>#hex-board[data-narrow=true][data-low=true] :is(.hex-lamp,.hex-count){display:none}
+[data-hex=below]>#hex-board .hex-grip{display:block;position:absolute;inset:-5px 0 auto;height:10px;cursor:ns-resize;touch-action:none;z-index:2}
+[data-hex=below]>#hex-board .hex-grip:hover,[data-hex=below]>#hex-board .hex-grip:focus-visible{background:linear-gradient(transparent 4px,var(--accent) 4px 6px,transparent 6px);outline:none}
+
+/* Beside: the controls are in the room above the notes, and the readout in the room under them. */
+/* Two rows of them fit above the notes of a short window. */
+[data-hex=beside]>#hex-board :is(.hex-pick,button){min-height:26px;height:26px;padding-block:0}
+[data-hex=beside]>#hex-board .hex-choose{grid-area:1/1;align-self:start;justify-self:start;padding:2px 8px 0;width:154px}
+[data-hex=beside]>#hex-board .hex-layouts{display:none}
+[data-hex=beside]>#hex-board .hex-view{grid-area:2/1;overflow-x:auto;scrollbar-width:thin}
+[data-hex=beside]>#hex-board .hex-controls{display:contents}
+[data-hex=beside]>#hex-board .hex-buttons{grid-area:1/1;align-self:start;justify-self:end;padding:2px 8px 0 0;flex-wrap:nowrap}
+[data-hex=beside]>#hex-board .hex-steps{grid-area:1/1;align-self:end;justify-self:stretch;padding:0 8px 2px;flex-wrap:nowrap;gap:14px}
+[data-hex=beside]>#hex-board .hex-read{grid-area:3/1;display:flex;justify-content:space-between;gap:10px;align-items:center;padding:0 10px;min-width:0}
+[data-hex=beside]>#hex-board .hex-tell{display:contents}
+[data-hex=beside]>#hex-board .hex-walk button{height:min(26px,var(--hex-foot,30px) - 2px);min-height:0;padding:0 6px}
+[data-hex=beside]>#hex-board .hex-sum{flex:1;min-width:0}
+[data-hex=beside]>#hex-board .hex-said{flex:none}
+[data-hex=beside]>#hex-board .hex-sum span{display:inline}
+[data-hex=beside]>#hex-board .hex-sum span+span:not(:empty)::before{content:" · "}
+
+@container hex (max-width:660px){[data-hex=beside]>#hex-board .hex-buttons button:not(:last-child){width:32px;padding:0;justify-content:center}[data-hex=beside]>#hex-board .hex-buttons button:not(:last-child) span{display:none}}
+@container hex (max-width:440px){[data-hex=beside]>#hex-board .hex-buttons button:last-child{width:32px;padding:0;justify-content:center}[data-hex=beside]>#hex-board .hex-buttons button:last-child span{display:none}}
+@container hex (max-width:520px){[data-hex=beside]>#hex-board .hex-walk span{display:none}}
+@container hex (max-width:400px){[data-hex=beside]>#hex-board .hex-choose{width:min(128px,100% - 222px)}[data-hex=beside]>#hex-board .hex-buttons{gap:3px}[data-hex=beside]>#hex-board .hex-steps{gap:4px}.hex-lamp{font-size:0}.hex-lamp input{width:60px}}
+
+/* In the view of nothing but the notes, the board stays. */
+main.canvas-focus .canvas-layout[data-hex]{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+main.canvas-focus .canvas-layout[data-hex] #plot-shell{grid-area:1/1;height:auto;min-height:0}
+main.canvas-focus .canvas-layout[data-hex] #canvas{position:absolute;inset:0;height:100%}
+main.canvas-focus .canvas-layout[data-hex]>#hex-board{grid-area:1/1;display:grid!important}
+/* The room above the notes has one row there. */
+[data-hex=beside]>#hex-board[data-short=true] .hex-steps{display:none}
+[data-hex=beside]>#hex-board[data-short=true] :is(.hex-choose,.hex-buttons){padding-top:6px}
+
+/* A short window scrolls, so that there is room for both. */
+@media(max-height:600px) and (min-width:601px){main:not(.canvas-focus) .canvas-layout[data-hex=below]:not([data-rhythm-expanded=true]){min-height:440px}}
+/* Not much is left of the notes above a board: their axis goes without its title. */
+main .canvas-layout[data-hex=below] #canvas [data-axis-title=pitch]{display:none}
+
+@media(max-width:600px){
+ /* The row of tunings has no room for the button. It is in the More menu. */
+ #hex-toggle{display:none}
+ .canvas-layout[data-hex=below]>#hex-board{grid-area:3/1/4/-1;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 148px;gap:6px 8px;padding:8px 6px}
+ [data-hex=below]>#hex-board .hex-view{grid-area:1/1/-1/2;width:auto}
+ [data-hex=below]>#hex-board .hex-choose{grid-area:1/2;width:100%}
+ [data-hex=below]>#hex-board .hex-layouts,[data-hex=below]>#hex-board .hex-steps{display:none}
+ [data-hex=below]>#hex-board .hex-pick{display:block;min-height:42px}
+ [data-hex=below]>#hex-board .hex-controls{grid-area:2/2;align-self:start;padding:0}
+ [data-hex=below]>#hex-board .hex-read{grid-area:3/2}
+ .hex-walk{display:none}
+ .hex-buttons{gap:4px;flex-wrap:nowrap}
+ .hex-buttons button{flex:1 1 0;justify-content:center;min-width:0;min-height:44px;padding:0}
+ main.canvas-focus .hex-buttons button{flex:none;width:44px}
+ .hex-buttons button span,.hex-buttons button:nth-child(5){display:none}
+ .hex-read p{white-space:normal}
+ /* With the whole screen for it, the board is as wide as that, under one row of controls. */
+ main.canvas-focus .canvas-layout[data-hex=below]>#hex-board{grid-template:44px minmax(0,1fr)/minmax(0,1fr) auto;gap:8px;padding:8px 6px 4px}
+ main.canvas-focus [data-hex=below]>#hex-board .hex-choose{grid-area:1/1}
+ main.canvas-focus [data-hex=below]>#hex-board .hex-controls{grid-area:1/2}
+ main.canvas-focus [data-hex=below]>#hex-board .hex-view{grid-area:2/1/3/-1}
+ main.canvas-focus [data-hex=below]>#hex-board .hex-read{display:none}
+ /* An open sheet needs the room. */
+ main[data-sheet]:not([data-sheet=""],.canvas-focus) .canvas-layout[data-hex]>#hex-board{display:none}
+ main[data-sheet]:not([data-sheet=""],.canvas-focus) .canvas-layout[data-hex] .plot-shell{margin-bottom:0}
+}

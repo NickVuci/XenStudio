@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./src/style.css">
   <link rel="stylesheet" href="./src/fonts.css">
   <link rel="stylesheet" href="./src/phone.css">
+  <link rel="stylesheet" href="./src/hex-board.css">
 </head>
 <body>
   <main>
@@ -141,12 +142,13 @@
         <output id="position" for="seek" class="sr-only">0.00 s</output>
         </div>
         <div id="more-menu" class="menu-pane" role="tabpanel" aria-label="More" hidden>
+          <label class="mc check phone-only"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19.800 7.500v9L12 21l-7.800-4.500v-9Z"/></svg><span class="wide">Show the HexBoard</span><span class="short">HexBoard</span><input id="hex-check" type="checkbox"></label>
           <details id="audio-profile" class="menu-set"><summary class="mc" aria-label="Playback profile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0M12 16l4-5"/></svg><span class="wide">Playback profile</span><span class="short">Profile</span></summary><div class="menu-body"><div class="sync-panel"><label>Profile <select id="profile-choice"></select></label><p id="profile-description" class="subtle"></p><button id="calibrate-device" type="button">Calibrate this device</button><p id="profile-info" role="status" class="subtle"></p><p id="playback-load" role="status" class="subtle">Audio load: not playing.</p><div id="overload-report" hidden><p id="overload-summary"></p><ol id="overload-list" class="subtle"></ol></div></div></div></details>
           <details id="audio-sync" class="menu-set"><summary class="mc" aria-label="Audio sync"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2"/></svg><span class="wide">Audio sync</span><span class="short">Sync</span></summary><div class="menu-body"><div class="sync-panel"><p>Pause to adjust the line. If it arrives early, increase the delay. If it arrives late, reduce it or use a negative value. This browser remembers your setting.</p><label>Extra delay (ms) <input id="sync-delay" type="number" min="-1000" max="1000" step="1" value="0"></label><button id="apply-sync" type="button">Apply</button><button id="reset-sync" type="button">Reset</button><p id="sync-info" role="status" class="subtle">Audio not initialized.</p></div></div></details>
           <details id="recovery-menu" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6ZM9 12l2 2 4-4"/></svg><span>Recovery</span></summary><div class="menu-body"><div class="recovery-panel"><p id="recovery-message"></p>
               <label id="recovery-source-label" hidden>Recovery copy <select id="recovery-source"></select></label><button id="restore-recovery" type="button" hidden>Restore working copy</button><button id="discard-recovery" type="button" hidden>Discard recovery</button><button id="export-recovery-raw" type="button" hidden>Export captured raw records</button><button id="reopen-recovery" type="button" hidden>Reconnect recovery</button>
             </div></div></details>
-          <details id="shortcuts" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></summary><div class="menu-body"><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning panel</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></div></details>
+          <details id="shortcuts" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></summary><div class="menu-body"><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning panel</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>HexBoard</dt><dd>B</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></div></details>
           <a class="app-link mc" href="https://generalizedtonnetz.nickvuci.com/" target="_blank" rel="noopener" aria-label="Open Generalized Tonnetz in a new tab" title="Generalized Tonnetz (new tab)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 18h16ZM12 4v14M8 11h8"/></svg><span class="wide">Generalized Tonnetz</span><span class="short">Tonnetz</span></a>
           <div id="evaluation-links" class="evaluation-links" aria-label="Evaluation tools" hidden>
       <a id="open-test-mode" target="_blank" rel="noopener">Test Mode</a>
@@ -265,6 +267,7 @@
               <div id="pitch-list"></div>
               <button id="add-tuning" type="button" popovertarget="new-pitch" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <small id="pitch-density" hidden>Zoom in for guides</small>
+              <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
               <span id="tuning-rail-summary" hidden></span>
             </div>
           <aside id="tuning-rail" class="tuning-rail" aria-label="Tuning and scale" data-expanded="false">
@@ -414,6 +417,7 @@ fifth 3/2</textarea></label>
             <label class="axis-bound pitch-bound low"><input id="view-low" form="viewport-form" type="number" step="any" required min="15" max="16000" aria-label="Lowest visible frequency (Hz)" autocomplete="off"></label>
           </div>
 
+          <section id="hex-board" aria-label="HexBoard" hidden></section>
           <span id="time-range" class="sr-only"></span>
           <div id="systems" aria-label="Rhythm guides" role="region">
 

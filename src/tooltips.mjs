@@ -38,6 +38,7 @@ const help={
  'fit-time':'Fit the composition in time without changing the pitch range.',
  'axis-plus':'Zoom in vertically · Ctrl/Cmd+wheel over the frequency axis',
  'axis-minus':'Zoom out vertically · Ctrl/Cmd+wheel over the frequency axis',
+ 'hex-toggle':'Show which keys of a HexBoard play this tuning, and these notes · B',
  'fit-pitch':'Fit all event pitches without changing the visible time range.',
  'apply-view':'Apply the edited time and frequency bounds · Enter in a range field',
  'reset-view':'Discard unapplied range edits · Escape in a range field',

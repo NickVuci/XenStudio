@@ -33,6 +33,7 @@ In the Studio, write a phrase of 30 to 60 seconds. Nothing should get stuck, cha
 - [ ] Copy, paste, a second track, mute, loop.
 - [ ] On a phone: one finger draws, two fingers move and zoom. Turn the phone. Switch to another app and back while it plays.
 - [ ] Record a line with the microphone and lock it to a tuning.
+- [ ] With a HexBoard: connect it, play chords, and compare its lights with the picture in two layouts. Play along with a piece, turn the lights down, and pull the cable while a key is held.
 
 ## 3. Keep it
 

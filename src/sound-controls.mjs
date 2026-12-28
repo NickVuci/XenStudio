@@ -146,10 +146,18 @@ export function createSoundControls({audio, document, realized, selection, track
   $('sound-advanced').addEventListener('toggle', () => editor.sync());
   $('sound-expression').addEventListener('toggle', () => editor.sync());
 
-  function startDraw(hz, eventId, trackInstrument, level = 1) {
-    const sound = current();
+  /** What a note that is drawn plays with: its own instrument, or that of the track. */
+  function drawnWith(sound, eventId, trackInstrument) {
     const assigned = !eventId && trackInstrument ? sound?.instruments[trackInstrument] : null;
-    const instrument = assigned && definitionAvailable(assigned.definition) ? assigned : playableInstrument(sound, eventId);
+    return assigned && definitionAvailable(assigned.definition) ? assigned : playableInstrument(sound, eventId);
+  }
+  /** Load what a track plays with, so that its first live note is as quick as the others. */
+  async function warm(trackInstrument) {
+    const sound = current(), instrument = drawnWith(sound, null, trackInstrument);
+    if (instrument && sampleZones(instrument).every(zone => hasProjectAsset(sound, zone.assetId))) await audio.prepareInstruments([instrument]);
+  }
+  function startDraw(hz, eventId, trackInstrument, level = 1) {
+    const sound = current(), instrument = drawnWith(sound, eventId, trackInstrument);
     const groupId = 'draw', revision = audio.groupRevision(groupId);
     let voice, target = hz, finishedAt = null, cancelled = false, started, timer;
     const isCurrent = () => !cancelled && audio.groupRevision(groupId) === revision;
@@ -189,5 +197,5 @@ export function createSoundControls({audio, document, realized, selection, track
     return {release, finish, retuneHz(next) { target = next; voice?.retuneHz(next); }};
   }
   function stopPreview() { panel.stopPreview(); }
-  return {sync, updateCost, startDraw, stopPreview, previewTrack: panel.previewTrack, sounds: panel.sounds};
+  return {sync, updateCost, startDraw, warm, stopPreview, previewTrack: panel.previewTrack, sounds: panel.sounds};
 }

@@ -29,6 +29,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 - To change a chord that is there, tap **Change** at the one you just added, or tap any chord and then the line, and pick another. **Build** puts notes in or takes them out one at a time: tap an interval, or slide around the circle of steps and let go. It stays open until you tap the line or the notes. With a chord selected, a tap beside it adds the next one.
 - The bottom bar has undo, playback, **Erase** and the drawing tool. The drawing button shows the tool in hand: hold it and slide up, or tap it, for **Chord**, for **Curve**, or for **Select**, which draws a box around notes.
 - Two fingers pan and zoom. **View → Bars** brings back the bars that do the same, and the exact ends of the view.
+- **More → HexBoard** puts a [HexBoard](#hexboard) under the notes. In the full view it is as wide as the screen.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
 
 ## Notes
@@ -87,6 +88,20 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 If a project uses a sample that isn't here, **Locate asset…** takes the file and checks that it is the right one.
 
 If playback stutters, choose another profile under **More → Playback profile**, or **Calibrate this device** first. If the line reaches notes before you hear them, pause and raise the delay under **More → Audio sync**. If it arrives late, reduce the delay or use a negative value to move the line ahead. Try 10 ms at a time. Reset returns to the browser’s timing estimate. This browser remembers your setting. A link with `?xen-sync-ms=110` sets it once.
+
+## HexBoard
+
+**HexBoard**, at the right end of the row of tunings, or **B**, shows which keys of a [HexBoard](https://github.com/shapingthesilence/HexBoard) play the tuning of the track you are on, and which play the notes.
+
+- **Keys.** Each has the name of its step, and the tonic is gold. The lightest keys are the scale that the tuning's chain of fifths or generators begins with, and the ones that join it later are darker. In just intonation they are darker with each prime. Steps outside the scale are faded.
+- **Notes.** Every note on the screen has its key marked in the colour of its track. The keys to press at the playhead are full, and a line leads from each to its note. Point at any notes to see their keys instead, with a dark ring on the one under the mouse. They stay lit while you go to the board. **Previous** and **Next** move the playhead from notes to notes. Selected notes are burgundy.
+- When several keys play a pitch, the marked one is within easy reach of the notes around it, and the others have only a ring. A note without a key is drawn with a broken line, and pitches that the board doesn't have are tinted on the roll. Press a key, and the notes that it plays stand out.
+- **Place.** Beside the notes, the board is turned so that each key is level with its line. Scroll over it to move both, or press **Level** to turn it the way it lies on a table. **Below** puts it under the notes, with the layouts next to it, and the notes to play say the names of their keys. Drag its upper edge for its height, or double-click that for the usual one. A narrow window has it below.
+- **Layouts.** *Compact* has the whole tone and the semitone next to each key, so chords stay close together. *Bosanquet* rises from left to right like a keyboard, with the sharps above. *Wicki–Hayden* has whole tones in a row, the fifth up to the right and the fourth up to the left. *Harmonic table* has the fifth above and its two thirds on either side, so three keys that touch are a triad. *In order* goes up one step to the right. **−** and **+** change how many steps higher the next key is, in the direction of the arrow. **Lower** and **Higher** move the board by a period, and **Fit** brings it to the notes.
+- **A song keeps the layout** that you choose in it, one for each of its tunings, and choosing is a step to undo. Until then it has the one that you chose last for such a tuning. Copies of XenStudio from before this was added can't open a song that keeps one.
+- **Playing.** Press keys with the mouse or your fingers, and slide from one to the next. With **Shift** they stay down until you let it go. You hear the instrument of the track. Nothing is written.
+
+**With a real HexBoard,** plug it in with a USB cable and press **Connect**, in Chrome or Edge, and allow MIDI devices when the browser asks. Its keys then play these notes with the instrument of the track, and its lights show the same picture. The tuning is white and dimmer, and the tonic gold. Notes have the colour of their track, bright for the ones to press and dimmer for the others on the screen, and selected notes are red. Turn its knob for the next or previous notes, and press it to play and pause. **Lights** makes the lights dimmer. It stays connected while the picture is closed. **Connected** gives the board back to itself, and so does closing the page or holding the knob for five seconds. If another program is using it, close that first.
 
 ## Recording
 
