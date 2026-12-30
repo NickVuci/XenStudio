@@ -15077,12 +15077,12 @@ registerProcessor('xs-silence', Silence);
   async function processorsSettled(resources, timeoutMs = 2e3) {
     const set2 = unannounced.get(resources.raw);
     if (!set2 || !set2.size) return true;
-    let timer;
+    let timer2;
     const timeout = new Promise((r2) => {
-      timer = setTimeout(() => r2(false), timeoutMs);
+      timer2 = setTimeout(() => r2(false), timeoutMs);
     });
     const settled = await Promise.race([Promise.all([...set2]).then(() => true), timeout]);
-    clearTimeout(timer);
+    clearTimeout(timer2);
     if (!settled) {
       unheard.add(resources.raw);
       set2.clear();
@@ -15112,10 +15112,10 @@ registerProcessor('xs-silence', Silence);
       await loadWorklets(resources);
       const node3 = resources.cache("xs-store-node", () => new AudioWorkletNode(resources.raw, "xs-store", { numberOfInputs: 0, numberOfOutputs: 1 }));
       return new Promise((resolve, reject2) => {
-        const timer = setTimeout(() => reject2(new Error("XenSound sample store did not answer for " + id4 + ".")), 1e4);
+        const timer2 = setTimeout(() => reject2(new Error("XenSound sample store did not answer for " + id4 + ".")), 1e4);
         const listener = (e) => {
           if (e.data?.stored !== id4) return;
-          clearTimeout(timer);
+          clearTimeout(timer2);
           node3.port.removeEventListener("message", listener);
           resolve(e.data.length);
         };
@@ -16393,9 +16393,9 @@ registerProcessor('xs-silence', Silence);
         gate.gain.cancelScheduledValues(now);
         gate.gain.setValueCurveAtTime(fadeOut, now, RELEASE);
       }
-      const timer = context3.createConstantSource(), silent = context3.createGain();
+      const timer2 = context3.createConstantSource(), silent = context3.createGain();
       silent.gain.value = 0;
-      timer.connect(silent);
+      timer2.connect(silent);
       silent.connect(mixInput);
       let done = false, unhook = () => {
       };
@@ -16404,13 +16404,13 @@ registerProcessor('xs-silence', Silence);
         done = true;
         unhook();
         destroy(old);
-        timer.disconnect();
+        timer2.disconnect();
         silent.disconnect();
       };
-      timer.onended = finish3;
+      timer2.onended = finish3;
       if (context3.whenFinished) unhook = context3.whenFinished(finish3);
-      timer.start(now);
-      timer.stop(now + RELEASE + 0.05);
+      timer2.start(now);
+      timer2.stop(now + RELEASE + 0.05);
     }
     const removeStop = engine.addStopListener(() => {
       if (context3.state !== "running") return;
@@ -21641,6 +21641,121 @@ registerProcessor('xen-mic',Capture);`;
     return { reset, read: read2 };
   }
 
+  // src/background-playback.mjs
+  function requestPlayback() {
+    try {
+      if (navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch {
+    }
+  }
+  var clockSource = `
+registerProcessor('studio-clock',class extends AudioWorkletProcessor {
+  constructor(){super();this.next=0;this.port.onmessage=()=>{this.done=true;};}
+  process(){
+    if(this.done)return false;
+    if(currentTime>=this.next){
+      this.next=currentTime+0.04;
+      this.port.postMessage(0);
+    }
+    return true;
+  }
+});`;
+  function playbackTimer(audio2) {
+    const modules2 = /* @__PURE__ */ new WeakMap();
+    let pending, clock2, revision = 0;
+    function clearTimer(ticket) {
+      clearTimeout(ticket.id);
+      if (pending === ticket) pending = null;
+    }
+    function tick(ticket) {
+      if (!ticket || ticket !== pending) return;
+      clearTimer(ticket);
+      ticket.run();
+    }
+    function setTimer(run, ms) {
+      const ticket = { run };
+      ticket.id = setTimeout(() => tick(ticket), clock2 ? 150 : ms);
+      pending = ticket;
+      return ticket;
+    }
+    function detach() {
+      ++revision;
+      if (!clock2) return;
+      const { node: node3, input: input2 } = clock2;
+      clock2 = null;
+      node3.port.onmessage = null;
+      node3.port.postMessage("stop");
+      node3.port.close();
+      input2.disconnect(node3);
+    }
+    async function prepare() {
+      const mix = audio2.getMixInput();
+      if (!mix?.context.audioWorklet || clock2) return;
+      const { context: context3, node: input2 } = mix, id4 = ++revision;
+      try {
+        if (!modules2.has(context3)) {
+          const url = "data:text/javascript;charset=utf-8," + encodeURIComponent(clockSource);
+          modules2.set(context3, context3.audioWorklet.addModule(url));
+        }
+        await modules2.get(context3);
+        if (id4 !== revision || !document.hidden) return;
+        const node3 = new AudioWorkletNode(context3, "studio-clock", { numberOfOutputs: 0 });
+        input2.connect(node3);
+        clock2 = { node: node3, input: input2 };
+        node3.port.onmessage = () => {
+          if (clock2?.node === node3) tick(pending);
+        };
+      } catch {
+      }
+    }
+    function sync(playing) {
+      if (!playing || !document.hidden) detach();
+      if (playing) void prepare();
+    }
+    return { setTimer, clearTimer, sync, visibilityChanged(playing) {
+      sync(playing);
+      if (playing) tick(pending);
+    } };
+  }
+  function projectMediaSession({ play: play2, pause, stop }) {
+    let owned = false;
+    function action(name, handler) {
+      try {
+        navigator.mediaSession.setActionHandler(name, handler);
+      } catch {
+      }
+    }
+    return function update({ state, reason }, recording) {
+      const session = navigator.mediaSession;
+      if (!session) return;
+      if (state === "starting" && !recording && !owned) {
+        owned = true;
+        action("play", play2);
+        action("pause", pause);
+        action("stop", stop);
+        try {
+          session.metadata = new MediaMetadata({ title: "XenStudio" });
+        } catch {
+        }
+      }
+      if (!owned) return;
+      const paused = reason === "paused" || reason === "interrupted";
+      const active = state === "starting" || state === "playing";
+      if (recording || !active && !paused) {
+        owned = false;
+        for (const name of ["play", "pause", "stop"]) action(name, null);
+        try {
+          session.metadata = null;
+        } catch {
+        }
+      }
+      try {
+        session.playbackState = !owned ? "none" : paused ? "paused" : "playing";
+      } catch {
+      }
+    };
+  }
+
   // src/sound-recovery.mjs
   function soundRecovery(audio2, syncButton, schedule = setTimeout) {
     let pending = false, revision = 0, needsTap = false;
@@ -21789,7 +21904,7 @@ registerProcessor('xen-mic',Capture);`;
     finite7(leadSeconds, "Invalid scheduling lead");
     if (pumpMilliseconds / 1e3 >= lookaheadSeconds || leadSeconds >= lookaheadSeconds || !Number.isSafeInteger(maxBatch) || maxBatch < 1 || maxBatch > 4096)
       throw new RangeError("Invalid scheduling configuration.");
-    let state = "idle", position2 = 0, anchor = 0, from = 0, end = 0, revision = 0, timer = null;
+    let state = "idle", position2 = 0, anchor = 0, from = 0, end = 0, revision = 0, timer2 = null;
     let events = [], next = 0, groupRevision = 0, clockRevision = 0, disposed = false;
     let run = null, looping2 = false, repeat = [], cycle = 0, elapsed = 0, media = false;
     const playingMedia = [];
@@ -21820,9 +21935,9 @@ registerProcessor('xen-mic',Capture);`;
       onChange({ ...snapshot(), reason, error });
     }
     function clear() {
-      if (timer !== null) {
-        clearTimer(timer);
-        timer = null;
+      if (timer2 !== null) {
+        clearTimer(timer2);
+        timer2 = null;
       }
     }
     function releaseRun(fade) {
@@ -21849,7 +21964,7 @@ registerProcessor('xen-mic',Capture);`;
       notify(reason, error);
     }
     function pump(request) {
-      timer = null;
+      timer2 = null;
       if (request !== revision || state !== "playing") return;
       try {
         const info = audio2.getStatus();
@@ -21913,7 +22028,7 @@ registerProcessor('xen-mic',Capture);`;
           notify("finished");
           return;
         }
-        timer = setTimer(() => pump(request), pumpMilliseconds);
+        timer2 = setTimer(() => pump(request), pumpMilliseconds);
       } catch (error) {
         halt("error", error);
       }
@@ -27413,18 +27528,18 @@ registerProcessor('xen-mic',Capture);`;
       const assigned = !eventId2 && trackInstrument ? sound?.instruments[trackInstrument] : null;
       const instrument = assigned && definitionAvailable(assigned.definition) ? assigned : playableInstrument(sound, eventId2);
       const groupId = "draw", revision = audio2.groupRevision(groupId);
-      let voice, target = hz4, finishedAt = null, cancelled = false, started, timer;
+      let voice, target = hz4, finishedAt = null, cancelled = false, started, timer2;
       const isCurrent = () => !cancelled && audio2.groupRevision(groupId) === revision;
       function release() {
         cancelled = true;
-        clearTimeout(timer);
+        clearTimeout(timer2);
         voice?.release();
       }
       function finish3() {
         finishedAt ??= performance.now();
         if (!voice || !isCurrent()) return;
         const remaining = 35 - (performance.now() - started);
-        if (remaining > 0) timer = setTimeout(release, remaining);
+        if (remaining > 0) timer2 = setTimeout(release, remaining);
         else release();
       }
       function begin() {
@@ -30894,10 +31009,10 @@ registerProcessor('xen-mic',Capture);`;
       ["#pitch-navigator [data-nav-part=low]", "Drag to change the lowest visible frequency \xB7 Arrow keys or Page Up/Down"],
       ["#pitch-navigator [data-nav-part=high]", "Drag to change the highest visible frequency \xB7 Arrow keys or Page Up/Down"]
     ]) set2(document.querySelector(selector), description);
-    let active = null, timer = null, shown = false;
+    let active = null, timer2 = null, shown = false;
     function hide() {
-      clearTimeout(timer);
-      timer = null;
+      clearTimeout(timer2);
+      timer2 = null;
       if (active) {
         const ids = (active.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id4) => id4 && id4 !== overlay.id);
         if (ids.length) active.setAttribute("aria-describedby", ids.join(" "));
@@ -30938,7 +31053,7 @@ registerProcessor('xen-mic',Capture);`;
       if (!el14) return;
       active = el14;
       if (immediate) show(el14);
-      else timer = setTimeout(() => show(el14), delay2);
+      else timer2 = setTimeout(() => show(el14), delay2);
     }
     document.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch" || e.buttons) {
@@ -31686,7 +31801,7 @@ registerProcessor('xen-mic',Capture);`;
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "e97a2bee96b988b1b70dbbbd97c0e0adc5ca1d87" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "2d80049fc1821defa9697a77cdc9a6dc6caa45bc" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -33082,11 +33197,11 @@ ${d.actual}`)
       };
       function button2(text4, by) {
         const b = el9("button", Math.abs(by) > 1 ? "far" : "", text4, { type: "button", "aria-label": label2 + (by < 0 ? " down" : " up") + (Math.abs(by) > 1 ? " by " + Math.abs(by) : "") });
-        let timer = 0, held = false;
+        let timer2 = 0, held = false;
         const stop = () => {
-          clearInterval(timer);
-          clearTimeout(timer);
-          timer = 0;
+          clearInterval(timer2);
+          clearTimeout(timer2);
+          timer2 = 0;
           if (draft !== null) {
             const to = draft;
             draft = null;
@@ -33103,10 +33218,10 @@ ${d.actual}`)
         b.onpointerdown = (e) => {
           held = false;
           if (e.button) return;
-          timer = setTimeout(() => {
+          timer2 = setTimeout(() => {
             held = true;
             draft = read2();
-            timer = setInterval(() => {
+            timer2 = setInterval(() => {
               draft = Math.max(min, Math.min(max, draft + by));
               paint2();
             }, REPEAT);
@@ -33460,12 +33575,12 @@ ${d.actual}`)
       chosen = l.id;
       run(planLaneHits(doc(), l.id, l.hits.map((h2, i) => i === k ? (h2 + 1) % 3 : h2)));
     }
-    let hearing = false, began = 0, upTo = 0, timer = 0, frame2 = 0;
+    let hearing = false, began = 0, upTo = 0, timer2 = 0, frame2 = 0;
     const beat3 = () => 60 / number6(doc().project.tempoMap?.points[0].bpm ?? 120);
     function hear(on) {
       if (on === hearing) return;
       hearing = on;
-      clearInterval(timer);
+      clearInterval(timer2);
       cancelAnimationFrame(frame2);
       sound.audio.cancelGroup(GROUP);
       if (on) void start();
@@ -33483,7 +33598,7 @@ ${d.actual}`)
       sound.stopPlayback();
       began = sound.audio.currentTime() + 0.08;
       upTo = 0;
-      timer = setInterval(schedule, 60);
+      timer2 = setInterval(schedule, 60);
       schedule();
       follow();
     }
@@ -34633,17 +34748,17 @@ ${d.actual}`)
         sync();
         reveal();
       };
-      let timer = 0, held = false;
+      let timer2 = 0, held = false;
       const stop = () => {
-        clearTimeout(timer);
-        clearInterval(timer);
+        clearTimeout(timer2);
+        clearInterval(timer2);
       };
       if (b.hasAttribute("data-repeat")) b.onpointerdown = (e) => {
         stop();
         held = false;
-        if (!e.button) timer = setTimeout(() => {
+        if (!e.button) timer2 = setTimeout(() => {
           held = true;
-          timer = setInterval(run, REPEAT2);
+          timer2 = setInterval(run, REPEAT2);
         }, HOLD3);
       };
       for (const end of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(end, stop);
@@ -35720,10 +35835,7 @@ ${d.actual}`)
     if (b.hidden !== hide) b.hidden = hide;
   }
   async function turnOnSound() {
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = "playback";
-    } catch {
-    }
+    requestPlayback();
     try {
       await audio.prepare({ retryResume: true });
       wakeSound.started();
@@ -35771,8 +35883,12 @@ ${d.actual}`)
     if (transportActive()) seek(transport.currentPosition());
   }
   $21("loop").onclick = () => setLoop(!looping);
+  var timer = playbackTimer(audio);
+  var mediaSession = projectMediaSession({ play, pause: pausePlayback, stop: stopAndReset });
   var transport = createXenTransport({
     audio,
+    setTimer: timer.setTimer,
+    clearTimer: timer.clearTimer,
     getLoop: () => looping && !mic?.recording(),
     getMediaEnd: () => mic?.end() ?? 0,
     startMedia: (at3, from) => mic?.start(at3, from, trackMix),
@@ -36202,6 +36318,9 @@ ${d.actual}`)
     }
   });
   function transportChanged(info) {
+    if (info.reason === "starting" && !mic?.recording()) requestPlayback();
+    timer.sync(info.state === "playing");
+    mediaSession(info, mic?.recording());
     position = info.position;
     const active = info.state === "playing" || info.state === "starting";
     if (!active) mic?.stopped();
@@ -36719,13 +36838,12 @@ ${d.actual}`)
       wakeSound.leave();
       mic?.hide();
       void flushRecovery();
-      const active = ["playing", "starting"].includes(transport.snapshot().state);
-      if (active) stopPlayback();
       soundControls?.stopPreview();
-      audio.stopAll();
       lesson?.silence();
-      if (active) playbackStatus("Playback paused while hidden.");
+      if (transportActive()) audio.cancelGroup("draw");
+      else audio.stopAll();
     } else wakeIfVisible();
+    timer.visibilityChanged(transport.snapshot().state === "playing");
   });
   function soundTrack() {
     const d = canonical2(), list3 = readTracks(d.tracks), on = tracksPanel?.active();
@@ -37208,7 +37326,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("e97a2bee96b988b1b70dbbbd97c0e0adc5ca1d87", () => {
+    watchDeployment("2d80049fc1821defa9697a77cdc9a6dc6caa45bc", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || !$21("reference-editor").hidden || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
