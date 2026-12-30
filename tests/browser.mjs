@@ -18,6 +18,7 @@ import {openRhythmRail,openLaneLevels,openLaneExact} from './rhythm-rail-helpers
 import {verifyEvaluation} from './evaluation-browser.mjs';
 import {verifySoundUI} from './sound-browser.mjs';
 import {verifyOverload} from './overload-browser.mjs';
+import {verifyBackgroundPlayback} from './background-playback-browser.mjs';
 import {verifyTouchAudioUnlock} from './touch-audio-browser.mjs';
 import {verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects} from './instrument-browser.mjs';
 import {verifyIndexedRecovery} from './indexed-recovery-browser.mjs';
@@ -104,7 +105,7 @@ try{
   for(const name of selected.filter(name=>name!=='chromium')){
     const other=likeChromium(await playwright[name].launch({headless:true}));await followMenus(other);
     try{await each(name,other,[
-      verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,
+      verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,
       verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifySystems,verifyGuides,
       verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
       function interactionLatency(b,url){return measureInteractionLatency(b,url,name);},verifyEvaluation]);
@@ -113,7 +114,7 @@ try{
   if(selected.includes('chromium'))browser=await playwright.chromium.launch({headless:true,args:['--autoplay-policy=no-user-gesture-required']});
   if(browser){
   await followMenus(browser);
-  await each('chromium',browser,[verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
+  await each('chromium',browser,[verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
     function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
     verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,verifyNoteNames,
     verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifyPhone,verifyChordTool,verifyHexBoard,verifyChordBook,verifyHexPractice,verifyPractice,verifySystems,

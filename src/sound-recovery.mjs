@@ -1,4 +1,4 @@
-// Playback stays stopped on return. Only wake the output that the page already had.
+// Check the existing output on return. Leave a running transport alone and never restart a paused one.
 export function soundRecovery(audio, syncButton, schedule=setTimeout) {
   let pending=false, revision=0, needsTap=false;
   const current=()=>audio.getMixInput()?.context;

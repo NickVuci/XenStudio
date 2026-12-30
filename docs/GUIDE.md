@@ -4,7 +4,9 @@ Open it at <https://nickvuci.github.io/XenStudio/>. Nothing has to be installed.
 
 The piano roll starts empty: pitch goes up, time goes right, and a note can have any pitch and any start. Tunings are listed down the left side and rhythms along the bottom. Each has a **+** to add one, an eye that shows its lines and a padlock that makes notes snap to them. The two are independent: a hidden tuning still snaps while it is locked.
 
-Switching apps or tabs stops playback. When you return, XenStudio tries to restore sound. If **Turn on sound** appears, tap it, then press **Play** when you’re ready. Your edits stay in place.
+Press **Play** and leave the tab open. Playback and loops can continue when you switch tabs, change apps or lock your phone. Where supported, use **Pause** and **Play** on the lock screen. Switching away still stops microphone recording and releases the microphone.
+
+If your browser or phone interrupts audio, return to XenStudio. Tap **Turn on sound** if it appears, then **Play** to continue. Closing the tab or navigating away stops playback.
 
 ## The menu
 

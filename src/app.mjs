@@ -3,6 +3,7 @@ import {tonnetzDocument} from './tonnetz.mjs';
 import {lessonKey,lessonDocument,lessonNotes} from './lesson.mjs';
 import {createMicrophone} from './microphone.mjs';
 import {createPlayheadClock} from './playhead-clock.mjs';
+import {playbackTimer,projectMediaSession,requestPlayback} from './background-playback.mjs';
 import {soundRecovery} from './sound-recovery.mjs';
 import {takeEnd,playTakes} from './take-audio.mjs';
 import {hzToPitch,pitchToHz} from 'xencore';
@@ -225,8 +226,7 @@ function soundOn(){return audio.getStatus().state==='running';}
 function soundLocked(){return (tapForSound||wakeSound.needsTap())&&!soundOn();}
 function syncSoundButton(){const b=$('enable-sound'),hide=!soundLocked();if(b.hidden!==hide)b.hidden=hide;}
 async function turnOnSound(){
-  // iPhone: play through the silent switch, as music apps do (Safari 17's Audio Session API).
-  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch{}
+  requestPlayback();
   try{await audio.prepare({retryResume:true});wakeSound.started();}finally{syncSoundButton();}
 }
 $('enable-sound').addEventListener('click',async()=>{
@@ -254,7 +254,9 @@ function setLoop(enabled){
  if(transportActive())seek(transport.currentPosition());
 }
 $('loop').onclick=()=>setLoop(!looping);
-const transport=createXenTransport({audio,getLoop:()=>looping&&!mic?.recording(),getMediaEnd:()=>mic?.end()??0,startMedia:(at,from)=>mic?.start(at,from,trackMix),
+const timer=playbackTimer(audio);
+const mediaSession=projectMediaSession({play,pause:pausePlayback,stop:stopAndReset});
+const transport=createXenTransport({audio,setTimer:timer.setTimer,clearTimer:timer.clearTimer,getLoop:()=>looping&&!mic?.recording(),getMediaEnd:()=>mic?.end()??0,startMedia:(at,from)=>mic?.start(at,from,trackMix),
   prepareRun:soundPlayback(audio,canonical,{trackMix,onReport:()=>soundControls?.sync(),onForecast:(f,{fromSeconds})=>{const w=forecastWarning(f,fromSeconds);if(w)playbackStatus(w,true);}}),groupId:'transport',getMetronome:metronomeConfig,onChange:transportChanged,
   onNotice:()=>status('Playback timing warning: late note resumed at its current pitch.',true)});
 let noticeTimer;
@@ -515,6 +517,9 @@ $('sync-delay').addEventListener('keydown',e=>{
  else if(e.key==='Escape'){e.preventDefault();$('sync-delay').value=String(syncDelayMs);}
 });
 function transportChanged(info){
+  if(info.reason==='starting'&&!mic?.recording())requestPlayback();
+  timer.sync(info.state==='playing');
+  mediaSession(info,mic?.recording());
   position=info.position;
   const active=info.state==='playing'||info.state==='starting';
   if(!active)mic?.stopped();
@@ -782,10 +787,11 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){
     wakeSound.leave();
     mic?.hide();void flushRecovery();
-    const active=['playing','starting'].includes(transport.snapshot().state);
-    if(active)stopPlayback();soundControls?.stopPreview();audio.stopAll();lesson?.silence();
-    if(active)playbackStatus('Playback paused while hidden.');
+    soundControls?.stopPreview();lesson?.silence();
+    if(transportActive())audio.cancelGroup('draw');
+    else audio.stopAll();
   }else wakeIfVisible();
+  timer.visibilityChanged(transport.snapshot().state==='playing');
 });
 /** The track that the Instrument panel is about when nothing is selected, with its notes. None in a plain project, where that is the project default. */
 function soundTrack(){
