@@ -30,15 +30,12 @@ export function installHexEditor({download,voice,wake,apply}){
  const inOrder=()=>cfg.registerAlignment==='scale';
  function defaults(){
   const {quick,shift,tuning,quarters}=source;
-  const preset=quick.id==='compact'&&quick.chain===undefined?'compressed':quick.id;
-  const style=options&&['compressed','bosanquet','wilson','compact'].includes(preset)&&options.sizes[options.base-2].kinds===2?preset:'current';
-  const root=source.quickBoard.keys.filter(k=>!k.degree).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y))[0];
-  return {style,current:{right:quick.right,upRight:quick.upRight,chain:quick.chain,shift},
+  // Use the board's actual pitches, including the quick layout's register.
+  return {style:'current',current:{right:quick.right,upRight:quick.upRight,chain:quick.chain,shift},
    target:tuning.size,mode:options?.mode??0,base:options?.base??tuning.size,offset:options?.offset??0,
-   rotation:['bosanquet','compressed'].includes(style)?2:0,deviceRotation:quarters,flipHorizontal:false,flipVertical:false,
-   center:style==='current'?65:root?.index??65,register:style==='current'?0:root?.periodIndex??0,
-   periodWrapping:true,periodPlacement:null,registerAlignment:'scale',copyPeriodStep:1,showPeriodLabels:false,
-   outside:false,ap:1,ag:0,bp:0,bg:1};
+   rotation:0,deviceRotation:quarters,flipHorizontal:false,flipVertical:false,
+   center:65,register:0,periodWrapping:true,periodPlacement:null,registerAlignment:'scale',
+   copyPeriodStep:1,showPeriodLabels:false,outside:false,ap:1,ag:0,bp:0,bg:1};
  }
 
  // Keep a selected target visible if the filter changes. A new target can
@@ -111,7 +108,8 @@ export function installHexEditor({download,voice,wake,apply}){
 
  function resetPlacement(){cfg.periodPlacement=null;cfg.registerAlignment='scale';cfg.copyPeriodStep=1;}
  function change(el){
-  const name=el.name;
+  const {name}=el;
+  const wasGenerated=generated();
   if(name==='filter'){scaleFields();return;}
   if(name==='column'||name==='row'){
    cfg.periodPlacement={column:controls.column.valueAsNumber,row:controls.row.valueAsNumber};
@@ -126,7 +124,15 @@ export function installHexEditor({download,voice,wake,apply}){
   else cfg[name]=el.type==='number'?el.valueAsNumber:Number(el.value);
   if(name==='style'){
    cfg.rotation=['compressed','bosanquet'].includes(cfg.style)?2:0;
-   if(!generated()){cfg.register=0;cfg.center=65;}
+   if(!generated()){
+    cfg.register=0;cfg.center=65;
+    cfg.flipHorizontal=cfg.flipVertical=false;
+   }else if(!wasGenerated){
+    const key=source.quickBoard.keys.filter(k=>!k.degree)
+     .sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y))[0];
+    cfg.center=key?.index??65;
+    cfg.register=Math.max(-8,Math.min(8,key?.periodIndex??0));
+   }
    resetPlacement();
   }
   if(name==='target'){
