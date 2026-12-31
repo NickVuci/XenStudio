@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {plugIn} from './support/hexboard.mjs';
+
+// A 31-EDO source gives the 19-note meantone example from Temperament Lab
+// exactly. The layout can change independently of the track's tuning.
+const song='#tonnetz='+encodeURIComponent(JSON.stringify([2,31,'2/1',220,100,[[4,0,0,10,18],[4,0,13,23,0]]]));
+export async function verifyHexEditor(browser,url){
+ const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true}),errors=[];
+ page.setDefaultTimeout(15000);
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ await page.addInitScript(plugIn);
+ await page.addInitScript(()=>{
+  window.heard=[];const start=OscillatorNode.prototype.start;
+  OscillatorNode.prototype.start=function(...args){window.heard.push(this.frequency.value);return start.apply(this,args);};
+ });
+ const q=selector=>page.locator(selector),editor=q('#hex-editor'),field=name=>editor.locator('[name='+name+']');
+ const map=where=>q(where+' .hex-key').evaluateAll(keys=>keys.map(k=>[Number(k.dataset.key),Number(k.dataset.step),Number(k.dataset.period)]));
+ const preview=()=>map('#hx-picture'),live=()=>map('#hex-board');
+ const download=async selector=>{
+  const done=page.waitForEvent('download');await q(selector).click();
+  return JSON.parse(await readFile(await (await done).path(),'utf8'));
+ };
+ const open=async()=>{await q('.hex-edit').click();await editor.waitFor();};
+ try{
+  await page.goto(url+song);await q('.event').first().waitFor({state:'attached'});
+  // Use the reference sine for a direct frequency measurement.
+  const plain=await download('#save');delete plain.sound;for(const track of plain.tracks)delete track.instrument;
+  await q('#file').setInputFiles({name:'layout.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(plain))});
+  await q('#status').filter({hasText:'Project loaded.'}).waitFor();
+  await q('#hex-toggle').click();await q('#hex-board .hex-key').first().waitFor();
+  const before=await live();await open();
+  assert.equal(await field('style').inputValue(),'compressed');assert.deepEqual(await preview(),before);
+  await field('filter').selectOption('2');assert.equal(await field('target').locator('option[value="8"]').count(),0);
+  await field('target').selectOption('19');await field('mode').selectOption('1');
+  await field('style').selectOption('bosanquet');await field('rotation').selectOption('0');
+  await field('center').fill('65');await field('register').fill('1');
+  await field('column').fill('2');await field('row').fill('-3');
+  await field('showPeriodLabels').check();
+  const aligned=await preview();
+  assert.equal(aligned.length,133);assert.equal(await q('#hx-picture .hex-period').count(),133);
+  assert.equal(await field('copyPeriodStep').inputValue(),'0');assert.ok(await field('copyPeriodStep').isDisabled());
+  const periods=list=>[13,4].map(index=>list.find(([i])=>i===index)[2]);
+  assert.deepEqual(periods(aligned),[0,0]);
+  await field('registerAlignment').selectOption('manual');await field('copyPeriodStep').selectOption('1');
+  assert.deepEqual(periods(await preview()),[1,2]);
+  await field('registerAlignment').selectOption('scale');await q('#hx-reverse').click();assert.deepEqual(await preview(),aligned);
+  await field('flipVertical').check();assert.notDeepEqual(await preview(),aligned);
+  await field('flipVertical').uncheck();assert.deepEqual(await preview(),aligned);
+  await field('row').fill('0');await field('column').fill('1');
+  assert.ok(await q('#hx-picture .conflict').count()>0);assert.ok(await q('#hx-export').isDisabled());assert.ok(await q('#hx-apply').isDisabled());
+  await field('column').fill('0');assert.match(await q('#hx-warning').textContent(),/at least one/);
+  await q('#hx-auto').click();assert.deepEqual(await preview(),aligned);assert.equal(await q('#hx-warning').textContent(),'');
+  await field('offset').selectOption('3');assert.deepEqual(await preview(),aligned);
+  await field('deviceRotation').selectOption('3');assert.deepEqual(await preview(),aligned);
+
+  const file=await download('#hx-export'),{tuning,scales,layouts}=file.tuningBundle;
+  assert.equal(file.format,'hexboard.tuningBundle.v2');assert.equal(tuning.referenceHz,220);
+  assert.equal(tuning.cycleLength,19);assert.equal(tuning.cents.at(-1),1200);
+  assert.equal(layouts[0].deviceRotationSteps,3);
+  const buttons=layouts[0].buttonOverrides;assert.equal(buttons.length,140);
+  assert.equal(buttons.filter(b=>b.role==='command').length,7);assert.equal(scales[1].includedDegrees.length,19);
+  for(const [index,step,period] of aligned){
+   const button=buttons[index],d=button.stepsFromC-period*19;
+   assert.equal(button.role,'note');assert.ok(d>=0&&d<19);
+   assert.ok(Math.abs(period*1200+(d?tuning.cents[d-1]:0)-step*1200/31)<.001);
+  }
+  assert.deepEqual(await live(),before,'downloading leaves the playable board alone');
+  await q('#hx-apply').click();await editor.waitFor({state:'hidden'});assert.deepEqual(await live(),aligned);
+  assert.equal((await download('#save')).hexboard,undefined,'the session layout does not rewrite the song');
+  await q('#hex-board').getByRole('button',{name:'Connect a HexBoard'}).click();
+  await q('#hex-toggle[data-connected=true]').waitFor();
+  const hz=await page.evaluate(()=>{window.heard.length=0;window.hexBoard.key(4);window.hexBoard.key(4,false);return window.heard;});
+  assert.ok(Math.abs(1200*Math.log2(Math.min(...hz)/220)-tuning.cents[12])<.01,'physical key 4 plays the exported register '+JSON.stringify({hz,expected:tuning.cents[12]}));
+  await q('#hex-board').getByRole('button',{name:'Move the board one period higher'}).click();
+  assert.deepEqual(periods(await live()),[1,1]);
+  await page.setViewportSize({width:390,height:780});await q('.canvas-layout[data-hex=below]').waitFor();
+  await open();await field('periodWrapping').selectOption('off');
+  assert.ok(await field('column').isHidden());const inside=(await preview()).length;
+  await field('outside').check();assert.ok((await preview()).length>inside);
+  await q('#hx-reset').click();assert.equal(await field('style').inputValue(),'compressed');
+  await field('style').selectOption('manual');await field('bg').fill('0');
+  assert.match(await q('#hx-warning').textContent(),/determinant/);assert.ok(await q('#hx-export').isDisabled());
+  await q('#hx-reset').click();
+  assert.ok(await editor.evaluate(d=>[d,d.querySelector('.hx-options')].every(el=>el.scrollWidth<=el.clientWidth)));
+  await page.keyboard.press('Escape');await editor.waitFor({state:'hidden'});
+  assert.deepEqual(periods(await live()),[1,1],'cancelling leaves the active map intact');
+  await q('.hex-pick').selectOption('compact');assert.deepEqual(await live(),before);
+  assert.deepEqual(errors,[]);
+ }finally{await page.close();}
+}

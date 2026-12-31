@@ -1163,7 +1163,7 @@ chordTool=installChordTool({roll,host,track:tracksPanel.active,status,wake:async
  edit:(plan,label,options)=>{stopPlayback();if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},
  voice:hz=>{const {id,instrument}=tracksPanel.active();return $('audition').checked&&soundOn()&&!transportActive()?soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8):null;}});
 if(lessonId)$('hex-toggle').hidden=true;
-else hexBoard=installHexBoard({roll,host,track:tracksPanel.active,playing:transportActive,status,wake:turnOnSound,onPlay:togglePlayback,onSeek:seek,
+else hexBoard=installHexBoard({roll,host,download:downloadText,track:tracksPanel.active,playing:transportActive,status,wake:turnOnSound,onPlay:togglePlayback,onSeek:seek,
  warm:()=>soundControls.warm(tracksPanel.active().instrument),onEdit:label=>{applyHistory();render();editNotice(label+'.');},
  voice:playTrack,onPlayed:how=>practice?.played(how),onTurn:by=>practice?.turn(by)??false,
  onBoard:()=>{chordBook?.board();practice?.board();},onKeys:(keys,how)=>chordBook?.keys(keys,how)});

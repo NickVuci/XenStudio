@@ -4,9 +4,11 @@
 // layouts, and the choice between several keys for a pitch are XenCore's. A song keeps the layout that is chosen in it. The
 // rest is this browser's: where the board stands, and the layout that a new song starts with. Looks are in hex-board.css.
 import {hzToPitch,pitchToHz} from 'xencore';
-import {HEX_LAYOUT_LIMITS,hexTuning,hexLayouts,sameHexLayout,createHexBoard,bestHexShift,easiestHexShift,hexFingering,describeTuning,guideLabelFor,hexLayoutFor,withHexLayout,readTracks,RAIL_TUNING,RAIL_SCALE} from 'xencore/project';
+import {HEX_LAYOUT_LIMITS,hexTuning,hexLayouts,sameHexLayout,createHexBoard,createHexLayout,fitHexRegister,bestHexShift,easiestHexShift,hexFingering,describeTuning,guideLabelFor,hexLayoutFor,withHexLayout,readTracks,RAIL_TUNING,RAIL_SCALE} from 'xencore/project';
 import {describeSystem} from './guide-editor.mjs';
 import {createHexDevice} from './hex-device.mjs';
+import {UNIT,el,svg,hexagon,boardPicture,keyName} from './hex-picture.mjs';
+import {installHexEditor} from './hex-editor.mjs';
 import {hexLights} from './hex-lights.mjs';
 import {isPhone} from './phone.mjs';
 import {trackVoices} from './tracks-panel.mjs';
@@ -15,26 +17,10 @@ import {trackVoices} from './tracks-panel.mjs';
 const WIDE=740;
 // The roll draws up to 128 lines of a tuning. This many leave room above and below them.
 const LINES=120;
-const SVG='http://www.w3.org/2000/svg',STORE='nv:studio:hexboard',CORNER=1/Math.sqrt(3),TALL=Math.sqrt(3)/2;
-/** A key's width in a picture. */
-export const UNIT=40;
-const make=(ns,tag,attributes,...inside)=>{const n=ns?document.createElementNS(ns,tag):document.createElement(tag);for(const k in attributes)n.setAttribute(k,attributes[k]);n.append(...inside);return n;};
-const el=(tag,attributes={},...inside)=>make(null,tag,attributes,...inside),svg=(tag,attributes={},...inside)=>make(SVG,tag,attributes,...inside);
+const STORE='nv:studio:hexboard';
 const icon=path=>{const s=svg('svg',{viewBox:'0 0 24 24',class:'ic','aria-hidden':'true'});s.append(svg('path',{d:path}));return s;};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 
-// The command buttons, down the left edge. They play nothing, but show which way round the board is.
-const COMMANDS=[0,2,4,6,8,10,12].map(row=>({x:-5,y:(6-row)*TALL}));
-const EDGE={left:-5.9,right:5.4,top:6*TALL+.95,bottom:-7*TALL-.95};
-/** A place on the board once it is turned to the right by an angle. Both are in key widths; `y` is downwards after it. */
-export const turned=(p,angle)=>({x:p.x*Math.cos(angle)+p.y*Math.sin(angle),y:p.x*Math.sin(angle)-p.y*Math.cos(angle)});
-export const hexagon=(at,angle,r=CORNER)=>Array.from({length:6},(_,i)=>{const a=(i*60+30)*Math.PI/180-angle;return ((at.x+r*Math.cos(a))*UNIT).toFixed(2)+','+((at.y-r*Math.sin(a))*UNIT).toFixed(2);}).join(' ');
-/** The outline of the board, with corners as round as `r`. */
-function outline(angle,r){
- const corners=[[EDGE.left,EDGE.top],[EDGE.right,EDGE.top],[EDGE.right,EDGE.bottom],[EDGE.left,EDGE.bottom]].map(([x,y])=>turned({x,y},angle));
- const toward=(a,b)=>{const d=Math.hypot(b.x-a.x,b.y-a.y);return [(a.x+(b.x-a.x)*r/d)*UNIT,(a.y+(b.y-a.y)*r/d)*UNIT].map(n=>n.toFixed(2)).join(' ');};
- return corners.map((c,i)=>(i?'L':'M')+toward(c,corners.at(i-1))+'Q'+[c.x*UNIT,c.y*UNIT].map(n=>n.toFixed(2)).join(' ')+' '+toward(c,corners[(i+1)%4])).join('')+'Z';
-}
 /** What a layout is, without its name. */
 const only=({right,upRight,chain})=>({right,upRight,...(chain===undefined?{}:{chain})});
 /** The pitch of a note that stays on one, or null. */
@@ -50,9 +36,10 @@ const steady=e=>e.pitchCurve.every(k=>Math.abs(k.pitch-e.pitchCurve[0].pitch)<.0
  * key that goes down or up while there is a cue, with the time in the page's milliseconds. `onTurn(by)` can take the turns of a
  * real board's knob, and then returns true.
  */
-export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,onEdit,onSeek,onPlay,onBoard=()=>{},onKeys=()=>{},onPlayed=()=>{},onTurn=()=>false}){
+export function installHexBoard({roll,host,download,track,playing,voice,warm,wake,status,onEdit,onSeek,onPlay,onBoard=()=>{},onKeys=()=>{},onPlayed=()=>{},onTurn=()=>false}){
  const toggle=document.getElementById('hex-toggle'),check=document.getElementById('hex-check'),panel=document.getElementById('hex-board'),shell=document.getElementById('plot-shell'),area=shell.parentElement;
  let on=false,open=false,beside=true,roomy=false,apart=false,level=true,quarters=null,height=null,brightness=1;
+ let session=new WeakMap(); // Advanced maps belong to this session, not the song's quick layout.
  const kept=new Map();   // the layout that was chosen last for each kind of tuning, in any song
  try{
   const old=JSON.parse(localStorage.getItem(STORE)??'{}');
@@ -74,6 +61,10 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  // A layout by generators says how far along the chain the next keys are, in the three directions that go up it.
  const along=el('div',{class:'hex-along'});
  function showAlong(angle){
+  if(now.advanced){
+   for(const s of steps)s.group.hidden=true;
+   along.hidden=false;along.replaceChildren(el('small',{},'Edited layout · This session'));return;
+  }
   const {right,upRight,chain}=now.layout;along.hidden=chain===undefined;for(const s of steps)s.group.hidden=!along.hidden;if(along.hidden)return;
   along.replaceChildren(...[[right,0],[upRight,60],[upRight-right,120]].map(([n,at])=>n<0?[-n,at+180]:[n,at]).sort((a,b)=>a[0]-b[0]).map(([n,at])=>{
    const arrow=svg('svg',{viewBox:'0 0 24 24',class:'ic','aria-hidden':'true'},svg('path',{d:'M4 12h15M13 6l6 6-6 6'}));arrow.style.transform='rotate('+(angle*180/Math.PI-at)+'deg)';return el('span',{},arrow,'+'+n);
@@ -82,8 +73,14 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  const word=text=>el('span',{},text);
  const lower=button([icon('M6 9l6 6 6-6'),word('Lower')],'Move the board one period lower',()=>move(-1)),higher=button([icon('M6 15l6-6 6 6'),word('Higher')],'Move the board one period higher',()=>move(1));
  const levels=button([icon('M3 8h12M3 16h12M18 5v14M15 8l3-3 3 3'),word('Level')],'Turn the board so that each key is level with its line on the piano roll',()=>{level=!level;remember();draw();arrange(true);});
- const turn=button([icon('M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4'),word('Turn')],'Turn the board a quarter to the right',()=>{quarters=(quarter()+1)%4;route=null;draw();arrange();tellBoard();});
+ const turn=button([icon('M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4'),word('Turn')],'Turn the board a quarter to the right',()=>{quarters=(quarter()+1)%4;
+  if(now.advanced){
+   const cfg=now.advanced;
+   [cfg.flipHorizontal,cfg.flipVertical]=[cfg.flipVertical,cfg.flipHorizontal];cfg.deviceRotation=quarters;
+  }
+  route=null;draw();arrange();tellBoard();});
  const fit=button([icon('M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4'),word('Fit')],'Fit the board to the notes, and the piano roll to the board',()=>{
+  if(now.advanced){setRegister(fitHexRegister(now.tuning,{...now.advanced,root:now.root},pitches()));return;}
   const shift=ease(now.layout);if(now.song)keep({...now.layout,shift},'Fit the HexBoard to the notes');else{now.usual={...now.usual,shift};lay();}arrange(true);
  });
  const dock=button([icon('M3 5h18v14H3Z'),word('')],'Move the board',()=>stand(beside?'below':'beside'));
@@ -94,7 +91,15 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  const back=button([icon('M15 6l-6 6 6 6'),word('Previous')],'Go back to the notes before, and show their keys',()=>walk(-1)),ahead=button([word('Next'),icon('M9 6l6 6-6 6')],'Go to the next notes, and show their keys',()=>walk(1));
  const count=el('span',{class:'hex-count'}),missing=el('span',{class:'hex-missing'}),said=el('p',{class:'hex-said'}),sum=el('p',{class:'hex-sum',role:'status'},missing,count);
  const view=el('div',{class:'hex-view'}),grip=el('div',{class:'hex-grip',role:'separator','aria-orientation':'horizontal','aria-label':'Resize the board',tabindex:'0'});
- panel.append(grip,el('div',{class:'hex-choose'},layouts,pick),view,
+ const editor=installHexEditor({download,voice,wake,apply:useLayout});
+ function editLayout(){
+  const {tuning,quick,quickBoard,hz,root,shift,advanced,quickOutside}=now;
+  editor({tuning,quick,quickBoard,hz,root,shift,advanced,quarters:quarter(),labelsFor,outside:quickOutside,
+   hasWilson:now.layouts.some(l=>l.id==='wilson'),tuningName:describeSystem(now.ref)?.label??now.ref.id});
+ }
+ const edit=button([icon('M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z'),word('Layout & export')],
+  'Layout & export',editLayout,{class:'hex-edit','aria-haspopup':'dialog','aria-controls':'hex-editor'});
+ panel.append(grip,el('div',{class:'hex-choose'},layouts,pick,edit),view,
   el('div',{class:'hex-controls'},el('div',{class:'hex-steps'},...steps.map(s=>s.group),along,lamp),el('div',{class:'hex-buttons'},lower,higher,levels,turn,fit,dock,plug)),el('div',{class:'hex-read'},el('div',{class:'hex-walk',role:'group','aria-label':'Notes'},back,ahead),el('div',{class:'hex-tell'},sum,said)));
  pick.onchange=()=>{const l=now.layouts.find(x=>x.id===pick.value);if(l)change(l);};
 
@@ -122,7 +127,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   if(now&&now.ref===ref&&now.scale===scale&&now.hz===hz&&JSON.stringify(now.song)===JSON.stringify(song)){now.context=context;return;}
   if(!now||now.tuning?.size!==tuning?.size||now.tuning?.period!==tuning?.period)quarters=null;
   const usual=now?.tuning===tuning?now.usual:undefined;now={context,ref,scale,hz,tuning,song,usual,problem:!ref?'Add a tuning to see it on the board.':tuning?'':'This tuning has no period, so the board can’t go past its last note.'};
-  if(tuning){now.root=hzToPitch(hz);now.key=tuning.size+' '+tuning.period.toFixed(3);now.layouts=hexLayouts(tuning);if(now.layouts[0].chain!==undefined)now.key+=' '+tuning.chain.generator.toFixed(3);const inside=scale&&new Set(scale.members.map(m=>m.id));now.outside=new Set(inside?tuning.members.filter(id=>!inside.has(id)):[]);}
+  if(tuning){now.root=hzToPitch(hz);now.key=tuning.size+' '+tuning.period.toFixed(3);now.layouts=hexLayouts(tuning);if(now.layouts[0].chain!==undefined)now.key+=' '+tuning.chain.generator.toFixed(3);const inside=scale&&new Set(scale.members.map(m=>m.id));now.quickOutside=new Set(inside?tuning.members.filter(id=>!inside.has(id)):[]);}
   lay();
  }
  /** Where the board reaches the most notes with a layout. */
@@ -141,12 +146,45 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   // The song's own layout, or else the one that was chosen last for such a tuning, or else one that suits the notes. What
   // it was at first is what undoing the song's own goes back to.
   if(!now.song&&!now.usual){const l=kept.get(now.key)??reaching();now.usual={...only(l),shift:ease(l)};}
-  const {shift,...own}=now.song??now.usual,presets=now.layouts.filter(l=>l.id!=='custom'),known=presets.find(l=>sameHexLayout(l,own));
-  const layout=known??{id:'custom',label:'Custom',turned:presets[0].turned,...own};now.layouts=known?presets:[...presets,layout];
-  const board=createHexBoard(now.tuning,{root:now.root,...only(layout),shift}),up=board.rise;
+  const {shift,...own}=now.song??now.usual,presets=now.layouts.filter(l=>l.id!=='custom'&&l.id!=='advanced');
+  const known=presets.find(l=>sameHexLayout(l,own)),quick=known??{id:'custom',label:'Custom',turned:presets[0].turned,...own};
+  now.layouts=known?presets:[...presets,quick];
+  const quickBoard=createHexBoard(now.tuning,{root:now.root,...only(quick),shift});
+  const active=session.get(now.tuning);
+  if(active&&JSON.stringify(active.song)!==JSON.stringify(now.song))session.delete(now.tuning);
+  const saved=session.get(now.tuning);
+  if(saved){
+   const board=createHexLayout(now.tuning,{...saved.config,root:now.root});
+   if(board.keys.length){
+    const layout={id:'advanced',label:saved.name+' *'};
+    now.layouts.push(layout);
+    now={...now,quick,quickBoard,shift,advanced:saved.config,outside:saved.config.style==='current'?now.quickOutside:new Set()};
+    setBoard(board,layout);return;
+   }
+   session.delete(now.tuning);
+  }
+  now={...now,quick,quickBoard,shift,advanced:null,outside:now.quickOutside};
+  setBoard(quickBoard,quick);
+ }
+ function setBoard(board,layout){
+  if(held.size){pointers.clear();settle(false,()=>{});}
+  const up=board.rise;
   // On a line across the board that pitch rises along, this is the pitch at the middle key. An uneven tuning strays from it.
   const middle=board.keys.reduce((sum,k)=>sum+k.pitch-(up?(k.x*up.x+k.y*up.y)*up.cents:0),0)/board.keys.length;
-  now={...now,layout,shift,board,middle,keys:new Map(board.keys.map(k=>[k.index,k]))};route=null;asked=null;tellBoard();
+  now={...now,layout,board,middle,keys:new Map(board.keys.map(k=>[k.index,k]))};route=null;asked=null;tellBoard();
+ }
+ function refreshLayout(){
+  quarters=null;lay();draw();markNotes();arrange(true);roll.render();
+ }
+ function useLayout(config,name){
+  session.set(now.tuning,{config,name,song:now.song});
+  refreshLayout();status('Using '+name+' for this session. Choose a quick layout to return to the song.');
+ }
+ function setRegister(register){
+  if(Math.abs(register)>8)return;
+  const saved=session.get(now.tuning),config={...saved.config,register};
+  if(!createHexLayout(now.tuning,{...config,root:now.root}).keys.length)return;
+  saved.config=config;refreshLayout();
  }
  /** Save a layout in the song. The page draws itself again after an edit, and the board with it. */
  function keep({shift,...own},label){
@@ -155,12 +193,19 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  }
  /** Use another layout, or other steps in it. */
  function change(layout){
+  if(layout.id==='advanced'){editLayout();return;}
+  if(now.advanced){
+   session.delete(now.tuning);
+   const restore=layout.id===now.quick.id;
+   refreshLayout();if(restore)return;
+  }
   const {right,upRight}=layout,own=only(layout);
   if(!right&&!upRight||Math.max(Math.abs(right),Math.abs(upRight))>HEX_LAYOUT_LIMITS.key)return;
   kept.set(now.key,own);quarters=null;remember();
   const known=now.layouts.find(l=>l.id!=='custom'&&sameHexLayout(l,own));keep({...own,shift:ease(layout)},known?'Change to '+known.label:'Change the HexBoard layout');
  }
  function move(by){
+  if(now.advanced){setRegister(now.advanced.register+by);return;}
   const shift=now.shift+by*now.tuning.size,own=only(now.layout);if(!createHexBoard(now.tuning,{root:now.root,...own,shift}).keys.length)return;
   keep({...own,shift},'Move the HexBoard '+(by<0?'lower':'higher'));
  }
@@ -178,23 +223,21 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  /** The board's note at a pitch, or the nearest one when `near`. */
  function noteAt(pitch,near=false){
   const {board}=now,found=board.find(pitch);if(found||!near)return found;
-  const n=board.notes.reduce((a,b)=>Math.abs(b.pitch-pitch)<Math.abs(a.pitch-pitch)?b:a);return Math.abs(n.pitch-pitch)<=now.tuning.period/now.tuning.size/2?n:null;
+  const n=board.notes.reduce((a,b)=>Math.abs(b.pitch-pitch)<Math.abs(a.pitch-pitch)?b:a);return Math.abs(n.pitch-pitch)<=board.tuning.period/board.tuning.size/2?n:null;
  }
 
  // ---- The picture -------------------------------------------------------------------------
  // By generators no one way is up, and the board lies as it does on a table.
- const canLevel=()=>now?.board?.rise!==null,levelled=()=>level&&apart&&canLevel(),quarter=()=>quarters??(now.layout?.turned?1:0);
+ const canLevel=()=>now?.board?.rise!==null,levelled=()=>level&&apart&&canLevel(),quarter=()=>now.advanced?.deviceRotation??quarters??(now.layout?.turned?1:0);
  const angleNow=()=>{const {rise}=now.board;return levelled()?Math.atan2(rise.y,rise.x)-Math.PI/2:quarter()*Math.PI/2;};
  let picture=null;
  function labelOf(memberId){
   const l=guideLabelFor(now.context,{referenceId:now.ref.id,memberId});if(!l)return '';
   return !l.named&&describeTuning(now.ref)?.family==='equal'?String(l.index):l.text;
  }
- /** A key's name, in the middle of it. A ratio stands as a fraction. */
- function name(text,at){
-  const x=(at.x*UNIT).toFixed(2),y=(at.y*UNIT).toFixed(2),ratio=/^(\d+)\/(\d+)$/.exec(text);
-  if(!ratio)return svg('text',{x,y,dy:'.36em'},text);
-  return svg('text',{x,y,class:'ratio'},svg('tspan',{x,dy:'-.27em'},ratio[1]),svg('tspan',{x,dy:'.06em'},'_'.repeat(Math.max(ratio[1].length,ratio[2].length))),svg('tspan',{x,dy:'1.01em'},ratio[2]));
+ function labelsFor(board){
+  const {members,chain}=board.tuning;
+  return members.map((id,i)=>id!==null?labelOf(id):chain?'g'+chain.places[i]:String(i));
  }
  /** Draw the board, turned the way it stands. Its size and place, and what sounds on it, come after. */
  function draw(){
@@ -202,20 +245,11 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   levels.setAttribute('aria-pressed',String(level));levels.hidden=!apart||!canLevel();turn.hidden=levelled();
   dock.hidden=!roomy;dock.replaceChildren(icon(apart?'M3 5h18v14H3ZM3 14.500h18':'M3 5h18v14H3ZM11 5v14'),word(apart?'Below':'Beside'));{const to='Move the board '+(apart?'below':'beside')+' the notes';dock.setAttribute('aria-label',to);dock.dataset.help=to;}
   tell();shown='';if(!now?.board){view.append(el('p',{class:'hex-problem'},now?.problem??''));return;}
-  const angle=angleNow(),spots=new Map(now.board.keys.map(k=>[k.index,turned(k,angle)]));
-  const labels=now.tuning.members.map(labelOf),keys=now.board.keys.map(k=>{
-   const at=spots.get(k.index),g=svg('g',{class:'hex-key'+(k.degree?'':' root')+(now.outside.has(k.memberId)?' out':''),'data-key':k.index,'data-layer':k.layer},svg('polygon',{points:hexagon(at,angle)}));
-   if(labels[k.degree])g.append(name(labels[k.degree],at));return g;
-  });
-  const lines=svg('g',{class:'hex-lines'}),others=svg('g',{class:'hex-marks'}),marks=svg('g',{class:'hex-marks'}),board=svg('g',{},
-   svg('path',{class:'hex-body',d:outline(angle,levelled()?1.7:.8)}),...COMMANDS.map(c=>svg('polygon',{class:'hex-command',points:hexagon(turned(c,angle),angle,.42)})),...keys,others);
-  const top=svg('g',{},marks),image=svg('svg',{class:'hex-picture',role:'img','aria-label':'HexBoard with '+(describeSystem(now.ref)?.label??now.ref.id)+', '+now.layout.label},board,lines,top);
-  // What has to fit: all of the board as it lies, but only its keys when it is level with the notes.
-  const corners=[[EDGE.left,EDGE.top],[EDGE.right,EDGE.top],[EDGE.right,EDGE.bottom],[EDGE.left,EDGE.bottom]].map(([x,y])=>turned({x,y},angle)),places=levelled()?[...spots.values()]:corners,room=levelled()?.6:0;
-  const range=k=>[Math.min(...places.map(p=>p[k]))-room,Math.max(...places.map(p=>p[k]))+room];
-  const long=text=>/^\d+\/\d+$/.test(text)?Math.max(...text.split('/').map(t=>t.length)):text.length;
-  picture={angle,spots,labels,image,board,top,lines,others,marks,across:range('x'),down:range('y'),longest:Math.max(1,...labels.map(long)),ratios:labels.some(t=>/^\d+\/\d+$/.test(t))};
-  view.append(image);for(const s of steps)s.show(angle);showAlong(angle);
+  const angle=angleNow(),labels=labelsFor(now.board);
+  picture=boardPicture(now.board,angle,labels,{title:'HexBoard with '+(describeSystem(now.ref)?.label??now.ref.id)+', '+now.layout.label,
+   level:levelled(),outside:now.outside,periodLabels:now.advanced?.showPeriodLabels});
+  view.append(picture.image);if(!now.advanced)for(const s of steps)s.show(angle);showAlong(angle);
+
  }
  /** Where the roll puts pitches, in pixels of the picture's frame. */
  function rollScale(){
@@ -305,7 +339,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   if(!on||!picture||stale)return;
   const mark=(index,kind,color,size)=>{
    const at=picture.spots.get(index),g=svg('g',{class:kind},svg('polygon',{points:hexagon(at,picture.angle,size)})),text=picture.labels[now.keys.get(index).degree];
-   g.style.setProperty('--c',color);if(text&&!kind.startsWith('copy'))g.append(name(text,at));return g;
+   g.style.setProperty('--c',color);if(text&&!kind.startsWith('copy'))g.append(keyName(text,at,picture.periodLabels?now.keys.get(index).periodIndex:undefined));return g;
   };
   if(picture.seen!==seen){picture.seen=seen;picture.others.replaceChildren(...others.map(m=>mark(m.key,'main part',colour(m.voice),.52)));}
   const mains=new Set(marked.map(m=>m.key));
@@ -313,7 +347,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   said.textContent=describe(marked.find(m=>m.kind==='down')??marked.find(m=>m.at||m.kind==='aim'));
   drawLines();guides.redraw();strike();
  }
- const describe=m=>m?(guideLabelFor(now.context,{referenceId:now.ref.id,memberId:now.keys.get(m.key).memberId})?.text??'')+'  '+((m.note.pitch-now.root).toFixed(1)).replace('-','−')+'¢':'';
+ const describe=m=>m?(now.keys.get(m.key).memberId===null?picture.labels[now.keys.get(m.key).degree]:guideLabelFor(now.context,{referenceId:now.ref.id,memberId:now.keys.get(m.key).memberId})?.text??'')+'  '+((m.note.pitch-now.root).toFixed(1)).replace('-','−')+'¢':'';
  /** Move the playhead to the next notes, or back to the ones before. They take the place of a chord that is shown. */
  function walk(by){
   const starts=host.snapshot().realized.events.map(e=>e.start),to=by>0?Math.min(...starts.filter(s=>s>time+.001)):Math.max(...starts.filter(s=>s<time-(playing()?.3:.001)));
@@ -330,9 +364,15 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  function tell(){
   const {board}=now??{};if(!board){count.textContent='';missing.textContent='';said.textContent='';return;}
   const {size,period}=now.tuning,range=(board.notes.at(-1).pitch-board.notes[0].pitch)/period,{none,all}=fingers();
-  count.textContent=share(board.degrees,size)+' · '+range.toFixed(1)+(Math.abs(period-1200)<.01?' octaves':' periods');
+  const coverage=b=>{
+   if(!b.target)return [b.degrees,size];
+   const have=new Set(b.keys.map(k=>k.degree));
+   return [b.target.filter(i=>have.has(i)).length,b.target.length];
+  };
+  count.textContent=share(...coverage(board))+' · '+range.toFixed(1)+(Math.abs(period-1200)<.01?' octaves':' periods');
   missing.textContent=!all?'':none?none===1?'1 note has no key':none+' notes have no key':'All notes have a key';missing.dataset.some=String(none>0);
-  const list=now.layouts.map(l=>{const b=l===now.layout?board:createHexBoard(now.tuning,{root:now.root,...only(l)});return {l,text:((b.notes.at(-1).pitch-b.notes[0].pitch)/period).toFixed(1)+(Math.abs(period-1200)<.01?' oct · ':' per · ')+(b.degrees===size?'all ':b.degrees+' of ')+size};});
+  const list=now.layouts.map(l=>{const b=l===now.layout?board:createHexBoard(now.tuning,{root:now.root,...only(l)});const [have,total]=coverage(b);
+   return {l,text:((b.notes.at(-1).pitch-b.notes[0].pitch)/period).toFixed(1)+(Math.abs(period-1200)<.01?' oct · ':' per · ')+(have===total?'all ':have+' of ')+total};});
   // The same buttons stay while the choice between them changes, and with them what has the focus.
   const same=JSON.stringify(list.map(({l,text})=>[l.id,l.label,l.right,l.upRight,text]));
   if(layouts.dataset.shown!==same){
@@ -346,14 +386,14 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  // On the roll: the colour of each step's keys beside the plot, a tint where the board has none, and lines to the keys.
  const tint=roll.addOverlay((layer,{view,plot,y,node})=>{
   if(live())read();if(!on||!now.board)return;
-  const {board,tuning}=now,half=tuning.period/tuning.size/2,low=view.low,high=view.low+view.range,first=board.notes[0].pitch-half,last=board.notes.at(-1).pitch+half;
+  const {board}=now,{tuning}=board,half=tuning.period/tuning.size/2,low=view.low,high=view.low+view.range,first=board.notes[0].pitch-half,last=board.notes.at(-1).pitch+half;
   const block=(a,b,name)=>{a=Math.max(a,low);b=Math.min(b,high);if(b>a)layer.append(node('rect',{x:plot.left,width:plot.width,y:y(b),height:y(a)-y(b),class:name}));};
   block(low,first,'hex-beyond');block(last,high,'hex-beyond');
   for(let i=1;i<board.notes.length;i++){const a=board.notes[i-1],b=board.notes[i];if(b.step-a.step>1)block(edge(a,1),edge(b,-1),'hex-none');}
  },{place:'under'});
  /** Halfway from a note of the board to the next step of the tuning, up or down. */
  function edge(note,to){
-  const {tuning,root}=now,{size,period,cents}=tuning,at=s=>root+Math.floor(s/size)*period+cents[((s%size)+size)%size];return (note.pitch+at(note.step+to))/2;
+  const {tuning,root}=now.board,{size,period,cents}=tuning,at=s=>root+Math.floor(s/size)*period+cents[((s%size)+size)%size];return (note.pitch+at(note.step+to))/2;
  }
  roll.addOverlay((layer,{view,plot,pixel,y,node})=>{
   if(!on||!now?.board)return;
@@ -396,11 +436,17 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   if(!on){area.removeAttribute('data-hex');return;}
   // The room there is for the notes and the board, whatever panels are open around them.
   const style=getComputedStyle(shell),own=shell.getBoundingClientRect(),wide=own.width+(parseFloat(style.marginLeft)||0),tall=own.height+(parseFloat(style.marginBottom)||0),was=apart;
-  roomy=wide>=WIDE;apart=beside&&roomy;area.dataset.hex=apart?'beside':'below';if(stale||was!==apart){if(was!==apart){size=0;fit=true;}draw();}
-  const g=roll.geometry();if(!g.margins)return;
-  const plot=roll.element.getBoundingClientRect().height-g.margins.top-g.margins.bottom;
+  roomy=wide>=WIDE;apart=beside&&roomy;
+  // A desktop width can exceed the entire height on a phone. Clear it before
+  // the roll measures the new dock, or the plot can collapse to zero.
+  if(was!==apart){size=0;area.style.removeProperty('--hex-size');fit=true;}
+  area.dataset.hex=apart?'beside':'below';
+  if(stale||was!==apart)draw();
+  const g=roll.geometry();if(!g.margins&&apart)return;
+
   fit||=fitted!==null&&g.view.low===fitted.low&&g.view.range===fitted.range;
   if(apart){
+   const plot=roll.element.getBoundingClientRect().height-g.margins.top-g.margins.bottom;
    const canvas=roll.element.getBoundingClientRect(),own=panel.getBoundingClientRect();
    const head=canvas.top+g.margins.top-own.top;panel.style.setProperty('--hex-head',head+'px');panel.dataset.short=String(head<54);panel.style.setProperty('--hex-foot',own.bottom-canvas.bottom+g.margins.bottom+'px');
    // As large as the height allows. A narrow window cuts the sides off rather than show more pitches than the roll has lines for.
@@ -408,10 +454,10 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
    const scale=Math.min(full,Math.max((most-12)/span,levelled()?plot*each/(LINES+6):0)),wanted=Math.round(clamp(scale*span+12,Math.min(300,most),most));
    resize(wanted);
    if(fit&&picture&&levelled()){const {cents}=now.board.rise,range=plot*cents/scale,centre=now.middle-cents*(down[0]+down[1])/2;look(centre-range/2,range);}
-   else if(fit)lookAtBoard();
+   else if(fit&&g.margins)lookAtBoard();
   }else{
    const wanted=Math.round(clamp(height??tall*(!isPhone()?.47:document.querySelector('main').classList.contains('canvas-focus')?.62:.52),150,Math.max(150,tall-150)));
-   panel.dataset.narrow=String(!isPhone()&&wide<940);panel.dataset.low=String(!isPhone()&&wanted<198);resize(wanted);grip.setAttribute('aria-valuenow',String(size));if(fit)lookAtBoard();
+   panel.dataset.narrow=String(!isPhone()&&wide<940);panel.dataset.low=String(!isPhone()&&wanted<Math.max(230,(now?.layouts?.length??0)*36+60));resize(wanted);grip.setAttribute('aria-valuenow',String(size));if(fit&&g.margins)lookAtBoard();
   }
   put();paint();tint.redraw();
  }
@@ -420,7 +466,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
  /** Show the pitches that the board has. When those are many, only the ones around the notes, so that their lines stay. */
  function lookAtBoard(){
   if(!now?.board)return;const {notes}=now.board,first=notes[0].pitch,last=notes.at(-1).pitch,all=pitches().filter(p=>p>=first&&p<=last),low=Math.min(...all),high=Math.max(...all);
-  const most=Math.min(4800,LINES*now.tuning.period/now.tuning.size),range=Math.min(last-first,Math.max(most,all.length?high-low+400:0)),centre=clamp(all.length?(low+high)/2:now.root,first+range/2,last-range/2);look(centre-range*.53,range*1.06);
+  const most=Math.min(4800,LINES*now.tuning.period/now.tuning.size),range=Math.max(100,Math.min(last-first,Math.max(most,all.length?high-low+400:0))),centre=clamp(all.length?(low+high)/2:now.root,first+range/2,last-range/2);look(centre-range*.53,range*1.06);
  }
  function show(next){
   if(next===on)return;on=next;remember();panel.hidden=!on;toggle.setAttribute('aria-pressed',String(on));check.checked=on;
@@ -530,7 +576,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
   if(!live())return;if(on&&stale){const fit=!!picture;draw();markNotes();requestAnimationFrame(()=>arrange(fit));return;}
   if(on)put();paint();
  });
- host.subscribe(({kind})=>{if(kind==='load'){seen=null;now=null;stale=true;}else if(live())queueMicrotask(()=>{if(now?.board)fingers();});});
+ host.subscribe(({kind})=>{if(kind==='load'){session=new WeakMap();seen=null;now=null;stale=true;}else if(live())queueMicrotask(()=>{if(now?.board)fingers();});});
  const sizes=new ResizeObserver(()=>{if(on)arrange();});for(const part of [area,shell,view])sizes.observe(part);
  if(open)show(true);
 
@@ -542,7 +588,7 @@ export function installHexBoard({roll,host,track,playing,voice,warm,wake,status,
    * While it is `want`ed, it follows the tuning also when it isn't shown.
    */
   want(yes){wanted=yes;if(!yes)asked=null;if(yes)read();if(now)paint();},
-  get board(){read();return now?.board?{ref:now.ref,scale:now.scale,tuning:now.tuning,board:now.board,layout:now.layout,root:now.root,quarters:quarter()}:null;},
+  get board(){read();return now?.board?{ref:now.ref,scale:now.scale,tuning:now.board.tuning,board:now.board,layout:now.advanced??now.layout,root:now.root,quarters:quarter()}:null;},
   /** Light the keys of a chord, `root` among them, or none with null. */
   ask(chord){asked=chord;if(now)paint();},
   /**

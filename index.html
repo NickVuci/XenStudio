@@ -676,6 +676,80 @@ fifth 3/2</textarea></label>
       <small>Takes stay in this tab, outside project JSON. Save WAV to keep them. 2 min per take.</small></div>
   </section>
   <div id="control-tooltip" class="workstation-tooltip control-tooltip" role="tooltip" hidden></div>
+  <dialog id="hex-editor" aria-labelledby="hex-editor-title">
+    <div class="hx-head">
+      <h2 id="hex-editor-title">HexBoard layout</h2>
+      <span id="hx-tuning"></span>
+      <button type="button" id="hx-close" aria-label="Close layout editor">×</button>
+    </div>
+    <div class="hx-work">
+      <div class="hx-preview">
+        <div id="hx-picture"></div>
+        <p id="hx-count"></p>
+        <p id="hx-note">Press a key to hear it.</p>
+      </div>
+      <div class="hx-options">
+        <section>
+          <h3>Scale &amp; layout</h3>
+          <div class="hx-grid">
+            <label id="hx-family">Layout family<select name="style"></select></label>
+            <label>Scales<select name="filter">
+              <option value="all">All sizes</option><option value="2">2 step sizes</option><option value="3">3 step sizes</option>
+            </select></label>
+            <label>Target scale<select name="target"></select></label>
+            <label>Target mode<select name="mode"></select></label>
+            <label>Base subset<select name="base"></select></label>
+            <label>Base subset position<select name="offset"></select></label>
+          </div>
+          <p id="hx-scale-info"></p>
+          <div class="hx-grid" id="hx-axes" hidden>
+            <label>Right · periods<input type="number" name="ap" min="-1000" max="1000"></label>
+            <label>Right · generators<input type="number" name="ag" min="-1000" max="1000"></label>
+            <label>Up-right · periods<input type="number" name="bp" min="-1000" max="1000"></label>
+            <label>Up-right · generators<input type="number" name="bg" min="-1000" max="1000"></label>
+          </div>
+        </section>
+        <section>
+          <div class="hx-grid hx-board-head">
+            <h3>Board</h3>
+            <label class="hx-check"><input type="checkbox" name="showPeriodLabels"> Show period labels</label>
+          </div>
+          <div class="hx-grid">
+            <label>Musical rotation<select name="rotation"></select></label>
+            <label>Board orientation<select name="deviceRotation"></select></label>
+            <label class="hx-check"><input type="checkbox" name="flipHorizontal"> Flip horizontal axis</label>
+            <label class="hx-check"><input type="checkbox" name="flipVertical"> Flip vertical axis</label>
+            <label><span id="hx-anchor">Tonic button</span><input type="number" name="center" min="1" max="139"></label>
+            <label>Register · periods<input type="number" name="register" min="-8" max="8"></label>
+          </div>
+        </section>
+        <section id="hx-periods">
+          <div class="hx-period-head">
+            <h3>Period mapping</h3>
+            <p id="hx-mapping"></p>
+          </div>
+          <div class="hx-grid">
+            <label>Period wrapping<select name="periodWrapping"><option value="on">On</option><option value="off">Off</option></select></label>
+            <label>Register alignment<select name="registerAlignment"><option value="scale">Scale order</option><option value="manual">Manual copy shifts</option></select></label>
+            <label class="hx-check hx-full"><input type="checkbox" name="outside"> Play notes outside target scale</label>
+            <label>Column shift<input type="number" name="column" min="-1000" max="1000"></label>
+            <label>Row shift<input type="number" name="row" min="-1000" max="1000"></label>
+            <label class="hx-full">Pitch shift per copy · periods<select name="copyPeriodStep"></select></label>
+          </div>
+          <div id="hx-placement">
+            <button type="button" id="hx-reverse">Reverse placement</button>
+            <button type="button" id="hx-auto">Reset / Auto</button>
+          </div>
+        </section>
+      </div>
+    </div>
+    <p id="hx-warning" role="status"></p>
+    <div class="hx-actions">
+      <button type="button" id="hx-reset">Reset layout</button>
+      <button type="button" id="hx-apply" title="Use this layout for this session. Your song keeps its saved layout.">Use on board</button>
+      <button type="button" id="hx-export">Export for HexBoard</button>
+    </div>
+  </dialog>
   <dialog id="feedback-dialog" class="evaluation-dialog" aria-labelledby="feedback-title">
     <form id="feedback-form">
       <h2 id="feedback-title">Report feedback</h2>

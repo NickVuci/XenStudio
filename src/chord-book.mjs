@@ -5,7 +5,7 @@
 // or drawn. What the chords are, where they fit, their shapes and the grades are XenCore's. Looks are in chord-book.css.
 import {pitchToHz} from 'xencore';
 import {HEX_KEYS,chordCatalogue,chordHarmonics,chordRoots,chordPlaces,chordAt,chordsWith,placeRatio,groupChords,hexChordShapes,createHandRater,rateBothHands} from 'xencore/project';
-import {UNIT,turned,hexagon} from './hex-board.mjs';
+import {UNIT,turned,hexagon} from './hex-picture.mjs';
 import {isPhone} from './phone.mjs';
 
 const STORE='nv:studio:chord-book',HOLD=1100,SLICE=9,FEW=60,CARDS=12;

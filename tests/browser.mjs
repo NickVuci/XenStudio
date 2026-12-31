@@ -9,6 +9,7 @@ import {verifySystems} from './systems-browser.mjs';
 import {verifyPhone} from './phone-browser.mjs';
 import {verifyChordTool} from './chord-tool-browser.mjs';
 import {verifyHexBoard} from './hex-board-browser.mjs';
+import {verifyHexEditor} from './hex-editor-browser.mjs';
 import {verifyChordBook} from './chord-book-browser.mjs';
 import {verifyHexPractice} from './hex-practice-browser.mjs';
 import {verifyPractice} from './practice-browser.mjs';
@@ -117,7 +118,7 @@ try{
   await each('chromium',browser,[verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
     function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
     verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,verifyNoteNames,
-    verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifyPhone,verifyChordTool,verifyHexBoard,verifyChordBook,verifyHexPractice,verifyPractice,verifySystems,
+    verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifyPhone,verifyChordTool,verifyHexBoard,verifyHexEditor,verifyChordBook,verifyHexPractice,verifyPractice,verifySystems,
     verifyGuides,verifyTracks,verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
     function interactionLatency(b,url){return measureInteractionLatency(b,url,'chromium');},
     function evaluation(b,url){return verifyEvaluation(b,url,{listening:true});}]);

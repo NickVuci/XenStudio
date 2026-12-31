@@ -34,11 +34,16 @@ const HUES=[[0,0],[9,3640],[18,5861],[102,10922],[117,12743],[135,16384],[142,21
 const SHOWN=Array.from({length:126},(_,i)=>{
  const degrees=(i+1)*360/127,at=HUES.findIndex(([from])=>from>=degrees),[a,x]=HUES[at-1],[b,y]=HUES[at];return Math.trunc(x+(degrees-a)/(b-a)*(y-x))*360/65536;
 });
+/** Degrees and two fractions before the live MIDI protocol's hue and gamma correction. */
+export function hsvOf(hex,level=1){
+ const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),high=Math.max(r,g,b),spread=high-Math.min(r,g,b);
+ const hue=!spread?0:60*(high===r?((g-b)/spread+6)%6:high===g?(b-r)/spread+2:(r-g)/spread+4);
+ return {hue,saturation:high?spread/high:0,value:Math.max(0,Math.min(1,level))*high};
+}
 /** A colour such as #ff8000 for a light, as bright as `level` from 0 to 1. */
 export function lightOf(hex,level=1){
- const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),high=Math.max(r,g,b),spread=high-Math.min(r,g,b);
- const hue=!spread?0:60*(high===r?((g-b)/spread+6)%6:high===g?(b-r)/spread+2:(r-g)/spread+4),away=x=>{const d=Math.abs(x-hue);return Math.min(d,360-d);};
- return {h:spread?SHOWN.reduce((best,x,i)=>away(x)<away(SHOWN[best])?i:best,0)+1:1,s:Math.round(high?spread/high*127:0),v:Math.round((Math.max(0,Math.min(1,level))*high)**(1/2.6)*127)};
+ const {hue,saturation,value}=hsvOf(hex,level),away=x=>{const d=Math.abs(x-hue);return Math.min(d,360-d);};
+ return {h:saturation?SHOWN.reduce((best,x,i)=>away(x)<away(SHOWN[best])?i:best,0)+1:1,s:Math.round(saturation*127),v:Math.round(value**(1/2.6)*127)};
 }
 export const DARK=Object.freeze(lightOf('#000000'));
 
