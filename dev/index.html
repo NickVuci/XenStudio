@@ -306,59 +306,33 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
 .evaluation-panel fieldset label{flex-wrap:wrap}
 .evaluation-dialog input[type=file]{max-width:100%}
 
-/* Tuning rail: a collapsed tab between the pitch navigator and the note-label
-   gutter that expands into the root / period / tuning / scale panel. */
+/* What a tuning has besides its notes, under More in the tuning panel (tuning-panel.css). */
 .canvas-layout{grid-template-columns:28px auto minmax(0,1fr)}
 .time-axis-controls,.plot-shell{grid-column:3}
-.tuning-rail{grid-column:2;grid-row:2/4;position:relative;display:flex;min-width:0;border-left:1px solid var(--border);border-right:1px solid var(--border);background:color-mix(in srgb,var(--panel) 70%,var(--bg))}
-.tuning-rail[data-expanded=true]{width:276px}
-.tuning-rail-tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;width:28px;min-height:0;padding:10px 0;margin:0;border:0;border-radius:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-.tuning-rail-tab:hover,.tuning-rail-tab:focus-visible{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.tuning-rail[data-tuned=true] .tuning-rail-tab{color:var(--accent)}
-.tuning-rail-tab-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:600;letter-spacing:.02em;max-height:100%}
-.tuning-rail-panel{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:8px 10px 10px;display:flex;flex-direction:column;gap:10px;font-size:12px}
-.rail-head{display:flex;align-items:center;gap:6px;position:sticky;top:-8px;margin:-8px -10px 0;padding:8px 10px 6px;background:inherit;background:var(--panel);border-bottom:1px solid var(--border);z-index:1}
-.rail-head h2{font-size:13px;margin:0}.rail-head #rail-headline{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.rail-head button{min-height:26px;min-width:28px;padding:0 6px;font-size:16px;line-height:1}
+#tuning-more{display:flex;flex-direction:column;gap:10px;font-size:12px}
 .rail-section{display:flex;flex-direction:column;gap:5px;min-width:0}
 .rail-section h3{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0;font-weight:650;display:flex;justify-content:space-between;gap:6px}
 .rail-section h3 .rail-hint{text-transform:none;letter-spacing:0;font-weight:400}
 .rail-row{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
 .rail-hint{color:var(--muted);font-size:11px;margin:0;overflow-wrap:anywhere}
-.rail-unit{color:var(--muted);font-size:11px}
-.tuning-rail-panel input:not([type=checkbox]),.tuning-rail-panel select,.tuning-rail-panel textarea{min-width:0;padding:4px 5px;font:inherit;font-size:12px;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:4px}
-.tuning-rail-panel button{min-height:26px;padding:2px 7px;font-size:12px}
-.tuning-rail-panel label{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:11px;color:var(--muted);min-width:0}
-.tuning-rail-panel label>select,.tuning-rail-panel label>textarea,#rail-scale{width:100%;color:var(--text)}
-.tuning-rail-panel textarea{font-family:ui-monospace,monospace;resize:vertical}
-.rail-root-row #rail-root-note{width:58px}.rail-root-row #rail-root-octave{width:42px}.rail-root-row #rail-root-hz{flex:1;width:70px;font-variant-numeric:tabular-nums}
-.rail-segmented{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden}
-.rail-segmented button{flex:1 1 0;min-width:0;border:0;border-radius:0;border-right:1px solid var(--border);background:var(--panel);color:var(--text);padding:3px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rail-segmented button:last-child{border-right:0}
-.rail-segmented button[aria-checked=true]{background:var(--accent);color:var(--panel);font-weight:600}
-.rail-family-body{display:flex;flex-direction:column;gap:6px;min-width:0}
-.rail-stepper #rail-divisions{width:56px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.rail-stepper button{min-width:28px}
-.rail-chips{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
-.rail-chips button,.rail-degrees button{min-width:0;min-height:24px;padding:2px 0;font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text)}
-.rail-chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+#tuning-more input:not([type=checkbox]),#tuning-more select,#tuning-more textarea{min-width:0;padding:4px 5px;font:inherit;font-size:12px;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:4px}
+#tuning-more button{min-height:26px;padding:2px 7px;font-size:12px}
+#tuning-more label{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:11px;color:var(--muted);min-width:0}
+#tuning-more label>select,#tuning-more label>textarea,#rail-scale{width:100%;color:var(--text)}
+#tuning-more textarea{font-family:ui-monospace,monospace;resize:vertical}
+.rail-degrees button{min-width:0;min-height:24px;padding:2px 0;font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text)}
 .rail-degrees{display:grid;grid-template-columns:repeat(var(--rail-columns,6),minmax(0,1fr));gap:3px;max-height:220px;overflow:auto}
 .rail-degrees button[aria-pressed=false]{color:var(--muted);background:transparent;border-style:dashed}
 .rail-degrees button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,var(--panel));border-color:var(--accent);font-weight:600}
 .rail-degrees button.root-degree{box-shadow:inset 0 -2px 0 var(--accent)}
-.tuning-rail-panel .rail-snap{flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:12px;padding-top:6px;border-top:1px solid var(--border)}
 .rail-dependencies{border:1px solid var(--selected);border-radius:5px;padding:6px;display:flex;flex-direction:column;gap:6px}.rail-dependencies p{margin:0}
 .rail-message{margin:0;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.rail-message:empty{display:none}.rail-message[data-error=true]{color:var(--alert)}
-.rail-foot{margin:auto 0 0;font-size:11px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.tuning-rail-panel .rail-link{border:0;background:none;color:var(--accent);padding:0;min-height:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
 @media(max-width:600px){
  .canvas-layout{grid-template-columns:24px auto minmax(0,1fr)}
- .tuning-rail-tab{width:26px}
- .tuning-rail[data-expanded=true]{width:0;border:0}
- .tuning-rail[data-expanded=true] .tuning-rail-panel{right:auto;width:min(300px,calc(100vw - 36px));z-index:30;background:var(--panel);border:1px solid var(--border);border-radius:0 6px 6px 0;box-shadow:0 6px 18px #0004}
 }
-@media(pointer:coarse){.tuning-rail-panel button,.rail-chips button,.rail-degrees button{min-height:34px}}
-.tuning-rail-panel{text-align:left}.rail-segmented button{flex:1 1 auto}
+@media(pointer:coarse){#tuning-more button,.rail-degrees button{min-height:34px}}
+#tuning-more{text-align:left}
 /* B.07.2 rhythm rail: a docked bar below the piano roll that expands upwards
    into References / Tempo / Editing / Metronome sections. View-only layout:
    opening, closing or resizing never changes the project. */
@@ -626,10 +600,6 @@ figure{margin:0}figcaption{font-size:11px}
 /* Keep the editing strip the same size whatever is selected, so the piano roll
    below it never shifts: the selection count has room for its longer form and
    the hint stays on one line (its full text is in the tooltip). */
-.rail-extras{display:grid;gap:4px}.rail-extra{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rail-extra-name{flex:1 1 5rem;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rail-extra label{display:inline-flex;align-items:center;gap:3px;min-height:32px}
-.rail-extra-add input{flex:1 1 4rem;min-width:0}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rail-advanced{border-top:1px solid var(--border);padding-top:6px}.rail-advanced>summary{font-weight:600;cursor:pointer}
 #track-settings{width:min(640px,calc(100vw - 16px));max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:0 8px 32px #0003;font-size:13px}
@@ -673,7 +643,7 @@ main{padding:5px;gap:4px}
 #systems .system-tag[data-muted=true]::before{background:transparent;outline:1px solid var(--swatch)}
 .current-guide{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:6px;padding:7px}
 #rhythm-panel{grid-row:5}
-#rhythm-panel[data-expanded=false],#tuning-rail[data-expanded=false]{display:none}
+#rhythm-panel[data-expanded=false]{display:none}
 .canvas-layout{grid-template-rows:auto auto minmax(0,1fr) auto auto;height:var(--roll-height,calc(100dvh - 139px));min-height:390px}
 .canvas-layout .plot-shell{min-height:0}
 .canvas-layout #plot-shell #canvas{height:100%;min-height:0}
@@ -692,7 +662,6 @@ body:has(.canvas-focus){overflow:hidden}
  #systems button{min-height:33px}
  #new-beat{left:8px}
  .canvas-layout{min-height:360px}
- #tuning-rail[data-expanded=true]{position:absolute;top:0;left:0;bottom:80px;width:min(290px,90vw);z-index:12}
  .canvas-layout{position:relative}
 }
 #guides-tonal .guide-head,#guides-tonal .guide-snap{display:flex;align-items:center;gap:6px;flex-direction:row}
@@ -701,9 +670,6 @@ body:has(.canvas-focus){overflow:hidden}
 #guides-tonal .guide-controls input[type=range]{flex:1;min-width:48px}
 #guides-tonal .guide-controls select{width:78px}
 #guides-tonal .guide-controls input[type=color]{width:30px}
-#tuning-rail-panel.extra-only>.rail-section:not(#rail-extra-section),.extra-only #rail-headline,.extra-only .rail-snap,.extra-only #guides-tonal>:not(.current-guide),.extra-only #rail-extra-add,.extra-only #rail-extra-title{display:none}
-#extra-headline{flex:1;color:var(--accent)}
-#tuning-rail-panel.extra-only #rail-extra-section{order:0}
 #systems .systems-group>div{position:relative}
 #pitch-density{font-size:11px;color:var(--muted)}
 .compact-action{display:none}
@@ -776,21 +742,8 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 .guide-card [data-action]{color:var(--muted)}
 #systems .guide-card button[aria-pressed=true],#pitch-stack .guide-card button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
 #systems .guide-card button:hover,#pitch-stack .guide-card button:hover{background:var(--bg);outline:1px solid var(--border)}
-#new-pitch{inset:60px auto auto 10px;max-height:calc(100dvh - 74px);width:min(280px,95vw)}
-#new-pitch .families{display:grid;grid-template-columns:1fr 1fr}
-#new-pitch .families button{white-space:normal;min-height:48px}
 #new-beat{left:10px;bottom:96px;max-height:calc(100dvh - 108px)}
-#reference-editor:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 0}
-#reference-editor>*{grid-column:1/-1;min-width:0}
-#reference-editor label:has(input[type=number]),#reference-editor label:has([name=rootHz]),#reference-editor label:has([name=period]){grid-column:auto}
-#reference-editor label{display:grid;gap:5px;color:var(--muted);font-size:12px}
-#reference-editor :is(select,textarea,input){width:100%;min-width:0;color:var(--text);min-height:33px;background:var(--panel)}
-#reference-editor textarea{min-height:80px;resize:vertical}
-#reference-editor output{color:var(--alert)}
-#tuning-rail-panel.creating>:not(.rail-head,#reference-editor),#tuning-rail-panel.creating #rail-headline{display:none}
-#tuning-rail-panel .rail-head>button{margin-left:auto}
 @media(max-width:950px){
- #tuning-rail[data-expanded=true]{position:absolute;top:0;left:0;bottom:0;width:min(296px,calc(100vw - 24px));z-index:50;background:var(--panel);box-shadow:5px 4px 18px #142c451c}
  .canvas-layout{position:relative}
 
 }
@@ -887,36 +840,30 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #tracks-move[hidden]{display:none}
 
 /* Lane names open just the selected system. Detailed tools stay in Advanced. */
-#tuning-rail-panel.simple-tuning>:not(.rail-head,#reference-editor),
-#tuning-rail-panel.simple-tuning .rail-head>:not(h2,button),
 #rhythm-panel.simple-lane>:not(#rhythm-rail-body,#rhythm-message,#rhythm-confirm),
 #rhythm-panel.simple-lane #rhythm-rail-body>:not(#simple-rhythm){display:none!important}
 #rhythm-panel.simple-lane #rhythm-rail-body{height:auto;flex:none;overflow:auto}
 #rhythm-panel.simple-lane #rhythm-message:empty{display:none}
-#simple-rhythm:not([hidden]),#reference-editor:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
+#simple-rhythm:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
 #simple-rhythm:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));max-width:760px;width:100%;align-items:end}
 #simple-rhythm .lane-title,#simple-rhythm output,.lane-actions{grid-column:1/-1}
 #simple-rhythm .lane-title,.lane-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#reference-editor>strong,.lane-title strong{font-size:13px;color:var(--title)}
-#simple-rhythm label,#reference-editor label{display:grid;min-width:0;gap:5px;color:var(--muted);font:12px var(--font)}
-#simple-rhythm :is(input,select),#reference-editor :is(input,select,textarea){min-width:0;width:100%;min-height:35px;color:var(--text);font:13px var(--font);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
-#simple-rhythm output,#reference-editor output{font-size:12px;color:var(--alert)}
-#simple-rhythm output:empty,#reference-editor output:empty{display:none}
-#simple-rhythm button,#reference-editor button{min-height:34px;padding:5px 12px;font:500 12px var(--font);border-radius:6px}
+.lane-title strong{font-size:13px;color:var(--title)}
+#simple-rhythm label{display:grid;min-width:0;gap:5px;color:var(--muted);font:12px var(--font)}
+#simple-rhythm :is(input,select){min-width:0;width:100%;min-height:35px;color:var(--text);font:13px var(--font);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
+#simple-rhythm output{font-size:12px;color:var(--alert)}
+#simple-rhythm output:empty{display:none}
+#simple-rhythm button{min-height:34px;padding:5px 12px;font:500 12px var(--font);border-radius:6px}
 .lane-actions button.instrument-primary{background:var(--accent);color:var(--panel);border-color:var(--accent)}
-#reference-editor .lane-actions button:first-child,#simple-rhythm .lane-actions button:first-child{background:transparent;border-color:transparent;color:var(--accent);padding-left:0}
-#reference-editor:not([hidden]) label:has([name=divisions]){grid-column:1/-1}
-#new-beat,#new-pitch{width:min(284px,94vw);gap:9px}
+#simple-rhythm .lane-actions button:first-child{background:transparent;border-color:transparent;color:var(--accent);padding-left:0}
+#new-beat{width:min(284px,94vw);gap:9px}
 .new-system :is(input,select,button){min-width:0;min-height:34px;font-size:12px;border-radius:6px}
 .new-system :is(input,select){border:1px solid var(--border);background:var(--panel);color:var(--text);padding:4px}
 .new-system form{align-items:center}
 .new-system form input,.new-system div button{flex:1}
-#new-pitch .families button{min-height:36px;padding:4px}
 @media(max-width:600px){#simple-rhythm:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 @media(max-width:950px){
- #tuning-rail[data-expanded=true]:has(.simple-tuning){bottom:auto;max-height:100%;height:fit-content}
- #tuning-rail-panel.simple-tuning{position:relative;width:100%;max-height:inherit}
 }
 @media(max-height:600px){
  main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true]:has(.simple-lane){
@@ -926,14 +873,10 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
   position:absolute;grid-area:auto;left:0;right:0;bottom:48px;max-height:calc(100% - 48px);overflow:auto;
   display:flex;flex-direction:column;z-index:40;background:var(--panel);box-shadow:0 -3px 12px #142c451c
  }
- #tuning-rail-panel.simple-tuning{max-height:calc(var(--roll-height) - 48px);gap:2px}
- #reference-editor:not([hidden]){padding:5px;gap:6px}
- #reference-editor .lane-actions{position:sticky;bottom:-10px;background:var(--panel);padding:4px 0}
 }
 
 
 
-#tuning-rail-panel .rail-foot:has(#rail-others:empty){display:none}
 
 /* Independent track controls stay reachable while the command bar scrolls. */
 #track-strip{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
@@ -1251,14 +1194,11 @@ main[data-sheet=""] #sheet-tabs,main:not([data-sheet]) #sheet-tabs,main.canvas-f
 main #sheet-tabs button{flex:1;min-height:44px;padding:0 4px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:500}
 main #sheet-tabs button[aria-pressed=true]{background:var(--quiet);color:var(--text);box-shadow:inset 0 -2px 0 var(--accent)}
 main #sheet-tabs #sheet-close{flex:0 0 44px;display:grid;place-items:center;color:var(--text)}
-main:not(.canvas-focus) .canvas-layout :is(#tuning-rail,#rhythm-panel)[data-expanded=true],
+main:not(.canvas-focus) .canvas-layout #rhythm-panel[data-expanded=true],
 main:not(.canvas-focus)[data-sheet] #track-settings:popover-open,
 main:not(.canvas-focus)[data-sheet] #commands #sound-picker[open]>.sound-picker-body{
  position:fixed;inset:auto 0 var(--below-sheet) 0;width:auto;max-width:none;height:calc(var(--sheet) - 50px);max-height:none;margin:0;
  z-index:51;background:var(--panel);border:0;box-shadow:none;overflow:auto;overscroll-behavior:contain}
-main #tuning-rail #tuning-rail-panel,main #tuning-rail #tuning-rail-panel.simple-tuning{position:static;width:100%;max-height:none;border:0;box-shadow:none;padding:4px 12px 14px;font-size:13px}
-main #tuning-rail-panel .rail-head{position:static;margin:0;padding:0;border:0}
-main #tuning-rail-panel .rail-head :is(h2,#tuning-rail-close){display:none}
 main #rhythm-panel>*{flex-shrink:0}
 main #rhythm-panel .rhythm-rail-body{height:auto;border:0}
 main #rhythm-panel .rhythm-rail-head{display:block;overflow:visible;padding:4px 12px}
@@ -1378,9 +1318,6 @@ main #phone-card .card-step{display:flex;align-items:center;gap:4px}
 main #phone-card .card-step button{font-size:22px;font-weight:500;padding:0}
 main #phone-card .card-step .far{font-size:14px;font-weight:600;color:var(--muted)}
 main #phone-card output{min-width:58px;text-align:center;font:500 22px/1 "Secor Signs",var(--mono);font-variant-numeric:tabular-nums}
-main #phone-card .card-choices{display:grid;grid-template-columns:var(--columns);gap:4px}
-main #phone-card .card-choices button{font-size:14px;font-variant-numeric:tabular-nums}
-main #phone-card .card-choices button[aria-pressed=true]{border-color:var(--accent);background:var(--accent);color:var(--on-blue)}
 main #phone-card .card-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:0;border:0;background:none;font-weight:500;text-align:left}
 main #phone-card .card-switch::after{content:"";flex:none;width:52px;height:31px;border-radius:16px;background:radial-gradient(circle at 15.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--muted)}
 main #phone-card .card-switch[aria-checked=true]::after{background:radial-gradient(circle at 36.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--accent)}
@@ -1388,57 +1325,6 @@ main #phone-card select{width:100%;min-height:50px;padding:0 10px;border:1px sol
 main #phone-card .card-more{display:block;width:100%;padding:0;border:0;color:var(--accent);font-size:14px;text-align:left}
 }
 
-/* Choosing a tuning (tuning-panel.mjs): the kinds on the left, and one of them beside them, over the notes. */
-main #tuning-panel{position:fixed;z-index:50;left:0;right:0;display:grid;grid-template-columns:92px minmax(0,1fr);overflow:hidden;background:var(--panel);color:var(--text);border:solid var(--border);border-width:1px 0;box-shadow:0 16px 44px #0004;font:500 14px/1.2 var(--font);user-select:none;-webkit-user-select:none}
-main #tuning-panel button,main #tuning-panel input:not([type=range]){min-width:0;min-height:40px;margin:0;padding:0 2px;border:0;border-radius:3px;outline:0;box-shadow:none;background:none;color:var(--text);font:600 14px/1.1 var(--font);touch-action:manipulation}
-main #tuning-panel :is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-main #tuning-panel .rail{display:flex;flex-direction:column;background:var(--well)}
-main #tuning-panel .kinds{display:flex;flex-direction:column;flex:1}
-main #tuning-panel .rail button{min-height:52px;padding:0 4px 0 12px;border-radius:0;font-weight:500;text-align:left}
-main #tuning-panel .rail>button{min-height:46px}
-main #tuning-panel .rail button[aria-selected=true]{background:var(--panel);color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
-main #tuning-panel .rail .done{color:var(--accent);font-weight:700}
-main #tuning-panel .side{display:flex;flex-direction:column;gap:9px;min-height:0;padding:10px 10px 8px;overflow:auto;overscroll-behavior:contain}
-main #tuning-panel .grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
-main #tuning-panel :is(.grid,.period) :is(button,input){background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
-main #tuning-panel :is(.side[data-kind=equal] .grid,.period) button{font:600 14px/1 var(--mono)}
-main #tuning-panel :is(.grid,.period) :is(button[aria-pressed=true],input.on){background:var(--accent);color:var(--on-blue)}
-main #tuning-panel .dial{flex:1 1 150px;min-height:130px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
-main #tuning-panel :is(.dial,.slide)>button{min-height:48px;font-size:24px;font-weight:500}
-main #tuning-panel .picture{position:relative;height:100%;min-height:0;display:grid;place-items:center}
-main #tuning-panel .picture>svg{position:absolute;inset:0;width:100%;height:100%}
-main #tuning-panel .middle{position:relative;display:grid;justify-items:center}
-main #tuning-panel .middle :is(input,b){width:84px;min-height:44px;background:none;text-align:center;font:600 34px/44px var(--mono);user-select:text;-webkit-user-select:text}
-main #tuning-panel .middle small{margin-top:-3px;color:var(--muted);font:500 13px/1 var(--mono)}
-main #tuning-panel .period{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr)) 1.25fr;gap:4px;align-items:center}
-main #tuning-panel .period span{color:var(--muted);font-size:13px}
-main #tuning-panel .period input{width:100%;text-align:center;font:600 13px/1 var(--mono);user-select:text;-webkit-user-select:text}
-main #tuning-panel .period input::placeholder{color:var(--text);opacity:1;font:500 13px/1 var(--font)}
-main #tuning-panel .side[data-kind=mos] .dial{flex-basis:220px;grid-template-columns:36px minmax(0,1fr) 36px}
-main #tuning-panel .rings{position:absolute;inset:0}
-main #tuning-panel .rings svg{position:absolute;inset:0;width:100%;height:100%}
-main #tuning-panel .said{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
-main #tuning-panel .said p{margin:0;font:600 19px/1.1 var(--mono)}
-main #tuning-panel .said output{min-width:0;color:var(--muted);font:500 14px/1 var(--mono)}
-main #tuning-panel .slide{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
-main #tuning-panel .slide input{width:100%;height:44px;margin:0;accent-color:var(--accent)}
-main #tuning-panel .side[data-kind=just]>:is(svg,.picture){flex:1 1 200px;min-height:150px;width:100%;background:var(--well);border-radius:3px;touch-action:manipulation}
-main #tuning-panel .ring{fill:none;stroke:var(--border);stroke-width:1.5}
-main #tuning-panel .dot{fill:var(--accent)}
-main #tuning-panel .link{stroke:var(--accent);stroke-opacity:.28;stroke-width:1.2}
-main #tuning-panel .band{fill:var(--panel);stroke:var(--text);stroke-width:.7;cursor:pointer;outline:0}
-main #tuning-panel .band.on{fill:var(--accent)}
-main #tuning-panel .spokes{fill:none;stroke:var(--text);stroke-width:.7;pointer-events:none}
-main #tuning-panel .spokes.on{stroke:var(--on-blue);stroke-width:1.2}
-main #tuning-panel .hub{fill:var(--panel);stroke:var(--text);stroke-width:.7}
-main #tuning-panel .edge{stroke:var(--muted);stroke-opacity:.28;stroke-width:1}
-main #tuning-panel .edge.on{stroke:var(--accent);stroke-opacity:.75;stroke-width:1.8}
-main #tuning-panel .node{fill:var(--panel);stroke:var(--muted);stroke-width:1.2}
-main #tuning-panel .node.on{fill:var(--accent);stroke:none}
-main #tuning-panel .side[data-kind=just] text{fill:var(--muted);font:500 9.5px/1 var(--mono);text-anchor:middle;paint-order:stroke;stroke:var(--well);stroke-width:3px;pointer-events:none}
-main #tuning-panel .side[data-kind=just] text.on{fill:var(--text);font-weight:600;font-size:10.5px}
-main #tuning-panel :is(.root,.node.on.root){fill:var(--gold)}
-@media(max-width:350px){main #tuning-panel{grid-template-columns:80px minmax(0,1fr)}main #tuning-panel .rail button{padding-left:9px;font-size:12.5px}main #tuning-panel .side{gap:6px;padding:7px}main #tuning-panel .grid button{font-size:12.5px}main #tuning-panel .period{grid-template-columns:44px repeat(3,minmax(0,1fr)) 1.2fr}main #tuning-panel .period span{font-size:12px}}
 /* Every rhythm at once, as rows or on a wheel (rhythm-board.mjs). It stands on the rhythm row, over the notes. */
 @media(max-width:600px){
 main #rhythm-board{position:fixed;z-index:50;left:0;right:0;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text);border-top:1px solid var(--border);box-shadow:0 -8px 24px #0a163022;font:500 13px/1.2 var(--font);user-select:none;-webkit-user-select:none}
@@ -1571,6 +1457,99 @@ main #chord-change{position:fixed;z-index:21;min-height:42px;margin:0;padding:0 
 }
 @media(max-width:350px){main #chords{grid-template-columns:68px minmax(0,1fr)}main #chords .rail button{padding-left:7px;font-size:12px}main #chords .tile b{font-size:13px}main #chords .tile b.long{font-size:11px}main #chords .build{grid-template-columns:minmax(0,.6fr) minmax(0,1fr);gap:3px;padding:4px}main #chords .intervals button{font-size:12px}}
 @media(max-width:600px) and (max-height:619px){main[data-chords=true]{--chord-line:36px}main #chords .line{min-height:35px}main #chords .rail button{min-height:30px}main #chords .tiles{padding:4px;gap:4px}main #chords .tile{min-height:42px}main #chords .intervals button{min-height:36px}}
+</style>
+  <style>/* Choosing a tuning (tuning-panel.mjs): the kinds on the left, and one of them beside them, over the notes or, in a wide window, beside them. */
+main #tuning-panel{--mono:"IBM Plex Mono",ui-monospace,monospace;position:fixed;z-index:50;left:0;right:0;display:grid;grid-template-columns:92px minmax(0,1fr);overflow:hidden;background:var(--panel);color:var(--text);border:solid var(--border);border-width:1px 0;box-shadow:0 16px 44px #0004;font:500 14px/1.2 var(--font);user-select:none;-webkit-user-select:none}
+main #tuning-panel button,main #tuning-panel input:not([type=range]){min-width:0;min-height:40px;margin:0;padding:0 2px;border:0;border-radius:3px;outline:0;box-shadow:none;background:none;color:var(--text);font:600 14px/1.1 var(--font);touch-action:manipulation}
+main #tuning-panel :is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+main #tuning-panel .rail{display:flex;flex-direction:column;background:var(--well)}
+main #tuning-panel .kinds{display:flex;flex-direction:column;flex:1}
+main #tuning-panel .rail button{min-height:52px;padding:0 4px 0 12px;border-radius:0;font-weight:500;text-align:left}
+main #tuning-panel .rail>button{min-height:46px}
+main #tuning-panel .rail button[aria-selected=true]{background:var(--panel);color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+main #tuning-panel .rail .done{color:var(--accent);font-weight:700}
+main #tuning-panel .side{display:flex;flex-direction:column;gap:9px;min-height:0;padding:10px 10px 8px;overflow:auto;overscroll-behavior:contain}
+main #tuning-panel .grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
+main #tuning-panel :is(.grid,.period) :is(button,input){background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+main #tuning-panel :is(.side[data-kind=equal] .grid,.period) button{font:600 14px/1 var(--mono)}
+main #tuning-panel :is(.grid,.period) :is(button[aria-pressed=true],input.on){background:var(--accent);color:var(--on-blue)}
+main #tuning-panel .dial{flex:1 1 150px;min-height:130px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+main #tuning-panel :is(.dial,.slide)>button{min-height:48px;font-size:24px;font-weight:500}
+main #tuning-panel .picture{position:relative;height:100%;min-height:0;display:grid;place-items:center}
+main #tuning-panel .picture>svg{position:absolute;inset:0;width:100%;height:100%}
+main #tuning-panel .middle{position:relative;display:grid;justify-items:center}
+main #tuning-panel .middle :is(input,b){width:84px;min-height:44px;background:none;text-align:center;font:600 34px/44px var(--mono);user-select:text;-webkit-user-select:text}
+main #tuning-panel .middle small{margin-top:-3px;color:var(--muted);font:500 13px/1 var(--mono)}
+main #tuning-panel .period{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr)) 1.25fr;gap:4px;align-items:center}
+main #tuning-panel .period span{color:var(--muted);font-size:13px}
+main #tuning-panel .period input{width:100%;text-align:center;font:600 13px/1 var(--mono);user-select:text;-webkit-user-select:text}
+main #tuning-panel .period input::placeholder{color:var(--text);opacity:1;font:500 13px/1 var(--font)}
+main #tuning-panel .side[data-kind=mos] .dial{flex-basis:220px;grid-template-columns:36px minmax(0,1fr) 36px}
+main #tuning-panel .rings{position:absolute;inset:0}
+main #tuning-panel .rings svg{position:absolute;inset:0;width:100%;height:100%}
+main #tuning-panel .said{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
+main #tuning-panel .said p{margin:0;font:600 19px/1.1 var(--mono)}
+main #tuning-panel .said output{min-width:0;color:var(--muted);font:500 14px/1 var(--mono)}
+main #tuning-panel .slide{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+main #tuning-panel .slide input{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+main #tuning-panel .side[data-kind=just]>:is(svg,.picture){flex:1 1 200px;min-height:150px;width:100%;background:var(--well);border-radius:3px;touch-action:manipulation}
+main #tuning-panel .ring{fill:none;stroke:var(--border);stroke-width:1.5}
+main #tuning-panel .dot{fill:var(--accent)}
+main #tuning-panel .link{stroke:var(--accent);stroke-opacity:.28;stroke-width:1.2}
+main #tuning-panel .band{fill:var(--panel);stroke:var(--text);stroke-width:.7;cursor:pointer;outline:0}
+main #tuning-panel .band.on{fill:var(--accent)}
+main #tuning-panel .spokes{fill:none;stroke:var(--text);stroke-width:.7;pointer-events:none}
+main #tuning-panel .spokes.on{stroke:var(--on-blue);stroke-width:1.2}
+main #tuning-panel .hub{fill:var(--panel);stroke:var(--text);stroke-width:.7}
+main #tuning-panel .edge{stroke:var(--muted);stroke-opacity:.28;stroke-width:1}
+main #tuning-panel .edge.on{stroke:var(--accent);stroke-opacity:.75;stroke-width:1.8}
+main #tuning-panel .node{fill:var(--panel);stroke:var(--muted);stroke-width:1.2}
+main #tuning-panel .node.on{fill:var(--accent);stroke:none}
+main #tuning-panel .side[data-kind=just] text{fill:var(--muted);font:500 9.5px/1 var(--mono);text-anchor:middle;paint-order:stroke;stroke:var(--well);stroke-width:3px;pointer-events:none}
+main #tuning-panel .side[data-kind=just] text.on{fill:var(--text);font-weight:600;font-size:10.5px}
+main #tuning-panel :is(.root,.node.on.root){fill:var(--gold)}
+@media(max-width:350px){main #tuning-panel{grid-template-columns:80px minmax(0,1fr)}main #tuning-panel .rail button{padding-left:9px;font-size:12.5px}main #tuning-panel .side{gap:6px;padding:7px}main #tuning-panel .grid button{font-size:12.5px}main #tuning-panel .period{grid-template-columns:44px repeat(3,minmax(0,1fr)) 1.2fr}main #tuning-panel .period span{font-size:12px}}
+@media(min-width:601px){
+main #tuning-panel{left:6px;right:auto;width:min(440px,calc(100vw - 12px));border-width:1px;border-radius:6px}
+#pitch-stack #add-tuning[data-card]{background:var(--accent);color:var(--on-blue)}
+}
+main #tuning-panel[data-docked]{position:relative;grid-area:2/2/4/3;z-index:auto;left:auto;width:clamp(360px,31vw,420px);height:0;min-height:100%;border-width:0 1px 0 0;border-radius:0;box-shadow:none}
+main #tuning-panel[data-docked] .dial{flex-grow:0;flex-basis:min(300px,42vh)}
+main #tuning-panel[data-docked] .side[data-kind=mos] .dial{flex-basis:min(340px,46vh)}
+main #tuning-panel[data-docked] .side[data-kind=just]>:is(svg,.picture){flex-grow:0;flex-basis:min(330px,46vh)}
+
+/* Under More: the root and exact values, and then what #tuning-more has. */
+main #tuning-panel .rail button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+main #tuning-panel .side[data-kind=more]{display:block}
+main #tuning-panel .own{display:grid;gap:6px;margin-bottom:12px}
+main #tuning-panel .row{display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,1fr);gap:8px;align-items:center}
+main #tuning-panel .row>span{color:var(--muted);font-size:13px}
+main #tuning-panel .row>output{font:600 14px/1.3 "Secor Signs",var(--mono)}
+main #tuning-panel .row :is(input,select){width:100%;height:40px;padding:0 10px;border:1px solid var(--border);border-radius:3px;background:var(--panel);color:var(--text);font:600 14px/1 var(--mono);user-select:text;-webkit-user-select:text}
+main #tuning-panel .row select{font:500 14px/1 var(--font)}
+main #tuning-panel .step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+main #tuning-panel .step button{font-size:22px;font-weight:500;background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+main #tuning-panel .step output{text-align:center;font:600 18px/1 var(--mono)}
+main #tuning-panel .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0;font-weight:500;text-align:left}
+main #tuning-panel .switch::after{content:"";flex:none;width:44px;height:26px;border-radius:13px!important;background:radial-gradient(circle at 13px 13px,var(--panel) 10px,transparent 10.6px) var(--muted)}
+main #tuning-panel .switch[aria-checked=true]::after{background:radial-gradient(circle at 31px 13px,var(--panel) 10px,transparent 10.6px) var(--accent)}
+main #tuning-panel .note{margin:4px 0;line-height:1.4}
+#tuning-more{gap:14px}
+#tuning-more[data-main=false] #rail-scale-section,#tuning-more[data-any=false] #rail-look,#guides-tonal .guide-row:not(.current-guide){display:none}
+#tuning-more #guides-tonal .guide-name{display:none}
+#tuning-more .guide-controls{padding:0}
+#tuning-more #guides-tonal .guide-row{padding:0;border:0;background:none}
+#tuning-more #math-tools label{align-items:flex-start}
+main #tuning-panel #tuning-more :is(button,input,select,textarea){user-select:text;-webkit-user-select:text}
+main #tuning-panel #tuning-more button{min-height:32px;padding:4px 10px;border:1px solid var(--border);background:var(--panel);font:500 13px/1.1 var(--font)}
+main #tuning-panel #tuning-more .rail-degrees button{padding:2px 0;font:500 12px/1 "Secor Signs",var(--mono)}
+main #tuning-panel #tuning-more .rail-degrees button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,var(--panel));border-color:var(--accent);font-weight:600}
+main #tuning-panel #tuning-more .rail-degrees button[aria-pressed=false]{border-style:dashed;color:var(--muted)}
+main #tuning-panel #tuning-more .guide-remove{justify-self:start;margin-top:6px;color:var(--alert)}
+main #tuning-panel #tuning-more :is(input:not([type=checkbox],[type=range],[type=color]),select,textarea){min-height:32px;padding:4px 6px;border:1px solid var(--border);background:var(--panel);font:500 13px/1.2 var(--font)}
+main #tuning-panel #tuning-more input:is([type=checkbox],[type=color]){min-height:0}
+main #tuning-panel #tuning-more output{overflow-wrap:anywhere;white-space:pre-line}
+@media(max-width:600px){main #tuning-panel #tuning-more :is(button,select,input:not([type=checkbox],[type=range],[type=color])){min-height:40px}}
 </style>
   <style>/* The HexBoard beside the piano roll or below it (hex-board.mjs). Its keys are ivory, and darker the later their note
    joins the chain that the tuning is made of. Colour is for what they play: a track's notes, the tonic, the selection. */
@@ -2208,7 +2187,7 @@ main[data-practice] #systems{display:none}
           <details id="recovery-menu" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6ZM9 12l2 2 4-4"/></svg><span>Recovery</span></summary><div class="menu-body"><div class="recovery-panel"><p id="recovery-message"></p>
               <label id="recovery-source-label" hidden>Recovery copy <select id="recovery-source"></select></label><button id="restore-recovery" type="button" hidden>Restore working copy</button><button id="discard-recovery" type="button" hidden>Discard recovery</button><button id="export-recovery-raw" type="button" hidden>Export captured raw records</button><button id="reopen-recovery" type="button" hidden>Reconnect recovery</button>
             </div></div></details>
-          <details id="shortcuts" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></summary><div class="menu-body"><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning panel</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>HexBoard</dt><dd>B</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></div></details>
+          <details id="shortcuts" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></summary><div class="menu-body"><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>HexBoard</dt><dd>B</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></div></details>
           <a class="app-link mc" href="https://generalizedtonnetz.nickvuci.com/" target="_blank" rel="noopener" aria-label="Open Generalized Tonnetz in a new tab" title="Generalized Tonnetz (new tab)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 18h16ZM12 4v14M8 11h8"/></svg><span class="wide">Generalized Tonnetz</span><span class="short">Tonnetz</span></a>
           <div id="evaluation-links" class="evaluation-links" aria-label="Evaluation tools" hidden>
       <a id="open-test-mode" target="_blank" rel="noopener">Test Mode</a>
@@ -2325,55 +2304,19 @@ main[data-practice] #systems{display:none}
           <button type="button" aria-label="Zoom pitch out" id="axis-minus">−</button></div>
           <div class="systems-group" id="pitch-stack">
               <div id="pitch-list"></div>
-              <button id="add-tuning" type="button" popovertarget="new-pitch" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <button id="add-tuning" type="button" aria-haspopup="dialog" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <small id="pitch-density" hidden>Zoom in for guides</small>
               <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
               <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
               <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
               <span id="tuning-rail-summary" hidden></span>
             </div>
-          <aside id="tuning-rail" class="tuning-rail" aria-label="Tuning and scale" data-expanded="false">
-            <div id="tuning-rail-panel" class="tuning-rail-panel" hidden>
-              <div class="rail-head"><h2>Tuning</h2><strong id="extra-headline" hidden></strong><span id="rail-headline" class="subtle"></span><button id="tuning-rail-close" type="button" aria-label="Collapse tuning panel" title="Collapse · T or Escape">‹</button></div>
-              <form id="reference-editor" hidden></form><section id="rail-dependencies" class="rail-dependencies" hidden aria-label="Bound notes">
+          <!-- What a tuning has besides its notes. The tuning panel (tuning-panel.mjs) shows this under More. -->
+          <div id="tuning-store" hidden>
+            <div id="tuning-more">
+              <section id="rail-dependencies" class="rail-dependencies" hidden aria-label="Bound notes">
                 <p id="rail-dependency-text"></p>
                 <div class="rail-row"><button id="rail-dep-follow" type="button">Move with tuning</button><button id="rail-dep-preserve" type="button">Keep pitch</button><button id="rail-dep-cancel" type="button">Cancel</button></div>
-              </section>
-              <section class="rail-section" aria-labelledby="rail-root-title">
-                <h3 id="rail-root-title">Root</h3>
-                <div class="rail-row rail-root-row">
-                  <select id="rail-root-note" aria-label="Root note name"></select>
-                  <input id="rail-root-octave" type="number" min="0" max="9" step="1" aria-label="Root octave">
-                  <input id="rail-root-hz" type="number" min="15" max="16000" step="any" aria-label="Root frequency in Hz"><span class="rail-unit">Hz</span>
-                </div>
-                <div class="rail-row"><button id="rail-root-down" type="button" title="Root down one octave">÷2</button><button id="rail-root-up" type="button" title="Root up one octave">×2</button><span id="rail-root-readout" class="rail-hint"></span></div>
-              </section>
-              <section class="rail-section" aria-labelledby="rail-period-title">
-                <h3 id="rail-period-title">Period</h3>
-                <div id="rail-period-choices" class="rail-segmented" role="radiogroup"></div>
-                <input id="rail-period-custom" type="text" placeholder="Exact ratio, e.g. 5/2" aria-label="Custom period ratio" spellcheck="false" hidden>
-                <p id="rail-period-readout" class="rail-hint"></p>
-              </section>
-              <section class="rail-section" aria-labelledby="rail-tuning-title">
-                <h3 id="rail-tuning-title">Tuning</h3>
-                <div id="rail-family" class="rail-segmented" role="radiogroup"></div>
-                <div data-rail-family="off" class="rail-family-body"><p class="rail-hint">Notes are free pitch. Choose a tuning type to add guide lines and snapping.</p></div>
-                <div data-rail-family="equal" class="rail-family-body" hidden>
-                  <div class="rail-row rail-stepper"><button id="rail-div-down" type="button" aria-label="One fewer division">−</button><input id="rail-divisions" type="number" min="1" max="512" step="1" aria-label="Equal divisions of the period"><button id="rail-div-up" type="button" aria-label="One more division">+</button><span class="rail-unit">steps</span></div>
-                  <div id="rail-edo-chips" class="rail-chips" role="group" aria-label="Common equal divisions"></div>
-                  <p id="rail-edo-name" class="rail-hint"></p>
-                </div>
-                <div data-rail-family="just" class="rail-family-body" hidden>
-                  <label>Preset <select id="rail-ji-preset"></select></label>
-                  <label>Ratios <textarea id="rail-ji-ratios" rows="3" spellcheck="false" maxlength="32768"></textarea></label>
-                  <div class="rail-row"><button id="rail-ji-apply" type="button">Apply ratios</button><span class="rail-hint">Reduced into the period</span></div>
-                </div>
-                <div data-rail-family="temperament" class="rail-family-body" hidden>
-                  <label>Preset <select id="rail-temp-preset"></select></label>
-                  <label id="rail-temp-scale-row" hidden>Scale <select id="rail-temp-scale"></select></label>
-                  <label>Generator <span class="rail-row"><input id="rail-generator" type="text" spellcheck="false" aria-describedby="rail-generator-cents"><span id="rail-generator-cents" class="rail-hint"></span></span></label>
-                  <div class="rail-row"><label>Notes <input id="rail-temp-count" type="number" min="1" max="512" step="1"></label><label>Below root <input id="rail-temp-down" type="number" min="0" max="511" step="1"></label></div>
-                </div>
               </section>
               <section id="rail-scale-section" class="rail-section" aria-labelledby="rail-scale-title" hidden>
                 <h3 id="rail-scale-title">Scale <span id="rail-scale-size" class="rail-hint"></span></h3>
@@ -2381,20 +2324,13 @@ main[data-practice] #systems{display:none}
                 <label id="rail-mode-label" hidden>Mode <select id="rail-mode"></select></label>
                 <div id="rail-degrees" class="rail-degrees" role="group" aria-label="Scale degrees: click to add or remove"></div>
               </section>
-              <section id="rail-extra-section" class="rail-section guides-panel" aria-labelledby="rail-extra-title">
-                <h3 id="rail-extra-title">Tunings and colours</h3>
+              <section id="rail-look" class="rail-section" aria-labelledby="rail-look-title">
+                <h3 id="rail-look-title">Colour and lines</h3>
                 <div id="guides-tonal" class="guide-list"></div>
-                <form id="rail-extra-add" class="rail-row rail-extra-add" aria-label="Add another tuning">
-                  <select id="rail-extra-kind" aria-label="Kind of tuning to add"><option value="equal">EDO</option><option value="just">Just</option></select>
-                  <input id="rail-extra-value" value="22" autocomplete="off" spellcheck="false" aria-label="Number of equal divisions">
-                  <button type="submit">Add</button>
-                </form>
-                <p id="guides-message" class="rhythm-message" role="status" aria-live="polite"></p>
                 <span id="guide-info" class="subtle" aria-live="polite"></span>
               </section>
-              <label class="rail-snap"><input id="rail-snap" type="checkbox"> Snap notes to <span id="rail-snap-target">tuning</span></label>
+              <p id="guides-message" class="rail-message" role="status" aria-live="polite"></p>
               <p id="rail-message" class="rail-message" role="status"></p>
-              <p class="rail-foot"><span id="rail-others" class="rail-hint"></span></p>
               <details class="rail-advanced" id="math-tools">
                 <summary>Scale analysis &amp; tuning files</summary>
                 <section class="rail-section">
@@ -2418,7 +2354,7 @@ main[data-practice] #systems{display:none}
                   <output id="math-result" role="status"></output>
                 </section>
               </details>
-          <details class="rail-advanced tonal-panel" id="tonal-panel">
+              <details class="rail-advanced tonal-panel" id="tonal-panel">
             <summary>Tonal references</summary>
             <p id="tonal-state" class="subtle"></p>
             <label>Pitch snap source <select id="tonal-snap-source"><option value="off">Off</option><option value="tonal">Tonal</option></select></label>
@@ -2473,7 +2409,7 @@ fifth 3/2</textarea></label>
             <p id="tonal-error" role="status" class="subtle"></p>
           </details>
             </div>
-          </aside>
+          </div>
           <div id="plot-shell" class="plot-shell"><div class="viewport-apply" role="group" aria-label="Unapplied range edits" hidden><button id="apply-view" type="submit" form="viewport-form">Apply bounds</button><button id="reset-view" type="button">Cancel</button></div>
             <div id="canvas" aria-label="Continuous pitch-time canvas"></div>
             <label class="axis-bound pitch-bound high"><input id="view-high" form="viewport-form" type="number" step="any" required min="15" max="16000" aria-label="Highest visible frequency (Hz)" autocomplete="off"></label>
@@ -2617,7 +2553,7 @@ fifth 3/2</textarea></label>
                 <h3 id="rhythm-editing-title">Editing</h3>
                 <label class="rhythm-editing-row">New events <select id="rhythm-new-anchor" aria-describedby="rhythm-new-anchor-help"><option value="seconds">Seconds</option><option value="beats">Beats</option></select></label>
                 <p id="rhythm-new-anchor-help" class="subtle"></p>
-                <p id="rhythm-snap-state" class="subtle" role="status" data-help="Time snap (Snap time above, each lane’s Snap) and pitch snap (the Tuning panel) are independent: either, both or neither can be on."></p>
+                <p id="rhythm-snap-state" class="subtle" role="status" data-help="Time snap (Snap time above, each lane’s Snap) and pitch snap (the lock beside a tuning) are independent: either, both or neither can be on."></p>
                 <h4>Selection</h4>
                 <p id="rhythm-anchor-state" class="rhythm-anchor-state" role="status"></p>
                 <div class="rhythm-action"><button id="rhythm-beats" type="button" aria-describedby="rhythm-beats-note">Anchor to beats</button><p id="rhythm-beats-note" class="subtle"></p></div>
@@ -2641,20 +2577,6 @@ fifth 3/2</textarea></label>
           </section>
         </div>
       </section>
-    </div>
-    <div popover id="new-pitch" class="new-system">
-      <strong>Add tuning</strong>
-      <div class="families">
-        <button data-family="equal">Equal division</button>
-        <button data-family="just">Just intonation</button>
-        <button data-family="mos">MOS scale</button>
-        <button data-family="temperament">Temperament</button>
-      </div>
-
-      <div><button data-div="12">12edo</button><button data-div="22">22edo</button><button data-div="31">31edo</button></div>
-      <form id="quick-edo"><input type="number" aria-label="Octave divisions" value="19" required min="1" max="512"><button>Add edo</button></form>
-      <button id="pitch-settings" aria-controls="tuning-rail-panel">Advanced</button>
-
     </div>
     <div popover id="new-beat" class="new-system">
       <strong>Add rhythm</strong>
@@ -10335,10 +10257,6 @@ fifth 3/2</textarea></label>
     const n2 = nearestNote(hz4), off = Math.round(n2.cents);
     return NOTE_NAMES[n2.note] + n2.octave + (off ? (off > 0 ? " +" : " \u2212") + Math.abs(off) + "\xA2" : "");
   }
-  function periodName(text4) {
-    const p = PERIOD_PRESETS.find((x) => x.ratio === text4);
-    return p ? p.label : text4;
-  }
   function edSuffix(periodText2) {
     return periodText2 === "2/1" ? "EDO" : periodText2 === "3/1" ? "EDT" : periodText2 === "3/2" ? "EDF" : "ED(" + periodText2 + ")";
   }
@@ -10773,25 +10691,6 @@ fifth 3/2</textarea></label>
     const refs = [createTuningPitchReference(RAIL_TUNING2, tuning, tuningRef.origin)];
     if (scaleRef) refs.push(createScalePitchReference(RAIL_SCALE2, createScaleFromTuning(RAIL_SCALE2, tuning, scaleRef.members.map((x) => x.id)), root.hz));
     return createPitchIdentityContext(context3.roots, createPitchReferenceCollection(refs), refs.map((r2) => ({ referenceId: r2.id, rootId: root.id })));
-  }
-  function planExtraTuning(context3, { family, value: value2, period: periodText2 }) {
-    const period2 = parsePeriod(periodText2);
-    const tuning = family === "equal" ? { family, divisions: String(value2).trim() } : family === "just" ? { family, ratios: String(value2) } : null;
-    if (!tuning) throw RangeError("Choose equal divisions or just ratios.");
-    const ids = new Set(context3?.collection.references.map((r2) => r2.id) ?? []);
-    const base2 = family === "equal" ? "edo" + tuning.divisions.replace(/[^0-9]/g, "") : "just";
-    let id5 = base2, i = 2;
-    if (family === "just") {
-      id5 = "just1";
-      i = 2;
-      while (ids.has(id5)) id5 = "just" + i++;
-    } else while (ids.has(id5)) id5 = base2 + "-" + i++;
-    const railRoot = readRail(context3).rootId, root = railRoot ?? context3?.roots[0]?.id ?? null;
-    const rootChoice = root ? { newRoot: false, rootId: root } : { newRoot: true, rootId: freshRootId(context3), rootHz: noteToHz(0, 4) };
-    const spec2 = tuningSpec(tuning, period2, rootChoice, id5);
-    const p = proposeTonalContext(context3, { kind: "create", spec: spec2 });
-    const ref = p.context.collection.references.find((r2) => r2.id === id5);
-    return freeze17({ context: p.context, options: p.options, referenceId: id5, pairs: freeze17(ref.members.map((x) => ({ referenceId: id5, memberId: x.id }))) });
   }
 
   // node_modules/xencore/packages/xen-project/rhythm-rail-model.mjs
@@ -13760,14 +13659,14 @@ fifth 3/2</textarea></label>
     }
     const beside = slots.map(() => []), turns = slots.map(() => []), within = slots.map(() => []);
     for (const { a, b, way, hand, hands, crossed, shared } of two2.values()) {
-      const wide = b.options.length, cost = new Float64Array(a.options.length * wide);
+      const wide2 = b.options.length, cost = new Float64Array(a.options.length * wide2);
       a.options.forEach((k, i) => b.options.forEach((o, j) => {
         const far = apart(k, o);
-        cost[i * wide + j] = way * far + hand * (HAND * far + STRETCH * Math.max(0, far - SPAN)) + (hands + crossed) * FAR * far + CROSS * (hands * Math.max(0, x(k) - x(o) + 1) + crossed * Math.max(0, x(o) - x(k) + 1)) + (k === o ? 0 : shared * SHARED);
+        cost[i * wide2 + j] = way * far + hand * (HAND * far + STRETCH * Math.max(0, far - SPAN)) + (hands + crossed) * FAR * far + CROSS * (hands * Math.max(0, x(k) - x(o) + 1) + crossed * Math.max(0, x(o) - x(k) + 1)) + (k === o ? 0 : shared * SHARED);
       }));
       const line = way > 0;
-      beside[a.id].push({ other: b.id, cost, mine: wide, its: 1, line });
-      beside[b.id].push({ other: a.id, cost, mine: 1, its: wide, line });
+      beside[a.id].push({ other: b.id, cost, mine: wide2, its: 1, line });
+      beside[b.id].push({ other: a.id, cost, mine: 1, its: wide2, line });
     }
     for (const { all, times: times2 } of three.values()) {
       const [a, b, c] = all, sizes = [b.options.length * c.options.length, c.options.length, 1], cost = new Float64Array(a.options.length * sizes[0]);
@@ -23902,7 +23801,6 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
   }
 
   // src/guide-editor.mjs
-  var families = { equal: "Equal division", just: "Just intonation", mos: "MOS scale", temperament: "Temperament" };
   var cache4 = /* @__PURE__ */ new WeakMap();
   function describeSystem(ref) {
     if (!ref) return null;
@@ -23981,162 +23879,6 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
   function planNewSystem(context3, values, beside) {
     const id5 = freeId(values.family + "-", context3.collection.references), rootId = context3.bindings.find((b) => b.referenceId === beside.id).rootId;
     return { plan: proposeTonalContext(context3, { kind: "create", spec: tuningSpec(values, parsePeriod(values.period), { rootId, newRoot: false }, id5) }), id: id5 };
-  }
-  function createGuideEditor({ host: host2, commit, onDone, onAdvanced }) {
-    const form = document.getElementById("reference-editor"), panel = document.getElementById("tuning-rail-panel");
-    let editing;
-    function close2() {
-      editing = null;
-      form.hidden = true;
-      form.replaceChildren();
-      panel.classList.remove("creating", "simple-tuning");
-    }
-    function show(family, old = null) {
-      close2();
-      if (!families[family]) return;
-      const info = describeSystem(old) ?? {};
-      let mappingKey = info.mappingKey ?? "";
-      editing = old;
-      form.hidden = false;
-      panel.classList.add("simple-tuning");
-      panel.classList.toggle("creating", !old);
-      const title = document.createElement("strong");
-      title.textContent = families[family];
-      form.append(title);
-      function field3(label2, name, value2, options3 = {}) {
-        const wrap = document.createElement("label"), el17 = document.createElement(options3.tag ?? "input");
-        wrap.textContent = label2;
-        el17.name = name;
-        if (el17.tagName === "INPUT") el17.type = options3.type ?? "text";
-        if (el17.type === "number") {
-          el17.min = options3.min ?? 1;
-          if (options3.max != null) el17.max = options3.max;
-          el17.step = "1";
-        }
-        el17.required = true;
-        if (el17.tagName === "SELECT") for (const [id5, text4] of options3.items) el17.add(new Option(text4, id5));
-        el17.value = String(value2);
-        wrap.append(el17);
-        form.append(wrap);
-        return el17;
-      }
-      const number7 = (label2, key5, v, min = 1, max = 512) => field3(label2, key5, v, { type: "number", min, max });
-      const root = field3("Root (Hz)", "rootHz", old?.rootHz ?? 220, { type: "number", min: 0 });
-      root.step = "any";
-      if (old) {
-        const c = host2.snapshot().value.project.context, rootId = c.bindings.find((b) => b.referenceId === old.id).rootId;
-        if (c.bindings.filter((b) => b.rootId === rootId).length > 1) {
-          root.readOnly = true;
-          root.parentElement.prepend("Shared ");
-        }
-      }
-      const period2 = field3("Period", "period", info.period || "2/1");
-      if (family === "equal") number7("Divisions", "divisions", info.divisions ?? 22);
-      if (family === "just" || family === "temperament") {
-        const presets5 = family === "just" ? JI_PRESETS : TEMPERAMENT_PRESETS;
-        const select3 = field3("Preset", "preset", info.preset || (!old ? presets5[0].id : "custom"), { tag: "select", items: [["custom", "Custom"], ...presets5.map((p) => [p.id, p.label])] });
-        const scale2 = family === "temperament" ? field3("Scale", "scale", "", { tag: "select", items: [] }) : null;
-        const showScales = () => {
-          if (!scale2) return;
-          const p = presets5.find((p2) => p2.id === select3.value && p2.scales), count8 = Number(fields4[1]?.value), own5 = namedScale(p, count8);
-          scale2.parentElement.hidden = !p;
-          scale2.required = false;
-          if (p) {
-            scale2.replaceChildren(...p.scales.map((s) => new Option(s.name + (s.name.includes("[") ? "" : " \xB7 " + s.count), String(s.count))), ...own5 ? [] : [new Option(count8 + " notes", "")]);
-            scale2.value = own5 ? String(count8) : "";
-          }
-        };
-        const fields4 = family === "just" ? [field3("Ratios", "ratios", info.ratios ?? presets5[0].ratios, { tag: "textarea" })] : [field3("Generator", "generator", info.generator ?? presets5[0].generator), number7("Notes", "count", info.count ?? 12), number7("Below root", "down", info.down ?? 3, 0, 511)];
-        if (!old && family === "temperament") mappingKey = presetMappingKey(select3.value);
-        if (scale2) {
-          scale2.onchange = () => {
-            const s = namedScale(presets5.find((p) => p.id === select3.value), Number(scale2.value));
-            if (s) {
-              fields4[1].value = s.count;
-              fields4[2].value = s.down;
-            }
-          };
-          fields4[1].oninput = showScales;
-          showScales();
-        }
-        fields4[0].oninput = () => {
-          select3.value = "custom";
-          mappingKey = "";
-          showScales();
-        };
-        select3.onchange = () => {
-          if (family === "temperament") mappingKey = presetMappingKey(select3.value);
-          const preset2 = presets5.find((p) => p.id === select3.value);
-          if (!preset2) return;
-          for (const el17 of fields4) el17.value = preset2[el17.name];
-          period2.value = preset2.period ?? "2/1";
-          showScales();
-        };
-      }
-      if (family === "mos") {
-        let fill = function() {
-          modes2.replaceChildren();
-          if (!a.checkValidity() || !b.checkValidity() || +a.value + +b.value > 64) return;
-          for (const mode of mosModes(+a.value, +b.value)) modes2.add(new Option(mode.label, mode.rotation));
-        };
-        const a = number7("Large steps", "large", info.large ?? 5, 1, 63), b = number7("Small steps", "small", info.small ?? 2, 1, 63);
-        number7("L weight", "largeWeight", info.largeWeight ?? 2, 2, 64);
-        number7("s weight", "smallWeight", info.smallWeight ?? 1, 1, 63);
-        const modes2 = field3("Mode", "rotation", 0, { tag: "select", items: [] });
-        a.oninput = b.oninput = fill;
-        fill();
-        if (old) modes2.value = String(info.rotation);
-      }
-      const submit = document.createElement("button"), error = document.createElement("output");
-      submit.textContent = old ? "Apply" : "Add tuning";
-      submit.className = "instrument-primary";
-      const actions = document.createElement("div"), more = document.createElement("button");
-      more.type = "button";
-      more.textContent = "Advanced";
-      more.onclick = () => onAdvanced(old?.id ?? null);
-      actions.className = "lane-actions";
-      actions.append(more, submit);
-      error.setAttribute("role", "alert");
-      form.append(actions, error);
-      form.onsubmit = (e) => {
-        e.preventDefault();
-        try {
-          const d = host2.snapshot().value;
-          if (old && !d.project.context?.collection.references.includes(old)) throw Error("This reference changed. Reopen it before editing.");
-          const { plan: plan2, id: id5 } = propose(d.project.context, old, { family, mappingKey, ...Object.fromEntries(new FormData(form)) });
-          const save = (ready2) => {
-            commit(ready2, id5, !!old);
-            close2();
-            onDone(id5);
-          };
-          const tied = affectedDependencies(d.project, plan2).length;
-          if (!tied) {
-            save(plan2);
-            return;
-          }
-          error.textContent = tied + (tied === 1 ? " note is" : " notes are") + " tied to this tuning.";
-          actions.replaceChildren(...[["follow", "Move with tuning"], ["preserve", "Keep pitch"]].map(([mode, text4]) => {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.dataset.tied = mode;
-            b.textContent = text4;
-            b.onclick = () => {
-              try {
-                if (host2.snapshot().value !== d) throw Error("The project changed. Reopen this tuning first.");
-                save({ context: plan2.context, options: answerFor(d.project, plan2, mode) });
-              } catch (err) {
-                error.textContent = err.message;
-              }
-            };
-            return b;
-          }));
-          actions.firstChild.focus({ preventScroll: true });
-        } catch (err) {
-          error.textContent = err.message;
-        }
-      };
-    }
-    return { show, close: close2, editing: () => editing };
   }
 
   // src/tracks-panel.mjs
@@ -29999,12 +29741,12 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       if (instances.length) options3.push(group2("Project instruments", instances.map((i) => new Option(i.name, "instance:" + i.instanceId))));
       if (library.draft) options3.push(group2("Draft", [new Option("Draft: " + library.draft.name, "draft")]));
       if (library.user.length) options3.push(group2("My patches", library.user.map((p) => new Option(p.name, "preset:" + p.presetId))));
-      const families2 = /* @__PURE__ */ new Map();
+      const families = /* @__PURE__ */ new Map();
       for (const e of FACTORY_ENTRIES) {
-        if (!families2.has(e.family)) families2.set(e.family, []);
-        families2.get(e.family).push(new Option(e.preset.name, "preset:" + e.preset.presetId));
+        if (!families.has(e.family)) families.set(e.family, []);
+        families.get(e.family).push(new Option(e.preset.name, "preset:" + e.preset.presetId));
       }
-      for (const [family, items] of families2) options3.push(group2(family, items));
+      for (const [family, items] of families) options3.push(group2(family, items));
       choice.replaceChildren(...options3);
       const keep2 = [...choice.options].some((o) => o.value === previous);
       choice.value = keep2 ? previous : "default";
@@ -30261,8 +30003,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         s.focus();
         s.setSelectionRange(at3, at3);
       });
-      const families2 = [...new Set(entries().map((e) => e.family))];
-      const family = h("select", { id: "instrument-family" }, new Option("All families", ""), families2.map((f) => new Option(f, f)));
+      const families = [...new Set(entries().map((e) => e.family))];
+      const family = h("select", { id: "instrument-family" }, new Option("All families", ""), families.map((f) => new Option(f, f)));
       family.value = browse.family;
       family.addEventListener("change", () => {
         browse.family = family.value;
@@ -30864,9 +30606,9 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       const pane = panes.library;
       const own5 = working?.presetId?.startsWith("user.") ? library.user.find((p) => p.presetId === working.presetId) : null;
       const name = h("input", { type: "text", id: "instrument-save-name", maxLength: LIBRARY_LIMITS.name, value: working?.name ?? "", required: true });
-      const families2 = [.../* @__PURE__ */ new Set([...FAMILIES.filter((f) => f !== "Init" && f !== "Reference"), "User"])];
-      const category = h("select", { id: "instrument-save-category" }, families2.map((f) => new Option(f, f)));
-      category.value = entryOf(working?.presetId)?.family && families2.includes(entryOf(working.presetId).family) ? entryOf(working.presetId).family : "User";
+      const families = [.../* @__PURE__ */ new Set([...FAMILIES.filter((f) => f !== "Init" && f !== "Reference"), "User"])];
+      const category = h("select", { id: "instrument-save-category" }, families.map((f) => new Option(f, f)));
+      category.value = entryOf(working?.presetId)?.family && families.includes(entryOf(working.presetId).family) ? entryOf(working.presetId).family : "User";
       const file = h("input", { type: "file", accept: ".json,application/json", hidden: true, id: "instrument-import-file" });
       file.addEventListener("change", run(async () => {
         const f = file.files[0];
@@ -31950,7 +31692,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     return sync;
   }
 
-  // src/tuning-rail.mjs
+  // src/tuning-settings.mjs
   var $6 = (id5) => document.getElementById(id5);
   var el4 = (tag, text4, attrs = {}) => {
     const n2 = document.createElement(tag);
@@ -31958,111 +31700,26 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     for (const [k, v] of Object.entries(attrs)) n2.setAttribute(k, v);
     return n2;
   };
-  var FAMILIES2 = [["off", "Off"], ["equal", "Equal"], ["just", "Just"], ["temperament", "Temperament"]];
-  function createTuningRail(host2, { onBegin, onCommit, onSettings, onError, onToggle = () => {
-  } }) {
-    const rail = $6("tuning-rail"), panel = $6("tuning-rail-panel"), addButton = $6("add-tuning");
+  function createTuningSettings(host2, { onBegin, onCommit, onSettings, onError }) {
     let lastContext, lastSettings = -1, pending = null, answer = null;
-    const draft = {
-      rootHz: 220,
-      period: "2/1",
-      customPeriod: false,
-      family: "off",
-      divisions: 12,
-      jiPreset: JI_PRESETS[0].id,
-      ratios: JI_PRESETS[0].ratios,
-      mappingKey: "meantone",
-      temperamentPreset: TEMPERAMENT_PRESETS[0].id,
-      generator: TEMPERAMENT_PRESETS[0].generator,
-      count: TEMPERAMENT_PRESETS[0].count,
-      down: TEMPERAMENT_PRESETS[0].down,
-      scale: null
-    };
+    const draft = { rootHz: 220, period: "2/1", family: "off", divisions: 12, ratios: "1/1", mappingKey: "", generator: "", count: 1, down: 0, scale: null };
     function message(text4, error = false) {
       $6("rail-message").textContent = text4;
       $6("rail-message").dataset.error = String(error);
       if (error && text4) onError(text4);
     }
-    function expanded() {
-      return rail.dataset.expanded === "true";
-    }
-    function setExpanded(open, { focus = false } = {}) {
-      rail.dataset.expanded = String(open);
-      panel.hidden = !open;
-      if (open && focus) $6("tuning-rail-close").focus({ preventScroll: true });
-      if (!open && focus) addButton.focus({ preventScroll: true });
-      if (!open) cancelPending();
-      onToggle(open);
-    }
-    $6("rail-root-note").replaceChildren(...NOTE_NAMES.map((n2, i) => el4("option", n2, { value: String(i) })));
-    function segmented(container, choices2, name, onPick) {
-      container.replaceChildren(...choices2.map(([value2, label2, title]) => {
-        const b = el4("button", label2, { type: "button", role: "radio", "aria-checked": "false", "data-value": value2, ...title ? { title } : {} });
-        b.addEventListener("click", () => onPick(value2));
-        return b;
-      }));
-      container.setAttribute("aria-label", name);
-    }
-    function markSegment(container, value2) {
-      for (const b of container.children) {
-        const on = b.dataset.value === value2;
-        b.setAttribute("aria-checked", String(on));
-        b.tabIndex = on ? 0 : -1;
-      }
-    }
-    function arrowKeys(container) {
-      container.addEventListener("keydown", (e) => {
-        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
-        e.preventDefault();
-        const items = [...container.children], i = items.indexOf(document.activeElement), d = ["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1;
-        const next = items[(i + d + items.length) % items.length];
-        next.focus();
-        next.click();
-      });
-    }
-    segmented($6("rail-period-choices"), [...PERIOD_PRESETS.map((p) => [p.ratio, p.label, p.ratio]), ["custom", "Custom", "Any exact ratio"]], "Period", (value2) => {
-      if (value2 === "custom") {
-        draft.customPeriod = true;
-        render3();
-        $6("rail-period-custom").focus();
-        return;
-      }
-      draft.customPeriod = false;
-      draft.period = value2;
-      apply3("Period " + periodName(value2));
-    });
-    segmented($6("rail-family"), FAMILIES2, "Tuning type", (value2) => {
-      if (value2 === draft.family) return;
-      draft.family = value2;
-      apply3(value2 === "off" ? "Tuning off" : "Tuning: " + { equal: "equal division", just: "just intonation", temperament: "temperament" }[value2]);
-    });
-    arrowKeys($6("rail-period-choices"));
-    arrowKeys($6("rail-family"));
-    $6("rail-edo-chips").replaceChildren(...EDO_CHIPS.map((n2) => {
-      const b = el4("button", String(n2), { type: "button", "data-divisions": String(n2), "aria-pressed": "false", title: n2 + " equal divisions" });
-      b.addEventListener("click", () => setDivisions(n2));
-      return b;
-    }));
-    $6("rail-ji-preset").replaceChildren(...JI_PRESETS.map((p) => el4("option", p.label, { value: p.id })), el4("option", "Custom ratios\u2026", { value: "" }));
-    $6("rail-temp-preset").replaceChildren(...TEMPERAMENT_PRESETS.map((p) => el4("option", p.label, { value: p.id })), el4("option", "Custom generator\u2026", { value: "" }));
     function adopt() {
-      const c = host2.snapshot().value.project.context, r2 = readRail(c);
+      const r2 = readRail(host2.snapshot().value.project.context), t = r2.tuning;
       if (r2.root) draft.rootHz = r2.root.hz;
-      const t = r2.tuning;
       if (t) {
         draft.period = t.period;
-        draft.customPeriod = !PERIOD_PRESETS.some((p) => p.ratio === t.period);
         draft.family = t.family;
         if (t.family === "equal") draft.divisions = t.divisions;
-        if (t.family === "just") {
-          draft.ratios = t.ratios;
-          draft.jiPreset = t.preset;
-        }
+        if (t.family === "just") draft.ratios = t.ratios;
         if (t.family === "temperament") {
           draft.generator = t.generator ?? "";
           draft.count = t.count;
           draft.down = t.down;
-          draft.temperamentPreset = t.preset;
           draft.mappingKey = t.mappingKey;
         }
         draft.scale = r2.scale;
@@ -32159,102 +31816,6 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       cancelPending();
       message("Change cancelled.");
     });
-    function setRoot(hz4, label2) {
-      if (!(hz4 >= 15 && hz4 <= 16e3)) {
-        message("Root must be between 15 and 16000 Hz.", true);
-        render3();
-        return;
-      }
-      draft.rootHz = Number(hz4.toFixed(6));
-      apply3(label2 ?? "Root " + noteLabel(draft.rootHz));
-    }
-    $6("rail-root-hz").addEventListener("change", () => setRoot($6("rail-root-hz").valueAsNumber));
-    const fromNote = () => setRoot(noteToHz(Number($6("rail-root-note").value), Math.round($6("rail-root-octave").valueAsNumber || 0)));
-    $6("rail-root-note").addEventListener("change", fromNote);
-    $6("rail-root-octave").addEventListener("change", fromNote);
-    for (const [id5, factor] of [["rail-root-down", 0.5], ["rail-root-up", 2]]) $6(id5).addEventListener("click", () => setRoot(draft.rootHz * factor));
-    $6("rail-period-custom").addEventListener("change", () => {
-      const v = $6("rail-period-custom").value.trim();
-      if (!v) return;
-      try {
-        parsePeriod(v);
-      } catch (e) {
-        message(e.message, true);
-        return;
-      }
-      draft.period = v;
-      draft.customPeriod = true;
-      apply3("Period " + v);
-    });
-    function setDivisions(n2) {
-      n2 = Math.round(n2);
-      if (!(n2 >= 1 && n2 <= MAX_RAIL_NOTES)) {
-        message("Divisions must be 1\u2013" + MAX_RAIL_NOTES + ".", true);
-        render3();
-        return;
-      }
-      draft.family = "equal";
-      draft.divisions = n2;
-      apply3(n2 + " equal divisions");
-    }
-    $6("rail-divisions").addEventListener("change", () => setDivisions($6("rail-divisions").valueAsNumber));
-    $6("rail-div-down").addEventListener("click", () => setDivisions(Number(draft.divisions) - 1));
-    $6("rail-div-up").addEventListener("click", () => setDivisions(Number(draft.divisions) + 1));
-    $6("rail-ji-preset").addEventListener("change", () => {
-      const p = JI_PRESETS.find((x) => x.id === $6("rail-ji-preset").value);
-      draft.jiPreset = p?.id ?? "";
-      if (!p) {
-        render3();
-        $6("rail-ji-ratios").focus();
-        return;
-      }
-      draft.family = "just";
-      draft.ratios = p.ratios;
-      if (p.period) {
-        draft.period = p.period;
-        draft.customPeriod = false;
-      }
-      apply3(p.label);
-    });
-    const applyRatios = () => {
-      draft.family = "just";
-      draft.ratios = $6("rail-ji-ratios").value;
-      draft.jiPreset = "";
-      apply3("Just intonation ratios");
-    };
-    $6("rail-ji-apply").addEventListener("click", applyRatios);
-    $6("rail-ji-ratios").addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        applyRatios();
-      }
-    });
-    $6("rail-temp-preset").addEventListener("change", () => {
-      const p = TEMPERAMENT_PRESETS.find((x) => x.id === $6("rail-temp-preset").value);
-      draft.temperamentPreset = p?.id ?? "";
-      if (!p) {
-        render3();
-        $6("rail-generator").focus();
-        return;
-      }
-      Object.assign(draft, { family: "temperament", mappingKey: presetMappingKey(p.id), generator: p.generator, count: p.count, down: p.down });
-      apply3(p.label);
-    });
-    const scaled = () => TEMPERAMENT_PRESETS.find((x) => x.id === draft.temperamentPreset && x.scales);
-    $6("rail-temp-scale").addEventListener("change", () => {
-      const p = scaled(), s = namedScale(p, Number($6("rail-temp-scale").value));
-      if (!s) return;
-      Object.assign(draft, { family: "temperament", mappingKey: presetMappingKey(p.id), count: s.count, down: s.down });
-      apply3(s.name);
-    });
-    for (const [id5, field3] of [["rail-generator", "generator"], ["rail-temp-count", "count"], ["rail-temp-down", "down"]])
-      $6(id5).addEventListener("change", () => {
-        if (field3 === "generator") draft.mappingKey = "";
-        draft[field3] = field3 === "generator" ? $6(id5).value.trim() : Math.round($6(id5).valueAsNumber);
-        draft.family = "temperament";
-        draft.temperamentPreset = "";
-        apply3("Generator chain");
-      });
     $6("rail-scale").addEventListener("change", () => {
       const v = $6("rail-scale").value, t = readRail(host2.snapshot().value.project.context).tuning;
       if (v === "all") draft.scale = null;
@@ -32271,39 +31832,6 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       draft.scale = { ...draft.scale, rotation: Number($6("rail-mode").value) };
       apply3("Mode " + scaleLabel(draft.scale));
     });
-    $6("rail-snap").addEventListener("change", () => onSettings({ snapSource: $6("rail-snap").checked ? "tonal" : "off" }));
-    function extraRefs(c) {
-      return (c?.collection.references ?? []).filter((ref) => ref.id !== RAIL_TUNING2 && ref.id !== RAIL_SCALE2 && describeTuning(ref));
-    }
-    $6("rail-extra-kind").addEventListener("change", () => {
-      const equal2 = $6("rail-extra-kind").value === "equal";
-      $6("rail-extra-value").value = equal2 ? "22" : "1/1 9/8 5/4 4/3 3/2 5/3 15/8";
-      $6("rail-extra-value").setAttribute("aria-label", equal2 ? "Number of equal divisions" : "Just ratios");
-    });
-    $6("rail-extra-add").addEventListener("submit", (e) => {
-      e.preventDefault();
-      message("");
-      const before = host2.snapshot();
-      try {
-        const plan2 = planExtraTuning(before.value.project.context, { family: $6("rail-extra-kind").value, value: $6("rail-extra-value").value, period: draft.period });
-        onBegin();
-        onCommit(host2.prepareReference(plan2.context, plan2.options), "Add tuning " + plan2.referenceId);
-        const now = host2.snapshot();
-        onSettings({ pitchVisible: [...now.settings.pitchVisible, ...plan2.pairs], pitchTargets: [...now.settings.pitchTargets, ...plan2.pairs], snapSource: "tonal" });
-        sync(true);
-      } catch (err) {
-        message(err.message, true);
-      }
-    });
-    $6("tuning-rail-close").addEventListener("click", () => setExpanded(false, { focus: true }));
-    panel.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !e.target.matches("input,textarea,select")) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (pending) cancelPending();
-        else setExpanded(false, { focus: true });
-      }
-    });
     function degreeChips(r2) {
       const box = $6("rail-degrees"), t = r2.tuning;
       if (!t) {
@@ -32312,8 +31840,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       }
       const selected = new Set(r2.scaleIndices ?? Array.from({ length: t.size }, (_, i) => i));
       const members2 = r2.tuningRef.members;
-      const long = t.family === "just" ? 0 : Math.max(...members2.map((x) => [...memberName(x) ?? ""].length));
-      box.style.setProperty("--rail-columns", String(t.size <= 12 || long > 3 ? 6 : t.size <= 24 || long > 2 ? 8 : 10));
+      const long = Math.max(...members2.map((x) => [...memberName(x) ?? ""].length));
+      box.style.setProperty("--rail-columns", String(t.size <= 12 || long > 3 && t.family !== "just" || long > 4 ? 6 : t.size <= 24 || long > 2 ? 8 : 10));
       box.replaceChildren(...members2.slice(0, MAX_RAIL_NOTES).map((member, i) => {
         const cents3 = centsOf(member.interval), on = selected.has(i);
         const label2 = memberLabel(member), name = label2 ?? String(i);
@@ -32369,61 +31897,14 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     }
     function render3() {
       syncMath();
-      const s = host2.snapshot(), c = s.value.project.context, r2 = readRail(c);
-      const summary = summaryText2(r2);
-      $6("tuning-rail-summary").textContent = summary;
-      rail.dataset.tuned = String(!!r2.tuning);
-      $6("rail-headline").textContent = r2.tuning ? r2.tuning.label : "Off";
-      const hz4 = draft.rootHz, n2 = nearestNote(hz4);
-      if (document.activeElement !== $6("rail-root-hz")) $6("rail-root-hz").value = String(Number(hz4.toFixed(3)));
-      $6("rail-root-note").value = String(n2.note);
-      $6("rail-root-octave").value = String(n2.octave);
-      $6("rail-root-readout").textContent = noteLabel(hz4) + (r2.root ? "" : " \xB7 applied when a tuning is chosen");
-      markSegment($6("rail-period-choices"), draft.customPeriod ? "custom" : draft.period);
-      $6("rail-period-custom").hidden = !draft.customPeriod;
-      if (draft.customPeriod && document.activeElement !== $6("rail-period-custom")) $6("rail-period-custom").value = draft.period;
-      let pc = "";
-      try {
-        pc = centsOf(parsePeriod(draft.period)).toFixed(2) + "\xA2";
-      } catch {
-      }
-      $6("rail-period-readout").textContent = draft.period + (pc ? " \xB7 " + pc : "");
-      markSegment($6("rail-family"), draft.family);
-      for (const box of document.querySelectorAll("[data-rail-family]")) box.hidden = box.dataset.railFamily !== draft.family;
-      if (document.activeElement !== $6("rail-divisions")) $6("rail-divisions").value = String(draft.divisions);
-      for (const b of $6("rail-edo-chips").children) b.setAttribute("aria-pressed", String(draft.family === "equal" && Number(b.dataset.divisions) === Number(draft.divisions)));
-      $6("rail-edo-name").textContent = r2.tuning?.family === "equal" ? r2.tuning.label + " \xB7 " + r2.tuning.stepCents.toFixed(2) + "\xA2 per step" : "";
-      $6("rail-ji-preset").value = draft.jiPreset;
-      if (document.activeElement !== $6("rail-ji-ratios")) $6("rail-ji-ratios").value = draft.ratios;
-      $6("rail-temp-preset").value = draft.temperamentPreset;
-      const named = scaled();
-      $6("rail-temp-scale-row").hidden = !named;
-      if (named) {
-        const own5 = namedScale(named, Number(draft.count));
-        $6("rail-temp-scale").replaceChildren(...named.scales.map((s2) => el4("option", s2.name + (s2.name.includes("[") ? "" : " \xB7 " + s2.count), { value: String(s2.count) })), ...own5 ? [] : [el4("option", draft.count + " notes", { value: "" })]);
-        $6("rail-temp-scale").value = own5 ? String(own5.count) : "";
-      }
-      if (document.activeElement !== $6("rail-generator")) $6("rail-generator").value = draft.generator;
-      $6("rail-temp-count").value = String(draft.count);
-      $6("rail-temp-down").value = String(draft.down);
-      let gc = "";
-      try {
-        gc = centsOf(parseIntervalText(draft.generator)).toFixed(2) + "\xA2";
-      } catch {
-      }
-      $6("rail-generator-cents").textContent = gc;
+      const s = host2.snapshot(), r2 = readRail(s.value.project.context);
+      $6("tuning-rail-summary").textContent = summaryText2(r2);
       $6("rail-scale-section").hidden = !r2.tuning;
       if (r2.tuning) {
         scaleOptions(r2);
         degreeChips(r2);
       }
       $6("rail-scale-size").textContent = r2.tuning ? (r2.scaleIndices?.length ?? r2.tuning.size) + " of " + r2.tuning.size + " notes" : "";
-      const extras = extraRefs(s.value.project.context).length;
-      $6("rail-snap").checked = s.settings.snapSource === "tonal";
-      $6("rail-snap").disabled = !r2.tuning && !extras;
-      $6("rail-snap-target").textContent = r2.scaleRef ? "scale" : "tuning";
-      $6("rail-others").textContent = r2.others ? r2.others + " other reference" + (r2.others === 1 ? "" : "s") + " in this project" : "";
-      if (r2.foreignTuning) message("This project has its own \u201Ctuning\u201D reference; edit it under Advanced references.");
     }
     function sync(force = false) {
       const s = host2.snapshot(), c = s.value.project.context;
@@ -32443,51 +31924,42 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       lastSettings = s.settingsRevision;
     }
     const syncMath = installTuningTools({ host: host2, onBegin, onCommit, onSettings, applyDiamond: (ratios2) => {
-      Object.assign(draft, { family: "just", period: "2/1", customPeriod: false, jiPreset: "", ratios: ratios2, scale: null });
+      Object.assign(draft, { family: "just", period: "2/1", ratios: ratios2, scale: null });
       apply3("Odd-limit diamond");
     } });
-    function change(patch2, mode) {
+    function change({ rootHz, tuning, label: label2 }, mode) {
       answer = mode;
       try {
-        if (patch2.rootHz) setRoot(patch2.rootHz);
-        else if (patch2.tuning) {
-          const { period: period2, ...tuning } = patch2.tuning;
-          Object.assign(draft, tuning, { period: period2, customPeriod: !PERIOD_PRESETS.some((p) => p.ratio === period2) });
-          apply3(patch2.label);
-        } else if (patch2.divisions) setDivisions(patch2.divisions);
-        else if (patch2.preset) {
-          const list3 = $6(draft.family === "just" ? "rail-ji-preset" : "rail-temp-preset");
-          list3.value = patch2.preset;
-          list3.dispatchEvent(new Event("change"));
-        } else if (patch2.family) $6("rail-family").querySelector("[data-value=" + patch2.family + "]").click();
+        if (rootHz) {
+          if (!(rootHz >= 15 && rootHz <= 16e3)) {
+            message("Root must be between 15 and 16000 Hz.", true);
+            return;
+          }
+          draft.rootHz = Number(rootHz.toFixed(6));
+          apply3("Root " + noteLabel(draft.rootHz));
+        } else {
+          Object.assign(draft, tuning);
+          apply3(label2);
+        }
       } finally {
         answer = null;
       }
     }
-    setExpanded(false);
     sync(true);
     return Object.freeze({
       change,
       sync: () => sync(),
       cancel: cancelPending,
-      toggle: () => setExpanded(!expanded(), { focus: true }),
-      expanded,
-      addOctave(divisions) {
-        if (!readRail(host2.snapshot().value.project.context).tuning) {
-          draft.family = "equal";
-          draft.period = "2/1";
-          draft.customPeriod = false;
-          draft.divisions = divisions;
+      /** Notes tied to it keep their pitch. */
+      remove() {
+        answer = "preserve";
+        try {
+          draft.family = "off";
           draft.scale = null;
-          apply3("Add " + divisions + "edo");
-          return;
+          apply3("Remove tuning");
+        } finally {
+          answer = null;
         }
-        const before = host2.snapshot(), plan2 = planExtraTuning(before.value.project.context, { family: "equal", value: divisions, period: "2/1" });
-        onBegin();
-        onCommit(host2.prepareReference(plan2.context, plan2.options), "Add " + divisions + "edo");
-        const now = host2.snapshot();
-        onSettings({ pitchVisible: [...now.settings.pitchVisible, ...plan2.pairs], pitchTargets: [...now.settings.pitchTargets, ...plan2.pairs], snapSource: "tonal" });
-        sync(true);
       },
       labelFor: (member) => guideLabelFor(host2.snapshot().value.project.context, member)
     });
@@ -32894,7 +32366,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   function guideColor(style, index, kind2) {
     return hex(effectiveStyle(style, index, kind2).color ?? ACCENT());
   }
-  function createGuidesPanel({ host: host2, onGuides, onReference, onSettings, rhythmOn, turnRhythmOn, openLanes = () => {
+  function createGuidesPanel({ host: host2, onGuides, onReference, onSettings, onRemoveMain, rhythmOn, turnRhythmOn, openLanes = () => {
   }, onError = () => {
   } }) {
     const doc = () => host2.snapshot().value;
@@ -32919,32 +32391,12 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     }
     $8("guides-grid").addEventListener("change", () => change({ grid: $8("guides-grid").checked }, $8("guides-grid").checked ? "Show grid lines" : "Hide grid lines"));
     function row(kind2, id5, label2, detail, style, index) {
-      const eff = effectiveStyle(style, index, kind2), name = kind2 === "rhythm" ? "grid " + id5 : "tuning " + id5;
       const r2 = el6("div", null, { class: "guide-row", "data-guide-kind": kind2, "data-guide-id": id5 });
-      const show = el6("input", null, { type: "checkbox", "aria-label": "Show " + name });
-      show.checked = !eff.hidden;
-      show.addEventListener("change", () => change({ kind: kind2, id: id5, style: { hidden: !show.checked } }, (show.checked ? "Show " : "Hide ") + name));
       const title = el6("span", null, { class: "guide-name" });
       title.append(el6("strong", label2), el6("span", detail ? " \xB7 " + detail : "", { class: "subtle" }));
-      const controls2 = styleControls({ kind: kind2, id: id5, style, index, change });
-      const head = el6("label", null, { class: "guide-head" });
-      head.append(show, title);
-      r2.append(head, controls2);
-      if (kind2 === "tonal" && id5 !== RAIL_TUNING2) {
-        const s = host2.snapshot(), ref = s.value.project.context?.collection.references.find((x) => x.id === id5);
-        const snapLabel = el6("label", null, { class: "guide-snap" }), snap = el6("input", null, { type: "checkbox", "aria-label": "Snap to " + name });
-        snap.checked = s.settings.pitchTargets.some((p) => p.referenceId === id5);
-        snap.addEventListener("change", () => {
-          const now = host2.snapshot(), rest = now.settings.pitchTargets.filter((p) => p.referenceId !== id5);
-          onSettings(snap.checked && ref ? { pitchTargets: [...rest, ...ref.members.map((x) => ({ referenceId: id5, memberId: x.id }))], snapSource: "tonal" } : { pitchTargets: rest });
-          render3(true);
-        });
-        snapLabel.append(snap, " Snap");
-        head.after(snapLabel);
-        const remove = el6("button", "Remove", { type: "button", "aria-label": "Remove tuning " + id5 });
-        remove.addEventListener("click", () => removeTuning(id5));
-        controls2.append(remove);
-      }
+      const main = id5 === RAIL_TUNING2, remove = el6("button", "Remove tuning", { type: "button", class: "guide-remove", "aria-label": main ? "Remove the main tuning" : "Remove tuning " + id5 });
+      remove.addEventListener("click", () => main ? onRemoveMain() : removeTuning(id5));
+      r2.append(title, styleControls({ kind: kind2, id: id5, style, index, change }), remove);
       return r2;
     }
     function render3(force = false) {
@@ -32959,19 +32411,13 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         const detail = (ref?.members.length ?? 0) + " notes" + (k === RAIL_TUNING2 && c.collection.references.some((r2) => r2.id === RAIL_SCALE2) ? " \xB7 with its scale" : "") + (k === RAIL_TUNING2 ? " \xB7 main tuning" : "");
         tonal.append(row("tonal", k, describeTuning(ref)?.label ?? k, detail, look.tonal[k], i));
       });
-      if (!keys.length) tonal.append(el6("p", "No tunings yet: choose one above or add one below.", { class: "subtle" }));
     }
     function removeTuning(id5) {
       message("");
       const before = host2.snapshot(), context3 = before.value.project.context;
       try {
         const p = proposeTonalContext(context3, { kind: "remove-reference", referenceId: id5 });
-        const proposal = { context: p.context, options: p.options, added: p.added, commands: [{ kind: "remove-reference", referenceId: id5 }] };
-        if (affectedDependencies(before.value.project, proposal).length) {
-          message("Notes are bound to " + id5 + ". Remove it in Advanced tonal references, which shows how those notes are kept.", true);
-          return;
-        }
-        onReference(host2.prepareReference(p.context, p.options), "Remove tuning guide " + id5);
+        onReference(host2.prepareReference(p.context, answerFor(before.value.project, p, "preserve")), "Remove tuning guide " + id5);
       } catch (err) {
         message(err.message, true);
       }
@@ -34817,7 +34263,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       title: "Build a 22edo reference for a chord",
       task: "Create an equal division reference named edo22 with a new root named R at 240 Hz, 22 divisions and an octave period. Apply the preview.",
       objective: "Connect the existing 0/7/13-step chord to a reference while preserving the original pitches.",
-      hints: ["Open Advanced tonal references in Properties and use the reference builder.", "Choose Equal divisions, enter period 2/1, and apply the preview after checking the settings."],
+      hints: ["Open a tuning or the + above the notes, then More, then Tonal references, and use the reference builder.", "Choose Equal divisions, enter period 2/1, and apply the preview after checking the settings."],
       precondition: (s) => s.realized.events.length === 3 && s.doc.project.context === null,
       steps: [check3("reference", "Exact 22edo steps and a 240 Hz root; chord unchanged", ({ state, signal, baseline }) => {
         if (signal !== "edit") return;
@@ -34996,7 +34442,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       "Inspect the embedded 5L 2s MOS, weight 4:1. Create 12 equal octave divisions and 13 equal tritave divisions from 240 Hz. Create a ratio reference with 5/4 and 10/8 as separate members. Try a generated 3/2 chain and a scale from selected members.",
       "Verify 100\xA2 steps, 22 equal units in 5L 2s, a 720 Hz tritave and two 300 Hz aliases. The expected MOS step sequence is 4,4,4,1,4,4,1.",
       "Record observed values, any octave assumption and where exact identities were difficult to inspect.",
-      ["Reference construction and coincidences are under Advanced tonal references."]
+      ["Reference construction and coincidences are under Tonal references, in More on the tuning panel."]
     ),
     manualCase(
       "TONAL-IDENTITY",
@@ -35018,7 +34464,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       "Retune the root of the degree-bound voice using Preserve and Follow previews. Cancel one preview; apply the other and undo. Try an exact interval and its inverse, an ED-step shift, a cents shift, explicit identity conversion, group quantize and shape-changing retune. Invalidate an open preview with another edit and try to apply it.",
       "Keep the two roots independent and ensure that shape or identity changes are deliberate.",
       "Record what changed after each preview, whether inverse transposition restored identity, and whether a stale preview could be applied.",
-      ["Use the root preview under Advanced tonal references and the Pitch transformations disclosure for the selection."]
+      ["Use the root preview under Tonal references, in More on the tuning panel and the Pitch transformations disclosure for the selection."]
     ),
     manualCase(
       "RHYTHM-GRIDS",
@@ -35486,7 +34932,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "e5e57bbdae22a67f67dcb9dbe1c7c0fda9acdbb2" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "e8bcfd38e442bfd19cf277dbb357a8cebab6bb45" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -36725,13 +36171,10 @@ ${d.actual}`)
     const [a, b = 1] = String(text4).split("/").map(Number);
     return a / b;
   };
-  function installPhone({ roll: roll2, host: host2, tuning, rhythm: rhythm2, card }) {
+  function installPhone({ roll: roll2, host: host2, rhythm: rhythm2, card }) {
     const main = document.querySelector("main"), sound = $16("sound-picker"), tracks = $16("track-settings");
     let shown = "";
     const panels = {
-      tuning: { open: tuning.expanded, set: (on) => {
-        if (tuning.expanded() !== on) tuning.toggle();
-      } },
       rhythm: { open: rhythm2.expanded, set: (on) => {
         if (rhythm2.expanded() !== on) rhythm2.toggle();
       } },
@@ -36744,7 +36187,6 @@ ${d.actual}`)
       if (!isPhone()) {
         main.removeAttribute("data-sheet");
         shown = "";
-        card.close();
         return;
       }
       const open = Object.keys(panels).filter((name) => panels[name].open());
@@ -36770,16 +36212,23 @@ ${d.actual}`)
       main.style.setProperty("--above-roll", document.querySelector(".canvas-layout").getBoundingClientRect().top + "px");
     }
     const watch = new MutationObserver(sync);
-    for (const id5 of ["tuning-rail", "rhythm-panel"]) watch.observe($16(id5), { attributes: true, attributeFilter: ["data-expanded"] });
+    watch.observe($16("rhythm-panel"), { attributes: true, attributeFilter: ["data-expanded"] });
     for (const panel of [sound, tracks]) panel.addEventListener("toggle", sync);
     const sizes = new ResizeObserver(measure);
     for (const part of [$16("systems"), document.querySelector(".roll-controls"), document.querySelector(".mixer-row")]) sizes.observe(part);
     function arrange() {
       tracks.popover = isPhone() ? "manual" : "auto";
+      card.close();
       sync();
     }
     narrow.addEventListener("change", arrange);
-    for (const b of $16("sheet-tabs").querySelectorAll("[data-sheet-tab]")) b.onclick = () => show(b.dataset.sheetTab);
+    for (const b of $16("sheet-tabs").querySelectorAll("[data-sheet-tab]")) b.onclick = () => {
+      if (b.dataset.sheetTab !== "tuning") show(b.dataset.sheetTab);
+      else {
+        show("");
+        card.toggleTuning();
+      }
+    };
     $16("sheet-close").onclick = () => {
       show("");
       $16("canvas").focus({ preventScroll: true });
@@ -36843,11 +36292,11 @@ ${d.actual}`)
   };
   var HOLD2 = 420;
   var REPEAT = 110;
-  function createPhoneCard({ host: host2, commit, tuning, rhythm: rhythm2, openPitch, status: status2, onChange }) {
+  function createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, onChange }) {
     const doc = () => host2.snapshot().value;
     let box = null, open = null, live = [], showSheet = () => {
     }, showSounds = () => {
-    }, follow = true, busy = false;
+    }, busy = false;
     function act(edit) {
       busy = true;
       try {
@@ -36923,19 +36372,6 @@ ${d.actual}`)
       live.push(paint2);
       return group;
     }
-    function choices2(label2, items, columns, read2, write) {
-      const group = el9("div", "card-choices", null, { role: "group", "aria-label": label2 });
-      group.style.setProperty("--columns", columns);
-      for (const [value2, text4] of items) {
-        const b = el9("button", "", text4, { type: "button" });
-        b.onclick = () => {
-          if (read2() !== value2) act(() => write(value2));
-        };
-        live.push(() => b.setAttribute("aria-pressed", String(read2() === value2)));
-        group.append(b);
-      }
-      return group;
-    }
     function flick(label2, read2, flip) {
       const b = el9("button", "card-switch", label2, { type: "button", role: "switch" });
       b.onclick = () => act(flip);
@@ -36964,46 +36400,6 @@ ${d.actual}`)
       };
       return b;
     };
-    const reference = (id5) => doc().project.context?.collection.references.find((r2) => r2.id === id5);
-    function pitchCard(id5) {
-      const main = id5 === RAIL_TUNING2, info = () => describeSystem(reference(id5)), first = info();
-      if (!first || !reference(id5).period || first.family === "division") return null;
-      const hz4 = () => reference(id5).rootHz, note2 = () => nearestNote(hz4());
-      const change = (patch2) => {
-        const mode = follow ? "follow" : "preserve";
-        if (main) {
-          tuning.change(patch2, mode);
-          return;
-        }
-        const { plan: plan2 } = planSystem(doc().project, reference(id5), patch2, mode);
-        commit(plan2, id5, true);
-      };
-      const parts = [];
-      if (main) parts.push(row("Kind", choices2("Kind of tuning", [["equal", "Equal"], ["just", "Just"], ["temperament", "Temperament"]], "1fr 1fr 1.5fr", () => info().family, (family) => change({ family })), { under: true }));
-      if (first.family === "equal") parts.push(row("Steps in the " + (first.period === "2/1" ? "octave" : "period"), stepper("Steps", { min: 1, max: MAX_RAIL_NOTES, read: () => info().divisions, write: (divisions) => change({ divisions }) })));
-      if (first.family === "just" || first.family === "temperament") {
-        const presets5 = first.family === "just" ? JI_PRESETS : TEMPERAMENT_PRESETS;
-        const known = () => presets5.some((p) => p.id === info().preset) ? info().preset : "";
-        parts.push(row(first.family === "just" ? "Ratios" : "Temperament", select3("Preset", () => [...known() ? [] : [["", "Custom"]], ...presets5.map((p) => [p.id, p.label])], known, (preset2) => {
-          if (main) {
-            change({ preset: preset2 });
-            return;
-          }
-          const { id: key5, label: label2, ...values } = presets5.find((p) => p.id === preset2);
-          change({ ...values, preset: key5, ...first.family === "temperament" ? { mappingKey: presetMappingKey(key5) } : {} });
-        }), { under: true }));
-      }
-      const context3 = doc().project.context, rootId = context3.bindings.find((b) => b.referenceId === id5)?.rootId;
-      if (!main && context3.bindings.filter((b) => b.rootId === rootId).length > 1) parts.push(row("Root, shared with another tuning", el9("output", "", NOTE_NAMES[note2().note] + note2().octave)));
-      else parts.push(
-        row("Root note", stepper("Root note", { read: () => note2().note + 12 * note2().octave, show: (n2) => NOTE_NAMES[(n2 % 12 + 12) % 12], write: (n2) => change({ rootHz: noteToHz((n2 % 12 + 12) % 12, Math.floor(n2 / 12)) }) }), { note: () => Number(hz4().toFixed(2)) + " Hz" }),
-        row("Root octave", stepper("Root octave", { read: () => note2().octave, write: (n2) => change({ rootHz: hz4() * 2 ** (n2 - note2().octave) }) }))
-      );
-      parts.push(flick("Notes move with the tuning", () => follow, () => {
-        follow = !follow;
-      }), more("All tuning settings", () => openPitch(id5, main)));
-      return { title: "Tuning", parts, anchor: () => chip("pitch", id5), alive: () => describeSystem(reference(id5))?.family === first.family, again: () => !!info() };
-    }
     function run(plan2) {
       if (plan2?.confirm) {
         close2();
@@ -37053,8 +36449,7 @@ ${d.actual}`)
         more("Rename, move or remove this track", () => showSheet("track"))
       ] };
     }
-    const makers = { pitch: pitchCard, tempo: tempoCard, track: trackCard };
-    const chip = (kind2, id5) => [...$17(kind2 + "-list").children].find((c) => c.dataset.id === id5);
+    const makers = { tempo: tempoCard, track: trackCard };
     function close2(focus = false) {
       if (!box) return;
       const was = open;
@@ -37113,7 +36508,7 @@ ${d.actual}`)
     }
     function sync() {
       if (!box || busy) return;
-      if (!open.alive() && !(open.again?.() && build6(open.kind, open.id))) {
+      if (!open.alive()) {
         close2();
         return;
       }
@@ -37463,8 +36858,8 @@ ${d.actual}`)
     }
     function settings(l) {
       const box = el10("div", "set");
-      const field3 = (label2, control, wide) => {
-        const f = el10("div", wide ? "wide" : "");
+      const field3 = (label2, control, wide2) => {
+        const f = el10("div", wide2 ? "wide" : "");
         f.append(el10("span", "", label2), control);
         box.append(f);
       };
@@ -37480,10 +36875,10 @@ ${d.actual}`)
         s.append(button2("\u2212", () => go(value2 - 1), { label: name + " down" }), el10("output", "", value2), button2("+", () => go(value2 + 1), { label: name + " up" }));
         field3(label2, s);
       };
-      const choices2 = (label2, list3, wide) => {
+      const choices2 = (label2, list3, wide2) => {
         const s = el10("div", "seg", null, { role: "group", "aria-label": label2 });
         s.append(...list3);
-        field3(label2, s, wide);
+        field3(label2, s, wide2);
       };
       const units = [[4, "\u2669 1/4"], [8, "1/8"], [16, "1/16"]].map(([bottom, text4]) => button2(text4, () => setUnit(l, bottom), { pressed: l.spec?.mode === "signature" && l.spec.bottom === bottom }));
       if (l.spec) stepper("Steps", !l.first && l.fits ? "Steps in the bar" : "Steps", l.n, (n2) => setCount(l, n2));
@@ -37641,13 +37036,14 @@ ${d.actual}`)
   var COMMON = [5, 7, 10, 12, 13, 15, 17, 19, 22, 24, 27, 31, 41, 53, 72];
   var PERIODS = ["2/1", "3/1", "3/2"];
   var LEAST = 20;
+  var wide = globalThis.matchMedia?.("(min-width:1001px)");
   var NAMES = { "meantone-quarter": "Meantone \xBC", "meantone-third": "Meantone \u2153" };
   var nameOf = (preset2) => NAMES[preset2.id] ?? preset2.label.split(" \xB7 ")[0];
   var size2 = (text4) => centsOf(parsePeriod(text4));
   var inCents = (c) => "2^(" + Math.round(c * 10) + "/12000)";
   var tenth = (c) => Math.round(c * 10) / 10;
-  function createTuningPanel({ host: host2, tuning, sound, commit, edit, undo, settings, replay, openCard, openMore, closeSheet, status: status2, onChange }) {
-    let panel = null, target = null, adding = false, added = null, tried = null, busy = false, kind2 = "equal";
+  function createTuningPanel({ host: host2, tuning, sound, commit, edit, undo, settings, replay, closeSheet, status: status2, onChange, onClose }) {
+    let panel = null, target = null, adding = false, added = null, tried = null, busy = false, kind2 = "equal", more = false, follow = true;
     const set2 = { equal: { n: 12, period: "2/1" }, just: { ratios: RATIO_SETS[0].ratios, period: "2/1" }, mos: { generator: generatorNear(697, "2/1"), count: 7, down: 0, period: "2/1" }, temperament: { id: TEMPERAMENT_PRESETS[0].id, count: TEMPERAMENT_PRESETS[0].count } };
     const project4 = () => host2.snapshot().value.project, references = () => project4().context?.collection.references ?? [], reference = (id5) => references().find((r2) => r2.id === id5) ?? null;
     const main = () => reference(tonalStyleKeys(project4().context)[0]);
@@ -37707,8 +37103,8 @@ ${d.actual}`)
       const { value: value2, settings: s, realized } = host2.snapshot(), tracks = readTracks(value2.tracks), locked = lockedTo(ref.id).length > 0;
       if (s.snapSource !== "tonal") return [];
       const uses = (e) => {
-        const own5 = trackOf(tracks, e.id).tuning;
-        return own5 ? own5 === ref.id : locked;
+        const own6 = trackOf(tracks, e.id).tuning;
+        return own6 ? own6 === ref.id : locked;
       };
       return snapping(all(ref), () => realized.events.filter((e) => uses(e) && e.pitchCurve.every((k) => {
         try {
@@ -37756,6 +37152,107 @@ ${d.actual}`)
       paint2();
       onChange();
     }
+    const subject = () => adding ? added : target;
+    function amend(patch2) {
+      const id5 = subject();
+      busy = true;
+      tried = null;
+      settle();
+      try {
+        const mode = follow ? "follow" : "preserve";
+        if (id5 !== RAIL_TUNING2) commit(planSystem(project4(), reference(id5), patch2, mode).plan, id5, true);
+        else if (patch2.rootHz) tuning.change(patch2, mode);
+        else {
+          const now = describeSystem(reference(id5));
+          tuning.change({ tuning: { ...now, ...patch2 }, label: "Change tuning" }, mode);
+        }
+        if (!patch2.rootHz) read2(reference(id5));
+      } catch (e) {
+        status2(e.message, true);
+      }
+      busy = false;
+      paint2();
+      onChange();
+    }
+    function settle() {
+      if (adding && reference(added)) {
+        target = added;
+        adding = false;
+        added = null;
+        panel.setAttribute("aria-label", "Tuning");
+        $19("add-tuning").removeAttribute("data-card");
+      }
+    }
+    function own5() {
+      const id5 = subject(), ref = reference(id5), now = describeSystem(ref);
+      if (!ref) return [];
+      if (!now) return [el11("p", "note", "This tuning has a list of its own. Tonal references, below, has its notes and its root.")];
+      const row = (label2, ...parts) => {
+        const r2 = el11("div", "row");
+        r2.append(el11("span", "", label2), ...parts);
+        return r2;
+      };
+      const step = (label2, shown, by) => {
+        const s = el11("div", "step");
+        s.append(button2("\u2212", label2 + " down", () => by(-1)), el11("output", "", shown), button2("+", label2 + " up", () => by(1)));
+        return s;
+      };
+      const { bindings } = project4().context, rootId = bindings.find((b) => b.referenceId === id5).rootId, shared = id5 !== RAIL_TUNING2 && bindings.filter((b) => b.rootId === rootId).length > 1;
+      const hz4 = ref.rootHz, { note: note2, octave: octave3 } = nearestNote(hz4), rows2 = [];
+      if (shared) rows2.push(row("Root, shared with another tuning", el11("output", "", NOTE_NAMES[note2] + octave3 + " \xB7 " + Number(hz4.toFixed(2)) + " Hz")));
+      else {
+        const toNote = (n2) => amend({ rootHz: noteToHz((n2 % 12 + 12) % 12, Math.floor(n2 / 12)) });
+        rows2.push(
+          row("Root note", step("Root note", NOTE_NAMES[note2], (by) => toNote(note2 + 12 * octave3 + by))),
+          row("Octave", step("Root octave", String(octave3), (by) => amend({ rootHz: hz4 * 2 ** by }))),
+          row("Hz", field3(String(Number(hz4.toFixed(3))), "Root frequency in Hz", (text4) => {
+            const n2 = Number(text4);
+            if (!(n2 >= 15 && n2 <= 16e3)) throw Error("Root must be between 15 and 16000 Hz.");
+            amend({ rootHz: n2 });
+          }, { inputmode: "decimal" }))
+        );
+      }
+      const exact2 = (label2, name, values2) => row(label2, field3(String(now[name] ?? ""), label2, (text4) => {
+        if (text4 && text4 !== String(now[name])) amend(values2(text4));
+      }));
+      const whole2 = (name, least) => (text4) => {
+        const n2 = Number(text4);
+        if (!Number.isInteger(n2) || n2 < least || n2 > MAX_RAIL_NOTES) throw Error("Enter a whole number from " + least + " to " + MAX_RAIL_NOTES + ".");
+        return { [name]: n2, preset: "custom" };
+      };
+      if (now.family === "just") {
+        const list3 = el11("select", "", null, { "aria-label": "Set of ratios" }), known = JI_PRESETS.find((p) => p.id === now.preset);
+        list3.append(...known ? [] : [new Option("Your own", "")], ...JI_PRESETS.map((p) => new Option(p.label, p.id)));
+        list3.value = known?.id ?? "";
+        list3.onchange = () => {
+          const p = JI_PRESETS.find((p2) => p2.id === list3.value);
+          if (p) amend({ ratios: p.ratios, period: p.period ?? "2/1", preset: p.id });
+        };
+        rows2.push(row("Set", list3), exact2("Ratios", "ratios", (ratios2) => ({ ratios: ratios2, preset: "custom" })), exact2("Period", "period", (period2) => {
+          parsePeriod(period2);
+          return { period: period2 };
+        }));
+      }
+      if (now.family === "temperament") rows2.push(
+        exact2("Exact generator", "generator", (generator) => ({ generator, mappingKey: "", preset: "custom" })),
+        exact2("Notes", "count", whole2("count", 1)),
+        exact2("Below the root", "down", whole2("down", 0)),
+        exact2("Period", "period", (period2) => {
+          parsePeriod(period2);
+          return { period: period2, mappingKey: "", preset: "custom" };
+        })
+      );
+      const move2 = el11("button", "switch", "Notes move with the tuning", { type: "button", role: "switch", "aria-checked": String(follow) });
+      move2.onclick = () => {
+        follow = !follow;
+        paint2();
+      };
+      rows2.push(move2);
+      return rows2;
+    }
+    const store2 = () => {
+      if ($19("tuning-more").parentElement !== $19("tuning-store")) $19("tuning-store").append($19("tuning-more"));
+    };
     let heard = 0;
     async function hear(song) {
       const turn2 = ++heard;
@@ -37797,9 +37294,9 @@ ${d.actual}`)
       return s;
     }
     function rings(list3) {
-      const s = svg2("svg", { viewBox: "0 0 200 200", role: "group", "aria-label": "Horogram" }), period2 = size2(set2.mos.period), hub = 13, wide = (98 - hub) / list3.length;
+      const s = svg2("svg", { viewBox: "0 0 200 200", role: "group", "aria-label": "Horogram" }), period2 = size2(set2.mos.period), hub = 13, wide2 = (98 - hub) / list3.length;
       list3.forEach((ring, i) => {
-        const a = hub + wide * i, b = a + wide, on = ring.count === set2.mos.count ? " on" : "", around = (r2) => `M100 ${100 - r2}A${r2} ${r2} 0 1 1 99.99 ${100 - r2}Z`;
+        const a = hub + wide2 * i, b = a + wide2, on = ring.count === set2.mos.count ? " on" : "", around = (r2) => `M100 ${100 - r2}A${r2} ${r2} 0 1 1 99.99 ${100 - r2}Z`;
         const band = svg2("path", { class: "band" + on, "fill-rule": "evenodd", d: around(b) + around(a), role: "button", "aria-label": ring.label, "aria-pressed": String(!!on) });
         band.onclick = () => {
           Object.assign(set2.mos, { count: ring.count, down: 0 });
@@ -37864,10 +37361,10 @@ ${d.actual}`)
       g.append(...list3);
       return g;
     };
-    function dial(picture, middle, what, less, more) {
+    function dial(picture, middle, what, less, more2) {
       const d = el11("div", "dial"), p = el11("div", "picture");
       p.append(picture, ...middle);
-      d.append(button2("\u2212", "Fewer " + what, less), p, button2("+", "More " + what, more));
+      d.append(button2("\u2212", "Fewer " + what, less), p, button2("+", "More " + what, more2));
       return d;
     }
     function field3(value2, label2, done, attrs = {}) {
@@ -37900,15 +37397,15 @@ ${d.actual}`)
         take();
       };
       box.append(el11("span", "", "Period"), ...PERIODS.map((p) => button2(p, "Period " + p, () => go(p), of.period === p)));
-      const own5 = field3(other.includes("^") ? tenth(size2(other)) + "\xA2" : other, "Other period", (text4) => {
+      const own6 = field3(other.includes("^") ? tenth(size2(other)) + "\xA2" : other, "Other period", (text4) => {
         const t = text4.replace(/\s*(¢|cents?)$/, "");
         if (!t) return;
         const p = /^\d+(\.\d+)?$/.test(t) && Number(t) > LEAST ? inCents(Number(t)) : t;
         parsePeriod(p);
         go(p);
       }, { placeholder: "Other" });
-      own5.classList.toggle("on", !!other);
-      box.append(own5);
+      own6.classList.toggle("on", !!other);
+      box.append(own6);
       return box;
     }
     const SIDES2 = {
@@ -37988,53 +37485,86 @@ ${d.actual}`)
     };
     const KINDS3 = [["equal", "Equal"], ["just", "Just"], ["mos", "MOS"], ["temperament", "Tempered"]];
     function paint2() {
-      const typing = document.activeElement;
-      if (!panel || panel.contains(typing) && typing.type === "text") return;
-      const label2 = (n2) => n2.getAttribute("aria-label") ?? n2.textContent, key5 = panel.contains(typing) ? label2(typing) : null, old = panel.querySelector(".side"), scroll = old?.dataset.kind === kind2 ? old.scrollTop : 0;
-      const rail = el11("div", "rail"), tabs = el11("div", "kinds", null, { role: "tablist", "aria-label": "Kinds of tuning" }), side = el11("div", "side", null, { "data-kind": kind2 });
+      const typing = document.activeElement, box = $19("tuning-more");
+      if (!panel || panel.contains(typing) && !box.contains(typing) && typing.type === "text") return;
+      const shown = more ? "more" : kind2, label2 = (n2) => n2.getAttribute("aria-label") ?? n2.textContent, key5 = panel.contains(typing) && !box.contains(typing) ? label2(typing) : null, old = panel.querySelector(".side"), scroll = old?.dataset.kind === shown ? old.scrollTop : 0;
+      const rail = el11("div", "rail"), tabs = el11("div", "kinds", null, { role: "tablist", "aria-label": "Kinds of tuning" }), side = el11("div", "side", null, { "data-kind": shown });
       for (const [id5, text4] of KINDS3) {
-        const b = el11("button", "", text4, { type: "button", role: "tab", "aria-selected": String(id5 === kind2) });
+        const b = el11("button", "", text4, { type: "button", role: "tab", "aria-selected": String(!more && id5 === kind2) });
         b.onclick = () => {
           kind2 = id5;
+          more = false;
           paint2();
         };
         tabs.append(b);
       }
-      const more = button2("More", adding ? "More kinds of tuning" : "Root note and more", () => {
-        const id5 = adding ? null : target;
-        close2();
-        if (id5) openCard(id5);
-        else openMore();
-      }), done = button2("Done", "Done", close2);
+      const rest = button2("More", "Root, scale and more", () => {
+        more = true;
+        paint2();
+      }, more), done = button2("Done", "Done", close2);
       done.className = "done";
-      rail.append(tabs, more, done);
-      side.append(...SIDES2[kind2]());
-      panel.replaceChildren(rail, side);
-      side.scrollTop = scroll;
+      rail.append(tabs, rest, done);
+      if (more) {
+        const id5 = subject();
+        box.dataset.main = String(id5 === RAIL_TUNING2);
+        box.dataset.any = String(!!id5);
+        if (old?.dataset.kind === "more") {
+          old.querySelector(".own").replaceChildren(...own5());
+          panel.querySelector(".rail").replaceWith(rail);
+        } else {
+          const mine = el11("div", "own");
+          mine.append(...own5());
+          side.append(mine, box);
+          panel.replaceChildren(rail, side);
+        }
+      } else {
+        store2();
+        side.append(...SIDES2[kind2]());
+        panel.replaceChildren(rail, side);
+        side.scrollTop = scroll;
+      }
       for (const chip of $19("pitch-list").children) chip.toggleAttribute("data-card", !adding && chip.dataset.id === target);
       if (key5) [...panel.querySelectorAll("button,input")].find((n2) => label2(n2) === key5)?.focus({ preventScroll: true });
     }
+    const docked = () => !!wide?.matches;
     function place3() {
+      const home = docked() ? document.querySelector(".canvas-layout") : document.querySelector("main");
+      if (panel.parentElement !== home) home.append(panel);
+      panel.toggleAttribute("data-docked", docked());
+      panel.style.top = panel.style.height = "";
+      if (docked()) return;
       const top = $19("pitch-list").getBoundingClientRect().bottom + 2, room = document.querySelector(".roll-controls").getBoundingClientRect().top - top - 6;
       panel.style.top = top + "px";
       panel.style.height = (room > 540 ? 468 : room) + "px";
     }
-    function open(id5) {
-      closeSheet();
+    const adjustable = (id5) => {
+      const now = describeSystem(reference(id5));
+      return !!now && !!reference(id5).period && now.family !== "division";
+    };
+    function open(id5, { focus = false } = {}) {
+      if (!focus || !docked()) closeSheet();
       target = id5;
       adding = !id5;
       added = null;
       tried = null;
-      if (id5) read2(reference(id5));
+      more = false;
+      follow = true;
+      if (id5) {
+        read2(reference(id5));
+        more = !adjustable(id5);
+      }
       panel = el11("section", null, null, { id: "tuning-panel", role: "dialog", "aria-label": id5 ? "Tuning" : "Add tuning" });
-      document.querySelector("main").append(panel);
       $19("add-tuning").toggleAttribute("data-card", adding);
       place3();
       paint2();
       onChange();
+      if (focus) panel.querySelector("[aria-selected=true],.rail [aria-pressed=true]")?.focus({ preventScroll: true });
     }
     function close2() {
       if (!panel) return;
+      const focused = panel.contains(document.activeElement);
+      store2();
+      tuning.cancel();
       heard++;
       sound.audio.cancelGroup(GROUP2);
       panel.remove();
@@ -38045,6 +37575,8 @@ ${d.actual}`)
       adding = false;
       for (const n2 of [$19("add-tuning"), ...$19("pitch-list").children]) n2.removeAttribute("data-card");
       onChange();
+      onClose();
+      if (focused) $19("canvas").focus({ preventScroll: true });
     }
     const spent = /* @__PURE__ */ new Set(), swallow = (e) => {
       e.stopImmediatePropagation();
@@ -38056,7 +37588,7 @@ ${d.actual}`)
         swallow(e);
         return;
       }
-      if (!panel || panel.contains(e.target) || e.target.closest(".roll-controls,#play-options,#pitch-list,#add-tuning")) return;
+      if (!panel || docked() || panel.contains(e.target) || e.target.closest(".roll-controls,#play-options,#pitch-list,#add-tuning")) return;
       if (e.target.closest("#canvas")) {
         spent.add(e.pointerId);
         swallow(e);
@@ -38069,7 +37601,7 @@ ${d.actual}`)
       if (type !== "pointermove") spent.delete(e.pointerId);
     }, true);
     document.addEventListener("keydown", (e) => {
-      if (panel && e.key === "Escape") {
+      if (panel && e.key === "Escape" && (!docked() || panel.contains(e.target) && !e.target.closest("#tonal-panel"))) {
         swallow(e);
         close2();
       }
@@ -38078,15 +37610,19 @@ ${d.actual}`)
       if (panel) place3();
     });
     return Object.freeze({
-      /** Open it for this tuning, or close it. False when it can't show one like this. */
+      /** Open it for this tuning, or close it. */
       toggle(id5) {
         const same8 = panel && !adding && target === id5;
         close2();
-        if (same8) return true;
-        const now = describeSystem(reference(id5));
-        if (!now || !reference(id5).period || now.family === "division") return false;
-        open(id5);
-        return true;
+        if (!same8) open(id5);
+      },
+      /** Open it for the first tuning, or to add one, or close it. */
+      toggleFirst() {
+        if (panel) {
+          close2();
+          return;
+        }
+        open(tonalStyleKeys(project4().context)[0] ?? null, { focus: true });
       },
       add() {
         const same8 = panel && adding;
@@ -38095,9 +37631,18 @@ ${d.actual}`)
       },
       close: close2,
       shows: () => panel ? target : null,
+      isOpen: () => !!panel,
+      subject: () => panel ? subject() : null,
+      docked,
       /** After an edit or undo from elsewhere, show what the tuning is now. */
       sync() {
         if (!panel || busy) return;
+        if (adding && added) {
+          if (!reference(added)) {
+            added = null;
+            more = false;
+          } else if (tried?.revision !== host2.snapshot().revision) settle();
+        }
         if (target && !reference(target)) {
           close2();
           return;
@@ -38109,12 +37654,11 @@ ${d.actual}`)
   }
 
   // src/systems.mjs
-  function installSystems({ host: host2, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2 }) {
+  function installSystems({ host: host2, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned }) {
     const $22 = (id5) => document.getElementById(id5);
-    let activePitch = null, activeBeat = null;
+    let activeBeat = null;
     const quick = simpleRhythm(host2, rhythm2, (id5) => openBeat(id5, true));
-    const editor = createGuideEditor({ host: host2, commit, onDone: openPitch, onAdvanced: (id5) => openPitch(id5, true) });
-    const beside = createPhoneCard({ host: host2, commit, tuning: pitch, rhythm: rhythm2, openPitch, status: status2, onChange: () => refresh() });
+    const beside = createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, onChange: () => refresh() });
     let showSheet = () => {
     };
     const board = createRhythmBoard({ host: host2, rhythm: rhythm2, sound, openAll: (id5) => openBeat(id5, true), closeSheet: () => showSheet(""), status: status2, onChange: () => refresh() });
@@ -38129,11 +37673,13 @@ ${d.actual}`)
       replay,
       status: status2,
       onChange: () => refresh(),
-      closeSheet: () => showSheet(""),
-      openCard: (id5) => {
-        if (!beside.toggle("pitch", id5)) openPitch(id5);
+      closeSheet: () => {
+        if (isPhone()) showSheet("");
+        else if (rhythm2.expanded()) rhythm2.toggle();
       },
-      openMore: () => $22("new-pitch").showPopover()
+      onClose: () => queueMicrotask(() => {
+        if (!tunings2.isOpen()) onTuned();
+      })
     });
     const card = Object.freeze({
       ...beside,
@@ -38154,14 +37700,18 @@ ${d.actual}`)
           tunings2.close();
           return beside.toggle(kind2, id5);
         }
-        if (beside.shows("pitch") === id5) {
-          beside.close();
-          return true;
-        }
         beside.close();
-        return tunings2.toggle(id5);
+        tunings2.toggle(id5);
+        return true;
       },
-      shows: (kind2) => kind2 === "beat" ? board.shows() : kind2 === "pitch" ? tunings2.shows() ?? beside.shows(kind2) : beside.shows(kind2),
+      shows: (kind2) => kind2 === "beat" ? board.shows() : kind2 === "pitch" ? tunings2.shows() : beside.shows(kind2),
+      toggleTuning() {
+        beside.close();
+        board.close();
+        tunings2.toggleFirst();
+      },
+      tuningOpen: tunings2.isOpen,
+      tuningDocked: tunings2.docked,
       sync() {
         beside.sync();
         tunings2.sync();
@@ -38178,30 +37728,14 @@ ${d.actual}`)
       tunings2.close();
       board.add();
     });
-    $22("add-tuning").addEventListener("click", (e) => {
-      if (!isPhone()) return;
-      e.preventDefault();
+    $22("add-tuning").addEventListener("click", () => {
       beside.close();
       board.close();
       tunings2.add();
     });
-    function openPitch(id5, advanced = false) {
-      card.close();
-      editor.close();
-      if (rhythm2.expanded()) rhythm2.toggle();
-      if (!pitch.expanded()) pitch.toggle();
-      activePitch = id5;
-      const ref = host2.snapshot().value.project.context?.collection.references.find((r2) => r2.id === id5);
-      const info = describeSystem(ref);
-      if (!advanced && info && ref.period) editor.show(info.family, ref);
-      refresh();
-      const panel = $22("tuning-rail-panel");
-      panel.scrollTop = 0;
-    }
     function openBeat(id5, advanced = false) {
       card.close();
       quick.close();
-      if (pitch.expanded()) pitch.toggle();
       rhythm2.open("references");
       activeBeat = id5;
       if (id5) {
@@ -38234,7 +37768,7 @@ ${d.actual}`)
       };
       return b;
     }
-    function list3(kind2, entries, active, open, rail) {
+    function list3(kind2, entries, active, open) {
       const box = $22(kind2 + "-list"), key5 = JSON.stringify([entries, active]);
       if (box.dataset.key === key5) return;
       const prior = box.contains(document.activeElement) ? document.activeElement.closest(".guide-card")?.dataset.id : null;
@@ -38252,11 +37786,7 @@ ${d.actual}`)
         b.setAttribute("aria-expanded", String(id5 === active));
         b.setAttribute("aria-label", b.title);
         b.dataset.muted = String(hidden);
-        b.onclick = () => {
-          if (isPhone() && !rail.expanded() && card.toggle(kind2, id5)) return;
-          if (id5 === active) rail.toggle();
-          else open(id5);
-        };
+        b.onclick = () => open(id5, id5 === active);
         const chip = document.createElement("div");
         chip.className = "guide-card";
         chip.dataset.id = id5;
@@ -38286,51 +37816,25 @@ ${d.actual}`)
         const visible = settings2.rhythmVisible.some((p) => p.gridId === id5);
         return { id: id5, locked: $22("rhythm-snap").checked && settings2.rhythmTargets.some((p) => p.gridId === id5), label: lane ? signatureLabel(lane) : id5, color: guideColor(style, i, "rhythm"), hidden: !$22("rhythm-show").checked || !visible || !!style?.hidden };
       });
-      if (!pitch.expanded()) editor.close();
-      else if (editor.editing() && !c?.collection.references.includes(editor.editing())) {
-        const ref = c?.collection.references.find((r2) => r2.id === activePitch), info = describeSystem(ref);
-        if (info && ref.period) editor.show(info.family, ref);
-        else editor.close();
-      }
-      const a = pitch.expanded() ? activePitch : null;
-      const selected = tones2.find((t) => t.id === a);
-      const extra = !!selected && a !== "tuning";
-      $22("tuning-rail-panel").classList.toggle("extra-only", extra);
-      $22("extra-headline").hidden = !extra;
-      $22("extra-headline").textContent = extra ? selected.label : "";
-      if (!pitch.expanded() || !selected) activePitch = null;
       if (!rhythm2.expanded() || !beats.some((b) => b.id === activeBeat)) activeBeat = null;
-      for (const row of $22("guides-tonal").children) row.classList.toggle("current-guide", !!a && row.dataset.guideId === a);
-      list3("pitch", tones2, a ?? card.shows("pitch"), openPitch, pitch);
-      list3("beat", beats, rhythm2.expanded() ? activeBeat : card.shows("beat"), openBeat, rhythm2);
+      const about = tunings2.subject();
+      for (const row of $22("guides-tonal").children) row.classList.toggle("current-guide", row.dataset.guideId === about);
+      list3("pitch", tones2, card.shows("pitch"), (id5) => card.toggle("pitch", id5));
+      list3("beat", beats, rhythm2.expanded() ? activeBeat : card.shows("beat"), (id5, open) => {
+        if (isPhone() && !rhythm2.expanded()) card.toggle("beat", id5);
+        else if (open) rhythm2.toggle();
+        else openBeat(id5);
+      });
       card.sync();
     }
     const watch = new MutationObserver(refresh);
-    for (const id5 of ["rhythm-panel", "tuning-rail"]) watch.observe($22(id5), { attributes: true, attributeFilter: ["data-expanded"] });
+    watch.observe($22("rhythm-panel"), { attributes: true, attributeFilter: ["data-expanded"] });
     watch.observe($22("guides-tonal"), { childList: true });
     $22("rhythm-show").addEventListener("change", refresh);
     $22("rhythm-targets").addEventListener("click", () => {
       activeBeat = $22("rhythm-grid-id").value;
       refresh();
     });
-    function addPitch(n2) {
-      $22("new-pitch").hidePopover();
-      try {
-        const previous = host2.snapshot().value.project.context;
-        pitch.addOctave(n2);
-        const next = host2.snapshot().value.project.context;
-        if (next === previous) openPitch(null);
-        else if (pitch.expanded()) openPitch(tonalStyleKeys(next).find((id5) => !tonalStyleKeys(previous).includes(id5)));
-      } catch (err) {
-        status2(err.message, true);
-      }
-      refresh();
-    }
-    for (const b of document.querySelectorAll("[data-div]")) b.onclick = () => addPitch(Number(b.dataset.div));
-    $22("quick-edo").onsubmit = (e) => {
-      e.preventDefault();
-      addPitch(e.target.querySelector("input").valueAsNumber);
-    };
     function addMetre(beats, denominator = 4) {
       $22("new-beat").hidePopover();
       try {
@@ -38349,16 +37853,6 @@ ${d.actual}`)
     $22("new-metre").onsubmit = (e) => {
       e.preventDefault();
       addMetre(e.target.querySelector("input").valueAsNumber, Number(e.target.querySelector("select").value));
-    };
-    for (const button2 of $22("new-pitch").querySelectorAll("[data-family]")) button2.onclick = () => {
-      $22("new-pitch").hidePopover();
-      openPitch(null);
-      editor.show(button2.dataset.family);
-      $22("reference-editor").querySelector("input")?.focus({ preventScroll: true });
-    };
-    $22("pitch-settings").onclick = () => {
-      $22("new-pitch").hidePopover();
-      openPitch(null);
     };
     $22("more-beat").onclick = () => {
       $22("new-beat").hidePopover();
@@ -38624,9 +38118,9 @@ ${d.actual}`)
       box.style.left = side(left) + "px";
     }
     function giveWay({ note: note2, clientX, clientY }) {
-      const g = roll2.geometry(), r2 = canvas2.getBoundingClientRect(), px = (t) => r2.left + g.x(t) / g.pixel.x, y = r2.top + g.y(note2.pitchCurve[0].pitch) / g.pixel.y, bottom = box.getBoundingClientRect().bottom, wide = now.w + 4;
-      const finger = (left, more = 0) => clientY < bottom + CLEAR + more && clientX > side(left) - CLEAR - more && clientX < side(left) + wide + CLEAR + more;
-      const covers = (left, more = 0) => y < bottom + 6 + more && px(note2.start) < side(left) + wide && px(note2.start + note2.duration) > side(left) - more;
+      const g = roll2.geometry(), r2 = canvas2.getBoundingClientRect(), px = (t) => r2.left + g.x(t) / g.pixel.x, y = r2.top + g.y(note2.pitchCurve[0].pitch) / g.pixel.y, bottom = box.getBoundingClientRect().bottom, wide2 = now.w + 4;
+      const finger = (left, more = 0) => clientY < bottom + CLEAR + more && clientX > side(left) - CLEAR - more && clientX < side(left) + wide2 + CLEAR + more;
+      const covers = (left, more = 0) => y < bottom + 6 + more && px(note2.start) < side(left) + wide2 && px(note2.start + note2.duration) > side(left) - more;
       if (!now.left) {
         if ((finger(false) || covers(false) && !covers(true)) && !finger(true)) stand(true);
       } else if (finger(true) && !finger(false) || !finger(false, RETURN) && !covers(false, RETURN)) stand(false);
@@ -39798,8 +39292,8 @@ ${d.actual}`)
       options3 = hexScaleOptions(data3.tuning);
       cfg = { ...defaults(), ...data3.advanced, deviceRotation: data3.quarters };
       get("tuning").textContent = data3.tuningName + " \xB7 " + Number(data3.hz.toFixed(2)) + " Hz";
-      const families2 = Object.entries(names).filter(([style]) => !["wilson", "compact"].includes(style) || data3.hasWilson);
-      setOptions("style", [["current", "As on board \xB7 " + data3.quick.label], ...options3 ? families2 : []], cfg.style);
+      const families = Object.entries(names).filter(([style]) => !["wilson", "compact"].includes(style) || data3.hasWilson);
+      setOptions("style", [["current", "As on board \xB7 " + data3.quick.label], ...options3 ? families : []], cfg.style);
       for (const option2 of controls2.filter.options) option2.disabled = option2.value !== "all" && !options3?.sizes.some((s) => s.kinds === Number(option2.value));
       controls2.style.disabled = !options3;
       setOptions("rotation", rotations(6), cfg.rotation);
@@ -40465,8 +39959,8 @@ ${d.actual}`)
         area.removeAttribute("data-hex");
         return;
       }
-      const style = getComputedStyle(shell), own5 = shell.getBoundingClientRect(), wide = own5.width + (parseFloat(style.marginLeft) || 0), tall = own5.height + (parseFloat(style.marginBottom) || 0), was = apart2;
-      roomy = wide >= WIDE;
+      const style = getComputedStyle(shell), own5 = shell.getBoundingClientRect(), wide2 = own5.width + (parseFloat(style.marginLeft) || 0), tall = own5.height + (parseFloat(style.marginBottom) || 0), was = apart2;
+      roomy = wide2 >= WIDE;
       apart2 = beside && roomy;
       if (was !== apart2) {
         size3 = 0;
@@ -40485,7 +39979,7 @@ ${d.actual}`)
         panel.style.setProperty("--hex-head", head + "px");
         panel.dataset.short = String(head < 54);
         panel.style.setProperty("--hex-foot", own6.bottom - canvas2.bottom + g.margins.bottom + "px");
-        const most = wide * 0.56, { across: across2, down } = picture ?? { across: [-6, 6], down: [-6, 6] }, full = plot / (down[1] - down[0]), span = across2[1] - across2[0], each = now?.board?.rise ? now.board.rise.cents / (now.tuning.period / now.tuning.size) : 0;
+        const most = wide2 * 0.56, { across: across2, down } = picture ?? { across: [-6, 6], down: [-6, 6] }, full = plot / (down[1] - down[0]), span = across2[1] - across2[0], each = now?.board?.rise ? now.board.rise.cents / (now.tuning.period / now.tuning.size) : 0;
         const scale2 = Math.min(full, Math.max((most - 12) / span, levelled() ? plot * each / (LINES + 6) : 0)), wanted2 = Math.round(clamp4(scale2 * span + 12, Math.min(300, most), most));
         resize2(wanted2);
         if (fit2 && picture && levelled()) {
@@ -40494,7 +39988,7 @@ ${d.actual}`)
         } else if (fit2 && g.margins) lookAtBoard();
       } else {
         const wanted2 = Math.round(clamp4(height ?? tall * (!isPhone() ? 0.47 : document.querySelector("main").classList.contains("canvas-focus") ? 0.62 : 0.52), 150, Math.max(150, tall - 150)));
-        panel.dataset.narrow = String(!isPhone() && wide < 940);
+        panel.dataset.narrow = String(!isPhone() && wide2 < 940);
         panel.dataset.low = String(!isPhone() && wanted2 < Math.max(230, (now?.layouts?.length ?? 0) * 36 + 60));
         resize2(wanted2);
         grip.setAttribute("aria-valuenow", String(size3));
@@ -40908,7 +40402,7 @@ ${d.actual}`)
   var KEY = new Map(HEX_KEYS.map((k) => [k.index, k]));
   var AT = new Map(HEX_KEYS.map((k) => [k.right + " " + k.up, k]));
   var SIDES = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
-  function installChordBook({ roll: roll2, host: host2, hexBoard: hexBoard2, voice, wake, add: add3, join: join2, drawing, settled, status: status2 }) {
+  function installChordBook({ roll: roll2, host: host2, hexBoard: hexBoard2, voice, wake, add: add3, join: join2, drawing, choosing, status: status2 }) {
     const toggle = document.getElementById("book-toggle"), panel = document.getElementById("chord-book"), area = panel.parentElement;
     const S2 = { open: false, set: "just", by: { just: "kind", tempered: "interval", all: "interval" }, size: 0, all: false, ease: "", hand: "", numbers: "fingers", chord: "0-7-13", more: false };
     try {
@@ -41558,21 +41052,28 @@ ${d.actual}`)
       }
     }
     toggle.onclick = () => show(!shown);
-    let first = true;
+    let first = true, toOpen = false;
+    function chosen() {
+      if (!toOpen || choosing()) return;
+      toOpen = false;
+      if (!book || shown || isPhone()) return;
+      if (!hexBoard2.on) hexBoard2.toggle();
+      show(true);
+    }
     function follow(kind2) {
       const quiet2 = kind2 === "load" && host2.snapshot().realized.events.length > 0, had = book, was = base2?.board;
       readBoard();
       toggle.hidden = !book;
       if (!book) {
+        toOpen = false;
         if (shown) show(false, { remember: false });
         first = false;
         return;
       }
       if (!had) {
-        if (kind2 === "edit" && !first && !isPhone()) {
-          settled();
-          if (!hexBoard2.on) hexBoard2.toggle();
-          show(true);
+        if ((kind2 === "edit" || choosing()) && !first && !isPhone()) {
+          toOpen = true;
+          chosen();
         } else if (S2.open && !isPhone()) show(true, { remember: false, quiet: quiet2 });
       } else if (shown && was !== base2.board) {
         picked = [];
@@ -41600,7 +41101,7 @@ ${d.actual}`)
         show(true, { remember: false, quiet: true });
       }
     }
-    return Object.freeze({ ...listeners, aside, start: () => follow("load"), get on() {
+    return Object.freeze({ ...listeners, aside, chosen, start: () => follow("load"), get on() {
       return shown;
     }, toggle: () => show(!shown) });
   }
@@ -42241,7 +41742,7 @@ ${d.actual}`)
   var rhythmView = () => rhythmRail?.view() ?? DEFAULT_VIEW;
   var transformEditor = null;
   var tonalEditor = null;
-  var tuningRail = null;
+  var tuningSettings = null;
   var guidesPanel = null;
   var tracksPanel = null;
   var identityEditor = null;
@@ -42374,7 +41875,7 @@ ${d.actual}`)
     syncLaneSelections();
     syncRhythm();
     tonalEditor?.sync();
-    tuningRail?.sync();
+    tuningSettings?.sync();
     guidesPanel?.sync();
     tracksPanel?.sync();
     identityEditor?.sync(roll.selection);
@@ -42427,7 +41928,7 @@ ${d.actual}`)
     sharedPitch = null;
     mic?.reset();
     tonalEditor?.cancel();
-    tuningRail?.cancel();
+    tuningSettings?.cancel();
     identityEditor?.cancel();
     transformEditor?.cancel();
     roll.cancel();
@@ -43207,15 +42708,14 @@ ${d.actual}`)
       if (e.key.toLowerCase() === "t" && !e.shiftKey) {
         e.preventDefault();
         if (!e.repeat) {
-          if (innerWidth <= 950 && rhythmRail.expanded()) rhythmRail.toggle();
-          tuningRail.toggle();
+          if (!document.querySelector("main").classList.contains("canvas-focus")) systems.card.toggleTuning();
         }
         return;
       }
       if (e.key.toLowerCase() === "r" && !e.shiftKey) {
         e.preventDefault();
         if (!e.repeat) {
-          if (innerWidth <= 950 && tuningRail.expanded()) tuningRail.toggle();
+          if (!systems.card.tuningDocked()) systems.card.close();
           rhythmRail.toggle();
         }
         return;
@@ -43346,7 +42846,7 @@ ${d.actual}`)
     roll.cancel();
     host.configure(patch2);
     tonalEditor?.sync();
-    tuningRail?.sync();
+    tuningSettings?.sync();
     guidesPanel?.sync();
     identityEditor?.sync(roll.selection);
     transformEditor?.sync(roll.selection);
@@ -43562,7 +43062,7 @@ ${d.actual}`)
     onPreview: tonalPreview.show,
     onError: (message) => status(message, true)
   });
-  tuningRail = createTuningRail(host, {
+  tuningSettings = createTuningSettings(host, {
     onBegin: () => {
       roll.cancel();
       tonalEditor?.cancel();
@@ -43650,6 +43150,7 @@ ${d.actual}`)
       }
     },
     onSettings: configureTonal,
+    onRemoveMain: () => tuningSettings.remove(),
     rhythmOn: () => rhythmView().guides,
     turnRhythmOn: () => {
       if (!$21("rhythm-show").checked) $21("rhythm-show").click();
@@ -43984,9 +43485,9 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("e5e57bbdae22a67f67dcb9dbe1c7c0fda9acdbb2", () => {
+    watchDeployment("e8bcfd38e442bfd19cf277dbb357a8cebab6bb45", () => {
       const h2 = host.snapshot();
-      if (mic?.busy() || !$21("reference-editor").hidden || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
+      if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
       if (!r2.available || r2.conflict || r2.pending || r2.current) return null;
       return { view: roll.view, tool: roll.tool };
@@ -44009,7 +43510,7 @@ ${d.actual}`)
       afterReplacement();
       setView({ start: 0, span: 8, low: hzToPitch(110), range: 3600 }, { explicit: true });
       for (const menu2 of document.querySelectorAll("#commands details[open]")) if (menu2.id !== "sound-advanced") menu2.open = false;
-      if (tuningRail.expanded()) tuningRail.toggle();
+      systems.card.close();
       if (rhythmRail.expanded()) rhythmRail.toggle();
       status("New project.");
       roll.element.focus();
@@ -44107,16 +43608,17 @@ ${d.actual}`)
       void play();
     },
     choice: guideChoice,
-    pitch: tuningRail,
+    pitch: tuningSettings,
     rhythm: rhythmRail,
     lanes: rhythmReferences,
     sound: { audio, unlock: turnOnSound, playing: transportActive, stopPlayback },
     focus: toggleCanvasFocus,
-    status
+    status,
+    onTuned: () => chordBook?.chosen()
   });
   installAxisLabels(roll);
   refreshSystems = systems.refresh;
-  installPhone({ roll, host, tuning: tuningRail, rhythm: rhythmRail, card: systems.card });
+  installPhone({ roll, host, rhythm: rhythmRail, card: systems.card });
   installSoundWall({ host, tracks: tracksPanel, sound: soundControls, card: systems.card, phoneOnly: narrow, onError: (message) => status(message, true) });
   installNoteKeys({ roll, lesson: !!lessonId, phoneOnly: narrow });
   installNoteZoom({ roll, host });
@@ -44205,9 +43707,7 @@ ${d.actual}`)
       host,
       hexBoard,
       status,
-      settled: () => {
-        if (tuningRail.expanded() && document.getElementById("reference-editor").hidden === false) tuningRail.toggle();
-      },
+      choosing: systems.card.tuningOpen,
       wake: async () => {
         if (soundLocked()) await turnOnSound();
       },
