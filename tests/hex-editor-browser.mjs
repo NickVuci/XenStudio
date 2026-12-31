@@ -120,6 +120,32 @@ export async function verifyHexEditor(browser,url){
   // Miracle's quick Wilson map and its generated Wilson layout differ in register.
   // The editor must open with the exact quick map.
   await page.setViewportSize({width:1440,height:900});
+  // A generator strip misses these degrees at the middle tonic, regardless of register.
+  const notes=[0,-48,-17,14,45],root=1200*Math.log2(220);
+  const spread={...plain,music:{...plain.music,events:plain.music.events.map((event,i)=>({
+   ...event,time:{kind:'seconds',start:i*.4,duration:.35},
+   pitch:{kind:'absolute',knots:[{offsetSeconds:0,pitch:root+notes[i%notes.length]*1200/31}]}
+  }))}};
+  await q('#file').setInputFiles({name:'tonic-fit.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(spread))});
+  await q('#status').filter({hasText:'Project loaded.'}).waitFor();
+  await open();
+  await field('target').waitFor({state:'hidden'});
+  await field('style').selectOption('period');
+  await field('target').selectOption('19');
+  await field('mode').selectOption('0');
+  await field('periodWrapping').selectOption('off');
+  await field('center').fill('65');
+  await field('register').fill('0');
+  await q('#hx-apply').click();
+  assert.match(await q('.hex-missing').textContent(),/no key/);
+  await boardButton('Fit the board to the music').click();
+  assert.equal(await q('.hex-missing').textContent(),'All notes have a key');
+  await open();
+  assert.notEqual(await field('center').inputValue(),'65');
+  assert.deepEqual(await preview(),await live());
+  const fittedExport=await download('#hx-export');
+  assert.equal(String(fittedExport.tuningBundle.layouts[0].centerButton),await field('center').inputValue());
+  await q('#hx-close').click();
   await q('#new-project').click();
   await q('#add-tuning').click();
   await q('#new-pitch [data-family=temperament]').click();

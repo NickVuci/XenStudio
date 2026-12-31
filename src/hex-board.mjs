@@ -4,7 +4,7 @@
 // layouts, and the choice between several keys for a pitch are XenCore's. A song keeps the layout that is chosen in it. The
 // rest is this browser's: where the board stands, and the layout that a new song starts with. Looks are in hex-board.css.
 import {hzToPitch,pitchToHz} from 'xencore';
-import {HEX_LAYOUT_LIMITS,hexTuning,hexLayouts,sameHexLayout,createHexBoard,createHexLayout,flipHexPlacement,fitHexRegister,bestHexShift,easiestHexShift,hexFingering,describeTuning,guideLabelFor,hexLayoutFor,withHexLayout,readTracks,RAIL_TUNING,RAIL_SCALE} from 'xencore/project';
+import {HEX_LAYOUT_LIMITS,hexTuning,hexLayouts,sameHexLayout,createHexBoard,createHexLayout,flipHexPlacement,fitHexLayout,bestHexShift,easiestHexShift,hexFingering,describeTuning,guideLabelFor,hexLayoutFor,withHexLayout,readTracks,RAIL_TUNING,RAIL_SCALE} from 'xencore/project';
 import {describeSystem} from './guide-editor.mjs';
 import {createHexDevice} from './hex-device.mjs';
 import {UNIT,el,svg,hexagon,boardPicture,keyName} from './hex-picture.mjs';
@@ -189,14 +189,25 @@ export function installHexBoard({roll,host,download,track,playing,voice,warm,wak
   refreshLayout();
  }
  function fitMusic(){
-  const saved=session.get(now.tuning);
+  const saved=session.get(now.tuning),notes=pitches();
+  if(!notes.length){arrange(true);return;}
   if(saved){
-   const register=fitHexRegister(now.tuning,{...saved.config,root:now.root},pitches());
-   saved.config={...saved.config,register};
+   const {center,register}=fitHexLayout(now.tuning,{...saved.config,root:now.root},notes);
+   saved.config={...saved.config,center,register};
    refreshLayout();
    return;
   }
   const shift=ease(now.layout);
+  const quick={...only(now.layout),shift},board=createHexBoard(now.tuning,{...quick,root:now.root});
+  const covered=notes.filter(pitch=>board.find(pitch)).length;
+  if(covered<notes.length){
+   const config={style:'current',current:{...quick,shift:0},deviceRotation:quarter()};
+   const fitted=fitHexLayout(now.tuning,{...config,root:now.root},notes);
+   if(fitted.covered>covered){
+    useLayout({...config,center:fitted.center,register:fitted.register},now.quick.label);
+    return;
+   }
+  }
   if(now.song)keep({...now.layout,shift},'Fit the HexBoard to the music');
   else{now.usual={...now.usual,shift};refreshLayout();}
   arrange(true);
