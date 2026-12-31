@@ -1732,7 +1732,7 @@ main .canvas-layout[data-hex=below] #canvas [data-axis-title=pitch]{display:none
  .hex-buttons{gap:4px;flex-wrap:nowrap}
  .hex-buttons button{flex:1 1 0;justify-content:center;min-width:0;min-height:44px;padding:0}
  main.canvas-focus .hex-buttons button{flex:none;width:44px}
- .hex-buttons button span,.hex-buttons button:nth-child(5){display:none}
+ .hex-buttons button span{display:none}
  .hex-read p{white-space:normal}
  /* With the whole screen for it, the board is as wide as that, under one row of controls. */
  main.canvas-focus .canvas-layout[data-hex=below]>#hex-board{grid-template:44px minmax(0,1fr)/minmax(0,1fr) auto;gap:8px;padding:8px 6px 4px}
@@ -2775,8 +2775,6 @@ fifth 3/2</textarea></label>
           <div class="hx-grid">
             <label>Musical rotation<select name="rotation"></select></label>
             <label>Board orientation<select name="deviceRotation"></select></label>
-            <label class="hx-check"><input type="checkbox" name="flipHorizontal"> Flip horizontal axis</label>
-            <label class="hx-check"><input type="checkbox" name="flipVertical"> Flip vertical axis</label>
             <label><span id="hx-anchor">Tonic button</span><input type="number" name="center" min="1" max="139"></label>
             <label>Register · periods<input type="number" name="register" min="-8" max="8"></label>
           </div>
@@ -35473,7 +35471,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "05ba07ac0d61223c2a3d25615e73410c98c29d3b" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "eea4248ae4ea002971e0ba718b5723fe17e01d92" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39584,8 +39582,8 @@ ${d.actual}`)
         offset: options3?.offset ?? 0,
         rotation: 0,
         deviceRotation: quarters,
-        flipHorizontal: false,
-        flipVertical: false,
+        flipHorizontal: !!source.advanced?.flipHorizontal,
+        flipVertical: !!source.advanced?.flipVertical,
         center: 65,
         register: 0,
         periodWrapping: true,
@@ -39706,7 +39704,6 @@ ${d.actual}`)
         if (!generated2()) {
           cfg.register = 0;
           cfg.center = 65;
-          cfg.flipHorizontal = cfg.flipVertical = false;
         } else if (!wasGenerated) {
           const key5 = source.quickBoard.keys.filter((k) => !k.degree).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
           cfg.center = key5?.index ?? 65;
@@ -39723,9 +39720,6 @@ ${d.actual}`)
       if (name === "target" || name === "base") {
         cfg.offset = Math.min(cfg.offset, cfg.target - cfg.base);
         if (!cfg.periodPlacement) cfg.copyPeriodStep = 1;
-      }
-      if (name === "flipHorizontal" || name === "flipVertical") {
-        if (cfg.periodPlacement) cfg.periodPlacement = flipHexPlacement(cfg.periodPlacement, cfg.deviceRotation, name);
       }
       if (name === "registerAlignment" && !inOrder2() && Math.abs(board?.wrapping?.step) <= 8) cfg.copyPeriodStep = board.wrapping.step;
       if (el17.type === "number") draw2();
@@ -39787,7 +39781,7 @@ ${d.actual}`)
     return (data3) => {
       source = data3;
       options3 = hexScaleOptions(data3.tuning);
-      cfg = data3.advanced ? { ...data3.advanced, deviceRotation: data3.quarters } : defaults();
+      cfg = { ...defaults(), ...data3.advanced, deviceRotation: data3.quarters };
       get("tuning").textContent = data3.tuningName + " \xB7 " + Number(data3.hz.toFixed(2)) + " Hz";
       const families2 = Object.entries(names).filter(([style]) => !["wilson", "compact"].includes(style) || data3.hasWilson);
       setOptions("style", [["current", "As on board \xB7 " + data3.quick.label], ...options3 ? families2 : []], cfg.style);
@@ -39820,7 +39814,7 @@ ${d.actual}`)
   }, onPlayed = () => {
   }, onTurn = () => false }) {
     const toggle = document.getElementById("hex-toggle"), check4 = document.getElementById("hex-check"), panel = document.getElementById("hex-board"), shell = document.getElementById("plot-shell"), area = shell.parentElement;
-    let on = false, open = false, beside = true, roomy = false, apart2 = false, level = true, quarters = null, height = null, brightness = 1;
+    let on = false, open = false, beside = true, roomy = false, apart2 = false, level = true, height = null, brightness = 1;
     let session = /* @__PURE__ */ new WeakMap();
     const kept = /* @__PURE__ */ new Map();
     try {
@@ -39875,38 +39869,27 @@ ${d.actual}`)
       }), el14("small", {}, "along the chain"));
     }
     const word = (text4) => el14("span", {}, text4);
-    const lower = button2([icon("M6 9l6 6 6-6"), word("Lower")], "Move the board one period lower", () => move2(-1)), higher = button2([icon("M6 15l6-6 6 6"), word("Higher")], "Move the board one period higher", () => move2(1));
+    const flipHorizontal = button2(
+      [icon("M12 3v18M9 6 3 12l6 6ZM15 6l6 6-6 6Z"), word("Flip H")],
+      "Flip horizontally",
+      () => flip("flipVertical")
+    );
+    const flipVertical = button2(
+      [icon("M3 12h18M6 9l6-6 6 6ZM6 15l6 6 6-6Z"), word("Flip V")],
+      "Flip vertically",
+      () => flip("flipHorizontal")
+    );
     const levels = button2([icon("M3 8h12M3 16h12M18 5v14M15 8l3-3 3 3"), word("Level")], "Turn the board so that each key is level with its line on the piano roll", () => {
       level = !level;
       remember();
       draw2();
       arrange(true);
     });
-    const turn2 = button2([icon("M19 12a7 7 0 1 1-2.500-5.400M17 3v4h-4"), word("Turn")], "Turn the board a quarter to the right", () => {
-      quarters = (quarter() + 1) % 4;
-      if (now.advanced) {
-        const cfg = now.advanced;
-        [cfg.flipHorizontal, cfg.flipVertical] = [cfg.flipVertical, cfg.flipHorizontal];
-        cfg.deviceRotation = quarters;
-      }
-      route = null;
-      draw2();
-      arrange();
-      tellBoard();
-    });
-    const fit = button2([icon("M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"), word("Fit")], "Fit the board to the notes, and the piano roll to the board", () => {
-      if (now.advanced) {
-        setRegister(fitHexRegister(now.tuning, { ...now.advanced, root: now.root }, pitches()));
-        return;
-      }
-      const shift = ease(now.layout);
-      if (now.song) keep2({ ...now.layout, shift }, "Fit the HexBoard to the notes");
-      else {
-        now.usual = { ...now.usual, shift };
-        lay();
-      }
-      arrange(true);
-    });
+    const fit = button2(
+      [icon("M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"), word("Fit")],
+      "Fit the board to the music",
+      fitMusic
+    );
     const dock = button2([icon("M3 5h18v14H3Z"), word("")], "Move the board", () => stand(beside ? "below" : "beside"));
     const plug = button2([icon("M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4"), word("Connect")], "Connect a HexBoard that is plugged in with a USB cable", () => void connect());
     plug.hidden = !navigator.requestMIDIAccess && matchMedia("(pointer:coarse)").matches;
@@ -39943,7 +39926,7 @@ ${d.actual}`)
       grip,
       el14("div", { class: "hex-choose" }, layouts, pick, edit),
       view,
-      el14("div", { class: "hex-controls" }, el14("div", { class: "hex-steps" }, ...steps.map((s) => s.group), along2, lamp), el14("div", { class: "hex-buttons" }, lower, higher, levels, turn2, fit, dock, plug)),
+      el14("div", { class: "hex-controls" }, el14("div", { class: "hex-steps" }, ...steps.map((s) => s.group), along2, lamp), el14("div", { class: "hex-buttons" }, flipHorizontal, flipVertical, fit, levels, dock, plug)),
       el14("div", { class: "hex-read" }, el14("div", { class: "hex-walk", role: "group", "aria-label": "Notes" }, back, ahead), el14("div", { class: "hex-tell" }, sum, said))
     );
     pick.onchange = () => {
@@ -39981,7 +39964,6 @@ ${d.actual}`)
         now.context = context3;
         return;
       }
-      if (!now || now.tuning?.size !== tuning?.size || now.tuning?.period !== tuning?.period) quarters = null;
       const usual = now?.tuning === tuning ? now.usual : void 0;
       now = { context: context3, ref, scale: scale2, hz: hz4, tuning, song, usual, problem: !ref ? "Add a tuning to see it on the board." : tuning ? "" : "This tuning has no period, so the board can\u2019t go past its last note." };
       if (tuning) {
@@ -39996,7 +39978,7 @@ ${d.actual}`)
     }
     const reach = (l) => bestHexShift(now.tuning, { root: now.root, ...l }, pitches());
     const played2 = () => host2.snapshot().realized.events.map((e) => ({ start: e.start, duration: e.duration, pitch: steady(e), voice: trackOf2(e.id) }));
-    const ease = (l) => easiestHexShift(now.tuning, { root: now.root, ...only(l) }, played2().filter((n2) => n2.pitch !== null), { quarters: quarters ?? (l.turned ?? now.layouts[0].turned ? 1 : 0) });
+    const ease = (l) => easiestHexShift(now.tuning, { root: now.root, ...only(l) }, played2().filter((n2) => n2.pitch !== null), { quarters: l.turned ?? now.layouts[0].turned ? 1 : 0 });
     function reaching() {
       const list3 = pitches(), of = (l) => {
         const b = createHexBoard(now.tuning, { root: now.root, ...only(l), shift: reach(l) });
@@ -40046,7 +40028,6 @@ ${d.actual}`)
       tellBoard();
     }
     function refreshLayout() {
-      quarters = null;
       lay();
       draw2();
       markNotes();
@@ -40058,12 +40039,40 @@ ${d.actual}`)
       refreshLayout();
       status2("Using " + name + " for this session. Choose a quick layout to return to the song.");
     }
-    function setRegister(register) {
-      if (Math.abs(register) > 8) return;
-      const saved = session.get(now.tuning), config = { ...saved.config, register };
-      if (!createHexLayout(now.tuning, { ...config, root: now.root }).keys.length) return;
-      saved.config = config;
+    function flip(axis) {
+      const saved = session.get(now.tuning);
+      const config = { ...saved?.config ?? { style: "current", current: { ...only(now.quick), shift: now.shift }, deviceRotation: quarter() } };
+      config[axis] = !config[axis];
+      const placement = now.board.wrapping;
+      if (placement) config.periodPlacement = flipHexPlacement(placement, config.deviceRotation, axis);
+      try {
+        const board = createHexLayout(now.tuning, { ...config, root: now.root });
+        if (!board.keys.length) {
+          status2("This flip leaves no keys in playing range.", true);
+          return;
+        }
+      } catch (error) {
+        status2(error.message, true);
+        return;
+      }
+      session.set(now.tuning, { config, name: saved?.name ?? now.quick.label, song: now.song });
       refreshLayout();
+    }
+    function fitMusic() {
+      const saved = session.get(now.tuning);
+      if (saved) {
+        const register = fitHexRegister(now.tuning, { ...saved.config, root: now.root }, pitches());
+        saved.config = { ...saved.config, register };
+        refreshLayout();
+        return;
+      }
+      const shift = ease(now.layout);
+      if (now.song) keep2({ ...now.layout, shift }, "Fit the HexBoard to the music");
+      else {
+        now.usual = { ...now.usual, shift };
+        refreshLayout();
+      }
+      arrange(true);
     }
     function keep2({ shift, ...own5 }, label2) {
       const refs = host2.snapshot().value.project.context.collection.references.map((r2) => r2.id), layout = { steps: now.tuning.size, ...only(own5), shift };
@@ -40087,19 +40096,9 @@ ${d.actual}`)
       const { right, upRight } = layout, own5 = only(layout);
       if (!right && !upRight || Math.max(Math.abs(right), Math.abs(upRight)) > HEX_LAYOUT_LIMITS.key) return;
       kept.set(now.key, own5);
-      quarters = null;
       remember();
       const known = now.layouts.find((l) => l.id !== "custom" && sameHexLayout(l, own5));
       keep2({ ...own5, shift: ease(layout) }, known ? "Change to " + known.label : "Change the HexBoard layout");
-    }
-    function move2(by) {
-      if (now.advanced) {
-        setRegister(now.advanced.register + by);
-        return;
-      }
-      const shift = now.shift + by * now.tuning.size, own5 = only(now.layout);
-      if (!createHexBoard(now.tuning, { root: now.root, ...own5, shift }).keys.length) return;
-      keep2({ ...own5, shift }, "Move the HexBoard " + (by < 0 ? "lower" : "higher"));
     }
     let route = null, wait = 0;
     function fingers() {
@@ -40128,7 +40127,7 @@ ${d.actual}`)
       const n2 = board.notes.reduce((a, b) => Math.abs(b.pitch - pitch) < Math.abs(a.pitch - pitch) ? b : a);
       return Math.abs(n2.pitch - pitch) <= board.tuning.period / board.tuning.size / 2 ? n2 : null;
     }
-    const canLevel = () => now?.board?.rise !== null, levelled = () => level && apart2 && canLevel(), quarter = () => now.advanced?.deviceRotation ?? quarters ?? (now.layout?.turned ? 1 : 0);
+    const canLevel = () => now?.board?.rise !== null, levelled = () => level && apart2 && canLevel(), quarter = () => now.advanced?.deviceRotation ?? (now.layout?.turned ? 1 : 0);
     const angleNow = () => {
       const { rise } = now.board;
       return levelled() ? Math.atan2(rise.y, rise.x) - Math.PI / 2 : quarter() * Math.PI / 2;
@@ -40150,7 +40149,8 @@ ${d.actual}`)
       panel.dataset.empty = String(!now?.board);
       levels.setAttribute("aria-pressed", String(level));
       levels.hidden = !apart2 || !canLevel();
-      turn2.hidden = levelled();
+      flipHorizontal.setAttribute("aria-pressed", String(!!now?.advanced?.flipVertical));
+      flipVertical.setAttribute("aria-pressed", String(!!now?.advanced?.flipHorizontal));
       dock.hidden = !roomy;
       dock.replaceChildren(icon(apart2 ? "M3 5h18v14H3ZM3 14.500h18" : "M3 5h18v14H3ZM11 5v14"), word(apart2 ? "Below" : "Beside"));
       {
@@ -43955,7 +43955,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("05ba07ac0d61223c2a3d25615e73410c98c29d3b", () => {
+    watchDeployment("eea4248ae4ea002971e0ba718b5723fe17e01d92", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || !$21("reference-editor").hidden || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
