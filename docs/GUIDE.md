@@ -17,12 +17,10 @@ The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**.
 Everything below works the same on a narrow screen. Only the places differ.
 
 - The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
-- Tap a tuning to choose another, or the **+** beside it to add one. The kinds are on the left, and the notes of one are drawn beside them. **Equal** has the steps around a circle: tap the number to type one, and set the period below, as a ratio or in cents. **Just** has a lattice, with 3 across and 5 up: tap a ratio to take it out, or a hollow one to add it. **MOS** has a horogram: tap a ring, or use − and + beside it, and set the generator with the slider. **Tempered** has a circle with the chain of generators, and − and + go through the sizes that are a MOS.
-- Looking at another kind changes nothing. What you tap does, and you hear it: the song from its start, or the scale and a chord for an added tuning. Notes on the old lines go to the nearest new ones, while the tuning's lock is on. The next tap takes the place of the last until you tap **Done**, so one undo goes back to where you began. **More** has the root note, and a card with the rest.
+- Tap a tuning, or the **+** beside it, and its [panel](#tuning) lies over the notes. Tap anywhere else to close it.
 - Tap the tempo or the track you are on, and a card opens beside it with what is changed most. Each choice works at once. Hold − or + to run on. Tap anywhere else to close the card.
 - **Sound** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
-- **Notes move with the tuning** on a tuning's card says what notes tied to it do when it changes: go along, or keep their pitch.
-- The last lines of a card open everything there is: **Tuning**, **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each.
+- The last lines of a card open everything there is: **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each. Its **Tuning** tab opens the tuning's panel.
 - Tap a rhythm, or the **+** beside it, to work with all of them together. **Rows** lays them out over the same stretch of time, and **Wheel** gives each a ring that is its bar; it remembers which you like. **+ Add** fits any number evenly into the first rhythm's bar, such as 3 against 4. **Hear** plays them round and round, each at its own pitch, while you change them.
 - In either one, tap a step to accent it, silence it or play it again. **Hits** spreads that many evenly over the steps: 3 over 8 is 3+3+2. **Same bar** keeps a rhythm to the first one's bar, whatever its length, and **Own bar** lets it drift, like 5/4 beside 4/4. The arrows, or a finger around its ring, start it earlier or later. **More settings** has the subdivision and the way to the whole Rhythm panel.
 - **Note** does it all by hand. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Rest your finger on a note for a moment and it goes right along with the finger, or a new one does beside the notes. The upper right corner then shows what is under your finger larger: the steps with their names and cents, and the bar with its beats. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.
@@ -54,18 +52,28 @@ A track has its own tuning, root, rhythm and instrument. While you work on it, t
 
 ## Tuning
 
-The tunings are in a row above the notes. Each has a name, which opens its settings, an eye that shows or hides its lines, and a lock that snaps notes to them. **+** adds one. **T** opens the Tuning panel too.
+The tunings are in a row above the notes. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. **+** adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
+
+The kinds are on the left, and the notes of one are drawn beside them:
+
+- **Equal** has the steps around a circle: tap the number to type one, and set the period below, as a ratio or in cents.
+- **Just** has a lattice, with 3 across and 5 up: tap a ratio to take it out, or a hollow one to add it.
+- **MOS** has a horogram: tap a ring, or use − and + beside it, and set the generator with the slider.
+- **Tempered** has a circle with the chain of generators, and − and + go through the sizes that are a MOS. *Miracle* also has buttons for its scales: 10 or 11 notes, Blackjack, Canasta and StudLoco.
+
+Looking at another kind changes nothing. What you tap does, and you hear it: the song from its start, or the scale and a chord for an added tuning. Notes on the old lines go to the nearest new ones, while the tuning's lock is on. The next tap takes the place of the last until you tap **Done**, so one undo goes back to where you began.
 
 Beside the notes, each line is named by its step. Where two tunings meet and there is no room for both names, `0\31+1` means one more.
 
-- **Root:** a note name and octave, or Hz.
-- **Period:** octave, tritave, fifth, or any exact interval such as `5/2` or `2^(19/12)`.
-- **Tuning:** equal divisions, just intonation from a preset or your own ratios, or a temperament from a generator such as `5^(1/4)`. *Miracle* also has a choice of its scales: 10 or 11 notes, Blackjack, Canasta and StudLoco.
-- **Scale:** moment-of-symmetry patterns and their modes, common 12-note scales, or tap degrees on and off.
+**More** has the rest:
 
-Every change is one step to undo. If notes are bound to a degree that would move, the panel asks whether they move with the tuning or keep their pitch.
-
-**Tunings and colours** sets the colour, opacity and line style of each tuning, and adds more tunings on the same root. **Scale analysis & tuning files** analyses a scale, makes tonality diamonds, maps scales through 47 temperaments, and writes Scala (`.scl`, `.kbm`), AnaMark (`.tun`) and MIDI tuning (`.syx`) files. **Tonal references** is the full list behind the panel, with several independent roots.
+- **Root note**, **Octave** and **Hz.** Tunings that you add share the root of the first one, and move with it.
+- **Exact values:** your own ratios and period for a just tuning, with a few more sets such as Bohlen–Pierce, and the generator, such as `5^(1/4)`, the number of notes and how many are below the root for a tempered one.
+- **Notes move with the tuning** says what notes tied to it do when you change something here: go along, or keep their pitch.
+- **Scale**, for the first tuning: moment-of-symmetry patterns and their modes, common 12-note scales, or tap degrees on and off.
+- **Colour and lines:** its colour, opacity and line style. **Remove tuning** leaves the notes where they are.
+- **Scale analysis & tuning files** analyses a scale, makes tonality diamonds, maps scales through 47 temperaments, and writes Scala (`.scl`, `.kbm`), AnaMark (`.tun`) and MIDI tuning (`.syx`) files.
+- **Tonal references** is the full list behind the panel, with several independent roots.
 
 A degree can have a name, from a link or from the member list in **Tonal references**. Names stand beside the roll instead of step numbers, and beside each note on that degree. They are saved with the project, and go when you choose another tuning. The font `Secor Signs` supplies the Sagittal signs for 72-EDO and George Secor's signs of 1975 ([licence](../src/SECOR-SIGNS-OFL.txt)).
 
@@ -120,7 +128,7 @@ Press **Layout & export** (the sliders beside the layout name). Expand **Advance
 
 ### Chords
 
-**Chords**, beside **HexBoard**, has every chord of Miracle in which any two notes are an interval of the 15-odd limit without 13: 1,250, of which 939 are in Blackjack. It opens with the HexBoard when you choose Miracle, and is there for scales of Miracle that keep to its names of intervals.
+**Chords**, beside **HexBoard**, has every chord of Miracle in which any two notes are an interval of the 15-odd limit without 13: 1,250, of which 939 are in Blackjack. It opens with the HexBoard when you have chosen Miracle and tap **Done**, and is there for scales of Miracle that keep to its names of intervals.
 
 - **From the list to the board.** Click a chord, and you hear it and see its keys. In a piece that you open, the board shows its notes until you do, and **Previous**, **Next** or the knob go back to them. It opens under its row: **Root** goes through the notes of the scale that it can stand on, each picture is another shape of it, and **Place** is where on the board that shape lies.
 - **From the board to the list.** Press keys, on the screen or on a real HexBoard, and the list has the chords with those notes. On the screen they stay lit: press a key again to let go of it, or **Clear keys** for all. A real one goes back to what it showed. Notes that you select on the roll find their chord too.

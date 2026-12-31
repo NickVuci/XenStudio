@@ -1,10 +1,12 @@
 /* eslint-env browser */
-// Choosing a tuning on a phone: equal, just, MOS or tempered on the left, and beside it a picture of the notes with what
-// can be changed. A tap changes the tuning, or adds one, and is heard at once; the next tap takes its place until the panel
-// closes. The pictures follow Nick's EDO, JI, MOS and temperament explorers. The cards and the Tuning panel have the rest.
+// Choosing a tuning: equal, just, MOS or tempered on the left, and beside it a picture of the notes with what can be
+// changed. A tap changes the tuning, or adds one, and is heard at once; the next tap takes its place until the panel
+// closes. The pictures follow Nick's EDO, JI, MOS and temperament explorers. More has the root, exact values, the scale, the
+// colour, files and the full list of references (#tuning-more). In a wide window the panel stands beside the notes and stays
+// open while they are edited. Otherwise it lies over them, and a tap elsewhere closes it.
 import {
  RATIO_SETS,TEMPERAMENT_PRESETS,RAIL_TUNING,MAX_RAIL_NOTES,ratioLattice,toggleRatio,horogram,chainCents,temperamentSizes,
- generatorNear,presetMappingKey,namedScale,centsOf,parsePeriod,tonalStyleKeys,tonalStyleKey,readTracks,trackOf
+ JI_PRESETS,NOTE_NAMES,noteToHz,nearestNote,generatorNear,presetMappingKey,namedScale,centsOf,parsePeriod,tonalStyleKeys,tonalStyleKey,readTracks,trackOf
 } from 'xencore/project';
 import {describeSystem,planNewSystem,planSystem} from './guide-editor.mjs';
 
@@ -12,11 +14,12 @@ const $=id=>document.getElementById(id);
 const el=(tag,name,text,attrs={})=>{const n=document.createElement(tag);if(name)n.className=name;if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const svg=(tag,attrs={})=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const GROUP='tuning-panel',COMMON=[5,7,10,12,13,15,17,19,22,24,27,31,41,53,72],PERIODS=['2/1','3/1','3/2'],LEAST=20;
+const wide=globalThis.matchMedia?.('(min-width:1001px)');
 const NAMES={'meantone-quarter':'Meantone ¼','meantone-third':'Meantone ⅓'},nameOf=preset=>NAMES[preset.id]??preset.label.split(' · ')[0];
 const size=text=>centsOf(parsePeriod(text)),inCents=c=>'2^('+Math.round(c*10)+'/12000)',tenth=c=>Math.round(c*10)/10;
 
-export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,replay,openCard,openMore,closeSheet,status,onChange}){
- let panel=null,target=null,adding=false,added=null,tried=null,busy=false,kind='equal';
+export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,replay,closeSheet,status,onChange,onClose}){
+ let panel=null,target=null,adding=false,added=null,tried=null,busy=false,kind='equal',more=false,follow=true;
  // What each kind was last set to. The tuning that the panel opens on is read into it.
  const set={equal:{n:12,period:'2/1'},just:{ratios:RATIO_SETS[0].ratios,period:'2/1'},mos:{generator:generatorNear(697,'2/1'),count:7,down:0,period:'2/1'},temperament:{id:TEMPERAMENT_PRESETS[0].id,count:TEMPERAMENT_PRESETS[0].count}};
  const project=()=>host.snapshot().value.project,references=()=>project().context?.collection.references??[],reference=id=>references().find(r=>r.id===id)??null;
@@ -91,6 +94,51 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
   }catch(e){status(e.message,true);}
   busy=false;paint();onChange();
  }
+
+ // ---- Under More ------------------------------------------------------------------
+ /** The tuning that More is about: the open one, or the one that was just added. */
+ const subject=()=>adding?added:target;
+ /** Change some of its values and leave the others. */
+ function amend(patch){
+  const id=subject();busy=true;tried=null;settle();
+  try{
+   const mode=follow?'follow':'preserve';
+   if(id!==RAIL_TUNING)commit(planSystem(project(),reference(id),patch,mode).plan,id,true);
+   else if(patch.rootHz)tuning.change(patch,mode);
+   else{const now=describeSystem(reference(id));tuning.change({tuning:{...now,...patch},label:'Change tuning'},mode);}
+   if(!patch.rootHz)read(reference(id));
+  }catch(e){status(e.message,true);}
+  busy=false;paint();onChange();
+ }
+ /** A tuning that was just added and then worked with is there to stay: from here the panel changes it and adds no other. */
+ function settle(){if(adding&&reference(added)){target=added;adding=false;added=null;panel.setAttribute('aria-label','Tuning');$('add-tuning').removeAttribute('data-card');}}
+ function own(){
+  const id=subject(),ref=reference(id),now=describeSystem(ref);if(!ref)return [];
+  if(!now)return [el('p','note','This tuning has a list of its own. Tonal references, below, has its notes and its root.')];
+  const row=(label,...parts)=>{const r=el('div','row');r.append(el('span','',label),...parts);return r;};
+  const step=(label,shown,by)=>{const s=el('div','step');s.append(button('−',label+' down',()=>by(-1)),el('output','',shown),button('+',label+' up',()=>by(1)));return s;};
+  const {bindings}=project().context,rootId=bindings.find(b=>b.referenceId===id).rootId,shared=id!==RAIL_TUNING&&bindings.filter(b=>b.rootId===rootId).length>1;
+  const hz=ref.rootHz,{note,octave}=nearestNote(hz),rows=[];
+  if(shared)rows.push(row('Root, shared with another tuning',el('output','',NOTE_NAMES[note]+octave+' · '+Number(hz.toFixed(2))+' Hz')));
+  else{
+   const toNote=n=>amend({rootHz:noteToHz(((n%12)+12)%12,Math.floor(n/12))});
+   rows.push(row('Root note',step('Root note',NOTE_NAMES[note],by=>toNote(note+12*octave+by))),row('Octave',step('Root octave',String(octave),by=>amend({rootHz:hz*2**by}))),
+    row('Hz',field(String(Number(hz.toFixed(3))),'Root frequency in Hz',text=>{const n=Number(text);if(!(n>=15&&n<=16000))throw Error('Root must be between 15 and 16000 Hz.');amend({rootHz:n});},{inputmode:'decimal'})));
+  }
+  const exact=(label,name,values)=>row(label,field(String(now[name]??''),label,text=>{if(text&&text!==String(now[name]))amend(values(text));}));
+  const whole=(name,least)=>text=>{const n=Number(text);if(!Number.isInteger(n)||n<least||n>MAX_RAIL_NOTES)throw Error('Enter a whole number from '+least+' to '+MAX_RAIL_NOTES+'.');return {[name]:n,preset:'custom'};};
+  if(now.family==='just'){
+   const list=el('select','',null,{'aria-label':'Set of ratios'}),known=JI_PRESETS.find(p=>p.id===now.preset);
+   list.append(...(known?[]:[new Option('Your own','')]),...JI_PRESETS.map(p=>new Option(p.label,p.id)));list.value=known?.id??'';
+   list.onchange=()=>{const p=JI_PRESETS.find(p=>p.id===list.value);if(p)amend({ratios:p.ratios,period:p.period??'2/1',preset:p.id});};
+   rows.push(row('Set',list),exact('Ratios','ratios',ratios=>({ratios,preset:'custom'})),exact('Period','period',period=>{parsePeriod(period);return {period};}));
+  }
+  if(now.family==='temperament')rows.push(exact('Exact generator','generator',generator=>({generator,mappingKey:'',preset:'custom'})),
+   exact('Notes','count',whole('count',1)),exact('Below the root','down',whole('down',0)),exact('Period','period',period=>{parsePeriod(period);return {period,mappingKey:'',preset:'custom'};}));
+  const move=el('button','switch','Notes move with the tuning',{type:'button',role:'switch','aria-checked':String(follow)});move.onclick=()=>{follow=!follow;paint();};rows.push(move);
+  return rows;
+ }
+ const store=()=>{if($('tuning-more').parentElement!==$('tuning-store'))$('tuning-store').append($('tuning-more'));};
 
  // ---- Hearing it ----------------------------------------------------------------
  let heard=0;
@@ -203,50 +251,61 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
  };
  const KINDS=[['equal','Equal'],['just','Just'],['mos','MOS'],['temperament','Tempered']];
  function paint(){
-  const typing=document.activeElement;if(!panel||panel.contains(typing)&&typing.type==='text')return;
-  const label=n=>n.getAttribute('aria-label')??n.textContent,key=panel.contains(typing)?label(typing):null,old=panel.querySelector('.side'),scroll=old?.dataset.kind===kind?old.scrollTop:0;
-  const rail=el('div','rail'),tabs=el('div','kinds',null,{role:'tablist','aria-label':'Kinds of tuning'}),side=el('div','side',null,{'data-kind':kind});
-  for(const [id,text] of KINDS){const b=el('button','',text,{type:'button',role:'tab','aria-selected':String(id===kind)});b.onclick=()=>{kind=id;paint();};tabs.append(b);}
-  const more=button('More',adding?'More kinds of tuning':'Root note and more',()=>{const id=adding?null:target;close();if(id)openCard(id);else openMore();}),done=button('Done','Done',close);done.className='done';
-  rail.append(tabs,more,done);side.append(...SIDES[kind]());panel.replaceChildren(rail,side);side.scrollTop=scroll;
+  const typing=document.activeElement,box=$('tuning-more');if(!panel||panel.contains(typing)&&!box.contains(typing)&&typing.type==='text')return;
+  const shown=more?'more':kind,label=n=>n.getAttribute('aria-label')??n.textContent,key=panel.contains(typing)&&!box.contains(typing)?label(typing):null,old=panel.querySelector('.side'),scroll=old?.dataset.kind===shown?old.scrollTop:0;
+  const rail=el('div','rail'),tabs=el('div','kinds',null,{role:'tablist','aria-label':'Kinds of tuning'}),side=el('div','side',null,{'data-kind':shown});
+  for(const [id,text] of KINDS){const b=el('button','',text,{type:'button',role:'tab','aria-selected':String(!more&&id===kind)});b.onclick=()=>{kind=id;more=false;paint();};tabs.append(b);}
+  const rest=button('More','Root, scale and more',()=>{more=true;paint();},more),done=button('Done','Done',close);done.className='done';rail.append(tabs,rest,done);
+  if(more){
+   const id=subject();box.dataset.main=String(id===RAIL_TUNING);box.dataset.any=String(!!id);
+   // What is already there stays, with whatever is open or being filled in.
+   if(old?.dataset.kind==='more'){old.querySelector('.own').replaceChildren(...own());panel.querySelector('.rail').replaceWith(rail);}
+   else{const mine=el('div','own');mine.append(...own());side.append(mine,box);panel.replaceChildren(rail,side);}
+  }else{store();side.append(...SIDES[kind]());panel.replaceChildren(rail,side);side.scrollTop=scroll;}
   for(const chip of $('pitch-list').children)chip.toggleAttribute('data-card',!adding&&chip.dataset.id===target);
   if(key)[...panel.querySelectorAll('button,input')].find(n=>label(n)===key)?.focus({preventScroll:true});
  }
+ const docked=()=>!!wide?.matches;
  function place(){
+  const home=docked()?document.querySelector('.canvas-layout'):document.querySelector('main');if(panel.parentElement!==home)home.append(panel);
+  panel.toggleAttribute('data-docked',docked());panel.style.top=panel.style.height='';if(docked())return;
   const top=$('pitch-list').getBoundingClientRect().bottom+2,room=document.querySelector('.roll-controls').getBoundingClientRect().top-top-6;
   panel.style.top=top+'px';panel.style.height=(room>540?468:room)+'px';
  }
- function open(id){
-  closeSheet();target=id;adding=!id;added=null;tried=null;if(id)read(reference(id));
-  panel=el('section',null,null,{id:'tuning-panel',role:'dialog','aria-label':id?'Tuning':'Add tuning'});document.querySelector('main').append(panel);
-  $('add-tuning').toggleAttribute('data-card',adding);place();paint();onChange();
+ /** Whether the pictures can show this tuning. What they can't has only More, until another is chosen. */
+ const adjustable=id=>{const now=describeSystem(reference(id));return !!now&&!!reference(id).period&&now.family!=='division';};
+ function open(id,{focus=false}={}){
+  if(!focus||!docked())closeSheet();   // T leaves the rhythm panel open where there is room for both
+  target=id;adding=!id;added=null;tried=null;more=false;follow=true;if(id){read(reference(id));more=!adjustable(id);}
+  panel=el('section',null,null,{id:'tuning-panel',role:'dialog','aria-label':id?'Tuning':'Add tuning'});
+  $('add-tuning').toggleAttribute('data-card',adding);place();paint();onChange();if(focus)panel.querySelector('[aria-selected=true],.rail [aria-pressed=true]')?.focus({preventScroll:true});
  }
  function close(){
-  if(!panel)return;heard++;sound.audio.cancelGroup(GROUP);panel.remove();panel=null;tried=null;added=null;target=null;adding=false;for(const n of [$('add-tuning'),...$('pitch-list').children])n.removeAttribute('data-card');onChange();
+  if(!panel)return;const focused=panel.contains(document.activeElement);store();tuning.cancel();heard++;sound.audio.cancelGroup(GROUP);panel.remove();panel=null;tried=null;added=null;target=null;adding=false;for(const n of [$('add-tuning'),...$('pitch-list').children])n.removeAttribute('data-card');onChange();onClose();
+  if(focused)$('canvas').focus({preventScroll:true});
  }
  // A tap elsewhere closes it, and on the notes that is all it does.
  const spent=new Set(),swallow=e=>{e.stopImmediatePropagation();e.preventDefault();};
  document.addEventListener('pointerdown',e=>{
   if(spent.size){spent.add(e.pointerId);swallow(e);return;}
-  if(!panel||panel.contains(e.target)||e.target.closest('.roll-controls,#play-options,#pitch-list,#add-tuning'))return;
+  if(!panel||docked()||panel.contains(e.target)||e.target.closest('.roll-controls,#play-options,#pitch-list,#add-tuning'))return;
   if(e.target.closest('#canvas')){spent.add(e.pointerId);swallow(e);}
   close();
  },true);
  for(const type of ['pointermove','pointerup','pointercancel'])document.addEventListener(type,e=>{if(!spent.has(e.pointerId))return;swallow(e);if(type!=='pointermove')spent.delete(e.pointerId);},true);
- document.addEventListener('keydown',e=>{if(panel&&e.key==='Escape'){swallow(e);close();}},true);
+ document.addEventListener('keydown',e=>{if(panel&&e.key==='Escape'&&(!docked()||panel.contains(e.target)&&!e.target.closest('#tonal-panel'))){swallow(e);close();}},true);
  addEventListener('resize',()=>{if(panel)place();});
  return Object.freeze({
-  /** Open it for this tuning, or close it. False when it can't show one like this. */
-  toggle(id){
-   const same=panel&&!adding&&target===id;close();if(same)return true;
-   const now=describeSystem(reference(id));if(!now||!reference(id).period||now.family==='division')return false;
-   open(id);return true;
-  },
+  /** Open it for this tuning, or close it. */
+  toggle(id){const same=panel&&!adding&&target===id;close();if(!same)open(id);},
+  /** Open it for the first tuning, or to add one, or close it. */
+  toggleFirst(){if(panel){close();return;}open(tonalStyleKeys(project().context)[0]??null,{focus:true});},
   add(){const same=panel&&adding;close();if(!same)open(null);},
-  close,shows:()=>panel?target:null,
+  close,shows:()=>panel?target:null,isOpen:()=>!!panel,subject:()=>panel?subject():null,docked,
   /** After an edit or undo from elsewhere, show what the tuning is now. */
   sync(){
    if(!panel||busy)return;
+   if(adding&&added){if(!reference(added)){added=null;more=false;}else if(tried?.revision!==host.snapshot().revision)settle();}
    if(target&&!reference(target)){close();return;}
    if(target&&!isSet())read(reference(target));paint();
   }

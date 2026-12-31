@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {pickTuning} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 import {plugIn} from './support/hexboard.mjs';
 
@@ -147,10 +148,7 @@ export async function verifyHexEditor(browser,url){
   assert.equal(String(fittedExport.tuningBundle.layouts[0].centerButton),await field('center').inputValue());
   await q('#hx-close').click();
   await q('#new-project').click();
-  await q('#add-tuning').click();
-  await q('#new-pitch [data-family=temperament]').click();
-  await q('#reference-editor [name=preset]').selectOption('miracle');
-  await q('#reference-editor .instrument-primary').click();
+  await pickTuning(page,'Tempered','Miracle',{add:true,done:true});
   await q('.hex-pick').locator('option[value=wilson]').waitFor({state:'attached'});
   await q('.hex-pick').selectOption('wilson');
   const wilson=await live();

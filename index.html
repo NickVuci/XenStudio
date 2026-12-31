@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./src/style.css">
   <link rel="stylesheet" href="./src/fonts.css">
   <link rel="stylesheet" href="./src/phone.css">
+  <link rel="stylesheet" href="./src/tuning-panel.css">
   <link rel="stylesheet" href="./src/hex-board.css">
   <link rel="stylesheet" href="./src/chord-book.css">
   <link rel="stylesheet" href="./src/practice.css">
@@ -151,7 +152,7 @@
           <details id="recovery-menu" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6ZM9 12l2 2 4-4"/></svg><span>Recovery</span></summary><div class="menu-body"><div class="recovery-panel"><p id="recovery-message"></p>
               <label id="recovery-source-label" hidden>Recovery copy <select id="recovery-source"></select></label><button id="restore-recovery" type="button" hidden>Restore working copy</button><button id="discard-recovery" type="button" hidden>Discard recovery</button><button id="export-recovery-raw" type="button" hidden>Export captured raw records</button><button id="reopen-recovery" type="button" hidden>Reconnect recovery</button>
             </div></div></details>
-          <details id="shortcuts" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></summary><div class="menu-body"><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning panel</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>HexBoard</dt><dd>B</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></div></details>
+          <details id="shortcuts" class="menu-set"><summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3ZM7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span>Shortcuts</span></summary><div class="menu-body"><div class="shortcut-panel"><dl><dt>Play / Pause</dt><dd>Space</dd><dt>Loop project</dt><dd>L</dd><dt>Select this track / all tracks</dt><dd>Ctrl or Cmd+A / Shift+A</dd><dt>Copy / Paste at playhead / Duplicate</dt><dd>Ctrl or Cmd+C / V / D</dd><dt>Stop / beginning</dt><dd>Home</dd><dt>Note / Curve / Select / Erase / Pan</dt><dd>N / C / V / E / H</dd><dt>Extend selection</dt><dd>Tap notes or drag a box on touch. Hold Shift with a mouse.</dd><dt>Select all / delete</dt><dd>Ctrl or Cmd+A / Delete</dd><dt>Undo / redo</dt><dd>Ctrl or Cmd+Z / Shift+Z</dd><dt>Fit all / focus canvas</dt><dd>F / Shift+F</dd><dt>Tuning</dt><dd>T</dd><dt>Rhythm panel</dt><dd>R</dd><dt>HexBoard</dt><dd>B</dd><dt>Pan / zoom</dt><dd>Arrow keys / Ctrl or Cmd+wheel</dd><dt>Touch navigation</dt><dd>Slide two fingers to pan or pinch to zoom in any tool, including Focus.</dd><dt>Apply / cancel numeric edits</dt><dd>Enter / Escape</dd></dl></div></div></details>
           <a class="app-link mc" href="https://generalizedtonnetz.nickvuci.com/" target="_blank" rel="noopener" aria-label="Open Generalized Tonnetz in a new tab" title="Generalized Tonnetz (new tab)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 4 18h16ZM12 4v14M8 11h8"/></svg><span class="wide">Generalized Tonnetz</span><span class="short">Tonnetz</span></a>
           <div id="evaluation-links" class="evaluation-links" aria-label="Evaluation tools" hidden>
       <a id="open-test-mode" target="_blank" rel="noopener">Test Mode</a>
@@ -268,55 +269,19 @@
           <button type="button" aria-label="Zoom pitch out" id="axis-minus">−</button></div>
           <div class="systems-group" id="pitch-stack">
               <div id="pitch-list"></div>
-              <button id="add-tuning" type="button" popovertarget="new-pitch" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+              <button id="add-tuning" type="button" aria-haspopup="dialog" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <small id="pitch-density" hidden>Zoom in for guides</small>
               <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
               <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
               <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
               <span id="tuning-rail-summary" hidden></span>
             </div>
-          <aside id="tuning-rail" class="tuning-rail" aria-label="Tuning and scale" data-expanded="false">
-            <div id="tuning-rail-panel" class="tuning-rail-panel" hidden>
-              <div class="rail-head"><h2>Tuning</h2><strong id="extra-headline" hidden></strong><span id="rail-headline" class="subtle"></span><button id="tuning-rail-close" type="button" aria-label="Collapse tuning panel" title="Collapse · T or Escape">‹</button></div>
-              <form id="reference-editor" hidden></form><section id="rail-dependencies" class="rail-dependencies" hidden aria-label="Bound notes">
+          <!-- What a tuning has besides its notes. The tuning panel (tuning-panel.mjs) shows this under More. -->
+          <div id="tuning-store" hidden>
+            <div id="tuning-more">
+              <section id="rail-dependencies" class="rail-dependencies" hidden aria-label="Bound notes">
                 <p id="rail-dependency-text"></p>
                 <div class="rail-row"><button id="rail-dep-follow" type="button">Move with tuning</button><button id="rail-dep-preserve" type="button">Keep pitch</button><button id="rail-dep-cancel" type="button">Cancel</button></div>
-              </section>
-              <section class="rail-section" aria-labelledby="rail-root-title">
-                <h3 id="rail-root-title">Root</h3>
-                <div class="rail-row rail-root-row">
-                  <select id="rail-root-note" aria-label="Root note name"></select>
-                  <input id="rail-root-octave" type="number" min="0" max="9" step="1" aria-label="Root octave">
-                  <input id="rail-root-hz" type="number" min="15" max="16000" step="any" aria-label="Root frequency in Hz"><span class="rail-unit">Hz</span>
-                </div>
-                <div class="rail-row"><button id="rail-root-down" type="button" title="Root down one octave">÷2</button><button id="rail-root-up" type="button" title="Root up one octave">×2</button><span id="rail-root-readout" class="rail-hint"></span></div>
-              </section>
-              <section class="rail-section" aria-labelledby="rail-period-title">
-                <h3 id="rail-period-title">Period</h3>
-                <div id="rail-period-choices" class="rail-segmented" role="radiogroup"></div>
-                <input id="rail-period-custom" type="text" placeholder="Exact ratio, e.g. 5/2" aria-label="Custom period ratio" spellcheck="false" hidden>
-                <p id="rail-period-readout" class="rail-hint"></p>
-              </section>
-              <section class="rail-section" aria-labelledby="rail-tuning-title">
-                <h3 id="rail-tuning-title">Tuning</h3>
-                <div id="rail-family" class="rail-segmented" role="radiogroup"></div>
-                <div data-rail-family="off" class="rail-family-body"><p class="rail-hint">Notes are free pitch. Choose a tuning type to add guide lines and snapping.</p></div>
-                <div data-rail-family="equal" class="rail-family-body" hidden>
-                  <div class="rail-row rail-stepper"><button id="rail-div-down" type="button" aria-label="One fewer division">−</button><input id="rail-divisions" type="number" min="1" max="512" step="1" aria-label="Equal divisions of the period"><button id="rail-div-up" type="button" aria-label="One more division">+</button><span class="rail-unit">steps</span></div>
-                  <div id="rail-edo-chips" class="rail-chips" role="group" aria-label="Common equal divisions"></div>
-                  <p id="rail-edo-name" class="rail-hint"></p>
-                </div>
-                <div data-rail-family="just" class="rail-family-body" hidden>
-                  <label>Preset <select id="rail-ji-preset"></select></label>
-                  <label>Ratios <textarea id="rail-ji-ratios" rows="3" spellcheck="false" maxlength="32768"></textarea></label>
-                  <div class="rail-row"><button id="rail-ji-apply" type="button">Apply ratios</button><span class="rail-hint">Reduced into the period</span></div>
-                </div>
-                <div data-rail-family="temperament" class="rail-family-body" hidden>
-                  <label>Preset <select id="rail-temp-preset"></select></label>
-                  <label id="rail-temp-scale-row" hidden>Scale <select id="rail-temp-scale"></select></label>
-                  <label>Generator <span class="rail-row"><input id="rail-generator" type="text" spellcheck="false" aria-describedby="rail-generator-cents"><span id="rail-generator-cents" class="rail-hint"></span></span></label>
-                  <div class="rail-row"><label>Notes <input id="rail-temp-count" type="number" min="1" max="512" step="1"></label><label>Below root <input id="rail-temp-down" type="number" min="0" max="511" step="1"></label></div>
-                </div>
               </section>
               <section id="rail-scale-section" class="rail-section" aria-labelledby="rail-scale-title" hidden>
                 <h3 id="rail-scale-title">Scale <span id="rail-scale-size" class="rail-hint"></span></h3>
@@ -324,20 +289,13 @@
                 <label id="rail-mode-label" hidden>Mode <select id="rail-mode"></select></label>
                 <div id="rail-degrees" class="rail-degrees" role="group" aria-label="Scale degrees: click to add or remove"></div>
               </section>
-              <section id="rail-extra-section" class="rail-section guides-panel" aria-labelledby="rail-extra-title">
-                <h3 id="rail-extra-title">Tunings and colours</h3>
+              <section id="rail-look" class="rail-section" aria-labelledby="rail-look-title">
+                <h3 id="rail-look-title">Colour and lines</h3>
                 <div id="guides-tonal" class="guide-list"></div>
-                <form id="rail-extra-add" class="rail-row rail-extra-add" aria-label="Add another tuning">
-                  <select id="rail-extra-kind" aria-label="Kind of tuning to add"><option value="equal">EDO</option><option value="just">Just</option></select>
-                  <input id="rail-extra-value" value="22" autocomplete="off" spellcheck="false" aria-label="Number of equal divisions">
-                  <button type="submit">Add</button>
-                </form>
-                <p id="guides-message" class="rhythm-message" role="status" aria-live="polite"></p>
                 <span id="guide-info" class="subtle" aria-live="polite"></span>
               </section>
-              <label class="rail-snap"><input id="rail-snap" type="checkbox"> Snap notes to <span id="rail-snap-target">tuning</span></label>
+              <p id="guides-message" class="rail-message" role="status" aria-live="polite"></p>
               <p id="rail-message" class="rail-message" role="status"></p>
-              <p class="rail-foot"><span id="rail-others" class="rail-hint"></span></p>
               <details class="rail-advanced" id="math-tools">
                 <summary>Scale analysis &amp; tuning files</summary>
                 <section class="rail-section">
@@ -361,7 +319,7 @@
                   <output id="math-result" role="status"></output>
                 </section>
               </details>
-          <details class="rail-advanced tonal-panel" id="tonal-panel">
+              <details class="rail-advanced tonal-panel" id="tonal-panel">
             <summary>Tonal references</summary>
             <p id="tonal-state" class="subtle"></p>
             <label>Pitch snap source <select id="tonal-snap-source"><option value="off">Off</option><option value="tonal">Tonal</option></select></label>
@@ -416,7 +374,7 @@ fifth 3/2</textarea></label>
             <p id="tonal-error" role="status" class="subtle"></p>
           </details>
             </div>
-          </aside>
+          </div>
           <div id="plot-shell" class="plot-shell"><div class="viewport-apply" role="group" aria-label="Unapplied range edits" hidden><button id="apply-view" type="submit" form="viewport-form">Apply bounds</button><button id="reset-view" type="button">Cancel</button></div>
             <div id="canvas" aria-label="Continuous pitch-time canvas"></div>
             <label class="axis-bound pitch-bound high"><input id="view-high" form="viewport-form" type="number" step="any" required min="15" max="16000" aria-label="Highest visible frequency (Hz)" autocomplete="off"></label>
@@ -560,7 +518,7 @@ fifth 3/2</textarea></label>
                 <h3 id="rhythm-editing-title">Editing</h3>
                 <label class="rhythm-editing-row">New events <select id="rhythm-new-anchor" aria-describedby="rhythm-new-anchor-help"><option value="seconds">Seconds</option><option value="beats">Beats</option></select></label>
                 <p id="rhythm-new-anchor-help" class="subtle"></p>
-                <p id="rhythm-snap-state" class="subtle" role="status" data-help="Time snap (Snap time above, each lane’s Snap) and pitch snap (the Tuning panel) are independent: either, both or neither can be on."></p>
+                <p id="rhythm-snap-state" class="subtle" role="status" data-help="Time snap (Snap time above, each lane’s Snap) and pitch snap (the lock beside a tuning) are independent: either, both or neither can be on."></p>
                 <h4>Selection</h4>
                 <p id="rhythm-anchor-state" class="rhythm-anchor-state" role="status"></p>
                 <div class="rhythm-action"><button id="rhythm-beats" type="button" aria-describedby="rhythm-beats-note">Anchor to beats</button><p id="rhythm-beats-note" class="subtle"></p></div>
@@ -584,20 +542,6 @@ fifth 3/2</textarea></label>
           </section>
         </div>
       </section>
-    </div>
-    <div popover id="new-pitch" class="new-system">
-      <strong>Add tuning</strong>
-      <div class="families">
-        <button data-family="equal">Equal division</button>
-        <button data-family="just">Just intonation</button>
-        <button data-family="mos">MOS scale</button>
-        <button data-family="temperament">Temperament</button>
-      </div>
-
-      <div><button data-div="12">12edo</button><button data-div="22">22edo</button><button data-div="31">31edo</button></div>
-      <form id="quick-edo"><input type="number" aria-label="Octave divisions" value="19" required min="1" max="512"><button>Add edo</button></form>
-      <button id="pitch-settings" aria-controls="tuning-rail-panel">Advanced</button>
-
     </div>
     <div popover id="new-beat" class="new-system">
       <strong>Add rhythm</strong>

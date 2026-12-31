@@ -19,9 +19,9 @@ const KEY=new Map(HEX_KEYS.map(k=>[k.index,k])),AT=new Map(HEX_KEYS.map(k=>[k.ri
  * `hexBoard` is the board of hex-board.mjs. `voice(hz)` starts a note of the active track, or is null while sound is off, and
  * `wake()` turns it on from a tap. `add(pitches,label)` puts notes at the playhead, and `join(ids,pitches,label)` makes the one
  * that was just drawn a chord, in the same step to undo. `drawing()` says that something else takes the notes that are drawn,
- * and `settled()` is told when a tuning with chords has been chosen, before the panel opens.
+ * and `choosing()` says whether a tuning is still being chosen. `chosen()` is to be called when that is over.
  */
-export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing,settled,status}){
+export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing,choosing,status}){
  const toggle=document.getElementById('book-toggle'),panel=document.getElementById('chord-book'),area=panel.parentElement;
  const S={open:false,set:'just',by:{just:'kind',tempered:'interval',all:'interval'},size:0,all:false,ease:'',hand:'',numbers:'fingers',chord:'0-7-13',more:false};
  try{const old=JSON.parse(localStorage.getItem(STORE)??'{}');for(const k in S)if(typeof old[k]===typeof S[k])S[k]=old[k];}catch{}
@@ -300,13 +300,16 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
   else{hush();armed=false;ghost([]);picked=[];fresh=true;idle=false;watch?.disconnect();clearTimeout(timer);timer=0;hexBoard.want(false);}
  }
  toggle.onclick=()=>show(!shown);
- let first=true;
+ let first=true,toOpen=false;
+ /** Its chords and the board open once the tuning has been chosen, so they don't come and go with every one that is tried. */
+ function chosen(){if(!toOpen||choosing())return;toOpen=false;if(!book||shown||isPhone())return;if(!hexBoard.on)hexBoard.toggle();show(true);}
  /** Follow the tuning. When Miracle has just been chosen, its chords and the board are there without being asked for. */
  function follow(kind){
   // The notes of a piece that is opened are what its board is for, so no chord lies over them until one is chosen.
   const quiet=kind==='load'&&host.snapshot().realized.events.length>0,had=book,was=base?.board;readBoard();toggle.hidden=!book;
-  if(!book){if(shown)show(false,{remember:false});first=false;return;}
-  if(!had){if(kind==='edit'&&!first&&!isPhone()){settled();if(!hexBoard.on)hexBoard.toggle();show(true);}else if(S.open&&!isPhone())show(true,{remember:false,quiet});}
+  if(!book){toOpen=false;if(shown)show(false,{remember:false});first=false;return;}
+  // The next choice in the panel takes back the last one first, so what arrives there need not be an edit.
+  if(!had){if((kind==='edit'||choosing())&&!first&&!isPhone()){toOpen=true;chosen();}else if(S.open&&!isPhone())show(true,{remember:false,quiet});}
   else if(shown&&was!==base.board){
    // Another layout or scale: the same chord over the same root if it is there, and nothing of the keys before. When no
    // chord was asked for, there is still none.
@@ -319,5 +322,5 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  let resting=false;
  /** Step aside while the board is needed for something else, and come back. */
  function aside(yes){if(yes){resting=shown;if(shown)show(false,{remember:false});}else if(resting){resting=false;show(true,{remember:false,quiet:true});}}
- return Object.freeze({...listeners,aside,start:()=>follow('load'),get on(){return shown;},toggle:()=>show(!shown)});
+ return Object.freeze({...listeners,aside,chosen,start:()=>follow('load'),get on(){return shown;},toggle:()=>show(!shown)});
 }

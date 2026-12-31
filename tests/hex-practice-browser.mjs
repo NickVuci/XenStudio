@@ -2,6 +2,7 @@
 // until something is played, every key sounds what the roll says, and only one tab has the board. The file is like those that
 // "What Blackjack can do" exports: 72edo with the 21 notes of Blackjack chosen, and names for them.
 import assert from 'node:assert/strict';
+import {pickTuning} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 import {HEX_KEYS} from 'xencore/project';
 import {plugIn} from './support/hexboard.mjs';
@@ -39,7 +40,7 @@ export async function verifyHexPractice(browser,url){
  };
  try{
   // Miracle is chosen in one tab, which has the board. A piece that opens in another tab leaves it there until it connects.
-  const one=await tab();await one.locator('#add-tuning').click();await one.locator('#new-pitch [data-family=temperament]').click();await one.locator('#reference-editor [name=preset]').selectOption('miracle');await one.locator('#reference-editor .instrument-primary').click();await one.waitForTimeout(600);await connect(one);
+  const one=await tab();await pickTuning(one,'Tempered','Miracle',{add:true,done:true});await one.waitForTimeout(600);await connect(one);
   assert.equal(await layout(one),'wilson');await agree(one,220,{steps:72,named:name=>miracle[name]});const two=await tab(schema);await connect(two);
   assert.equal(await has(one),'false');assert.equal(await has(two),'true');assert.match(await one.locator('#status').textContent(),/Another XenStudio tab has the HexBoard now/);
   // The lights are sent again every second and a half. Now that is up to one tab, and they are the same each time.

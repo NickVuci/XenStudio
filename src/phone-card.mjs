@@ -1,19 +1,15 @@
 /* eslint-env browser */
-// The card on a phone: tap a tuning, the tempo or the chosen track, and what is changed most opens beside it.
+// The card on a phone: tap the tempo or the chosen track, and what is changed most opens beside it.
 // Nothing to type and nothing to apply. It makes the same edits as the panels, which its last line opens for the rest.
-import {
-  planTempo,isConstantMap,formatExact,
-  JI_PRESETS,TEMPERAMENT_PRESETS,presetMappingKey,NOTE_NAMES,noteToHz,nearestNote,RAIL_TUNING,MAX_RAIL_NOTES
-} from 'xencore/project';
-import {describeSystem,planSystem} from './guide-editor.mjs';
+import {planTempo,isConstantMap,formatExact} from 'xencore/project';
 
 const $=id=>document.getElementById(id);
 const el=(tag,name,text,attrs={})=>{const n=document.createElement(tag);if(name)n.className=name;if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const HOLD=420,REPEAT=110;
 
-export function createPhoneCard({host,commit,tuning,rhythm,openPitch,status,onChange}){
+export function createPhoneCard({host,rhythm,status,onChange}){
  const doc=()=>host.snapshot().value;
- let box=null,open=null,live=[],showSheet=()=>{},showSounds=()=>{},follow=true,busy=false;
+ let box=null,open=null,live=[],showSheet=()=>{},showSounds=()=>{},busy=false;
 
  // ---- Controls -----------------------------------------------------------
  function act(edit){
@@ -53,16 +49,6 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,status,onCh
   if(far)group.append(button('+'+far,far));
   live.push(paint);return group;
  }
- function choices(label,items,columns,read,write){
-  const group=el('div','card-choices',null,{role:'group','aria-label':label});group.style.setProperty('--columns',columns);
-  for(const [value,text] of items){
-   const b=el('button','',text,{type:'button'});
-   b.onclick=()=>{if(read()!==value)act(()=>write(value));};
-   live.push(()=>b.setAttribute('aria-pressed',String(read()===value)));
-   group.append(b);
-  }
-  return group;
- }
  function flick(label,read,flip){
   const b=el('button','card-switch',label,{type:'button',role:'switch'});
   b.onclick=()=>act(flip);live.push(()=>b.setAttribute('aria-checked',String(read())));return b;
@@ -80,36 +66,6 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,status,onCh
  const more=(text,go)=>{const b=el('button','card-more',text,{type:'button'});b.onclick=()=>{close();go();};return b;};
 
  // ---- What each card holds. No card (null) opens the whole panel instead. --
- const reference=id=>doc().project.context?.collection.references.find(r=>r.id===id);
- function pitchCard(id){
-  const main=id===RAIL_TUNING,info=()=>describeSystem(reference(id)),first=info();
-  if(!first||!reference(id).period||first.family==='division')return null;
-  const hz=()=>reference(id).rootHz,note=()=>nearestNote(hz());
-  const change=patch=>{
-   const mode=follow?'follow':'preserve';
-   if(main){tuning.change(patch,mode);return;}
-   const {plan}=planSystem(doc().project,reference(id),patch,mode);commit(plan,id,true);
-  };
-  const parts=[];
-  if(main)parts.push(row('Kind',choices('Kind of tuning',[['equal','Equal'],['just','Just'],['temperament','Temperament']],'1fr 1fr 1.5fr',()=>info().family,family=>change({family})),{under:true}));
-  if(first.family==='equal')parts.push(row('Steps in the '+(first.period==='2/1'?'octave':'period'),stepper('Steps',{min:1,max:MAX_RAIL_NOTES,read:()=>info().divisions,write:divisions=>change({divisions})})));
-  if(first.family==='just'||first.family==='temperament'){
-   const presets=first.family==='just'?JI_PRESETS:TEMPERAMENT_PRESETS;
-   const known=()=>presets.some(p=>p.id===info().preset)?info().preset:'';
-   parts.push(row(first.family==='just'?'Ratios':'Temperament',select('Preset',()=>[...(known()?[]:[['','Custom']]),...presets.map(p=>[p.id,p.label])],known,preset=>{
-    if(main){change({preset});return;}
-    const {id:key,label,...values}=presets.find(p=>p.id===preset);
-    change({...values,preset:key,...(first.family==='temperament'?{mappingKey:presetMappingKey(key)}:{})});
-   }),{under:true}));
-  }
-  const context=doc().project.context,rootId=context.bindings.find(b=>b.referenceId===id)?.rootId;
-  if(!main&&context.bindings.filter(b=>b.rootId===rootId).length>1)parts.push(row('Root, shared with another tuning',el('output','',NOTE_NAMES[note().note]+note().octave)));
-  else parts.push(
-   row('Root note',stepper('Root note',{read:()=>note().note+12*note().octave,show:n=>NOTE_NAMES[((n%12)+12)%12],write:n=>change({rootHz:noteToHz(((n%12)+12)%12,Math.floor(n/12))})}),{note:()=>Number(hz().toFixed(2))+' Hz'}),
-   row('Root octave',stepper('Root octave',{read:()=>note().octave,write:n=>change({rootHz:hz()*2**(n-note().octave)})})));
-  parts.push(flick('Notes move with the tuning',()=>follow,()=>{follow=!follow;}),more('All tuning settings',()=>openPitch(id,main)));
-  return {title:'Tuning',parts,anchor:()=>chip('pitch',id),alive:()=>describeSystem(reference(id))?.family===first.family,again:()=>!!info()};
- }
  function run(plan){
   // A question that comes with the edit is asked in the rhythm panel.
   if(plan?.confirm){close();rhythm.open('references');}
@@ -136,8 +92,7 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,status,onCh
    row('Sound',sound,{under:true}),list('Tuning'),list('Rhythm'),
    more('Instrument browser and sound editor',()=>showSheet('sound')),more('Rename, move or remove this track',()=>showSheet('track'))]};
  }
- const makers={pitch:pitchCard,tempo:tempoCard,track:trackCard};
- const chip=(kind,id)=>[...$(kind+'-list').children].find(c=>c.dataset.id===id);
+ const makers={tempo:tempoCard,track:trackCard};
 
  // ---- The card itself ----------------------------------------------------
  function close(focus=false){
@@ -171,8 +126,7 @@ export function createPhoneCard({host,commit,tuning,rhythm,openPitch,status,onCh
  }
  function sync(){
   if(!box||busy)return;
-  // Undo can take away what the card is about, and another kind of tuning has other settings.
-  if(!open.alive()&&!(open.again?.()&&build(open.kind,open.id))){close();return;}
+  if(!open.alive()){close();return;}   // undo can take away what the card is about
   const mark=open.anchor();if(!mark){close();return;}
   if(mark!==open.mark){open.mark?.removeAttribute('data-card');mark.setAttribute('data-card','');open.mark=mark;}
   for(const paint of live)paint();

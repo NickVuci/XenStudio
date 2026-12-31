@@ -3,6 +3,7 @@
 // snapped keeps exactly the both-off value; the snapped axis lands on a
 // rhythm guide (time) or a drawn tonal guide (pitch).
 import assert from 'node:assert/strict';
+import {pickTuning,setRoot} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 import {openRhythmRail} from './rhythm-rail-helpers.mjs';
 const COMBOS=[[false,false],[true,false],[false,true],[true,true]];
@@ -23,9 +24,8 @@ export async function verifyRhythmSnap(browser,url){
   await openRhythmRail(page);
   await q('rhythm-bpm').fill('60');await q('rhythm-metre').selectOption('4/4');
   await q('canvas').focus();await page.keyboard.press('t');
-  await q('rail-root-note').selectOption({label:'C'});await q('rail-root-octave').fill('4');await q('rail-root-octave').dispatchEvent('change');
-  await page.locator('#rail-family [data-value=equal]').click();await page.locator('#rail-edo-chips [data-divisions="12"]').click();
-  await q('canvas').focus();await page.keyboard.press('t');
+  await pickTuning(page,'Equal','12 equal');await setRoot(page,261.626);
+  await q('canvas').focus();await page.keyboard.press('t');await openRhythmRail(page);
   await q('view-start').fill('0');await q('view-end').fill('8');await q('view-end').press('Enter');
   await page.locator('[data-rhythm-section="editing"]').click();
   assert.match(await q('rhythm-snap-state').textContent(),/^Time snaps to main .* · pitch snaps to \d+ tonal targets\.$/);

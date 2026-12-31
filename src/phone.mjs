@@ -13,18 +13,17 @@ export const isPhone=()=>!!narrow?.matches;
 const BARS_KEY='nv:studio:phone-bars';
 const number=text=>{const [a,b=1]=String(text).split('/').map(Number);return a/b;};
 
-export function installPhone({roll,host,tuning,rhythm,card}){
+export function installPhone({roll,host,rhythm,card}){
  const main=document.querySelector('main'),sound=$('sound-picker'),tracks=$('track-settings');
  let shown='';
  const panels={
-  tuning:{open:tuning.expanded,set:on=>{if(tuning.expanded()!==on)tuning.toggle();}},
   rhythm:{open:rhythm.expanded,set:on=>{if(rhythm.expanded()!==on)rhythm.toggle();}},
   track:{open:()=>tracks.matches(':popover-open'),set:on=>on?tracks.showPopover():tracks.hidePopover()},
   sound:{open:()=>sound.open,set:on=>{sound.open=on;}}
  };
  /** Show what is open. When a second one has just opened, it takes the place of the first. */
  function sync(){
-  if(!isPhone()){main.removeAttribute('data-sheet');shown='';card.close();return;}
+  if(!isPhone()){main.removeAttribute('data-sheet');shown='';return;}
   const open=Object.keys(panels).filter(name=>panels[name].open());
   const next=open.find(name=>name!==shown)??open[0]??'';
   shown=next;if(next)card.close();
@@ -47,15 +46,15 @@ export function installPhone({roll,host,tuning,rhythm,card}){
   main.style.setProperty('--above-roll',document.querySelector('.canvas-layout').getBoundingClientRect().top+'px');
  }
  const watch=new MutationObserver(sync);
- for(const id of ['tuning-rail','rhythm-panel'])watch.observe($(id),{attributes:true,attributeFilter:['data-expanded']});
+ watch.observe($('rhythm-panel'),{attributes:true,attributeFilter:['data-expanded']});
  for(const panel of [sound,tracks])panel.addEventListener('toggle',sync);
  const sizes=new ResizeObserver(measure);
  for(const part of [$('systems'),document.querySelector('.roll-controls'),document.querySelector('.mixer-row')])sizes.observe(part);
  // Track settings stay open while the roll is used, like the other sheets. Elsewhere a tap outside closes them.
- function arrange(){tracks.popover=isPhone()?'manual':'auto';sync();}
+ function arrange(){tracks.popover=isPhone()?'manual':'auto';card.close();sync();}
  narrow.addEventListener('change',arrange);
 
- for(const b of $('sheet-tabs').querySelectorAll('[data-sheet-tab]'))b.onclick=()=>show(b.dataset.sheetTab);
+ for(const b of $('sheet-tabs').querySelectorAll('[data-sheet-tab]'))b.onclick=()=>{if(b.dataset.sheetTab!=='tuning')show(b.dataset.sheetTab);else{show('');card.toggleTuning();}};   // a tuning has its own panel
  $('sheet-close').onclick=()=>{show('');$('canvas').focus({preventScroll:true});};
  $('phone-tempo').onclick=()=>{if(rhythm.expanded()||!card.toggle('tempo'))show(rhythm.expanded()?'':'rhythm');};
  card.onSheet(show);

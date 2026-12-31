@@ -84,7 +84,7 @@ export async function verifyPhone(browser,url){
     assert.deepEqual(await canvas(),whole,what+' moves nothing');
    };
    const pitches=()=>page.locator('.event').evaluateAll(all=>all.map(e=>e.getAttribute('d')??e.getAttribute('y1')).join());
-   const rootHz=()=>q('rail-root-hz').inputValue();
+   const rootHz=()=>choice.getByLabel('Root frequency in Hz').inputValue();
    // Choosing a tuning: the kinds on the left, and beside them a picture and what can be changed. It covers only the notes.
    {
    const name=()=>tag('pitch').textContent(),events=()=>page.locator('.event').evaluateAll(all=>all.map(e=>Math.round(e.getBoundingClientRect().y*4)).join()),undoes=()=>q('undo').getAttribute('aria-label');
@@ -128,30 +128,20 @@ export async function verifyPhone(browser,url){
    await page.locator('#pitch-list .system-tag').nth(1).tap();await look('Tempered');await pick('Orwell');assert.deepEqual(await all(),['31edo','Orwell · 9']);assert.equal(await events(),start);
    await q('undo').tap();assert.deepEqual(await all(),['31edo','15edo']);assert.equal(await shown(),2,'an added tuning keeps its lines');
    await q('undo').tap();assert.deepEqual(await all(),['31edo']);assert.equal(await choice.count(),0,'it closes when its tuning is gone');
-   await q('add-tuning').tap();await pick('More kinds of tuning');assert.ok(await q('new-pitch').isVisible());await page.keyboard.press('Escape');await q('new-pitch').waitFor({state:'hidden'});
+   await q('add-tuning').tap();await pick('Root, scale and more');assert.ok(await page.locator('#tonal-panel > summary').isVisible());await page.keyboard.press('Escape');assert.equal(await choice.count(),0);
    await q('stop').tap();
    }
-   const openCard=async()=>{await tag('pitch').tap();await pick('Root note and more');await card.waitFor();};
-   await openCard();await cardFits('tuning');
-   await press('Steps up');assert.equal(await tag('pitch').textContent(),'32edo');
-   assert.ok(await q('rail-dependencies').isHidden(),'the switch has answered what tied notes do');
-   await press('Root octave up');assert.equal(await rootHz(),'440');
-   await press('Root octave down');assert.equal(await rootHz(),'220');
-   await press('Root note down');assert.equal(await rootHz(),'207.652');
-   await q('undo').tap();assert.equal(await rootHz(),'220','one edit to undo, with the card still open');
-   await card.getByRole('switch',{name:'Notes move with the tuning'}).tap();
-   const still=await pitches();await press('Steps up');await press('Root octave up');assert.equal(await pitches(),still,'notes keep their pitch');
-   await press('Temperament');await card.getByLabel('Preset').selectOption({index:1});
-   assert.equal(await card.getByLabel('Preset').inputValue(),await q('rail-temp-preset').inputValue());await cardFits('a temperament');
-   await press('Equal');
-   // Holding runs on, as one edit.
-   const plusStep=await card.getByRole('button',{name:'Steps up'}).boundingBox(),steps=async()=>Number(await q('rail-divisions').inputValue()),from=await steps();
-   await page.mouse.move(plusStep.x+20,plusStep.y+20);await page.mouse.down();await page.waitForTimeout(1000);await page.mouse.up();
-   const held=await steps();assert.ok(held>=from+2,'held '+from+' to '+held);
-   await q('undo').tap();assert.equal(await steps(),from);
-   // The tap that closes a card draws no note.
-   if(!await card.count())await openCard();
-   const drawn=await page.locator('.event').count();await tapAway();assert.equal(await card.count(),0);assert.equal(await page.locator('.event').count(),drawn);
+   // More: the root, exact values, and what tied notes do.
+   const openMore=async()=>{if(!await choice.count())await tag('pitch').tap();await pick('Root, scale and more');};
+   await openMore();assert.deepEqual(await canvas(),whole,'More moves nothing');assert.ok(await choice.locator('.side').evaluate(e=>e.scrollWidth<=e.clientWidth));
+   for(const control of await choice.locator('.own :is(button,input)').all()){const r=await control.boundingBox();assert.ok(r.height>=40&&r.width>=44,'More '+JSON.stringify(r));}
+   await pick('Root octave up');assert.equal(await rootHz(),'440');assert.ok(await q('rail-dependencies').isHidden(),'the switch has answered what tied notes do');
+   await pick('Root octave down');assert.equal(await rootHz(),'220');
+   await pick('Root note down');assert.equal(await rootHz(),'207.652');
+   await q('undo').tap();assert.equal(await rootHz(),'220','one edit to undo, with the panel still open');
+   await choice.getByRole('switch',{name:'Notes move with the tuning'}).tap();
+   const still=await pitches();await pick('Root octave up');assert.equal(await pitches(),still,'notes keep their pitch');await q('undo').tap();
+   await pick('Done');
    // Every rhythm at once: rows or a wheel, for the same rhythms and with the same settings.
    {
    const board=q('rhythm-board'),key=text=>board.getByRole('button',{name:text,exact:true}).tap();
@@ -199,17 +189,17 @@ export async function verifyPhone(browser,url){
    await q('phone-tempo').tap();if(await card.locator('h2').textContent().catch(()=>'')!=='Tempo')await q('phone-tempo').tap();
    await cardFits('tempo');await press('Tempo up by 10');await press('Tempo down');assert.match(await q('phone-tempo').textContent(),/109$/);
    await page.keyboard.press('Escape');assert.equal(await card.count(),0);
-   // An added tuning has a card too. Undoing the tuning takes its card away.
+   // Undoing an added tuning closes its panel.
    await q('add-tuning').tap();await pick('12 equal');
-   await page.locator('#pitch-list .system-tag').nth(1).tap();await pick('Root note and more');await press('Steps up');
+   await page.locator('#pitch-list .system-tag').nth(1).tap();await pick('13 equal');
    assert.equal(await page.locator('#pitch-list .system-tag').nth(1).textContent(),'13edo');
-   await q('undo').tap();await q('undo').tap();await card.waitFor({state:'detached'});
-   await openCard();await press('All tuning settings');await tab('tuning').waitFor();assert.equal(await card.count(),0);
+   await q('undo').tap();await q('undo').tap();await choice.waitFor({state:'detached'});
+   await tag('beat').tap();await q('rhythm-board').getByRole('button',{name:'More settings',exact:true}).tap();await q('rhythm-board').getByRole('button',{name:'All rhythm settings',exact:true}).tap();await tab('rhythm').waitFor();
    // One sheet at a time, with the roll and the bars around it.
-   for(const [n,id] of [['tuning','tuning-rail-panel'],['rhythm','rhythm-panel'],['sound','instrument-browse'],['track','tracks-list']]){
+   for(const [n,id] of [['rhythm','rhythm-panel'],['sound','instrument-browse'],['track','tracks-list']]){
     await tab(n).tap();await q(id).waitFor();
     assert.equal(await tab(n).getAttribute('aria-pressed'),'true');
-    const open=await page.evaluate(()=>[document.getElementById('tuning-rail').dataset.expanded==='true',document.getElementById('rhythm-panel').dataset.expanded==='true',
+    const open=await page.evaluate(()=>[document.getElementById('rhythm-panel').dataset.expanded==='true',
      document.getElementById('sound-picker').open,document.getElementById('track-settings').matches(':popover-open')].filter(Boolean).length);
     assert.equal(open,1,n+' is the only sheet');
     const roll=await canvas(),tabs=await q('sheet-tabs').boundingBox(),row=await q('systems').boundingBox(),bar=await page.locator('.roll-controls').boundingBox();
@@ -309,14 +299,15 @@ export async function verifyPhone(browser,url){
    assert.ok(await q('save').isVisible()&&await q('sheet-tabs').isHidden());
    assert.ok(await q('draw-tool').isVisible()&&await q('erase').isVisible()&&await keys.isHidden());
    assert.equal(await q('track-settings').getAttribute('popover'),'auto');
-   // There a tuning opens its short form, which asks what the notes tied to it do.
+   // There a tuning has the same panel, beside the notes or over them.
+   await tag('pitch').click();assert.equal(await card.count(),0);await choice.waitFor();assert.equal(await choice.getAttribute('data-docked'),null);
+   await page.setViewportSize({width:1200,height:760});assert.equal(await choice.getAttribute('data-docked'),'');
    for(const [answer,root] of [['follow','440'],['preserve','330']]){
-    await tag('pitch').click();assert.equal(await card.count(),0);
-    await page.locator('#reference-editor [name=rootHz]').fill(root);await page.locator('#reference-editor .instrument-primary').click();
-    const was=await pitches();await page.locator('[data-tied='+answer+']').click();
-    await page.waitForFunction(hz=>document.getElementById('rail-root-hz').value===hz,root);
-    assert.equal(await pitches()===was,answer==='preserve',answer);await q('tuning-rail-close').click();
+    await choice.getByRole('button',{name:'Root, scale and more'}).click();const move=choice.getByRole('switch');if((await move.getAttribute('aria-checked')==='true')!==(answer==='follow'))await move.click();
+    const was=await pitches(),hz=choice.getByLabel('Root frequency in Hz');await hz.fill(root);await hz.press('Enter');await page.waitForTimeout(80);
+    assert.equal(await rootHz(),root);assert.equal(await pitches()===was,answer==='preserve',answer);
    }
+   await choice.getByRole('button',{name:'Done'}).click();
    assert.deepEqual(errors,[]);
   }finally{await page.close();}
  }

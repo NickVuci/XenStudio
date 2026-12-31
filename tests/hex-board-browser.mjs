@@ -2,6 +2,7 @@
 // song keeps the layout that is chosen in it, and a real board plays and lights up like the picture. The layouts and the
 // choice between keys have their tests in XenCore, and the messages to a board in hex-device.test.mjs.
 import assert from 'node:assert/strict';
+import {openTuningMore,pickTuning} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 import {plugIn,shownBy} from './support/hexboard.mjs';
 
@@ -25,9 +26,9 @@ export async function verifyHexBoard(browser,url){
   // Without a tuning there is nothing to lay out. With one, each key plays its note.
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();await q('canvas').focus();await page.keyboard.press('b');
   assert.equal(await page.locator('.hex-problem').innerText(),'Add a tuning to see it on the board.');assert.equal(await board.getByRole('button').count(),2,'it can be connected and moved, and nothing else');
-  await page.keyboard.press('t');await page.locator('#rail-family [data-value=equal]').click();await page.locator('#rail-edo-chips [data-divisions="12"]').click();await q('tuning-rail-close').click();await pause();
+  await page.keyboard.press('t');await pickTuning(page,'Equal','12 equal',{done:true});await pause();
   assert.equal(await page.locator('.hex-key').count(),133);assert.match(await sum(),/^Every step of 12 · /);
-  const [first]=await page.evaluate(()=>{window.heard.length=0;return [Number(document.getElementById('rail-root-hz').value)];});
+  const [first]=await page.evaluate(()=>{window.heard.length=window.ended=0;return [220];});
   await page.mouse.move(...await middle(named('0')));await page.mouse.down();await pause(80);await page.mouse.move(...await middle(named('5')),{steps:4});await pause(80);
   assert.equal(await marks('down'),'5');assert.match(await page.locator('.hex-said').textContent(),/^5\\12 +−?\d+\.0¢$/);await page.mouse.up();await pause(400);assert.equal(await marks('down'),'');
   const heard=await page.evaluate(()=>[window.heard,window.ended]),octaves=hz=>Math.log2(hz/first),part=x=>x-Math.floor(x+1e-9);
@@ -118,8 +119,8 @@ export async function verifyHexBoard(browser,url){
 
   // The view of only the notes keeps it. Another tuning is on it at once, and a scale fades the rest.
   await q('focus-canvas').click();await pause(400);assert.ok(await board.isVisible());assert.ok((await off()).line<.6);await page.keyboard.press('Escape');await pause(400);
-  await q('canvas').focus();await page.keyboard.press('t');await page.locator('#rail-edo-chips [data-divisions="19"]').click();const follow=q('rail-dep-follow');if(await follow.isVisible())await follow.click();await pause();assert.match(await sum(),/Every step of 19/);
-  await page.locator('#rail-degrees [data-degree="1"]').click();await pause();assert.deepEqual(await page.locator('.hex-key.out').evaluateAll(all=>[...new Set(all.map(k=>k.textContent))]),['1']);
+  await q('canvas').focus();await page.keyboard.press('t');await pickTuning(page,'Equal','19 equal');await pause();assert.match(await sum(),/Every step of 19/);
+  await openTuningMore(page);await page.locator('#rail-degrees [data-degree="1"]').click();await pause();assert.deepEqual(await page.locator('.hex-key.out').evaluateAll(all=>[...new Set(all.map(k=>k.textContent))]),['1']);
   assert.deepEqual(errors,[]);
  }finally{await page.close();}
 

@@ -29,7 +29,7 @@ import {createPlaybackProfiles,LIVE_PROFILES} from './playback-profile.mjs';
 import {createOverloadLog,overloadSummary,describeOverload,loadSummary,loadTrouble,forecastWarning} from './playback-health.mjs';
 import {createSoundControls} from './sound-controls.mjs';
 import {createTonalEditor} from './tonal-editor.mjs';
-import {createTuningRail} from './tuning-rail.mjs';
+import {createTuningSettings} from './tuning-settings.mjs';
 import {createRhythmRail} from './rhythm-rail.mjs';
 import {createRhythmReferences} from './rhythm-references.mjs';
 import {createRhythmTempo} from './rhythm-tempo.mjs';
@@ -76,7 +76,7 @@ let soundControls=null;
 let rhythmRail=null;
 // Session-only rhythm functions and playback options; the rail is their only owner (B07-D14).
 const rhythmView=()=>rhythmRail?.view()??DEFAULT_RHYTHM_VIEW;
-let transformEditor=null,tonalEditor=null,tuningRail=null,guidesPanel=null,tracksPanel=null,identityEditor=null;
+let transformEditor=null,tonalEditor=null,tuningSettings=null,guidesPanel=null,tracksPanel=null,identityEditor=null;
 // The piano roll. This page decides what it draws and snaps to, and which track is edited; everything about
 // notes, guides, gestures, the selection and the view is the roll's.
 const roll=createXenRoll($('canvas'),{session:host,keys:false,
@@ -159,7 +159,7 @@ function updateDocumentUI(){
 function applyHistory({queue=true}={}){
   const h=history.snapshot();
   project=h.value.music;durationCache=projectDuration(project);
-  syncLaneSelections();syncRhythm();tonalEditor?.sync();tuningRail?.sync();guidesPanel?.sync();tracksPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);
+  syncLaneSelections();syncRhythm();tonalEditor?.sync();tuningSettings?.sync();guidesPanel?.sync();tracksPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);
   updateDocumentUI();soundControls?.sync();
   if(queue)queueRecovery();
 }
@@ -198,7 +198,7 @@ function restoreGuideDisplay(){
 function afterReplacement({queue=true}={}){
  looping=false;$('loop').setAttribute('aria-pressed','false');$('track-settings').hidePopover();
  sharedPitch=null;mic?.reset();
- tonalEditor?.cancel();tuningRail?.cancel();identityEditor?.cancel();transformEditor?.cancel();
+ tonalEditor?.cancel();tuningSettings?.cancel();identityEditor?.cancel();transformEditor?.cancel();
  roll.cancel();stopPlayback(true);soundControls?.stopPreview();audio.stopAll();lesson?.silence();
  rhythmReferences?.invalidate();tempoEditorKey=null;rhythmRail?.reset();rhythmTempo?.reset();guidesPanel?.reset();tracksPanel?.reset();
  applyHistory({queue});viewportDirty.clear();roll.fit();syncViewportFields(true);
@@ -649,8 +649,8 @@ document.addEventListener('keydown',e=>{
     if(e.key.toLowerCase()==='l'){e.preventDefault();if(!e.repeat)setLoop(!looping);return;}
     if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat){roll.cancel();togglePlayback();}return;}
     if(e.key==='Home'&&!practice?.on){e.preventDefault();if(!e.repeat)stopAndReset();return;}
-    if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&rhythmRail.expanded())rhythmRail.toggle();tuningRail.toggle();}return;}
-    if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}return;}
+    if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(!document.querySelector('main').classList.contains('canvas-focus'))systems.card.toggleTuning();}return;}
+    if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(!systems.card.tuningDocked())systems.card.close();rhythmRail.toggle();}return;}
     if(e.key.toLowerCase()==='b'&&!e.shiftKey&&!lessonId){e.preventDefault();if(!e.repeat)hexBoard.toggle();return;}
     if(e.key.toLowerCase()==='f'&&e.shiftKey){e.preventDefault();if(!e.repeat)toggleCanvasFocus();return;}
   }
@@ -710,7 +710,7 @@ $('master-volume').addEventListener('input',()=>{
   const value=$('master-volume').valueAsNumber;audio.setMasterVolume(value);$('volume-value').textContent=Math.round(value*100)+'%';
 });
 function configureTonal(patch){
- roll.cancel();host.configure(patch);tonalEditor?.sync();tuningRail?.sync();guidesPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);render();
+ roll.cancel();host.configure(patch);tonalEditor?.sync();tuningSettings?.sync();guidesPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);render();
 }
 function downloadText(text,name){
  const type=name.endsWith('.csv')?'text/csv':name.endsWith('.txt')?'text/plain':'application/json';
@@ -817,7 +817,7 @@ tonalEditor=createTonalEditor(host,{
  onPreview:tonalPreview.show,
  onError:message=>status(message,true)
 });
-tuningRail=createTuningRail(host,{
+tuningSettings=createTuningSettings(host,{
  onBegin:()=>{roll.cancel();tonalEditor?.cancel();identityEditor?.cancel();transformEditor?.cancel();},
  onCommit:(plan,label)=>{roll.cancel();const changed=assignPrepared(plan,label);if(changed){stopPlayback();render();editNotice(label+'.');}},
  onSettings:configureTonal,
@@ -854,7 +854,7 @@ rhythmReferences.sync();
 guidesPanel=createGuidesPanel({host,
  onGuides:()=>{applyHistory();render();},
  onReference:(plan,label)=>{roll.cancel();if(assignPrepared(plan,label)){stopPlayback();render();editNotice(label+'.');}},
- onSettings:configureTonal,
+ onSettings:configureTonal,onRemoveMain:()=>tuningSettings.remove(),
  rhythmOn:()=>rhythmView().guides,
  turnRhythmOn:()=>{if(!$('rhythm-show').checked)$('rhythm-show').click();},
  openLanes:()=>{rhythmRail.open('references');$('rhythm-section-references').focus({preventScroll:false});},
@@ -1045,7 +1045,7 @@ if (!testing && !lessonId && typeof __XENCORE_BUILD__ !== 'undefined') {
   watchDeployment(__XENCORE_BUILD__, () => {
     // Keep the live session intact when a reload would discard work or history.
     const h = host.snapshot();
-    if (mic?.busy() || !$('reference-editor').hidden || $('export-audio').disabled || h.dirty || h.canUndo || h.canRedo || h.generation || loadingRevision ||
+    if (mic?.busy() || systems.card.tuningOpen() || $('export-audio').disabled || h.dirty || h.canUndo || h.canRedo || h.generation || loadingRevision ||
         project.events.length || roll.busy || seekDraft ||
         viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() ||
         recoveryBusy || recoveryQueued || recoveryTimer || !recovery ||
@@ -1073,7 +1073,7 @@ $('new-project').onclick=()=>{
   rhythmRail.reset({functions:true});setTool('note');afterReplacement();
   setView({start:0,span:8,low:hzToPitch(110),range:3600},{explicit:true});
   for(const menu of document.querySelectorAll('#commands details[open]'))if(menu.id!=='sound-advanced')menu.open=false;
-  if(tuningRail.expanded())tuningRail.toggle();
+  systems.card.close();
   if(rhythmRail.expanded())rhythmRail.toggle();
   status('New project.');roll.element.focus();
  }catch(e){host.cancelLoad(token);status(e.message,true);}
@@ -1151,10 +1151,10 @@ import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
 const systems=installSystems({host,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
- replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
+ replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
 installAxisLabels(roll);
 refreshSystems=systems.refresh;
-installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
+installPhone({roll,host,rhythm:rhythmRail,card:systems.card});
 installSoundWall({host,tracks:tracksPanel,sound:soundControls,card:systems.card,phoneOnly:narrow,onError:message=>status(message,true)});
 installNoteKeys({roll,lesson:!!lessonId,phoneOnly:narrow});
 installNoteZoom({roll,host});
@@ -1189,7 +1189,7 @@ function addChord(pitches,label){
 }
 const numberOf=text=>{const [a,b=1]=String(text).split('/').map(Number);return a/b;};
 if(!lessonId){
- chordBook=installChordBook({roll,host,hexBoard,status,settled:()=>{if(tuningRail.expanded()&&document.getElementById('reference-editor').hidden===false)tuningRail.toggle();},wake:async()=>{if(soundLocked())await turnOnSound();},drawing:()=>!!chordTool?.on,add:addChord,
+ chordBook=installChordBook({roll,host,hexBoard,status,choosing:systems.card.tuningOpen,wake:async()=>{if(soundLocked())await turnOnSound();},drawing:()=>!!chordTool?.on,add:addChord,
   voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()||transportActive()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8);},
   join:(ids,pitches,label)=>{stopPlayback();if(assignPrepared(host.prepare({kind:'chord',ids,pitches,newIds:pitches.map(()=>'chord-'+crypto.randomUUID())}),label,{join:true})){render();editNotice(label+'.');}}});
  chordBook.start();

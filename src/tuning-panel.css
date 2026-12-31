@@ -1,0 +1,92 @@
+/* Choosing a tuning (tuning-panel.mjs): the kinds on the left, and one of them beside them, over the notes or, in a wide window, beside them. */
+main #tuning-panel{--mono:"IBM Plex Mono",ui-monospace,monospace;position:fixed;z-index:50;left:0;right:0;display:grid;grid-template-columns:92px minmax(0,1fr);overflow:hidden;background:var(--panel);color:var(--text);border:solid var(--border);border-width:1px 0;box-shadow:0 16px 44px #0004;font:500 14px/1.2 var(--font);user-select:none;-webkit-user-select:none}
+main #tuning-panel button,main #tuning-panel input:not([type=range]){min-width:0;min-height:40px;margin:0;padding:0 2px;border:0;border-radius:3px;outline:0;box-shadow:none;background:none;color:var(--text);font:600 14px/1.1 var(--font);touch-action:manipulation}
+main #tuning-panel :is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+main #tuning-panel .rail{display:flex;flex-direction:column;background:var(--well)}
+main #tuning-panel .kinds{display:flex;flex-direction:column;flex:1}
+main #tuning-panel .rail button{min-height:52px;padding:0 4px 0 12px;border-radius:0;font-weight:500;text-align:left}
+main #tuning-panel .rail>button{min-height:46px}
+main #tuning-panel .rail button[aria-selected=true]{background:var(--panel);color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+main #tuning-panel .rail .done{color:var(--accent);font-weight:700}
+main #tuning-panel .side{display:flex;flex-direction:column;gap:9px;min-height:0;padding:10px 10px 8px;overflow:auto;overscroll-behavior:contain}
+main #tuning-panel .grid{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px}
+main #tuning-panel :is(.grid,.period) :is(button,input){background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+main #tuning-panel :is(.side[data-kind=equal] .grid,.period) button{font:600 14px/1 var(--mono)}
+main #tuning-panel :is(.grid,.period) :is(button[aria-pressed=true],input.on){background:var(--accent);color:var(--on-blue)}
+main #tuning-panel .dial{flex:1 1 150px;min-height:130px;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+main #tuning-panel :is(.dial,.slide)>button{min-height:48px;font-size:24px;font-weight:500}
+main #tuning-panel .picture{position:relative;height:100%;min-height:0;display:grid;place-items:center}
+main #tuning-panel .picture>svg{position:absolute;inset:0;width:100%;height:100%}
+main #tuning-panel .middle{position:relative;display:grid;justify-items:center}
+main #tuning-panel .middle :is(input,b){width:84px;min-height:44px;background:none;text-align:center;font:600 34px/44px var(--mono);user-select:text;-webkit-user-select:text}
+main #tuning-panel .middle small{margin-top:-3px;color:var(--muted);font:500 13px/1 var(--mono)}
+main #tuning-panel .period{display:grid;grid-template-columns:52px repeat(3,minmax(0,1fr)) 1.25fr;gap:4px;align-items:center}
+main #tuning-panel .period span{color:var(--muted);font-size:13px}
+main #tuning-panel .period input{width:100%;text-align:center;font:600 13px/1 var(--mono);user-select:text;-webkit-user-select:text}
+main #tuning-panel .period input::placeholder{color:var(--text);opacity:1;font:500 13px/1 var(--font)}
+main #tuning-panel .side[data-kind=mos] .dial{flex-basis:220px;grid-template-columns:36px minmax(0,1fr) 36px}
+main #tuning-panel .rings{position:absolute;inset:0}
+main #tuning-panel .rings svg{position:absolute;inset:0;width:100%;height:100%}
+main #tuning-panel .said{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px}
+main #tuning-panel .said p{margin:0;font:600 19px/1.1 var(--mono)}
+main #tuning-panel .said output{min-width:0;color:var(--muted);font:500 14px/1 var(--mono)}
+main #tuning-panel .slide{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+main #tuning-panel .slide input{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+main #tuning-panel .side[data-kind=just]>:is(svg,.picture){flex:1 1 200px;min-height:150px;width:100%;background:var(--well);border-radius:3px;touch-action:manipulation}
+main #tuning-panel .ring{fill:none;stroke:var(--border);stroke-width:1.5}
+main #tuning-panel .dot{fill:var(--accent)}
+main #tuning-panel .link{stroke:var(--accent);stroke-opacity:.28;stroke-width:1.2}
+main #tuning-panel .band{fill:var(--panel);stroke:var(--text);stroke-width:.7;cursor:pointer;outline:0}
+main #tuning-panel .band.on{fill:var(--accent)}
+main #tuning-panel .spokes{fill:none;stroke:var(--text);stroke-width:.7;pointer-events:none}
+main #tuning-panel .spokes.on{stroke:var(--on-blue);stroke-width:1.2}
+main #tuning-panel .hub{fill:var(--panel);stroke:var(--text);stroke-width:.7}
+main #tuning-panel .edge{stroke:var(--muted);stroke-opacity:.28;stroke-width:1}
+main #tuning-panel .edge.on{stroke:var(--accent);stroke-opacity:.75;stroke-width:1.8}
+main #tuning-panel .node{fill:var(--panel);stroke:var(--muted);stroke-width:1.2}
+main #tuning-panel .node.on{fill:var(--accent);stroke:none}
+main #tuning-panel .side[data-kind=just] text{fill:var(--muted);font:500 9.5px/1 var(--mono);text-anchor:middle;paint-order:stroke;stroke:var(--well);stroke-width:3px;pointer-events:none}
+main #tuning-panel .side[data-kind=just] text.on{fill:var(--text);font-weight:600;font-size:10.5px}
+main #tuning-panel :is(.root,.node.on.root){fill:var(--gold)}
+@media(max-width:350px){main #tuning-panel{grid-template-columns:80px minmax(0,1fr)}main #tuning-panel .rail button{padding-left:9px;font-size:12.5px}main #tuning-panel .side{gap:6px;padding:7px}main #tuning-panel .grid button{font-size:12.5px}main #tuning-panel .period{grid-template-columns:44px repeat(3,minmax(0,1fr)) 1.2fr}main #tuning-panel .period span{font-size:12px}}
+@media(min-width:601px){
+main #tuning-panel{left:6px;right:auto;width:min(440px,calc(100vw - 12px));border-width:1px;border-radius:6px}
+#pitch-stack #add-tuning[data-card]{background:var(--accent);color:var(--on-blue)}
+}
+main #tuning-panel[data-docked]{position:relative;grid-area:2/2/4/3;z-index:auto;left:auto;width:clamp(360px,31vw,420px);height:0;min-height:100%;border-width:0 1px 0 0;border-radius:0;box-shadow:none}
+main #tuning-panel[data-docked] .dial{flex-grow:0;flex-basis:min(300px,42vh)}
+main #tuning-panel[data-docked] .side[data-kind=mos] .dial{flex-basis:min(340px,46vh)}
+main #tuning-panel[data-docked] .side[data-kind=just]>:is(svg,.picture){flex-grow:0;flex-basis:min(330px,46vh)}
+
+/* Under More: the root and exact values, and then what #tuning-more has. */
+main #tuning-panel .rail button[aria-pressed=true]{background:var(--panel);color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+main #tuning-panel .side[data-kind=more]{display:block}
+main #tuning-panel .own{display:grid;gap:6px;margin-bottom:12px}
+main #tuning-panel .row{display:grid;grid-template-columns:minmax(76px,.7fr) minmax(0,1fr);gap:8px;align-items:center}
+main #tuning-panel .row>span{color:var(--muted);font-size:13px}
+main #tuning-panel .row>output{font:600 14px/1.3 "Secor Signs",var(--mono)}
+main #tuning-panel .row :is(input,select){width:100%;height:40px;padding:0 10px;border:1px solid var(--border);border-radius:3px;background:var(--panel);color:var(--text);font:600 14px/1 var(--mono);user-select:text;-webkit-user-select:text}
+main #tuning-panel .row select{font:500 14px/1 var(--font)}
+main #tuning-panel .step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+main #tuning-panel .step button{font-size:22px;font-weight:500;background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+main #tuning-panel .step output{text-align:center;font:600 18px/1 var(--mono)}
+main #tuning-panel .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0;font-weight:500;text-align:left}
+main #tuning-panel .switch::after{content:"";flex:none;width:44px;height:26px;border-radius:13px!important;background:radial-gradient(circle at 13px 13px,var(--panel) 10px,transparent 10.6px) var(--muted)}
+main #tuning-panel .switch[aria-checked=true]::after{background:radial-gradient(circle at 31px 13px,var(--panel) 10px,transparent 10.6px) var(--accent)}
+main #tuning-panel .note{margin:4px 0;line-height:1.4}
+#tuning-more{gap:14px}
+#tuning-more[data-main=false] #rail-scale-section,#tuning-more[data-any=false] #rail-look,#guides-tonal .guide-row:not(.current-guide){display:none}
+#tuning-more #guides-tonal .guide-name{display:none}
+#tuning-more .guide-controls{padding:0}
+#tuning-more #guides-tonal .guide-row{padding:0;border:0;background:none}
+#tuning-more #math-tools label{align-items:flex-start}
+main #tuning-panel #tuning-more :is(button,input,select,textarea){user-select:text;-webkit-user-select:text}
+main #tuning-panel #tuning-more button{min-height:32px;padding:4px 10px;border:1px solid var(--border);background:var(--panel);font:500 13px/1.1 var(--font)}
+main #tuning-panel #tuning-more .rail-degrees button{padding:2px 0;font:500 12px/1 "Secor Signs",var(--mono)}
+main #tuning-panel #tuning-more .rail-degrees button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,var(--panel));border-color:var(--accent);font-weight:600}
+main #tuning-panel #tuning-more .rail-degrees button[aria-pressed=false]{border-style:dashed;color:var(--muted)}
+main #tuning-panel #tuning-more .guide-remove{justify-self:start;margin-top:6px;color:var(--alert)}
+main #tuning-panel #tuning-more :is(input:not([type=checkbox],[type=range],[type=color]),select,textarea){min-height:32px;padding:4px 6px;border:1px solid var(--border);background:var(--panel);font:500 13px/1.2 var(--font)}
+main #tuning-panel #tuning-more input:is([type=checkbox],[type=color]){min-height:0}
+main #tuning-panel #tuning-more output{overflow-wrap:anywhere;white-space:pre-line}
+@media(max-width:600px){main #tuning-panel #tuning-more :is(button,select,input:not([type=checkbox],[type=range],[type=color])){min-height:40px}}

@@ -62,8 +62,8 @@ export async function verifyRhythmRail(browser,url){
   // R-011/R-012: toggling and resizing are view-only; switching between rails keep a usable canvas.
   const project=await save(),state=await observe();
   for(let i=0;i<5;i++){await q('rhythm-rail-close').click();await openRhythmRail(page);}
-  await q('add-tuning').click();await q('pitch-settings').click();assert.equal(await q('rhythm-rail-body').isHidden(),true);
-  await openRhythmRail(page);assert.equal(await q('tuning-rail-panel').isHidden(),true);
+  await q('add-tuning').click();assert.equal(await q('rhythm-rail-body').isHidden(),true);
+  await openRhythmRail(page);assert.equal(await q('tuning-panel').count(),0);
   await assertSection('references');
   for(const name of ['tempo','editing','metronome','references']){
    await page.locator('[data-rhythm-section="'+name+'"]').click();await assertSection(name);

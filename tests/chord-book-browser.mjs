@@ -2,6 +2,7 @@
 // a chord lights up on the board, keys that are pressed there find their chord, and it goes into the piece. What the chords are,
 // their shapes and their grades have their tests in XenCore.
 import assert from 'node:assert/strict';
+import {pickTuning} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 import {plugIn} from './support/hexboard.mjs';
 
@@ -13,7 +14,7 @@ export async function verifyChordBook(browser,url){
  const notes=()=>page.locator('#canvas .xenroll-notes [data-event-id]').count(),key=(name,n=0)=>page.locator('.hex-key').filter({hasText:new RegExp('^'+name+'$')}).nth(n).locator('polygon');
  const saved=async()=>{const d=page.waitForEvent('download');await q('save').click();return JSON.parse(await readFile(await (await d).path(),'utf8'));};
  const cents=async()=>{const {music:{events},pitchContext:{roots:[{hz}]}}=await saved();return events.map(e=>[e.time.start??e.time.startBeat,Math.round(e.pitch.knots[0].pitch-1200*Math.log2(hz))]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);};
- const add=async scale=>{await q('add-tuning').click();await page.locator('#new-pitch [data-family=temperament]').click();await page.locator('#reference-editor [name=preset]').selectOption('miracle');if(scale)await page.locator('#reference-editor [name=scale]').selectOption(scale);await page.locator('#reference-editor .instrument-primary').click();await pause(600);};
+ const add=async scale=>{await pickTuning(page,'Tempered','Miracle',{add:true});assert.equal(await book.isVisible(),false,'the chords wait until the tuning is chosen');if(scale)await pickTuning(page,'Tempered',scale);await page.locator('#tuning-panel .done').click();await pause(600);};
  try{
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();assert.equal(await q('book-toggle').isVisible(),false,'no tuning, no chords');
   // Miracle begins as Blackjack. Its layout and its chords come without being asked for.
@@ -24,7 +25,7 @@ export async function verifyChordBook(browser,url){
   assert.deepEqual(await book.getByRole('group',{name:'Which chords'}).getByRole('button').allTextContents(),['Just 132','Tempered 807','All 939']);assert.equal(await chosen(),'4:5:6');assert.equal(await lit(),'0 7 12');
 
   // Another layout is in the song, and the chord is on it.
-  await page.locator('.hex-pick').selectOption('compact');await pause(400);assert.deepEqual((await saved()).hexboard.layouts['temperament-1'],{steps:21,right:-12,upRight:1,shift:0,chain:-1});assert.equal(await lit(),'0 7 12');
+  await page.locator('.hex-pick').selectOption('compact');await pause(400);assert.deepEqual((await saved()).hexboard.layouts.tuning,{steps:21,right:-12,upRight:1,shift:0,chain:-1});assert.equal(await lit(),'0 7 12');
   // On this one a triad is easy for either hand. Each finger is on a key.
   const row=rows.first();assert.deepEqual(await row.locator('.grade').allTextContents(),['A','A','A']);
   const card=book.locator('.book-card[aria-pressed=true]');assert.equal(await card.locator('.key').count(),3);const fingers=(await card.locator('svg text').allTextContents()).map(Number);assert.ok(fingers.every(n=>n>=1&&n<=5)&&new Set(fingers).size===3);
@@ -75,7 +76,7 @@ export async function verifyChordBook(browser,url){
 
   // Closed, it stays closed. Another scale and another tuning are followed.
   await book.getByRole('button',{name:'Close the chords'}).click();assert.equal(await book.isVisible(),false);assert.equal(await lit(),'');await q('book-toggle').click();assert.ok(await book.isVisible());
-  await page.locator('#pitch-list .system-tag').first().click();await page.locator('#reference-editor [name=scale]').selectOption('31');await page.locator('#reference-editor .instrument-primary').click();await pause(600);
+  await pickTuning(page,'Tempered','Canasta',{done:true});await pause(600);
   assert.match(await book.locator('.book-head strong').textContent(),/Canasta/);assert.ok((await book.getByRole('group',{name:'Which chords'}).getByRole('button').allTextContents()).includes('All 1250'));
   await q('undo').click();await pause(500);assert.match(await book.locator('.book-head strong').textContent(),/Blackjack/);
   assert.deepEqual(errors,[]);

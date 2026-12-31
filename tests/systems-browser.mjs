@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {openTuningMore,pickTuning} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 
 export async function verifySystems(browser,url){
@@ -44,23 +45,22 @@ export async function verifySystems(browser,url){
   }
   await checkLanes();
   const row=(await q('#pitch-stack').boundingBox()).height;
-  for(const [kind,key,n] of [['pitch','div',22],['pitch','div',31],['beat','beats',4],['beat','beats',3]]){
-   await q('[popovertarget="new-'+kind+'"]').click();
-   await q('[data-'+key+'="'+n+'"]').click();
-  }
+  for(const n of [22,31])await pickTuning(page,'Equal',n+' equal',{add:true,done:true});
+  for(const n of [4,3]){await q('[popovertarget="new-beat"]').click();await q('[data-beats="'+n+'"]').click();}
   assert.deepEqual(await q('#pitch-list .system-tag').allTextContents(),['22edo','31edo']);
   assert.deepEqual(await q('#beat-list .system-tag').allTextContents(),['4/4','3/4']);
   assert.ok(await q('.tonal-guide').count()>128);
   assert.ok(await q('.rhythm-guide').count()>0);
   await q('#pitch-list .system-tag').last().click();
-  async function checkTuning(){
-   assert.ok(await q('#reference-editor').isVisible());
-   assert.deepEqual(await q('#reference-editor [name]').evaluateAll(fields=>fields.slice(0,2).map(f=>f.name)),['rootHz','period']);
-  }
-  await checkTuning();
-  assert.equal(await q('#reference-editor [name=divisions]').inputValue(),'31');
+  // The tuning panel is the phone's, beside the notes: nothing is under it, and it stays open while notes are drawn.
+  const panel=q('#tuning-panel');
+  assert.equal(await panel.locator('[aria-label="Number of steps"]').inputValue(),'31');
+  const [side,plot]=[await panel.boundingBox(),await q('#plot-shell').boundingBox()];
+  assert.ok(side.x+side.width<=plot.x&&Math.abs(side.y+side.height-plot.y-plot.height)<2,JSON.stringify([side,plot]));
+  await page.mouse.click(plot.x+plot.width*.6,plot.y+plot.height*.5);assert.equal(await panel.count(),1);
+  if(await q('.event').count())await q('#undo').click();
   await q('#beat-list .system-tag').first().click();
-  assert.ok(await q('#tuning-rail-panel').isHidden());
+  assert.equal(await panel.count(),0);
   assert.ok(await q('#simple-rhythm').isVisible());
   assert.equal(await q('#simple-rhythm [name=count]').inputValue(),'4');
   assert.ok(await q('.rhythm-sections').isHidden());
@@ -97,32 +97,24 @@ export async function verifySystems(browser,url){
    assert.equal(await show.getAttribute('aria-pressed'),'false');
    await show.click();
   }
-  for(const type of ['just','mos','temperament']){
-   await q('[popovertarget=new-pitch]').click();
-   await q('[data-family='+type+']').click();
-   await checkTuning();
-   await q('#reference-editor .instrument-primary').click();
-   await checkTuning();
-   assert.equal(await q('#reference-editor output').textContent(),'');
-   if(type==='temperament'){
-    const savedChain=async()=>{
-     const download=page.waitForEvent('download');
-     await q('#save').click();
-     const doc=JSON.parse(await readFile(await (await download).path(),'utf8'));
-     return doc.pitchContext.references.find(r=>r.id==='temperament-1').source.construction;
-    };
-    const original=await savedChain();
-    assert.deepEqual(original.mapping.rows,[['1','1','0'],['0','1','4']]);
-    await q('#reference-editor [name=count]').fill('13');
-    await q('#reference-editor [name=down]').fill('4');
-    await q('#reference-editor .instrument-primary').click();
-    assert.deepEqual(await savedChain(),{...original,count:13,down:4});
-    await q('#reference-editor [name=generator]').fill('7\\12');
-    await q('#reference-editor .instrument-primary').click();
-    assert.equal((await savedChain()).mapping,null);
-   }
-   await q('#tuning-rail-close').click();
-  }
+  await pickTuning(page,'Just','7-limit',{add:true});await pickTuning(page,'MOS','More notes',{add:true});
+  await pickTuning(page,'Tempered','Meantone ¼',{add:true});
+  const savedChain=async()=>{
+   const download=page.waitForEvent('download');
+   await q('#save').click();
+   const doc=JSON.parse(await readFile(await (await download).path(),'utf8'));
+   return doc.pitchContext.references.find(r=>r.id==='temperament-2').source.construction;
+  };
+  const type=async(label,text)=>{const f=panel.getByLabel(label,{exact:true});await f.fill(text);await f.press('Enter');await page.waitForTimeout(50);};
+  const original=await savedChain();
+  assert.deepEqual(original.mapping.rows,[['1','1','0'],['0','1','4']]);
+  await openTuningMore(page);await type('Notes','13');await type('Below the root','4');
+  assert.deepEqual(await savedChain(),{...original,count:13,down:4});
+  await type('Exact generator','7\\12');
+  assert.equal((await savedChain()).mapping,null);
+  // What was just added and then changed is what the next tap changes, too.
+  await pickTuning(page,'Tempered','Orwell');assert.equal(await q('#pitch-list .system-tag').count(),5);
+  await panel.getByRole('button',{name:'Done'}).click();
   assert.equal(await q('#pitch-list .system-tag').count(),5);
   assert.equal((await q('#pitch-stack').boundingBox()).height,row);
   assert.ok(row<=44);
@@ -140,15 +132,12 @@ export async function verifySystems(browser,url){
   await q('[aria-controls=more-menu]').click();
   await q('#recovery-menu > summary').click();
   assert.ok(await q('#recovery-message').isVisible());
-  const panel=await q('#recovery-menu .menu-body').boundingBox();
-  assert.ok(panel.x>=0&&panel.x+panel.width<=390);
+  const recovery=await q('#recovery-menu .menu-body').boundingBox();
+  assert.ok(recovery.x>=0&&recovery.x+recovery.width<=390);
   await q('[aria-controls=more-menu]').click();
   await q('#beat-list .system-tag').first().click();
   await q('#pitch-list .system-tag').first().click();
-  await q('#tuning-panel').getByRole('button',{name:'Root note and more'}).click();
-  assert.equal(await q('#phone-card h2').textContent(),'Tuning');
-  await q('#phone-card .card-more').click();
-  assert.ok(await q('#tuning-rail-panel').isVisible()&&await q('#phone-card').count()===0);
+  await openTuningMore(page);assert.ok(await panel.getByLabel('Root frequency in Hz').isVisible());
   assert.ok(await q('#rhythm-rail-body').isHidden());
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
