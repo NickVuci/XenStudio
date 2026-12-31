@@ -98,7 +98,7 @@ export async function verifySystems(browser,url){
    await show.click();
   }
   await pickTuning(page,'Just','7-limit',{add:true});await pickTuning(page,'MOS','More notes',{add:true});
-  await pickTuning(page,'Tempered','Meantone ¼',{add:true});
+  await pickTuning(page,'Tempered','Meantone',{add:true});
   const savedChain=async()=>{
    const download=page.waitForEvent('download');
    await q('#save').click();
@@ -107,7 +107,7 @@ export async function verifySystems(browser,url){
   };
   const type=async(label,text)=>{const f=panel.getByLabel(label,{exact:true});await f.fill(text);await f.press('Enter');await page.waitForTimeout(50);};
   const original=await savedChain();
-  assert.deepEqual(original.mapping.rows,[['1','1','0'],['0','1','4']]);
+  assert.deepEqual(original.mapping.rows,[['1','1','0','-3'],['0','1','4','10']]);
   await openTuningMore(page);await type('Notes','13');await type('Below the root','4');
   assert.deepEqual(await savedChain(),{...original,count:13,down:4});
   await type('Exact generator','7\\12');

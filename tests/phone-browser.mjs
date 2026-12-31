@@ -114,7 +114,7 @@ export async function verifyPhone(browser,url){
    await ratio('9/5');assert.equal(await name(),'Just intonation · 11');await ratio('9/5');assert.equal(await name(),'5-limit chromatic · 12');await ratio('1/1');assert.equal(await name(),'5-limit chromatic · 12');
    await look('MOS');await panelFits('MOS');await pick('Fewer notes');await pick('More notes');assert.equal(await name(),'5L 2s');
    await pick('Period 3/1');assert.match(await name(),/^\d+L \d+s$/,'a generator in cents has a name in any period');await pick('Period 2/1');
-   await look('Tempered');await panelFits('tempered');await pick('Porcupine');assert.equal(await name(),'Porcupine · 8');await pick('More notes');assert.equal(await name(),'Porcupine · 15');
+   await look('Tempered');await panelFits('tempered');await pick('Porcupine');assert.equal(await name(),'Porcupine[8] · CWE');await panelFits('Porcupine');await pick('More notes');assert.equal(await name(),'Porcupine[15] · CWE');await pick('22-EDO');assert.equal(await name(),'Porcupine[15] · 22edo');
    // It opens on what the tuning is. Undo is one step, also from another kind.
    await pick('Done');assert.equal(await choice.count(),0);await tag('pitch').tap();assert.equal(await choice.locator('[aria-selected=true]').textContent(),'Tempered');
    await q('undo').tap();assert.equal(await name(),'31edo');assert.equal(await choice.locator('[aria-selected=true]').textContent(),'Equal');assert.equal(await events(),start);
@@ -125,7 +125,7 @@ export async function verifyPhone(browser,url){
    // Added ones: the next choice takes the last one's place, its lines come back with undo, and it can be changed itself.
    const all=()=>page.locator('#pitch-list .system-tag').allTextContents(),shown=()=>page.locator('#pitch-list [data-action=show][aria-pressed=true]').count();
    await q('add-tuning').tap();assert.deepEqual(await all(),['31edo']);await pick('22 equal');await pick('15 equal');assert.deepEqual(await all(),['31edo','15edo']);
-   await page.locator('#pitch-list .system-tag').nth(1).tap();await look('Tempered');await pick('Orwell');assert.deepEqual(await all(),['31edo','Orwell · 9']);assert.equal(await events(),start);
+   await page.locator('#pitch-list .system-tag').nth(1).tap();await look('Tempered');await pick('Orwell');assert.deepEqual(await all(),['31edo','Orwell[22] · CWE']);assert.equal(await events(),start);
    await q('undo').tap();assert.deepEqual(await all(),['31edo','15edo']);assert.equal(await shown(),2,'an added tuning keeps its lines');
    await q('undo').tap();assert.deepEqual(await all(),['31edo']);assert.equal(await choice.count(),0,'it closes when its tuning is gone');
    await q('add-tuning').tap();await pick('Root, scale and more');assert.ok(await page.locator('#tonal-panel > summary').isVisible());await page.keyboard.press('Escape');assert.equal(await choice.count(),0);

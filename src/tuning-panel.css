@@ -33,6 +33,21 @@ main #tuning-panel .said output{min-width:0;color:var(--muted);font:500 14px/1 v
 main #tuning-panel .slide{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
 main #tuning-panel .slide input{width:100%;height:44px;margin:0;accent-color:var(--accent)}
 main #tuning-panel .side[data-kind=just]>:is(svg,.picture){flex:1 1 200px;min-height:150px;width:100%;background:var(--well);border-radius:3px;touch-action:manipulation}
+main #tuning-panel .side[data-kind=temperament]{gap:7px}
+main #tuning-panel .errors{display:flex;flex-wrap:wrap;gap:2px 12px;margin:0;padding:0 2px;color:var(--muted);font:500 12.5px/1.35 var(--mono)}
+main #tuning-panel .errors b{color:var(--text);font-weight:600}
+main #tuning-panel .tunings{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+main #tuning-panel .tunings>span{flex:0 0 42px;color:var(--muted);font-size:13px}
+main #tuning-panel .tunings :is(button,input){flex:0 1 auto;min-width:42px;padding:0 7px;background:color-mix(in srgb,var(--accent) 10%,var(--panel));font:600 13px/1 var(--mono)}
+main #tuning-panel .tunings input{width:66px;text-align:center;user-select:text;-webkit-user-select:text}
+main #tuning-panel .tunings :is(button[aria-pressed=true],input.on){background:var(--accent);color:var(--on-blue)}
+main #tuning-panel .tunings input:not(.on)::placeholder{color:var(--text);opacity:1;font:500 13px/1 var(--font)}
+main #tuning-panel .which{display:flex;align-items:baseline;gap:10px;flex:none;padding:0 8px;line-height:40px;text-align:left;background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+main #tuning-panel .which small{flex:1;overflow:hidden;color:var(--muted);font:500 12px/1 var(--mono);text-overflow:ellipsis;white-space:nowrap}
+main #tuning-panel .which i{color:var(--accent);font-style:normal}
+main #tuning-panel .temperaments button{padding:2px;overflow-wrap:anywhere;font-size:13px;line-height:1.15}
+main #tuning-panel .side[data-kind=temperament]>button{color:var(--accent);flex:none;white-space:normal}
+main #tuning-panel .side[data-kind=temperament] .dial{flex:1 1 130px;min-height:122px;max-height:230px}
 main #tuning-panel .ring{fill:none;stroke:var(--border);stroke-width:1.5}
 main #tuning-panel .dot{fill:var(--accent)}
 main #tuning-panel .link{stroke:var(--accent);stroke-opacity:.28;stroke-width:1.2}
@@ -55,6 +70,7 @@ main #tuning-panel{left:6px;right:auto;width:min(440px,calc(100vw - 12px));borde
 }
 main #tuning-panel[data-docked]{position:relative;grid-area:2/2/4/3;z-index:auto;left:auto;width:clamp(360px,31vw,420px);height:0;min-height:100%;border-width:0 1px 0 0;border-radius:0;box-shadow:none}
 main #tuning-panel[data-docked] .dial{flex-grow:0;flex-basis:min(300px,42vh)}
+main #tuning-panel[data-docked] .side[data-kind=temperament] .dial{flex:none;height:min(230px,30vh)}
 main #tuning-panel[data-docked] .side[data-kind=mos] .dial{flex-basis:min(340px,46vh)}
 main #tuning-panel[data-docked] .side[data-kind=just]>:is(svg,.picture){flex-grow:0;flex-basis:min(330px,46vh)}
 

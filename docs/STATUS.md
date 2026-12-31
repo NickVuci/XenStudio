@@ -1,6 +1,6 @@
 # XenStudio: where it stands
 
-Updated 28 December 2026. The [master plan](https://github.com/NickVuci/IntroToXen/blob/main/PROJECT_GUIDE.md) has the order of work for the whole platform. This page has what is open in the Studio. What it can do is in the [guide](GUIDE.md), and what is underneath is in the pages of [XenCore](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md), [XenSound](https://github.com/NickVuci/XenSound/blob/main/docs/STATUS.md) and [XenRoll](https://github.com/NickVuci/XenRoll#readme).
+Updated 31 December 2026. The [master plan](https://github.com/NickVuci/IntroToXen/blob/main/PROJECT_GUIDE.md) has the order of work for the whole platform. This page has what is open in the Studio. What it can do is in the [guide](GUIDE.md), and what is underneath is in the pages of [XenCore](https://github.com/NickVuci/XenCore/blob/master/docs/ROADMAP.md), [XenSound](https://github.com/NickVuci/XenSound/blob/main/docs/STATUS.md) and [XenRoll](https://github.com/NickVuci/XenRoll#readme).
 
 XenStudio has no version numbers. Every push to `main` that passes its check is live a minute later.
 
@@ -10,8 +10,9 @@ XenStudio has no version numbers. Every push to `main` that passes its check is 
 2. **Work through the [Testing Centre](TESTING_CENTRE.md)**: **Quick smoke** first, then the listening, composition and performance tasks. The tasks exist, and nobody has done them yet.
 3. **Decide about the redesign that was taken back.** Two commits of 12 December 2026 (`d4d788c` and `1ee2d4f` in XenCore's history) changed the look further, and were undone the same day. Keep any part of them?
 4. **Lessons** (phase 3 of the master plan): a view that any lesson can set up with its own scale, hidden panels and report back, and the 15-limit scale builder from IntroToXen's old Studio.
-5. **HexBoard** shows the tuning and plays from a real board. [Layout & export](GUIDE.md#layout--export) previews generated scales, places period copies and exports a tuning bundle for the companion app. Advanced layouts stay in the session. Songs keep their quick layout. For Miracle the Studio has Wilson's grid and a list of chords that works both ways with the board. Other temperaments have no such list yet. It can practise a piece, step by step or in time, and grades it. The grades of the fingerings and the windows for being on time haven't been tried with real hands. Next is recording what is played.
-6. **GitHub's actions** warn that their version (`@v4`) is old. They still run. The other repositories have the same.
+5. **HexBoard** shows the tuning and plays from a real board. [Layout & export](GUIDE.md#layout--export) previews generated scales, places period copies and exports a tuning bundle for the companion app. Advanced layouts stay in the session. Songs keep their quick layout. For Miracle the Studio has Wilson's grid and a list of chords that works both ways with the board. Other temperaments with a period of an octave have theirs too, worked out rather than sorted by hand, and use the general layouts. It can practise a piece, step by step or in time, and grades it. The grades of the fingerings and the windows for being on time haven't been tried with real hands. Next is recording what is played.
+6. **Temperaments.** Temperament, tuning and scale are separate choices, and notes keep their place. Open: temperaments of your own from commas or two equal divisions, chords for periods shorter than an octave, and names for the scales of others than Miracle.
+7. **GitHub's actions** warn that their version (`@v4`) is old. They still run. The other repositories have the same.
 
 ## To look at after using it for real
 

@@ -306,10 +306,12 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  /** Follow the tuning. When Miracle has just been chosen, its chords and the board are there without being asked for. */
  function follow(kind){
   // The notes of a piece that is opened are what its board is for, so no chord lies over them until one is chosen.
-  const quiet=kind==='load'&&host.snapshot().realized.events.length>0,had=book,was=base?.board;readBoard();toggle.hidden=!book;
+  const quiet=kind==='load'&&host.snapshot().realized.events.length>0,had=book,was=base?.board;readBoard();
+  // The intervals and groups of another temperament's list are others.
+  if(book&&had?.id!==book.id){need=[];S.size=0;opened.clear();}toggle.hidden=!book;
   if(!book){toOpen=false;if(shown)show(false,{remember:false});first=false;return;}
   // The next choice in the panel takes back the last one first, so what arrives there need not be an edit.
-  if(!had){if((kind==='edit'||choosing())&&!first&&!isPhone()){toOpen=true;chosen();}else if(S.open&&!isPhone())show(true,{remember:false,quiet});}
+  if(!had){if(book.id==='miracle'&&(kind==='edit'||choosing())&&!first&&!isPhone()){toOpen=true;chosen();}else if(S.open&&!isPhone())show(true,{remember:false,quiet});}
   else if(shown&&was!==base.board){
    // Another layout or scale: the same chord over the same root if it is there, and nothing of the keys before. When no
    // chord was asked for, there is still none.

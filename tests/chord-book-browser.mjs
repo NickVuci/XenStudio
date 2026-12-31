@@ -18,7 +18,7 @@ export async function verifyChordBook(browser,url){
  try{
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();assert.equal(await q('book-toggle').isVisible(),false,'no tuning, no chords');
   // Miracle begins as Blackjack. Its layout and its chords come without being asked for.
-  await add();assert.equal(await page.locator('#pitch-list .system-tag').textContent(),'Miracle · Blackjack');assert.ok(await q('hex-board').isVisible());assert.ok(await book.isVisible());
+  await add();assert.equal(await page.locator('#pitch-list .system-tag').textContent(),'Blackjack · 72edo');assert.ok(await q('hex-board').isVisible());assert.ok(await book.isVisible());
   assert.equal(await page.locator('.hex-pick').inputValue(),'wilson');assert.deepEqual(await page.locator('.hex-pick option').allTextContents(),['Wilson','Compact','Bosanquet','In order']);
   assert.match(await page.locator('.hex-sum').innerText(),/Every step of 21 · 7\.5 octaves/);assert.deepEqual(await page.locator('.hex-along span').allTextContents(),['+1','+10','+11']);assert.equal(await page.locator('.hex-step:visible').count(),0);
   assert.ok(!(JSON.stringify(await saved())).includes('hexboard'),'a layout that nobody chose is not in the song');

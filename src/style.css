@@ -952,3 +952,5 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 #play-options #mic.recording{background:var(--record);color:var(--panel)}
 .roll-controls #play-options{margin:0}
 #systems #play-options #mic:not(.listening,.recording){background:none;color:var(--text)}
+
+#canvas[data-placed] .binding-link{display:none}

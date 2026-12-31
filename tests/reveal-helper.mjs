@@ -11,7 +11,9 @@ export async function openTuningMore(page){await openTuning(page);await press(pa
 export async function pickTuning(page,kind,name,{add=false,done=false}={}){
  if(add){if(await panelOf(page).count())await press(page,'Done');await page.locator('#add-tuning').click();}
  else await openTuning(page);
- await panelOf(page).getByRole('tab',{name:kind,exact:true}).click();await press(page,name);
+ await panelOf(page).getByRole('tab',{name:kind,exact:true}).click();
+ const change=panelOf(page).getByRole('button',{name:'Change temperament'});if(await change.count()&&!await panelOf(page).getByRole('button',{name,exact:true}).count())await change.click();
+ await press(page,name);
  if(done)await press(page,'Done');
 }
 export async function setRoot(page,hz){

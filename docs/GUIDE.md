@@ -59,9 +59,24 @@ The kinds are on the left, and the notes of one are drawn beside them:
 - **Equal** has the steps around a circle: tap the number to type one, and set the period below, as a ratio or in cents.
 - **Just** has a lattice, with 3 across and 5 up: tap a ratio to take it out, or a hollow one to add it.
 - **MOS** has a horogram: tap a ring, or use − and + beside it, and set the generator with the slider.
-- **Tempered** has a circle with the chain of generators, and − and + go through the sizes that are a MOS. *Miracle* also has buttons for its scales: 10 or 11 notes, Blackjack, Canasta and StudLoco.
+- **Tempered** has the temperament at the top, with the commas that it tempers out. Tap it for the others: nine to begin with, and all 47 under them. Below are its [scale and its tuning](#temperaments).
 
-Looking at another kind changes nothing. What you tap does, and you hear it: the song from its start, or the scale and a chord for an added tuning. Notes on the old lines go to the nearest new ones, while the tuning's lock is on. The next tap takes the place of the last until you tap **Done**, so one undo goes back to where you began.
+Looking at another kind changes nothing. What you tap does, and you hear it: the song from its start, or the scale and a chord for an added tuning. Notes on the old lines go to the nearest new ones, while the tuning's lock is on, or in another tuning of the same temperament to the same place as before. The next tap takes the place of the last until you tap **Done**, so one undo goes back to where you began.
+
+### Temperaments
+
+A temperament, its scale and its tuning are three choices, and each can be changed without the others.
+
+- **Scale.** − and + go through the sizes that are a MOS. *Miracle* has buttons for its own: 10 or 11 notes, Blackjack, Canasta and StudLoco.
+- **Tuning.** Tap one after another to compare them: the piece starts again in each.
+  - **Best:** *CWE* weighs all intervals, with pure octaves. *WE* does too, and stretches or squeezes the octave. *Minimax* has the smallest largest error, and *LS*, least squares, the smallest squared ones.
+  - **Equal:** the equal divisions up to 99 that have the temperament.
+  - **Pure:** one interval exactly in tune. Meantone with a pure 5/4 is quarter-comma. **Own ¢** takes a generator in cents.
+- Above them are the size of the generator, and how many cents each simple interval is off.
+- **Notes keep their place.** A piece can go from 72 to 31 to CWE and back, and is the same again. In 10-EDO, Blackjack's 21 notes have 10 pitches, and they are still 21 notes when you leave it. From then on they are tied to the tuning, so they also follow its root.
+- Going to another temperament moves notes to its nearest lines, since the places there mean something else.
+
+The name in the row says it all: *Blackjack · 31edo*, or *Orwell[22] · CWE*. A song that uses a tuning which was worked out, or with notes that share a pitch, can't be opened by copies of XenStudio from before January 2027.
 
 Beside the notes, each line is named by its step. Where two tunings meet and there is no room for both names, `0\31+1` means one more.
 
@@ -128,12 +143,12 @@ Press **Layout & export** (the sliders beside the layout name). Expand **Advance
 
 ### Chords
 
-**Chords**, beside **HexBoard**, has every chord of Miracle in which any two notes are an interval of the 15-odd limit without 13: 1,250, of which 939 are in Blackjack. It opens with the HexBoard when you have chosen Miracle and tap **Done**, and is there for scales of Miracle that keep to its names of intervals.
+**Chords**, beside **HexBoard**, has every chord of a temperament in which any two notes are an interval of the 15-odd limit within its primes. Miracle has 1,250, of which 939 are in Blackjack, and they open with the HexBoard when you have chosen it and tap **Done**. Every other temperament whose period is the octave has its own list, worked out from its commas. *Pajara* and others with a shorter period have none yet.
 
 - **From the list to the board.** Click a chord, and you hear it and see its keys. In a piece that you open, the board shows its notes until you do, and **Previous**, **Next** or the knob go back to them. It opens under its row: **Root** goes through the notes of the scale that it can stand on, each picture is another shape of it, and **Place** is where on the board that shape lies.
 - **From the board to the list.** Press keys, on the screen or on a real HexBoard, and the list has the chords with those notes. On the screen they stay lit: press a key again to let go of it, or **Clear keys** for all. A real one goes back to what it showed. Notes that you select on the roll find their chord too.
 - **On the roll.** **Add at playhead** puts in the shape that you see, a beat long, and moves the playhead on, so the next chord follows it. **Draw it** hands the chord to the drawing tool.
-- **Order.** **Just** chords are ratios of whole numbers, and **Tempered** ones exist only because Miracle leaves out small differences, which are named. **Sort by** groups them by the first interval they have out of 3/2, 5/4, 6/5 and so on, with the chord they grow from, by kind, by number of notes or by the scale they first fit. **More filters** has the number of notes, the grade, and intervals that a chord must have. **All of Miracle** has the ones that need a longer chain too.
+- **Order.** **Just** chords are ratios of whole numbers, and **Tempered** ones exist only because the temperament leaves out small differences, which are named. **Sort by** groups them by the first interval they have out of 3/2, 5/4, 6/5 and so on, with the chord they grow from, by kind, by number of notes or by the scale they first fit. **More filters** has the number of notes, the grade, and intervals that a chord must have. **All of Miracle** has the ones that need a longer chain too.
 - **Fingers.** **L**, **R** and **L+R** grade a chord for the left hand, the right and both: **A** easy, **B** fair, **C** a stretch, **D** awkward, on the layout you have. Choose a hand to see which finger goes where, or **Ratios** for the notes. From six notes up it takes two hands. The grades come from an estimate of a typical adult hand, and nobody has tested them on an instrument, so trust your own hands first.
 
 ### Practice

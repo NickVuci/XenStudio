@@ -7,7 +7,10 @@ import {isPhone} from './phone.mjs';
 import {createPhoneCard} from './phone-card.mjs';
 import {createRhythmBoard} from './rhythm-board.mjs';
 import {createTuningPanel} from './tuning-panel.mjs';
+import {identifyTuning} from 'xencore/project';
 import {describeSystem} from './guide-editor.mjs';
+// A scale and its tuning, as short as they can be said: Blackjack · 31edo, Orwell[22] · CWE.
+const tunedName=(label,tuned)=>{const [name,scale]=label.split(' · ');return (/^\d+$/.test(scale)?name+'['+scale+']':scale)+(tuned.divisions?' · '+tuned.divisions+'edo':tuned.id==='own'?'':tuned.group==='pure'?' · pure '+tuned.label:' · '+tuned.label);};
 
 export function installSystems({host,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned}) {
  const $=id=>document.getElementById(id);
@@ -90,10 +93,13 @@ export function installSystems({host,choice,commit,edit,undo,settings,replay,pit
   const tones=tonalStyleKeys(c).map((id,i)=>{
    const ref=c.collection.references.find(r=>r.id===id),style=g.tonal[id];
    const belongs=p=>tonalStyleKey(p.referenceId,c)===id;
-   return {id,label:describeSystem(ref)?.label??id,color:guideColor(style,i,'tonal'),
+   const now=describeSystem(ref),tuned=now?.mappingKey?identifyTuning(now.mappingKey,now.period,now.generator):null;   // which tuning of its temperament
+   return {id,label:tuned?tunedName(now.label,tuned):now?.label??id,color:guideColor(style,i,'tonal'),
     locked:settings.snapSource==='tonal'&&settings.pitchTargets.some(belongs),
     hidden:!!style?.hidden||!settings.pitchVisible.some(belongs)};
   });
+  // In a temperament every note has its place, so it isn't marked on each of them.
+  document.getElementById('canvas').toggleAttribute('data-placed',(c?.collection.references??[]).some(r=>describeSystem(r)?.mappingKey));
   const beats=(d.rhythm?.grids??[]).map(({id,grid},i)=>{
    const lane=readLane(grid),style=g.rhythm[id];
    const visible=settings.rhythmVisible.some(p=>p.gridId===id);
