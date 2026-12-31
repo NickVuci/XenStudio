@@ -66,8 +66,12 @@ export async function verifyHexBoard(browser,url){
   assert.equal(await pick.inputValue(),'compact');assert.ok(!(await saved()).includes('hexboard'),'a song without a choice has the file that it always had');
   await pick.selectOption('wicki-hayden');await pause();assert.match(await sum(),/ · 19 of 31 steps/);const chosen=await saved();
   assert.deepEqual(JSON.parse(chosen).hexboard,{layouts:{tuning:{steps:31,right:5,upRight:18,shift:0}}});
-  await button('one period higher').click();await pause();assert.equal(JSON.parse(await saved()).hexboard.layouts.tuning.shift,31);
-  await q('undo').click();await pause();assert.equal(JSON.parse(await saved()).hexboard.layouts.tuning.shift,0);await q('undo').click();await pause();assert.equal(await pick.inputValue(),'compact');assert.ok(!(await saved()).includes('hexboard'));
+  await q('undo').click();await pause();assert.equal(await pick.inputValue(),'compact');assert.ok(!(await saved()).includes('hexboard'));
+  const offRegister=JSON.parse(chosen);offRegister.hexboard.layouts.tuning.shift=124;
+  await load(JSON.stringify(offRegister));
+  await button('Fit the board').click();await pause();
+  assert.equal(JSON.parse(await saved()).hexboard.layouts.tuning.shift,0,'Fit returns the saved quick layout to the music');
+  await q('undo').click();await pause();assert.equal(JSON.parse(await saved()).hexboard.layouts.tuning.shift,124);
   await load(chosen);assert.equal(await pick.inputValue(),'wicki-hayden');
   await board.getByRole('group',{name:'next key in the row',exact:false}).first().getByRole('button',{name:'One step more'}).click();await pause();assert.equal(await pick.inputValue(),'custom');assert.equal(JSON.parse(await saved()).hexboard.layouts.tuning.right,6);
 

@@ -1,7 +1,7 @@
 // A draft is independent of the song. The preview, the file and "Use on board"
 // all take their keys from one XenCore map.
 import {pitchToHz} from 'xencore';
-import {createHexLayout,flipHexPlacement,hexScaleOptions} from 'xencore/project';
+import {createHexLayout,hexScaleOptions} from 'xencore/project';
 import {boardPicture,UNIT} from './hex-picture.mjs';
 import {hexExport} from './hex-export.mjs';
 
@@ -33,7 +33,7 @@ export function installHexEditor({download,voice,wake,apply}){
   // Use the board's actual pitches, including the quick layout's register.
   return {style:'current',current:{right:quick.right,upRight:quick.upRight,chain:quick.chain,shift},
    target:tuning.size,mode:options?.mode??0,base:options?.base??tuning.size,offset:options?.offset??0,
-   rotation:0,deviceRotation:quarters,flipHorizontal:false,flipVertical:false,
+   rotation:0,deviceRotation:quarters,flipHorizontal:!!source.advanced?.flipHorizontal,flipVertical:!!source.advanced?.flipVertical,
    center:65,register:0,periodWrapping:true,periodPlacement:null,registerAlignment:'scale',
    copyPeriodStep:1,showPeriodLabels:false,outside:false,ap:1,ag:0,bp:0,bg:1};
  }
@@ -126,7 +126,6 @@ export function installHexEditor({download,voice,wake,apply}){
    cfg.rotation=['compressed','bosanquet'].includes(cfg.style)?2:0;
    if(!generated()){
     cfg.register=0;cfg.center=65;
-    cfg.flipHorizontal=cfg.flipVertical=false;
    }else if(!wasGenerated){
     const key=source.quickBoard.keys.filter(k=>!k.degree)
      .sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y))[0];
@@ -144,9 +143,6 @@ export function installHexEditor({download,voice,wake,apply}){
   if(name==='target'||name==='base'){
    cfg.offset=Math.min(cfg.offset,cfg.target-cfg.base);
    if(!cfg.periodPlacement)cfg.copyPeriodStep=1;
-  }
-  if(name==='flipHorizontal'||name==='flipVertical'){
-   if(cfg.periodPlacement)cfg.periodPlacement=flipHexPlacement(cfg.periodPlacement,cfg.deviceRotation,name);
   }
   if(name==='registerAlignment'&&!inOrder()&&Math.abs(board?.wrapping?.step)<=8)cfg.copyPeriodStep=board.wrapping.step;
   if(el.type==='number')draw();else sync();
@@ -183,7 +179,7 @@ export function installHexEditor({download,voice,wake,apply}){
  preview.onpointerup=preview.onpointercancel=preview.onlostpointercapture=stop;
  return data=>{
   source=data;options=hexScaleOptions(data.tuning);
-  cfg=data.advanced?{...data.advanced,deviceRotation:data.quarters}:defaults();
+  cfg={...defaults(),...data.advanced,deviceRotation:data.quarters};
   get('tuning').textContent=data.tuningName+' · '+Number(data.hz.toFixed(2))+' Hz';
   const families=Object.entries(names).filter(([style])=>!['wilson','compact'].includes(style)||data.hasWilson);
   setOptions('style',[['current','As on board · '+data.quick.label],...(options?families:[])],cfg.style);

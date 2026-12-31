@@ -158,7 +158,7 @@ main .canvas-layout[data-hex=below] #canvas [data-axis-title=pitch]{display:none
  .hex-buttons{gap:4px;flex-wrap:nowrap}
  .hex-buttons button{flex:1 1 0;justify-content:center;min-width:0;min-height:44px;padding:0}
  main.canvas-focus .hex-buttons button{flex:none;width:44px}
- .hex-buttons button span,.hex-buttons button:nth-child(5){display:none}
+ .hex-buttons button span{display:none}
  .hex-read p{white-space:normal}
  /* With the whole screen for it, the board is as wide as that, under one row of controls. */
  main.canvas-focus .canvas-layout[data-hex=below]>#hex-board{grid-template:44px minmax(0,1fr)/minmax(0,1fr) auto;gap:8px;padding:8px 6px 4px}

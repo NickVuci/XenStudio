@@ -17,6 +17,7 @@ export async function verifyHexEditor(browser,url){
  const q=selector=>page.locator(selector),editor=q('#hex-editor'),field=name=>editor.locator('[name='+name+']');
  const map=where=>q(where+' .hex-key').evaluateAll(keys=>keys.map(k=>[Number(k.dataset.key),Number(k.dataset.step),Number(k.dataset.period)]));
  const preview=()=>map('#hx-picture'),live=()=>map('#hex-board');
+ const boardButton=name=>q('#hex-board').getByRole('button',{name,exact:true});
  const download=async selector=>{
   const done=page.waitForEvent('download');await q(selector).click();
   return JSON.parse(await readFile(await (await done).path(),'utf8'));
@@ -54,8 +55,6 @@ export async function verifyHexEditor(browser,url){
   await field('registerAlignment').selectOption('manual');await field('copyPeriodStep').selectOption('1');
   assert.deepEqual(periods(await preview()),[1,2]);
   await field('registerAlignment').selectOption('scale');await q('#hx-reverse').click();assert.deepEqual(await preview(),aligned);
-  await field('flipVertical').check();assert.notDeepEqual(await preview(),aligned);
-  await field('flipVertical').uncheck();assert.deepEqual(await preview(),aligned);
   await field('row').fill('0');await field('column').fill('1');
   assert.ok(await q('#hx-picture .conflict').count()>0);assert.ok(await q('#hx-export').isDisabled());assert.ok(await q('#hx-apply').isDisabled());
   await field('column').fill('0');assert.match(await q('#hx-warning').textContent(),/at least one/);
@@ -87,11 +86,26 @@ export async function verifyHexEditor(browser,url){
   await q('#hex-toggle[data-connected=true]').waitFor();
   const hz=await page.evaluate(()=>{window.heard.length=0;window.hexBoard.key(4);window.hexBoard.key(4,false);return window.heard;});
   assert.ok(Math.abs(1200*Math.log2(Math.min(...hz)/220)-tuning.cents[12])<.01,'physical key 4 plays the exported register '+JSON.stringify({hz,expected:tuning.cents[12]}));
-  await q('#hex-board').getByRole('button',{name:'Move the board one period higher'}).click();
-  assert.deepEqual(periods(await live()),[1,1]);
+  for(const name of ['Flip horizontally','Flip vertically']){
+   const flip=boardButton(name);
+   await flip.click();assert.equal(await flip.getAttribute('aria-pressed'),'true');
+   const mirrored=await live();assert.notDeepEqual(mirrored,aligned);
+   await open();assert.deepEqual(await preview(),mirrored);
+   assert.equal(await editor.getByRole('checkbox',{name:/flip/i}).count(),0);
+   await q('#hx-close').click();
+   await flip.click();assert.equal(await flip.getAttribute('aria-pressed'),'false');
+   assert.deepEqual(await live(),aligned);
+  }
+  await open();
+  await field('register').fill('-4');
+  await q('#hx-apply').click();
+  const low=await live(),missed=await q('.hex-missing').textContent();
+  await boardButton('Fit the board to the music').click();
+  const fitted=await live();
+  assert.notDeepEqual(fitted,low);
+  assert.notEqual(await q('.hex-missing').textContent(),missed);
   await page.setViewportSize({width:390,height:780});await q('.canvas-layout[data-hex=below]').waitFor();
-  const higher=await live();
-  await open();assert.deepEqual(await preview(),higher,'reopening preserves the applied register');
+  await open();assert.deepEqual(await preview(),fitted,'reopening preserves the fitted register');
   await field('periodWrapping').selectOption('off');
   assert.ok(await field('column').isHidden());const inside=(await preview()).length;
   await field('outside').check();assert.ok((await preview()).length>inside);
@@ -101,10 +115,10 @@ export async function verifyHexEditor(browser,url){
   await q('#hx-reset').click();
   assert.ok(await editor.evaluate(d=>[d,d.querySelector('.hx-options')].every(el=>el.scrollWidth<=el.clientWidth)));
   await page.keyboard.press('Escape');await editor.waitFor({state:'hidden'});
-  assert.deepEqual(periods(await live()),[1,1],'cancelling leaves the active map intact');
+  assert.deepEqual(await live(),fitted,'cancelling leaves the active map intact');
   await q('.hex-pick').selectOption('compact');assert.deepEqual(await live(),before);
   // Miracle's quick Wilson map and its generated Wilson layout differ in register.
-  // The editor must open with the exact quick map, even after using Higher.
+  // The editor must open with the exact quick map.
   await page.setViewportSize({width:1440,height:900});
   await q('#new-project').click();
   await q('#add-tuning').click();
@@ -113,11 +127,10 @@ export async function verifyHexEditor(browser,url){
   await q('#reference-editor .instrument-primary').click();
   await q('.hex-pick').locator('option[value=wilson]').waitFor({state:'attached'});
   await q('.hex-pick').selectOption('wilson');
-  await q('#hex-board').getByRole('button',{name:'Move the board one period higher'}).click();
   const wilson=await live();
   await open();
   assert.equal(await field('style').inputValue(),'current');
-  assert.deepEqual(await preview(),wilson,'shifted Wilson preview must match every small-board key');
+  assert.deepEqual(await preview(),wilson,'Wilson preview must match every small-board key');
   await field('style').selectOption('wilson');
   assert.notDeepEqual(await preview(),wilson,'generated Wilson is an explicit choice');
   assert.deepEqual(errors,[]);
