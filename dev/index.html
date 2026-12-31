@@ -35473,7 +35473,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "4667cd5162a65f5f19fc7e08af90b9e073eef970" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "05ba07ac0d61223c2a3d25615e73410c98c29d3b" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39575,22 +39575,19 @@ ${d.actual}`)
     const inOrder2 = () => cfg.registerAlignment === "scale";
     function defaults() {
       const { quick, shift, tuning, quarters } = source;
-      const preset2 = quick.id === "compact" && quick.chain === void 0 ? "compressed" : quick.id;
-      const style = options3 && ["compressed", "bosanquet", "wilson", "compact"].includes(preset2) && options3.sizes[options3.base - 2].kinds === 2 ? preset2 : "current";
-      const root = source.quickBoard.keys.filter((k) => !k.degree).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
       return {
-        style,
+        style: "current",
         current: { right: quick.right, upRight: quick.upRight, chain: quick.chain, shift },
         target: tuning.size,
         mode: options3?.mode ?? 0,
         base: options3?.base ?? tuning.size,
         offset: options3?.offset ?? 0,
-        rotation: ["bosanquet", "compressed"].includes(style) ? 2 : 0,
+        rotation: 0,
         deviceRotation: quarters,
         flipHorizontal: false,
         flipVertical: false,
-        center: style === "current" ? 65 : root?.index ?? 65,
-        register: style === "current" ? 0 : root?.periodIndex ?? 0,
+        center: 65,
+        register: 0,
         periodWrapping: true,
         periodPlacement: null,
         registerAlignment: "scale",
@@ -39687,7 +39684,8 @@ ${d.actual}`)
       cfg.copyPeriodStep = 1;
     }
     function change(el17) {
-      const name = el17.name;
+      const { name } = el17;
+      const wasGenerated = generated2();
       if (name === "filter") {
         scaleFields();
         return;
@@ -39708,6 +39706,11 @@ ${d.actual}`)
         if (!generated2()) {
           cfg.register = 0;
           cfg.center = 65;
+          cfg.flipHorizontal = cfg.flipVertical = false;
+        } else if (!wasGenerated) {
+          const key5 = source.quickBoard.keys.filter((k) => !k.degree).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
+          cfg.center = key5?.index ?? 65;
+          cfg.register = Math.max(-8, Math.min(8, key5?.periodIndex ?? 0));
         }
         resetPlacement();
       }
@@ -43952,7 +43955,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("4667cd5162a65f5f19fc7e08af90b9e073eef970", () => {
+    watchDeployment("05ba07ac0d61223c2a3d25615e73410c98c29d3b", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || !$21("reference-editor").hidden || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
