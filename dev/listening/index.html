@@ -371,11 +371,25 @@
     }
     return a;
   }
+  function ivCertainSign(q2) {
+    const terms = q2.terms, up = terms.every((t) => t.exponent.num > 0n), down = terms.every((t) => t.exponent.num < 0n);
+    if (up) return 1;
+    if (down) return -1;
+    let sum = 0, magnitude = 0;
+    for (const t of terms) {
+      const term = Number(t.exponent.num) / Number(t.exponent.den) * Math.log2(Number(t.prime));
+      sum += term;
+      magnitude += Math.abs(term);
+    }
+    const bound3 = (64 + 4 * terms.length) * Number.EPSILON * magnitude;
+    return Number.isFinite(magnitude) && Math.abs(sum) > bound3 ? sum > 0 ? 1 : -1 : 0;
+  }
   function compareIntervalValues(a, b) {
     chargeSymbolicDocumentWork("comparisons", 1);
     if (equalIntervalValues(a, b)) return 0;
-    const q2 = divideIntervalValues(a, b);
+    const q2 = divideIntervalValues(a, b), sign = ivCertainSign(q2);
     let common = 1n;
+    if (sign) return sign;
     for (const t of q2.terms) {
       common = common / ivGcd(common, t.exponent.den) * t.exponent.den;
       ivInt(common, INTERVAL_VALUE_LIMITS.exponentBits);
@@ -1493,7 +1507,7 @@
   }
   var chains = /* @__PURE__ */ new WeakMap();
   function createChainTuning(id, rootHz, recipe) {
-    const { period, generator, count, down, mapping: mapping2 } = recipe;
+    const { period, generator, count, down, mapping: mapping2, aliases } = recipe;
     if (!Number.isSafeInteger(down) || down < 0 || down >= count)
       throw new InvariantViolationError("Expected a generator chain including the root.");
     if (mapping2) createTemperamentGeneratorTuning(mapping2, [period, generator]);
@@ -1502,9 +1516,22 @@
       id,
       rootHz,
       period,
-      members: chain.degrees.map((d) => ({ id: d.id, interval: d.interval }))
+      members: chain.degrees.flatMap(
+        (d) => (aliases ? d.provenance : [d]).map((x) => ({ id: x.id, interval: d.interval }))
+      )
     });
-    chains.set(t, Object.freeze({ period, generator, count, down, ...mapping2 ? { mapping: mapping2 } : {} }));
+    const merged2 = !!aliases && chain.degrees.length < count;
+    chains.set(
+      t,
+      Object.freeze({
+        period,
+        generator,
+        count,
+        down,
+        ...mapping2 ? { mapping: mapping2 } : {},
+        ...merged2 ? { aliases: true } : {}
+      })
+    );
     return t;
   }
 
@@ -2153,7 +2180,7 @@
   function createReferenceCollection(grids = []) {
     if (!Array.isArray(grids) || grids.length > MAX_REFERENCE_GRIDS) throw new RangeError("Too many reference grids.");
     const byId = /* @__PURE__ */ new Map();
-    const entries = Array.from(grids, (entry2) => {
+    const entries2 = Array.from(grids, (entry2) => {
       record3(entry2, ["id", "grid"]);
       validId(entry2.id);
       if (byId.has(entry2.id)) throw new RangeError("Duplicate grid ID.");
@@ -2162,7 +2189,7 @@
       byId.set(entry2.id, { entry: result, ids: ["cycle", ...grid.levels.map((l) => l.id)], root: createRhythmCycle([grid.period]) });
       return result;
     });
-    const collection = freeze({ format: REFERENCE_COLLECTION_FORMAT, grids: freeze(entries) });
+    const collection = freeze({ format: REFERENCE_COLLECTION_FORMAT, grids: freeze(entries2) });
     cache3.set(collection, byId);
     return collection;
   }
@@ -2825,15 +2852,15 @@
     return realized;
   }
   function reconstructPitchContour(spec, context2) {
-    const plain2 = (o, fields2) => o && typeof o === "object" && !Array.isArray(o) && [Object.prototype, null].includes(Object.getPrototypeOf(o)) && Object.keys(o).length === fields2.length && fields2.every((k) => Object.hasOwn(o, k));
+    const plain3 = (o, fields2) => o && typeof o === "object" && !Array.isArray(o) && [Object.prototype, null].includes(Object.getPrototypeOf(o)) && Object.keys(o).length === fields2.length && fields2.every((k) => Object.hasOwn(o, k));
     const anchor = spec?.anchor;
     if (!["seconds", "beats"].includes(anchor)) fail("invalid native time anchor.");
     const timing = anchor === "seconds" ? ["start", "duration"] : ["startBeat", "durationBeats"];
-    if (!plain2(spec, ["anchor", "id", "amplitude", "pitchAnchor", "knotIndex", "displacementCents", "offsets", ...timing])) fail("invalid reconstruction fields.");
+    if (!plain3(spec, ["anchor", "id", "amplitude", "pitchAnchor", "knotIndex", "displacementCents", "offsets", ...timing])) fail("invalid reconstruction fields.");
     if (!Array.isArray(spec.offsets) || !spec.offsets.length || spec.offsets.length > PITCH_IDENTITY_LIMITS.offsets || !Number.isSafeInteger(spec.knotIndex) || spec.knotIndex < 0 || spec.knotIndex >= spec.offsets.length) fail("invalid offset count or anchor knot.");
     const coordinate = anchor === "seconds" ? "offsetSeconds" : "offsetBeats";
     const offsets = Object.freeze(Array.from(spec.offsets, (k) => {
-      if (!plain2(k, [coordinate, "cents"])) fail("invalid offset fields.");
+      if (!plain3(k, [coordinate, "cents"])) fail("invalid offset fields.");
       return Object.freeze({ [coordinate]: anchor === "seconds" ? finite4(k[coordinate]) : rationalString(k[coordinate], "$.offsets.offsetBeats"), cents: finite4(k.cents) });
     }));
     if (offsets[spec.knotIndex].cents !== 0) fail("selected anchor knot must have zero offset.");
@@ -2946,7 +2973,9 @@
         generator: read2(r.generator, p),
         count: r.count,
         down: r.down,
-        mapping: mapping2
+        mapping: mapping2,
+        // Not a field of its own: the members that are saved say whether notes on one pitch were kept apart.
+        aliases: t.members.length === r.count
       });
     } else reject("KIND", p, "unknown tuning construction.");
     if ((rebuilt.period ? key(rebuilt.period) : null) !== (t.period ? key(t.period) : null) || t.members.length !== rebuilt.members.length || t.members.some(
@@ -3722,34 +3751,50 @@
   ]);
   var DIRECTIONS = freeze12({ 3: [1, 0], 5: [0, 1], 7: [0.325, 0.275], 11: [-0.35, 0.45], 13: [-0.2, 0.1] });
 
-  // node_modules/xencore/packages/xen-project/chord-entry-model.mjs
+  // node_modules/xencore/packages/xen-project/temperament-model.mjs
   var freeze13 = Object.freeze;
-  var kind = (id, label, chords) => freeze13({ id, label, chords: freeze13(chords.map(([name, label2]) => freeze13({ name, label: label2 }))) });
-  var CHORD_KINDS = freeze13([
+  var FIRST = ["septimal", "superpyth", "mavila", "porcupine11", "magic11", "pajara11", "orwell11", "miracle11"];
+  var plain = (name) => name.replace(/ \(.*\)$/, "").replace(/^Septimal meantone$/, "Meantone");
+  var entries = new Map(TEMPERAMENT_CATALOG.map((t) => [t.key, freeze13({
+    key: t.key,
+    name: plain(t.name),
+    fullName: t.name,
+    commas: freeze13([...t.commas]),
+    primes: freeze13(t.basis.map(Number)),
+    periods: Number(t.mapping[0][0]),
+    first: FIRST.includes(t.key),
+    scales: t.key === "miracle11" ? TEMPERAMENT_PRESETS.find((p) => p.id === "miracle").scales : null
+  })]));
+  var TEMPERAMENTS = freeze13([...FIRST.map((k) => entries.get(k)), ...[...entries.values()].filter((t) => !t.first)]);
+
+  // node_modules/xencore/packages/xen-project/chord-entry-model.mjs
+  var freeze14 = Object.freeze;
+  var kind = (id, label, chords) => freeze14({ id, label, chords: freeze14(chords.map(([name, label2]) => freeze14({ name, label: label2 }))) });
+  var CHORD_KINDS = freeze14([
     kind("triads", "Triads", [["4:5:6", "Major"], ["10:12:15", "Minor"], ["6:7:9", "Subminor"], ["14:18:21", "Supermajor"], ["18:22:27", "Neutral"], ["5:6:7", "Diminished"]]),
     kind("sevenths", "Sevenths", [["4:5:6:7", "Harmonic"], ["4:5:6:15/8", "Major"], ["10:12:15:18", "Minor"], ["6:7:9:7/4", "Subminor"], ["5:6:7:9", "Half-diminished"], ["6:7:7/5:7/4", "Subharmonic"]]),
     kind("open", "Open", [["6:8:9", "Suspended 4"], ["8:9:12", "Suspended 2"], ["4:6:9", "Fifths"], ["9:12:16", "Fourths"], ["4:6:7", "No third"], ["6:7:8", "Septimal"]]),
     kind("bigger", "Bigger", [["4:5:6:7:9", "Harmonic ninth"], ["4:5:6:15/8:9", "Major ninth"], ["10:12:15:18:9/4", "Minor ninth"], ["4:5:6:9", "Added ninth"], ["4:5:6:7:9:11", "Harmonic 11th"], ["8:9:10:11:12", "Cluster"]])
   ]);
-  var CHORD_INTERVALS = freeze13(["9/8", "7/6", "6/5", "11/9", "5/4", "9/7", "4/3", "11/8", "7/5", "3/2", "8/5", "5/3", "7/4", "9/5", "15/8", "2/1"]);
+  var CHORD_INTERVALS = freeze14(["9/8", "7/6", "6/5", "11/9", "5/4", "9/7", "4/3", "11/8", "7/5", "3/2", "8/5", "5/3", "7/4", "9/5", "15/8", "2/1"]);
 
   // node_modules/xencore/packages/xen-project/hexboard-model.mjs
-  var freeze14 = Object.freeze;
+  var freeze15 = Object.freeze;
   var TALL = Math.sqrt(3) / 2;
   var MIDDLE = 65;
   function place(index2) {
     const row = Math.floor(index2 / 10), column = index2 % 10, half = 2 * column + (row & 1);
     return { row, column, half };
   }
-  var HEX_KEYS = freeze14(Array.from({ length: 140 }, (_, index2) => index2).filter((index2) => index2 % 20).map((index2) => {
+  var HEX_KEYS = freeze15(Array.from({ length: 140 }, (_, index2) => index2).filter((index2) => index2 % 20).map((index2) => {
     const at2 = place(index2), from = place(MIDDLE), up = from.row - at2.row, right = (at2.half - from.half - up) / 2;
-    return freeze14({ index: index2, row: at2.row, column: at2.column, right, up, x: right + up / 2, y: up * TALL });
+    return freeze15({ index: index2, row: at2.row, column: at2.column, right, up, x: right + up / 2, y: up * TALL });
   }));
   var apart = (a, b) => {
     const right = b.right - a.right, up = b.up - a.up;
     return Math.max(Math.abs(right), Math.abs(up), Math.abs(right + up));
   };
-  var SECOR = freeze14([1200 * 3 / 31, 1200 * 4 / 41]);
+  var SECOR = freeze15([1200 * 3 / 31, 1200 * 4 / 41]);
   var WIDEST = Math.max(...HEX_KEYS.flatMap((a) => HEX_KEYS.map((b) => apart(a, b))));
 
   // node_modules/xencore/packages/xen-project/miracle-chords.mjs
@@ -3757,8 +3802,8 @@
   var MIRACLE_COMMAS = Object.freeze(["225/224", "243/242", "385/384", "441/440", "540/539"]);
 
   // node_modules/xencore/packages/xen-project/chord-catalogue-model.mjs
-  var freeze15 = Object.freeze;
-  var INTERVALS = freeze15(["3/2", "5/4", "6/5", "7/4", "7/6", "7/5", "9/8", "9/5", "9/7", "11/8", "11/6", "11/10", "11/7", "11/9", "15/8", "15/11"]);
+  var freeze16 = Object.freeze;
+  var INTERVALS = freeze16(["3/2", "5/4", "6/5", "7/4", "7/6", "7/5", "9/8", "9/5", "9/7", "11/8", "11/6", "11/10", "11/7", "11/9", "15/8", "15/11"]);
   var mapping = catalogMapping("miracle11");
   var basis = createPrimeBasis([2n, 3n, 5n, 7n, 11n]);
 
@@ -3767,9 +3812,9 @@
   var KEYS2 = new Map(HEX_KEYS.map((k) => [k.index, k]));
 
   // node_modules/xencore/packages/xen-project/practice-model.mjs
-  var freeze16 = Object.freeze;
-  var PRACTICE_WINDOWS = freeze16({ perfect: 0.04, great: 0.08, good: 0.13 });
-  var POINTS = freeze16({ perfect: 1, great: 0.75, good: 0.4, miss: 0 });
+  var freeze17 = Object.freeze;
+  var PRACTICE_WINDOWS = freeze17({ perfect: 0.04, great: 0.08, good: 0.13 });
+  var POINTS = freeze17({ perfect: 1, great: 0.75, good: 0.4, miss: 0 });
 
   // node_modules/xencore/packages/xen-project/hand-model.mjs
   var FINGER_NAMES = Object.freeze(["Thumb", "Index", "Middle", "Ring", "Little"]);
@@ -3809,17 +3854,17 @@
   var ROW = Math.sqrt(3) / 2;
 
   // node_modules/xencore/packages/xen-project/rhythm-tempo-model.mjs
-  var freeze17 = Object.freeze;
-  var DEFAULT_ROWS = freeze17([freeze17({ beat: "0", bpm: "120", interpolation: "step" })]);
+  var freeze18 = Object.freeze;
+  var DEFAULT_ROWS = freeze18([freeze18({ beat: "0", bpm: "120", interpolation: "step" })]);
 
   // node_modules/xencore/packages/xen-project/midi-export.mjs
-  var freeze18 = Object.freeze;
-  var MIDI_MODES = freeze18(["mpe", "split", "tuning"]);
-  var BEND_RANGES = freeze18([2, 12, 24, 48, 96]);
-  var DEFAULT_BEND = freeze18({ mpe: 48, split: 2 });
-  var MIDI_LIMITS = freeze18({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
+  var freeze19 = Object.freeze;
+  var MIDI_MODES = freeze19(["mpe", "split", "tuning"]);
+  var BEND_RANGES = freeze19([2, 12, 24, 48, 96]);
+  var DEFAULT_BEND = freeze19({ mpe: 48, split: 2 });
+  var MIDI_LIMITS = freeze19({ splitVoices: 128, rampStepsPerBeat: 32, maxTempoEvents: 65536, bendSecondsStep: 0.01 });
   var A4_CENTS = 1200 * Math.log2(440);
-  var METRE_SIGNATURES = freeze18({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
+  var METRE_SIGNATURES = freeze19({ "2/4": [2, 4], "3/4": [3, 4], "4/4": [4, 4], "5/4": [5, 4], "6/8": [6, 8], "7/8": [7, 8] });
   var CRC = (() => {
     const t = new Uint32Array(256);
     for (let n2 = 0; n2 < 256; n2++) {
@@ -3845,7 +3890,7 @@
     "data"
   ]);
   var MAX_HARMONICS = 256;
-  var freeze19 = Object.freeze;
+  var freeze20 = Object.freeze;
   var PATH = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*$/;
   function defineParameter(spec) {
     const { path, label, unit } = spec;
@@ -3855,7 +3900,7 @@
     const out = { path, label, unit, rate: spec.rate ?? "init", modulatable: spec.modulatable ?? false };
     if (unit === "enum") {
       if (!Array.isArray(spec.enumValues) || !spec.enumValues.length) throw new TypeError(path + ": enumValues required.");
-      out.enumValues = freeze19([...spec.enumValues]);
+      out.enumValues = freeze20([...spec.enumValues]);
       out.interpolation = "step";
     } else if (unit === "harmonics") {
       out.interpolation = "step";
@@ -3866,14 +3911,14 @@
     } else {
       const [min, max] = spec.range ?? [];
       if (!Number.isFinite(min) || !Number.isFinite(max) || !(min <= max)) throw new RangeError(path + ": invalid range.");
-      out.range = freeze19([min, max]);
+      out.range = freeze20([min, max]);
       out.scale = spec.scale ?? "linear";
       out.interpolation = spec.interpolation ?? (out.scale === "log" ? "log" : "linear");
       if ((out.scale === "log" || out.interpolation === "log") && !(min > 0)) throw new RangeError(path + ": log scale needs a positive range.");
       if (unit === "hz" || unit === "ratio") out.frequencyReference = spec.frequencyReference ?? (unit === "ratio" ? "nominal" : "absolute");
     }
     out.default = checkValue(out, spec.default);
-    return freeze19(out);
+    return freeze20(out);
   }
   function checkValue(spec, value) {
     const where = spec.path + ": ";
@@ -3891,7 +3936,7 @@
           throw new RangeError(where + "harmonics must be an array of 1\u2013" + MAX_HARMONICS + " amplitudes.");
         if (!value.every((a) => Number.isFinite(a) && a >= 0 && a <= 1)) throw new RangeError(where + "harmonic amplitudes must lie in [0, 1].");
         if (!value.some((a) => a > 0)) throw new RangeError(where + "at least one harmonic must be nonzero.");
-        return freeze19([...value]);
+        return freeze20([...value]);
       }
       default: {
         const [min, max] = spec.range;
@@ -3919,7 +3964,7 @@
   var getInstanceAdapter = () => instanceAdapter;
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/definitions.mjs
-  var freeze20 = Object.freeze;
+  var freeze21 = Object.freeze;
   var WAVES = ["sine", "triangle", "sawtooth", "square", "pulse", "custom"];
   function oscillator(n2, level) {
     const o = "osc" + n2;
@@ -3946,7 +3991,7 @@
   function definition(d) {
     const byPath = new Map(d.parameters.map((s) => [s.path, s]));
     if (byPath.size !== d.parameters.length) throw new Error("Duplicate parameter in " + d.definitionId);
-    return freeze20({ ...d, parameters: freeze20(d.parameters), byPath });
+    return freeze21({ ...d, parameters: freeze21(d.parameters), byPath });
   }
   var BASIC_OSCILLATOR = definition({
     definitionId: "xs.basic-oscillator",
@@ -3983,7 +4028,7 @@
       defineParameter({ path: "output.level", label: "Output level (loudness normalisation)", unit: "gain", range: [0, 8], default: 1 })
     ]
   });
-  var BUILTIN_DEFINITIONS = freeze20([BASIC_OSCILLATOR, SUBTRACTIVE]);
+  var BUILTIN_DEFINITIONS = freeze21([BASIC_OSCILLATOR, SUBTRACTIVE]);
   function getDefinition(id, version) {
     const found = BUILTIN_DEFINITIONS.find((d) => d.definitionId === id && d.version === version) ?? findRegisteredDefinition(id, version);
     if (!found) throw new RangeError("Unknown instrument definition " + id + "@" + version + ".");
@@ -3991,57 +4036,57 @@
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/sound/instrument.mjs
-  var freeze21 = Object.freeze;
+  var freeze22 = Object.freeze;
   var ID3 = /^[A-Za-z][A-Za-z0-9_.:-]{0,127}$/;
-  function plain(object2, label) {
+  function plain2(object2, label) {
     if (!object2 || typeof object2 !== "object" || Array.isArray(object2)) throw new TypeError(label + " must be an object.");
     return object2;
   }
   function definitionOf(ref) {
-    plain(ref, "Definition reference");
+    plain2(ref, "Definition reference");
     return getDefinition(ref.id, ref.version);
   }
   function resolveValues(definition2, partial = {}) {
-    plain(partial, "Parameter values");
+    plain2(partial, "Parameter values");
     for (const path of Object.keys(partial))
       if (!definition2.byPath.has(path)) throw new RangeError("Unknown parameter " + path + " for " + definition2.definitionId + ".");
     const out = {};
     for (const spec of definition2.parameters)
       out[spec.path] = Object.hasOwn(partial, spec.path) ? checkValue(spec, partial[spec.path]) : spec.default;
-    return freeze21(out);
+    return freeze22(out);
   }
   function validatePreset(preset2) {
-    plain(preset2, "Preset");
+    plain2(preset2, "Preset");
     const { presetId, name, category } = preset2;
     if (typeof presetId !== "string" || !ID3.test(presetId)) throw new TypeError("Invalid preset ID.");
     if (typeof name !== "string" || !name) throw new TypeError(presetId + ": preset name required.");
     if (typeof category !== "string" || !category) throw new TypeError(presetId + ": preset category required.");
     const definition2 = definitionOf(preset2.definition);
-    return freeze21({
+    return freeze22({
       presetId,
       name,
       category,
-      tags: freeze21([...preset2.tags ?? []]),
+      tags: freeze22([...preset2.tags ?? []]),
       description: preset2.description ?? "",
-      definition: freeze21({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze22({ id: definition2.definitionId, version: definition2.version }),
       values: resolveValues(definition2, preset2.values)
     });
   }
   function instantiate(source, { instanceId, name } = {}) {
     if (typeof instanceId !== "string" || !ID3.test(instanceId)) throw new TypeError("Invalid instrument instance ID.");
     const preset2 = source && source.presetId !== void 0 ? validatePreset(source) : null;
-    const definition2 = definitionOf((preset2 ?? plain(source, "Instrument source")).definition);
+    const definition2 = definitionOf((preset2 ?? plain2(source, "Instrument source")).definition);
     const values = resolveValues(definition2, preset2 ? preset2.values : source.values);
-    return freeze21({
+    return freeze22({
       instanceId,
       name: name ?? preset2?.name ?? definition2.name,
-      definition: freeze21({ id: definition2.definitionId, version: definition2.version }),
+      definition: freeze22({ id: definition2.definitionId, version: definition2.version }),
       values,
-      presetOrigin: preset2 ? freeze21({ presetId: preset2.presetId }) : null
+      presetOrigin: preset2 ? freeze22({ presetId: preset2.presetId }) : null
     });
   }
   function validateInstance(instance) {
-    plain(instance, "Instrument instance");
+    plain2(instance, "Instrument instance");
     const definition2 = definitionOf(instance.definition);
     const values = resolveValues(definition2, instance.values);
     for (const spec of definition2.parameters)
@@ -4051,7 +4096,7 @@
   function resolveVoiceParameters(instance, expression) {
     const definition2 = definitionOf(instance.definition);
     if (expression === void 0 || expression === null) return { definition: definition2, values: instance.values };
-    plain(expression, "Expression");
+    plain2(expression, "Expression");
     const handler = getExpressionHandler();
     const rest = {};
     for (const key3 of Object.keys(expression)) {
@@ -4080,7 +4125,7 @@
     const p = played(definition2, values);
     return p.engine.tailSeconds(p.values);
   }
-  var COST = freeze21({ basic: 1 });
+  var COST = freeze22({ basic: 1 });
   function costPerVoice(definition2, values) {
     if (definition2.engine === "basic-oscillator") return COST.basic;
     const p = played(definition2, values);
