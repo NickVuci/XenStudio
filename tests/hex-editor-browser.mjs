@@ -21,7 +21,15 @@ export async function verifyHexEditor(browser,url){
   const done=page.waitForEvent('download');await q(selector).click();
   return JSON.parse(await readFile(await (await done).path(),'utf8'));
  };
- const open=async()=>{await q('.hex-edit').click();await editor.waitFor();};
+ const summary=q('#hx-advanced > summary');
+ const open=async()=>{
+  await q('.hex-edit').click();
+  await editor.waitFor();
+  assert.ok(await field('style').isHidden());
+  assert.ok(await q('#hx-export').isEnabled());
+  await summary.click();
+  await field('style').waitFor();
+ };
  try{
   await page.goto(url+song);await q('.event').first().waitFor({state:'attached'});
   // Use the reference sine for a direct frequency measurement.
@@ -54,6 +62,12 @@ export async function verifyHexEditor(browser,url){
   await field('offset').selectOption('3');assert.deepEqual(await preview(),aligned);
   await field('deviceRotation').selectOption('3');assert.deepEqual(await preview(),aligned);
 
+  await summary.click();
+  assert.ok(await field('style').isHidden());
+  assert.deepEqual(await preview(),aligned);
+  await summary.press('Enter');
+  assert.equal(await field('offset').inputValue(),'3');
+  await summary.click();
   const file=await download('#hx-export'),{tuning,scales,layouts}=file.tuningBundle;
   assert.equal(file.format,'hexboard.tuningBundle.v2');assert.equal(tuning.referenceHz,220);
   assert.equal(tuning.cycleLength,19);assert.equal(tuning.cents.at(-1),1200);

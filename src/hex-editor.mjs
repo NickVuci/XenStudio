@@ -73,6 +73,7 @@ export function installHexEditor({download,voice,wake,apply}){
    if(el.type==='checkbox')el.checked=cfg[name];
    else el.value=name==='periodWrapping'?(cfg.periodWrapping?'on':'off'):cfg[name];
   }
+  get('current').textContent=family();
   scaleFields();
   draw();
  }
@@ -183,6 +184,10 @@ export function installHexEditor({download,voice,wake,apply}){
   for(const option of controls.filter.options)option.disabled=option.value!=='all'&&!options?.sizes.some(s=>s.kinds===Number(option.value));
   controls.style.disabled=!options;
   setOptions('rotation',rotations(6),cfg.rotation);setOptions('deviceRotation',rotations(4),cfg.deviceRotation);
-  controls.filter.value='all';sync();dialog.showModal();dialog.querySelector('.hx-options').scrollTop=0;
+  controls.filter.value='all';
+  get('advanced').open=false;
+  sync();
+  dialog.showModal();
+  get('advanced').scrollTop=0;
  };
 }

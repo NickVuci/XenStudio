@@ -272,3 +272,19 @@ main .canvas-layout[data-hex=below] #canvas [data-axis-title=pitch]{display:none
  .hx-preview{padding:6px}
  .hx-head,.hx-actions{padding-block:4px}
 }
+
+/* Fold the controls below the playable preview without discarding the draft. */
+#hex-editor:has(#hx-advanced:not([open])){width:min(660px,96vw)}
+#hex-editor .hx-work:has(#hx-advanced:not([open])){
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:minmax(0,1fr) auto;
+}
+#hx-advanced:not([open]){border-top:1px solid var(--border)}
+#hx-advanced>summary{
+ position:sticky;top:0;z-index:1;display:list-item;cursor:pointer;
+ padding:14px 0;color:var(--accent);background:var(--panel);font-weight:600;
+}
+#hx-advanced[open]>summary{border-bottom:1px solid var(--border)}
+#hx-current{float:right;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-weight:400}
+#hx-advanced[open] #hx-current{display:none}
+@media(max-width:740px){#hex-editor:has(#hx-advanced:not([open])){width:100vw}}
