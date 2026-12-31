@@ -13563,21 +13563,36 @@ fifth 3/2</textarea></label>
     const { boardTuning, target, subset, steps } = collect(tuning, generator, notes, first + offset, base2, positions, !wrap && cfg.outside);
     return boardOfSteps(boardTuning, root, (key5) => steps.get(key5.index), { rise: null, center, target, subset, wrapping: wrap, conflicts: freeze24(conflicts) });
   }
-  function fitHexRegister(tuning, cfg, pitches) {
-    const { root } = cfg, { period: period2 } = tuning;
-    let best = 0, most = -1, least = Infinity;
+  function fitAtCenters(tuning, cfg, pitches, centers) {
+    const { root, register: initialRegister = 0 } = cfg, { period: period2 } = tuning;
+    const weights = /* @__PURE__ */ new Map();
+    for (const pitch of pitches) weights.set(pitch, (weights.get(pitch) ?? 0) + 1);
     const middle = pitches.length ? pitches.reduce((a, b) => a + b) / pitches.length : root;
-    for (let register = -8; register <= 8; register++) {
-      const board = createHexLayout(tuning, { ...cfg, register });
+    const registers = range(17).map((i) => i - 8).sort((a, b) => Math.abs(root + period2 * a - middle) - Math.abs(root + period2 * b - middle) || Math.abs(a - initialRegister) - Math.abs(b - initialRegister));
+    let best = { center: centers[0].index, register: initialRegister, covered: 0 }, found = false;
+    for (const { index: center } of centers) for (const register of registers) {
+      const board = createHexLayout(tuning, { ...cfg, center, register });
       if (!board.keys.length) continue;
-      const hits = pitches.filter((p) => board.find(p)).length, distance2 = Math.abs(root + period2 * register - middle);
-      if (hits > most || hits === most && distance2 < least) {
-        best = register;
-        most = hits;
-        least = distance2;
+      let covered = 0;
+      for (const [pitch, count8] of weights) if (board.find(pitch)) covered += count8;
+      if (!found || covered > best.covered) {
+        best = { center, register, covered };
+        found = true;
       }
+      if (covered === pitches.length) return best;
     }
     return best;
+  }
+  function fitAnchor(center) {
+    const anchor = HEX_KEYS.find((key5) => key5.index === center);
+    if (!anchor) fail11("Choose a tonic button from 1 to 139, excluding the command buttons.");
+    return anchor;
+  }
+  function fitHexLayout(tuning, cfg, pitches) {
+    const anchor = fitAnchor(cfg.center ?? 65);
+    if (!pitches.length) return { center: anchor.index, register: cfg.register ?? 0, covered: 0 };
+    const centers = [...HEX_KEYS].sort((a, b) => apart(a, anchor) - apart(b, anchor));
+    return fitAtCenters(tuning, cfg, pitches, centers);
   }
   function hexBoardMap(board) {
     if (board.conflicts.length) fail11("Resolve overlapping keys before exporting.");
@@ -35471,7 +35486,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "eea4248ae4ea002971e0ba718b5723fe17e01d92" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "e5e57bbdae22a67f67dcb9dbe1c7c0fda9acdbb2" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -40059,14 +40074,28 @@ ${d.actual}`)
       refreshLayout();
     }
     function fitMusic() {
-      const saved = session.get(now.tuning);
+      const saved = session.get(now.tuning), notes = pitches();
+      if (!notes.length) {
+        arrange(true);
+        return;
+      }
       if (saved) {
-        const register = fitHexRegister(now.tuning, { ...saved.config, root: now.root }, pitches());
-        saved.config = { ...saved.config, register };
+        const { center, register } = fitHexLayout(now.tuning, { ...saved.config, root: now.root }, notes);
+        saved.config = { ...saved.config, center, register };
         refreshLayout();
         return;
       }
       const shift = ease(now.layout);
+      const quick = { ...only(now.layout), shift }, board = createHexBoard(now.tuning, { ...quick, root: now.root });
+      const covered = notes.filter((pitch) => board.find(pitch)).length;
+      if (covered < notes.length) {
+        const config = { style: "current", current: { ...quick, shift: 0 }, deviceRotation: quarter() };
+        const fitted2 = fitHexLayout(now.tuning, { ...config, root: now.root }, notes);
+        if (fitted2.covered > covered) {
+          useLayout({ ...config, center: fitted2.center, register: fitted2.register }, now.quick.label);
+          return;
+        }
+      }
       if (now.song) keep2({ ...now.layout, shift }, "Fit the HexBoard to the music");
       else {
         now.usual = { ...now.usual, shift };
@@ -43955,7 +43984,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("eea4248ae4ea002971e0ba718b5723fe17e01d92", () => {
+    watchDeployment("e5e57bbdae22a67f67dcb9dbe1c7c0fda9acdbb2", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || !$21("reference-editor").hidden || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
