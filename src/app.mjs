@@ -1147,12 +1147,13 @@ import {installHexBoard} from './hex-board.mjs';
 import {installChordBook} from './chord-book.mjs';
 import {installPractice} from './practice.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
+import {installPeriodLines} from './period-lines.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
 const systems=installSystems({host,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
-installAxisLabels(roll);
+installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;
 installPhone({roll,host,rhythm:rhythmRail,card:systems.card});
 installSoundWall({host,tracks:tracksPanel,sound:soundControls,card:systems.card,phoneOnly:narrow,onError:message=>status(message,true)});

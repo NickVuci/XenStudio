@@ -35,8 +35,8 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  let raters={},rated=new Map(),shapes=new Map(),grades=new Map();
  // The notes of an octave by their steps. Where several periods make the octave, as in Pajara, they are the steps of them all.
  const stepOf=place=>base.octave.notes.indexOf(place),placeOf=index=>base.octave.notes[mod(base.keys.get(index).step,base.octave.notes.length)];
- /** A note as the lines beside the notes say it, where each period begins at 0 again, with its ratio, or else with its cents where the step alone could be several. */
- const noteName=place=>{const step=stepOf(place),name=placeRatio(book,place)??(book.periods>1?Math.round(base.octave.cents[step])+'¢':null);return step%base.tuning.size+(name?' · '+name:'');};
+ /** A note as the lines beside the notes say it, with its ratio. */
+ const noteName=place=>{const name=placeRatio(book,place);return stepOf(place)+(name?' · '+name:'');};
  function readBoard(){
   const b=hexBoard.board,next=b?chordCatalogue(b.ref,b.scale):null;
   if(!next){book=null;base=null;return;}
@@ -276,7 +276,7 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
    labelled('Show',segments('Show',[[false,'In '+book.scale],[true,'All of '+book.name]],S.all,v=>set({all:v}))),
    labelled('Grade',segments('Grade for the hand',[['','Any'],['A','A'],['B','A or B']],S.ease,v=>{set({ease:v});start();})));
   strip.replaceChildren(el('span','','Must have'),...book.intervals.map(v=>{const n=found.filter(c=>c.has[v.index]).length,on=need.includes(v.index);return button(v.ratio,v.ratio+(v.also?' or '+v.also:'')+', in '+count(n,'chord'),()=>{need=on?need.filter(x=>x!==v.index):[...need,v.index];paintList();},{'aria-pressed':String(on),'data-prime':v.prime,...(!n&&!on?{disabled:''}:{})});}));
-  const words=[count(found.length,'chord')];if(picked.length)words.push('with '+[...new Set(picked.map(placeOf))].map(p=>placeRatio(book,p)??(book.periods>1?noteName(p):'step '+stepOf(p))).join(' ')+' from the board');if(S.ease)words.push('for '+(!S.hand?'one hand':S.hand==='B'?'both hands':'the '+HANDS[S.hand].toLowerCase()+' hand')+(S.hand!=='B'&&found.some(c=>c.size>5)?', two from six notes up':'')+(left?', '+left+' still to grade':''));
+  const words=[count(found.length,'chord')];if(picked.length)words.push('with '+[...new Set(picked.map(placeOf))].map(p=>placeRatio(book,p)??'step '+stepOf(p)).join(' ')+' from the board');if(S.ease)words.push('for '+(!S.hand?'one hand':S.hand==='B'?'both hands':'the '+HANDS[S.hand].toLowerCase()+' hand')+(S.hand!=='B'&&found.some(c=>c.size>5)?', two from six notes up':'')+(left?', '+left+' still to grade':''));
   tell.replaceChildren(el('span','',words.join(' ')));if(picked.length)tell.append(button('Clear keys','Let go of the keys from the board',clearPicks));else if(!need.length&&!S.size&&!S.ease)tell.append(el('small','','Press keys on the board to find theirs'));else tell.append(button('Clear','Show all of them again',()=>{need=[];set({size:0,ease:''});}));
   watch?.disconnect();waiting.clear();watch=new IntersectionObserver(all=>{for(const e of all)if(e.isIntersecting){watch.unobserve(e.target);waiting.add(e.target);}if(waiting.size)start();},{root:scroller,rootMargin:'120px'});
   const made=groupChords(book,found,by),few=found.length<=FEW,seen=reveal;let family='';if(reveal){const g=made.find(g=>g.chords.some(c=>c.id===S.chord));if(g)opened.add(g.id);}reveal=false;stage.remove();

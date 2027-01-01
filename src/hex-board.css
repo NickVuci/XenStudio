@@ -26,6 +26,8 @@
 .hex-picture[data-names=false] text{display:none}
 [data-layer="0"]{--k:var(--k0);--ink:var(--ink0)}[data-layer="1"]{--k:var(--k1);--ink:var(--ink1)}[data-layer="2"]{--k:var(--k2)}[data-layer="3"]{--k:var(--k3)}
 .hex-key.root{--k:var(--tonic);--ink:var(--ink0)}
+/* Where a period begins again within the octave, as at the tritone of Pajara. */
+.hex-key.start polygon{stroke:var(--tonic);stroke-width:4}
 .hex-key.out{opacity:.34}
 
 /* What sounds, is chosen, pressed or pointed at. The key to use is full, and others with the same pitch have a ring. The
@@ -288,3 +290,7 @@ main .canvas-layout[data-hex=below] #canvas [data-axis-title=pitch]{display:none
 #hx-current{float:right;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-weight:400}
 #hx-advanced[open] #hx-current{display:none}
 @media(max-width:740px){#hex-editor:has(#hx-advanced:not([open])){width:100vw}}
+
+/* Where a period begins again within the octave */
+.xenroll .tonal-guide.period-guide{stroke-opacity:.55;stroke-width:1.2;stroke-dasharray:7 5}
+.xenroll .degree-label.period{fill:var(--accent)}

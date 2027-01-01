@@ -7,7 +7,7 @@ import {BUTTONS,DARK,lightOf} from './hex-device.mjs';
 // The levels are for eyes and for the firmware's own dimming: at its usual setting anything under .03 is dark.
 const WHITE='#ffffff',TONIC='#ffc400',CHOSEN='#ff1020',LEVELS=[.55,.2,.08,.04],PART=.22;
 /** Resting colours are also the ones stored in exports. */
-export const keyColour=k=>k.degree?[WHITE,LEVELS[k.layer]]:[TONIC,LEVELS[0]];
+export const keyColour=k=>(k.root??!k.degree)?[TONIC,LEVELS[0]]:[WHITE,LEVELS[k.layer]];
 /** By the number of a track's colour in the palette. 0 is for a track alone. */
 const TRACKS=['#1e4bff','#1e4bff','#00d264','#ff8c00','#b032ff','#ff1eb4','#d2ff00'];
 

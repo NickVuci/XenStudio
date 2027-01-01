@@ -33,10 +33,12 @@ export function keyName(text,at,period){
 
 export function boardPicture(map,angle,labels,{title,level=false,outside=new Set(),periodLabels=false}){
   const spots=new Map(map.keys.map(k=>[k.index,turned(k,angle)]));
+  // The labels are for one octave, which can be several periods.
+  const labelOf=k=>labels[((k.step%labels.length)+labels.length)%labels.length];
   const keys=map.keys.map(k=>{
-   const at=spots.get(k.index),g=svg('g',{class:'hex-key'+(k.degree?'':' root')+(outside.has(k.memberId)?' out':''),
+   const at=spots.get(k.index),g=svg('g',{class:'hex-key'+(k.root?' root':k.degree?'':' start')+(outside.has(k.memberId)?' out':''),
     'data-key':k.index,'data-layer':k.layer,'data-period':k.periodIndex,'data-step':k.step},svg('polygon',{points:hexagon(at,angle)}));
-   if(labels[k.degree])g.append(keyName(labels[k.degree],at,periodLabels?k.periodIndex:undefined));
+   if(labelOf(k))g.append(keyName(labelOf(k),at,periodLabels?k.periodIndex:undefined));
    return g;
   });
   const silent=map.conflicts?HEX_KEYS.filter(k=>!spots.has(k.index)).map(k=>{
@@ -46,11 +48,11 @@ export function boardPicture(map,angle,labels,{title,level=false,outside=new Set
    return g;
   }):[];
   const lines=svg('g',{class:'hex-lines'}),others=svg('g',{class:'hex-marks'}),marks=svg('g',{class:'hex-marks'}),board=svg('g',{},
-   svg('path',{class:'hex-body',d:outline(angle,level?1.7:.8)}),...COMMANDS.map(c=>svg('polygon',{class:'hex-command',points:hexagon(turned(c,angle),angle,.42)})),...silent,...keys,others);
+   svg('path',{class:'hex-body',d:outline(angle,level?1.7:.8)}),...COMMANDS.map(c=>svg('polygon',{class:'hex-command',points:hexagon(turned(c,angle),angle,.42)})),...silent,...keys.filter(k=>!k.matches('.start')),...keys.filter(k=>k.matches('.start')),others);
   const top=svg('g',{},marks),image=svg('svg',{class:'hex-picture',role:'img','aria-label':title},board,lines,top);
   // What has to fit: all of the board as it lies, but only its keys when it is level with the notes.
   const corners=[[EDGE.left,EDGE.top],[EDGE.right,EDGE.top],[EDGE.right,EDGE.bottom],[EDGE.left,EDGE.bottom]].map(([x,y])=>turned({x,y},angle)),places=level?[...spots.values()]:corners,room=level?.6:0;
   const range=k=>[Math.min(...places.map(p=>p[k]))-room,Math.max(...places.map(p=>p[k]))+room];
   const long=text=>/^\d+\/\d+$/.test(text)?Math.max(...text.split('/').map(t=>t.length)):text.length;
-  return {periodLabels,angle,spots,labels,image,board,top,lines,others,marks,across:range('x'),down:range('y'),longest:Math.max(1,...labels.map(long)),ratios:labels.some(t=>/^\d+\/\d+$/.test(t))};
+  return {periodLabels,angle,spots,labels,labelOf,image,board,top,lines,others,marks,across:range('x'),down:range('y'),longest:Math.max(1,...labels.map(long)),ratios:labels.some(t=>/^\d+\/\d+$/.test(t))};
 }

@@ -252,13 +252,14 @@ export function installHexBoard({roll,host,download,track,playing,voice,warm,wak
  const canLevel=()=>now?.board?.rise!==null,levelled=()=>level&&apart&&canLevel(),quarter=()=>now.advanced?.deviceRotation??(now.layout?.turned?1:0);
  const angleNow=()=>{const {rise}=now.board;return levelled()?Math.atan2(rise.y,rise.x)-Math.PI/2:quarter()*Math.PI/2;};
  let picture=null;
- function labelOf(memberId){
-  const l=guideLabelFor(now.context,{referenceId:now.ref.id,memberId});if(!l)return '';
+ function labelOf(memberId,periodIndex=0){
+  const l=guideLabelFor(now.context,{referenceId:now.ref.id,memberId,periodIndex});if(!l)return '';
   return !l.named&&describeTuning(now.ref)?.family==='equal'?String(l.index):l.text;
  }
+ /** The names of the steps of an octave, or of a period that isn't part of one. */
  function labelsFor(board){
-  const {members,chain}=board.tuning;
-  return members.map((id,i)=>id!==null?labelOf(id):chain?'g'+chain.places[i]:String(i));
+  const {members,chain,periods=1}=board.tuning;
+  return Array.from({length:periods},(_,part)=>members.map((id,i)=>id!==null?labelOf(id,part):chain?'g'+chain.places[i]:String(i))).flat();
  }
  /** Draw the board, turned the way it stands. Its size and place, and what sounds on it, come after. */
  function draw(){
@@ -361,7 +362,7 @@ export function installHexBoard({roll,host,download,track,playing,voice,warm,wak
   // Between a change and the picture of it, the marks on the picture wait.
   if(!on||!picture||stale)return;
   const mark=(index,kind,color,size)=>{
-   const at=picture.spots.get(index),g=svg('g',{class:kind},svg('polygon',{points:hexagon(at,picture.angle,size)})),text=picture.labels[now.keys.get(index).degree];
+   const at=picture.spots.get(index),g=svg('g',{class:kind},svg('polygon',{points:hexagon(at,picture.angle,size)})),text=picture.labelOf(now.keys.get(index));
    g.style.setProperty('--c',color);if(text&&!kind.startsWith('copy'))g.append(keyName(text,at,picture.periodLabels?now.keys.get(index).periodIndex:undefined));return g;
   };
   if(picture.seen!==seen){picture.seen=seen;picture.others.replaceChildren(...others.map(m=>mark(m.key,'main part',colour(m.voice),.52)));}
@@ -370,7 +371,7 @@ export function installHexBoard({roll,host,download,track,playing,voice,warm,wak
   said.textContent=describe(marked.find(m=>m.kind==='down')??marked.find(m=>m.at||m.kind==='aim'));
   drawLines();guides.redraw();strike();
  }
- const describe=m=>m?(now.keys.get(m.key).memberId===null?picture.labels[now.keys.get(m.key).degree]:guideLabelFor(now.context,{referenceId:now.ref.id,memberId:now.keys.get(m.key).memberId})?.text??'')+'  '+((m.note.pitch-now.root).toFixed(1)).replace('-','−')+'¢':'';
+ const describe=m=>m?(now.keys.get(m.key).memberId===null?picture.labelOf(now.keys.get(m.key)):guideLabelFor(now.context,{referenceId:now.ref.id,memberId:now.keys.get(m.key).memberId,periodIndex:now.keys.get(m.key).periodIndex})?.text??'')+'  '+((m.note.pitch-now.root).toFixed(1)).replace('-','−')+'¢':'';
  /** Move the playhead to the next notes, or back to the ones before. They take the place of a chord that is shown. */
  function walk(by){
   const starts=host.snapshot().realized.events.map(e=>e.start),to=by>0?Math.min(...starts.filter(s=>s>time+.001)):Math.max(...starts.filter(s=>s<time-(playing()?.3:.001)));
@@ -386,16 +387,18 @@ export function installHexBoard({roll,host,download,track,playing,voice,warm,wak
  }
  function tell(){
   const {board}=now??{};if(!board){count.textContent='';missing.textContent='';said.textContent='';return;}
-  const {size,period}=now.tuning,range=(board.notes.at(-1).pitch-board.notes[0].pitch)/period,{none,all}=fingers();
+  // Several periods that make the octave are counted together, as their steps are.
+  const {size,periods}=now.tuning,period=now.tuning.period*periods,octaves=periods>1||Math.abs(period-1200)<.01,range=(board.notes.at(-1).pitch-board.notes[0].pitch)/period,{none,all}=fingers();
   const coverage=b=>{
+   if(periods>1){const n=b.tuning.size,has=new Set(b.keys.map(k=>k.degree+n*(((k.periodIndex%periods)+periods)%periods))),wanted=b.target??Array.from({length:n},(_,i)=>i),all=Array.from({length:periods},(_,part)=>wanted.map(i=>i+n*part)).flat();return [all.filter(i=>has.has(i)).length,all.length];}
    if(!b.target)return [b.degrees,size];
    const have=new Set(b.keys.map(k=>k.degree));
    return [b.target.filter(i=>have.has(i)).length,b.target.length];
   };
-  count.textContent=share(...coverage(board))+' · '+range.toFixed(1)+(Math.abs(period-1200)<.01?' octaves':' periods');
+  count.textContent=share(...coverage(board))+' · '+range.toFixed(1)+(octaves?' octaves':' periods');
   missing.textContent=!all?'':none?none===1?'1 note has no key':none+' notes have no key':'All notes have a key';missing.dataset.some=String(none>0);
   const list=now.layouts.map(l=>{const b=l===now.layout?board:createHexBoard(now.tuning,{root:now.root,...only(l)});const [have,total]=coverage(b);
-   return {l,text:((b.notes.at(-1).pitch-b.notes[0].pitch)/period).toFixed(1)+(Math.abs(period-1200)<.01?' oct · ':' per · ')+(have===total?'all ':have+' of ')+total};});
+   return {l,text:((b.notes.at(-1).pitch-b.notes[0].pitch)/period).toFixed(1)+(octaves?' oct · ':' per · ')+(have===total?'all ':have+' of ')+total};});
   // The same buttons stay while the choice between them changes, and with them what has the focus.
   const same=JSON.stringify(list.map(({l,text})=>[l.id,l.label,l.right,l.upRight,text]));
   if(layouts.dataset.shown!==same){
@@ -423,7 +426,7 @@ export function installHexBoard({roll,host,download,track,playing,voice,warm,wak
   for(const n of now.board.notes){
    if(n.pitch<view.low||n.pitch>view.low+view.range)continue;
    const a=Math.max(edge(n,-1),view.low),b=Math.min(edge(n,1),view.low+view.range),key=now.keys.get(n.keys[0]);
-   layer.append(node('rect',{x:plot.left-6*pixel.x,width:5*pixel.x,y:y(b),height:Math.max(0,y(a)-y(b)),class:'hex-swatch'+(key.degree?'':' root'),'data-layer':key.layer}));
+   layer.append(node('rect',{x:plot.left-6*pixel.x,width:5*pixel.x,y:y(b),height:Math.max(0,y(a)-y(b)),class:'hex-swatch'+(key.root?' root':''),'data-layer':key.layer}));
   }
  },{place:'under',clip:false});
  const guides=roll.addOverlay((layer,{view,plot,pixel,x,y,node,text})=>{
@@ -434,7 +437,7 @@ export function installHexBoard({roll,host,download,track,playing,voice,warm,wak
    const from=m.from===undefined?plot.left:clamp(x(m.from),plot.left,plot.right),end=m.kind==='down'||over!==null&&(m.at||m.kind==='aim')?plot.right:apart?from:plot.left;
    const line=node('line',{x1:apart?0:plot.left,x2:end,y1:y(pitch),y2:y(pitch),class:'hex-line '+m.kind});line.style.stroke=m.color;layer.append(line);
    // Without a line from its key, a note says which one it is.
-   const label=apart||m.from===undefined?'':picture.labels[now.keys.get(m.key).degree];
+   const label=apart||m.from===undefined?'':picture.labelOf(now.keys.get(m.key));
    if(label){const t=text(from+5*pixel.x,y(pitch)-5*pixel.y,label,{class:'hex-name'});t.style.fill=m.color;layer.append(t);}
   }
  },{place:'over',clip:false});

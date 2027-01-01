@@ -101,16 +101,28 @@ export async function verifySplitChords(browser,url,options,shots=typeof options
  const find=async name=>{const row=book.locator('.book-row').filter({has:page.locator('.book-name b',{hasText:new RegExp('^'+name+'$')})}).first();await row.click();await page.waitForTimeout(150);};
  await page.goto(url);await page.locator('#status').filter({hasText:'Ready.'}).waitFor();
  for(const [name,step,just] of [['Pajara',600,[4,5,6,7]],['Diminished (7-limit)',300,[4,5,6,7]],['Augmented (5-limit)',400,[4,5,6]]]){
+  const parts=1200/step;let size=0;
   await page.locator('#canvas').focus();await page.keyboard.press('Control+a');await page.keyboard.press('Delete');
   if(name==='Pajara')await pickTuning(page,'Tempered',name,{done:true});
   else{await openTuning(page);const panel=page.locator('#tuning-panel');await panel.getByRole('button',{name:'Change temperament',exact:true}).click();if(await panel.getByRole('button',{name:'All 47 temperaments'}).count())await panel.getByRole('button',{name:'All 47 temperaments'}).click();await panel.getByRole('button',{name,exact:true}).click();await panel.getByRole('button',{name:'Done',exact:true}).click();}
-  await page.waitForTimeout(500);if(!await book.isVisible())await page.locator('#book-toggle').click();await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
+  // Beside the lines and on the keys, a number is one interval over the root. Only the root is gold, and only its lines are whole.
+  const total=Number(/\[(\d+)\]/.exec(await page.locator('#pitch-list .system-tag').first().textContent())[1]);size=total/parts;
+  const lines=await page.locator('#canvas').evaluate(()=>{const at=l=>Number(l.dataset.tonalPitch),all=[...document.querySelectorAll('#canvas .tonal-guide')];return {root:all.filter(l=>l.matches('.root-guide')).map(at),start:all.filter(l=>l.matches('.period-guide')).map(at),labels:[...new Set([...document.querySelectorAll('#canvas .degree-label')].map(l=>l.textContent))]};});
+  assert.ok(lines.root.length>1&&lines.start.length>1,name);assert.ok(lines.root.every(p=>Math.abs(mod(p-lines.root[0]+1,1200)-1)<.01));
+  assert.ok(lines.start.every(p=>{const over=mod(p-lines.root[0],1200);return over>1&&over<1199&&Math.abs(over/step-Math.round(over/step))<1e-6;}));assert.ok(lines.labels.some(l=>Number(l)>=size)&&lines.labels.every(l=>Number(l)<total),name+': '+lines.labels);
+  if(!await page.locator('#hex-board').isVisible())await page.locator('#hex-toggle').click();await page.waitForTimeout(300);
+  const keys=await page.locator('.hex-key').evaluateAll(all=>all.map(k=>({text:k.textContent,step:Number(k.dataset.step),root:k.matches('.root'),start:k.matches('.start')})));
+  assert.match(await page.locator('.hex-sum').innerText(),new RegExp('Every step of '+total+' · [\\d.]+ octaves'));
+  for(const k of keys){assert.equal(k.text,String(mod(k.step,total)));assert.equal(k.root,mod(k.step,total)===0);assert.equal(k.start,!k.root&&mod(k.step,size)===0);}
+  if(shots)await page.screenshot({path:shots+'/number-'+name.split(' ')[0]+'.png'});
+  if(!await book.isVisible())await page.locator('#book-toggle').click();await page.waitForTimeout(400);
   await press('Just '+(await book.getByRole('button',{name:/^Just \d/}).textContent()).split(' ')[1]);await book.getByRole('group',{name:'Sort by'}).getByRole('button',{name:'Notes'}).click();await page.waitForTimeout(200);
   for(const shut=book.locator('.book-groups details:not([open]) > summary');await shut.count();)await shut.first().click();
   await find(just.join(':'));assert.equal(await chosen(),just.join(':'));assert.match(await root().locator('output').textContent(),/^0 · 1\/1$/);
   const before=(await saved()).length;await press('Add at playhead');await page.waitForTimeout(150);
   // The next root is a period up. The same chord stands on it.
-  await root().getByRole('button',{name:'Root: the next one'}).click();await page.waitForTimeout(150);assert.match(await root().locator('output').textContent(),/^0 · /);await press('Add at playhead');await page.waitForTimeout(150);
+  await root().getByRole('button',{name:'Root: the next one'}).click();await page.waitForTimeout(150);assert.match(await root().locator('output').textContent(),new RegExp('^'+size+'( · |$)'),'the next period goes on counting');await press('Add at playhead');await page.waitForTimeout(150);
   const notes=(await saved()).slice(before),times=[...new Set(notes.map(n=>n.at))];assert.equal(times.length,2,name);
   const over=times.map(t=>notes.filter(n=>n.at===t).map(n=>mod(n.cents+.01,1200)-.01).sort((a,b)=>a-b));assert.equal(over[0].length,just.length);
   const want=just.map(n=>mod(1200*Math.log2(n/4),1200)).sort((a,b)=>a-b);over[0].forEach((c,i)=>assert.ok(Math.abs(c-want[i])<36,name+': '+c+' for '+want[i]));

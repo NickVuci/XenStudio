@@ -87,6 +87,8 @@ A temperament, its scale and its tuning are three choices, and each can be chang
 - **▶ Just** plays it three times round with pure intervals, and each time it ends a comma off. **▶ Tempered** plays it in the tuning at hand, and it comes home. In the picture the red line is the just roots and the blue one the tempered ones.
 - **Add just** and **Add tempered** put two rounds on the piano roll, from the playhead. The tempered notes go along when you change the tuning. The just ones have pitches of their own.
 
+**When the octave is several periods.** *Pajara* repeats at the tritone, and others at a third, a quarter or a smaller part of the octave. Steps are still numbered through the whole octave, so each number is one interval over the root: 4:5:6:7 in Pajara[12] is 0 4 7 10. The root has the solid line and the gold keys. Where the tuning begins again, the line is dashed and the key has a gold edge.
+
 The name in the row says it all: *Blackjack · 31edo*, or *Orwell[22] · CWE*. A song that uses a tuning which was worked out, or with notes that share a pitch, can't be opened by copies of XenStudio from before January 2027.
 
 Beside the notes, each line is named by its step. Where two tunings meet and there is no room for both names, `0\31+1` means one more.
@@ -154,7 +156,7 @@ Press **Layout & export** (the sliders beside the layout name). Expand **Advance
 
 ### Chords
 
-**Chords**, beside **HexBoard**, has every chord of a temperament in which any two notes are an interval of the 15-odd limit within its primes. Miracle has 1,250, of which 939 are in Blackjack, and they open with the HexBoard when you have chosen it and tap **Done**. Every other temperament has its own list, worked out from its commas, and so has one that you make yourself. In *Pajara* and others that divide the octave into equal periods, **Root** goes through all of them: the lines are numbered from 0 again in each, so the ratio beside the number says which one it is.
+**Chords**, beside **HexBoard**, has every chord of a temperament in which any two notes are an interval of the 15-odd limit within its primes. Miracle has 1,250, of which 939 are in Blackjack, and they open with the HexBoard when you have chosen it and tap **Done**. Every other temperament has its own list, worked out from its commas, and so has one that you make yourself. In *Pajara* and others that divide the octave into equal periods, **Root** goes through all of them.
 
 - **From the list to the board.** Click a chord, and you hear it and see its keys. In a piece that you open, the board shows its notes until you do, and **Previous**, **Next** or the knob go back to them. It opens under its row: **Root** goes through the notes of the scale that it can stand on, each picture is another shape of it, and **Place** is where on the board that shape lies.
 - **From the board to the list.** Press keys, on the screen or on a real HexBoard, and the list has the chords with those notes. On the screen they stay lit: press a key again to let go of it, or **Clear keys** for all. A real one goes back to what it showed. Notes that you select on the roll find their chord too.
