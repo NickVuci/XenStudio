@@ -28,6 +28,7 @@ import {verifyFileRecoveryHost} from './file-recovery-host-browser.mjs';
 import {verifyTonalHost} from './tonal-host-browser.mjs';
 import {verifyTuningPanel} from './tuning-panel-browser.mjs';
 import {verifyTemperaments} from './temperament-browser.mjs';
+import {verifyCommas} from './comma-browser.mjs';
 import {verifyNoteNames} from './note-names-browser.mjs';
 import {verifyRhythmRail} from './rhythm-rail-browser.mjs';
 import {verifyRhythmReferences} from './rhythm-references-browser.mjs';
@@ -107,7 +108,7 @@ try{
   for(const name of selected.filter(name=>name!=='chromium')){
     const other=likeChromium(await playwright[name].launch({headless:true}));await followMenus(other);
     try{await each(name,other,[
-      verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningPanel,verifyTemperaments,
+      verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningPanel,verifyTemperaments,verifyCommas,
       verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifySystems,verifyGuides,
       verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
       function interactionLatency(b,url){return measureInteractionLatency(b,url,name);},verifyEvaluation]);
@@ -118,7 +119,7 @@ try{
   await followMenus(browser);
   await each('chromium',browser,[verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
     function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
-    verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningPanel,verifyTemperaments,verifyNoteNames,
+    verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningPanel,verifyTemperaments,verifyCommas,verifyNoteNames,
     verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifyPhone,verifyChordTool,verifyHexBoard,verifyHexEditor,verifyChordBook,verifyHexPractice,verifyPractice,verifySystems,
     verifyGuides,verifyTracks,verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
     function interactionLatency(b,url){return measureInteractionLatency(b,url,'chromium');},

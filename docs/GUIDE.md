@@ -76,6 +76,17 @@ A temperament, its scale and its tuning are three choices, and each can be chang
 - **Notes keep their place.** A piece can go from 72 to 31 to CWE and back, and is the same again. In 10-EDO, Blackjack's 21 notes have 10 pitches, and they are still 21 notes when you leave it. From then on they are tied to the tuning, so they also follow its root.
 - Going to another temperament moves notes to its nearest lines, since the places there mean something else.
 
+**Your own temperament.** Under the list, type commas, such as `81/80 126/125`, or two equal divisions, such as `12 & 19`.
+
+- If more commas are needed, it says how many and offers some. If the commas leave only one equal division, it offers that.
+- **EDO limit** is the highest prime that two equal divisions are compared in. It has no effect on commas.
+- One that is in the list of 47 gets its name there. Any other is named for two equal divisions, as in *8 & 19*.
+
+**Hear a comma.** Tap one beside **Commas**. You get a progression whose chords add up to it: for 81/80 in Meantone it is I vi ii V I.
+
+- **▶ Just** plays it three times round with pure intervals, and each time it ends a comma off. **▶ Tempered** plays it in the tuning at hand, and it comes home. In the picture the red line is the just roots and the blue one the tempered ones.
+- **Add just** and **Add tempered** put two rounds on the piano roll, from the playhead. The tempered notes go along when you change the tuning. The just ones have pitches of their own.
+
 The name in the row says it all: *Blackjack · 31edo*, or *Orwell[22] · CWE*. A song that uses a tuning which was worked out, or with notes that share a pitch, can't be opened by copies of XenStudio from before January 2027.
 
 Beside the notes, each line is named by its step. Where two tunings meet and there is no room for both names, `0\31+1` means one more.

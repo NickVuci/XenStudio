@@ -48,6 +48,20 @@ main #tuning-panel .which i{color:var(--accent);font-style:normal}
 main #tuning-panel .temperaments button{padding:2px;overflow-wrap:anywhere;font-size:13px;line-height:1.15}
 main #tuning-panel .side[data-kind=temperament]>button{color:var(--accent);flex:none;white-space:normal}
 main #tuning-panel .side[data-kind=temperament] .dial{flex:1 1 130px;min-height:122px;max-height:230px}
+main #tuning-panel .head{margin:2px 0 0;padding:0 2px;color:var(--muted);font-size:13px;line-height:1.35}
+main #tuning-panel .say{color:var(--text)}
+main #tuning-panel input.yours{width:100%;padding:0 10px;border:1px solid var(--hairline);font:500 14px/1 var(--mono);user-select:text;-webkit-user-select:text}
+main #tuning-panel .drift{width:100%;height:auto;flex:none}
+main #tuning-panel .drift .round{stroke:var(--hairline);stroke-width:1}
+main #tuning-panel .drift .level{stroke:var(--accent);stroke-width:1.5}
+main #tuning-panel .drift .stair{fill:none;stroke:var(--alert);stroke-width:1.5}
+main #tuning-panel .drift .even{fill:var(--accent)}
+main #tuning-panel .drift .just{fill:var(--alert)}
+main #tuning-panel .drift .on{r:6px}
+main #tuning-panel .pump{display:flex;flex-wrap:wrap;gap:4px}
+main #tuning-panel .pump span{display:grid;gap:3px;padding:5px 8px;border:1px solid var(--hairline);font:600 13px/1 var(--mono)}
+main #tuning-panel .pump small{color:var(--muted);font:500 11px/1 var(--mono)}
+main #tuning-panel .pump .on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 main #tuning-panel .ring{fill:none;stroke:var(--border);stroke-width:1.5}
 main #tuning-panel .dot{fill:var(--accent)}
 main #tuning-panel .link{stroke:var(--accent);stroke-opacity:.28;stroke-width:1.2}
@@ -63,6 +77,7 @@ main #tuning-panel .node.on{fill:var(--accent);stroke:none}
 main #tuning-panel .side[data-kind=just] text{fill:var(--muted);font:500 9.5px/1 var(--mono);text-anchor:middle;paint-order:stroke;stroke:var(--well);stroke-width:3px;pointer-events:none}
 main #tuning-panel .side[data-kind=just] text.on{fill:var(--text);font-weight:600;font-size:10.5px}
 main #tuning-panel :is(.root,.node.on.root){fill:var(--gold)}
+@media(max-width:600px){main #tuning-panel .temperaments button{padding-inline:2px;font-size:12.5px}}
 @media(max-width:350px){main #tuning-panel{grid-template-columns:80px minmax(0,1fr)}main #tuning-panel .rail button{padding-left:9px;font-size:12.5px}main #tuning-panel .side{gap:6px;padding:7px}main #tuning-panel .grid button{font-size:12.5px}main #tuning-panel .period{grid-template-columns:44px repeat(3,minmax(0,1fr)) 1.2fr}main #tuning-panel .period span{font-size:12px}}
 @media(min-width:601px){
 main #tuning-panel{left:6px;right:auto;width:min(440px,calc(100vw - 12px));border-width:1px;border-radius:6px}

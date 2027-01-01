@@ -1150,7 +1150,7 @@ import {installAxisLabels} from './axis-labels.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
-const systems=installSystems({host,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+const systems=installSystems({host,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
 installAxisLabels(roll);
 refreshSystems=systems.refresh;
@@ -1186,6 +1186,18 @@ function addChord(pitches,label){
  const plan=host.prepare({kind:'chord',ids:[id],pitches,newIds:pitches.map(()=>'chord-'+crypto.randomUUID())});
  assignPrepared(plan,label,{join:true});roll.select([...plan.details.ids]);render();editNotice(label+'.');seek(end);
  const {start,span}=roll.view;if(end<start||end>start+span*.94)roll.setView({...roll.view,start:Math.max(0,end-span*.6)});
+}
+/** Put a progression at the playhead, `notes` as `{onset,length,pitch}` in chords of two beats, choose it, and move the playhead behind it. Its ids, in order. */
+function addProgression(notes,label){
+ roll.cancel();stopPlayback();
+ const map=canonical().project.tempoMap,inBeats=!!map&&rhythmView().newAnchor==='beats',from=map?numberOf(inverseProjectedBeat(map,position)):0,ids=notes.map(()=>'pump-'+crypto.randomUUID()),at=chords=>map?projectBeat(map,rationaliseBeat(from+2*chords)).seconds:position+chords;
+ const events=notes.map(({onset,length,pitch},i)=>inBeats?createBeatEvent({id:ids[i],amplitude:.1,anchor:'beats',startBeat:rationaliseBeat(from+2*onset),durationBeats:rationaliseBeat(2*length),pitchCurve:[{offsetBeats:'0/1',pitch}]}):
+  createSecondsEvent({id:ids[i],amplitude:.1,start:at(onset),duration:at(onset+length)-at(onset),pitchCurve:[{offsetSeconds:0,pitch}]}));
+ if(!assignPrepared(host.prepare({kind:'insert',events}),label))return [];
+ roll.select(ids);render();editNotice(label+'.');
+ // All of it in view, from the first chord to the last and from the lowest note to the highest.
+ const first=at(0),end=at(Math.max(...notes.map(n=>n.onset+n.length))),all=notes.map(n=>n.pitch),low=Math.min(...all)-120,high=Math.max(...all)+120,view=roll.view,inside=low>=view.low&&high<=view.low+view.range;seek(end);
+ setView({...view,start:first,span:Math.max(view.span,(end-first)*1.05),...inside?{}:{low,range:Math.max(view.range,high-low)}},{explicit:true});return ids;
 }
 const numberOf=text=>{const [a,b=1]=String(text).split('/').map(Number);return a/b;};
 if(!lessonId){

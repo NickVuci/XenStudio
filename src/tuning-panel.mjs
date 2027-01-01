@@ -6,9 +6,11 @@
 // open while they are edited. Otherwise it lies over them, and a tap elsewhere closes it.
 import {
  RATIO_SETS,TEMPERAMENTS,RAIL_TUNING,MAX_RAIL_NOTES,ratioLattice,toggleRatio,horogram,chainCents,findTemperament,temperamentTunings,ownTuning,
+ temperamentFromCommas,temperamentFromEqual,commaPump,pumpNotes,
  identifyTuning,tuningErrors,scaleBelow,scaleCounts,usualCount,temperamentValues,sameTemperament,placeNotes,placeCommand,
  JI_PRESETS,NOTE_NAMES,noteToHz,nearestNote,generatorNear,namedScale,centsOf,parsePeriod,tonalStyleKeys,tonalStyleKey,readTracks,trackOf
 } from 'xencore/project';
+import {hzToPitch} from 'xencore';
 import {describeSystem,planNewSystem,planSystem} from './guide-editor.mjs';
 
 const $=id=>document.getElementById(id);
@@ -25,8 +27,8 @@ function begin(id){const t=kindOf(id),all=tuningsOf(t),tuning=all.find(x=>x.id==
 const GROUPS=[['best','Best'],['equal','Equal'],['pure','Pure']];
 const size=text=>centsOf(parsePeriod(text)),inCents=c=>'2^('+Math.round(c*10)+'/12000)',tenth=c=>Math.round(c*10)/10;
 
-export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,replay,closeSheet,status,onChange,onClose}){
- let panel=null,target=null,adding=false,added=null,tried=null,busy=false,kind='equal',more=false,follow=true,all=false,choosing=false;
+export function createTuningPanel({host,progression,tuning,sound,commit,edit,undo,settings,replay,closeSheet,status,onChange,onClose}){
+ let panel=null,target=null,adding=false,added=null,tried=null,busy=false,kind='equal',more=false,follow=true,all=false,choosing=false,comma=null,turn={text:'',prime:5,say:''},typed={id:null,commas:[]};
  // What each kind was last set to. The tuning that the panel opens on is read into it.
  const set={equal:{n:12,period:'2/1'},just:{ratios:RATIO_SETS[0].ratios,period:'2/1'},mos:{generator:generatorNear(697,'2/1'),count:7,down:0,period:'2/1'},temperament:begin('septimal')};
  const project=()=>host.snapshot().value.project,references=()=>project().context?.collection.references??[],reference=id=>references().find(r=>r.id===id)??null;
@@ -169,6 +171,68 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
   sound.audio.scheduleFrequencyVoices(voices,{groupId:GROUP});
  }
 
+ // ---- Commas --------------------------------------------------------------------
+ const ROUNDS=3;
+ /** Three rounds of a comma's pump, kept just or in the tuning at hand. `mark` is told which chord sounds, and null at the end. */
+ async function playPump(pump,just,mark){
+  const now=++heard;sound.audio.cancelGroup(GROUP);sound.stopPlayback();try{await sound.unlock();}catch(e){status('Audio: '+e.message,true);return;}
+  if(!panel||now!==heard)return;
+  const each=.72,start=sound.audio.currentTime()+.08,root=(current()??main())?.rootHz??220,notes=pumpNotes(pump,{rounds:ROUNDS,tuning:just?null:sizes()}),end=Math.max(...notes.map(n=>n.onset));
+  sound.audio.scheduleFrequencyVoices(notes.map((n,i)=>({voiceId:GROUP+i,onsetAudioSeconds:start+n.onset*each,releaseAudioSeconds:start+(n.onset+(n.onset===end?2:.94))*each,frequencyHz:root*2**(n.cents/1200),gain:.075})),{groupId:GROUP});
+  for(let i=0;i<=end+1;i++)setTimeout(()=>{if(panel&&now===heard)mark(i>end?null:i);},80+i*each*1000);
+ }
+ const sizes=()=>{const v=values();return {period:size(v.period),generator:size(v.generator)};};
+ /** How far the roots are from the tuning's own, chord after chord: a stair that goes on when the chords are kept just, and a level line when they are tempered. */
+ function drift(pump){
+  const s=svg('svg',{class:'drift',viewBox:'0 0 280 96',role:'img','aria-label':'Kept just, three rounds end '+Math.abs(pump.drift*ROUNDS).toFixed(1)+' cents '+(pump.drift<0?'lower':'higher')+'. Tempered, they end where they began.'}),{period,generator}=sizes(),moves=pump.steps.length-1;
+  const off=Array.from({length:ROUNDS*moves+1},(_,i)=>{const r=Math.min(ROUNDS-1,Math.floor(i/moves)),step=pump.steps[i-r*moves],[n]=step.notes;return n.just+r*pump.drift-n.place*generator-n.periods*period;});
+  const low=Math.min(0,...off),high=Math.max(0,...off),x=i=>8+264*i/(off.length-1),y=c=>10+76*(high-c)/(high-low||1);
+  for(let r=0;r<=ROUNDS;r++)s.append(svg('line',{class:'round',x1:x(r*moves),x2:x(r*moves),y1:4,y2:92}));
+  s.append(svg('line',{class:'level',x1:x(0),x2:x(off.length-1),y1:y(0),y2:y(0)}),svg('polyline',{class:'stair',points:off.map((c,i)=>x(i).toFixed(1)+','+y(c).toFixed(1)).join(' ')}));
+  const dots=off.map((c,i)=>[svg('circle',{class:'even',cx:x(i),cy:y(0),r:3}),svg('circle',{class:'just',cx:x(i),cy:y(c),r:3})]);s.append(...dots.flat());
+  return {picture:s,mark:(i,just)=>dots.forEach((pair,n)=>pair.forEach((dot,k)=>dot.classList.toggle('on',n===i&&!!k===just)))};
+ }
+ /** The commas of the temperament at hand, and those it was made from: these may follow from simpler ones. */
+ const commasOf=t=>[...new Set([...t.commas,...typed.id===set.temperament.id?typed.commas:[]])];
+ /** One comma of the temperament at hand, with its pump to hear and to put on the roll. */
+ function commaSide(){
+  const s=set.temperament,t=kindOf(s.id),back=button('','Back to '+t.name,()=>{comma=null;heard++;sound.audio.cancelGroup(GROUP);paint();});back.className='which';back.append(el('i','','‹',{'aria-hidden':'true'}),el('b','',t.name));
+  const pump=commaPump(s.id,comma),title=el('p','errors');title.append(el('b','',comma),el('span','',size0(comma).toFixed(2)+'¢'));
+  if(!pump)return [back,title,el('p','head','Its chords would take too long a way round to play.')];
+  const {picture,mark}=drift(pump),row=el('div','pump',null,{role:'list','aria-label':'Chords'}),chips=pump.steps.map(x=>{const c=el('span','',null,{role:'listitem'});c.append(el('b','',x.root),el('small','',x.chord));return c;});row.append(...chips);
+  const moves=pump.steps.length-1,say=el('p','head','Each time round, kept just, it ends '+Math.abs(pump.drift).toFixed(1)+'¢ '+(pump.drift<0?'lower':'higher')+'. In '+t.name+' it comes home.');
+  const plays=[['Just',true],['Tempered',false]].map(([label,just])=>{const b=button('▶ '+label,'Play it '+label.toLowerCase(),()=>{for(const p of plays)p.setAttribute('aria-pressed',String(p===b));void playPump(pump,just,i=>{mark(i,just);chips.forEach((c,n)=>c.classList.toggle('on',i!==null&&n===(i===ROUNDS*moves?moves:i%moves)));if(i===null)b.setAttribute('aria-pressed','false');});},false);return b;});
+  const add=[['Add just',true],['Add tempered',false]].map(([label,just])=>button(label,label+' to the piano roll',()=>addPump(pump,just)));
+  return [back,title,picture,say,row,grid(2,[...plays,...add])];
+ }
+ /** Two rounds on the roll, from the playhead. The tempered ones are tied to their places, so that they go along to other tunings. */
+ function addPump(pump,just){
+  try{
+   heard++;sound.audio.cancelGroup(GROUP);const ref=current()??main(),root=hzToPitch(ref.rootHz),notes=pumpNotes(pump,{rounds:2,tuning:just?null:sizes()}),label='Add the '+pump.comma+' pump, '+(just?'just':'tempered');
+   const ids=progression(notes.map(n=>({onset:n.onset,length:n.length,pitch:root+n.cents})),label);if(!ids.length)return;
+   if(!just)edit(host.prepare(placeCommand(notes.map((n,i)=>({id:ids[i],places:[{place:n.place,periods:n.periods}],root:null})),ref)),label,{join:true});
+  }catch(e){status(e.message,true);}
+ }
+ /** Commas, or two equal divisions, of one's own. */
+ function yours(){
+  const choose=key=>{turn={...turn,text:'',say:'',more:null};set.temperament=begin(key);choosing=false;take();};
+  const make=text=>{
+   turn={...turn,text,say:'',more:null};if(!text)return;const pair=/^(\d+)\s*(?:&|and|\+)\s*(\d+)$/.exec(text);
+   if(pair){choose(temperamentFromEqual(Number(pair[1]),Number(pair[2]),turn.prime));return;}
+   const made=temperamentFromCommas(text);if(made.kind==='temperament'){typed={id:made.key,commas:text.match(/\d+\s*[/:]\s*\d+/g).map(c=>c.split(/[/:]/).map(Number).sort((a,b)=>b-a).join('/'))};choose(made.key);return;}
+   if(made.kind==='equal'){turn.say='Together these leave only '+made.divisions+'-EDO.';turn.more=[[made.divisions+'-EDO',()=>{kind='equal';set.equal={n:made.divisions,period:'2/1'};turn={...turn,text:'',say:'',more:null};take();}]].filter(()=>made.divisions>1);return;}
+   turn.say=made.missing===1?'One more comma makes a temperament of it:':made.missing+' more commas make a temperament of it. First:';turn.more=made.commas.map(c=>[c,()=>{attempt(text+' '+c);paint();}]);
+  };
+  const attempt=text=>{try{make(text);}catch(e){turn.say=e.message.replace(/^Temperament: (.)/,(_,c)=>c.toUpperCase());turn.more=null;}};
+  const box=field(turn.text,'Your own commas or equal divisions',attempt,{placeholder:'81/80 126/125 or 12 & 19'});box.className='yours';
+  // A limit tapped while two divisions are still being written makes them at once, in that limit.
+  const limits=el('div','tunings',null,{role:'group','aria-label':'Prime limit for two equal divisions'});limits.append(el('span','','EDO limit'),...[5,7,11,13].map(p=>{const b=button(String(p),p+'-limit',()=>{turn.prime=p;const text=box.value.trim();box.onchange=null;box.blur();if(text.includes('&'))attempt(text);paint();},turn.prime===p);b.onpointerdown=e=>e.preventDefault();return b;}));
+  const out=[el('p','head','Your own, from commas or two equal divisions'),box,limits];
+  if(turn.say)out.push(el('p','head say',turn.say,{role:'status'}));
+  if(turn.more?.length){const row=el('div','tunings');row.append(...turn.more.map(([label,go])=>button(label,null,go)));out.push(row);}
+  return out;
+ }
+
  // ---- Pictures --------------------------------------------------------------------
  const at=(c,period,r)=>{const a=2*Math.PI*c/period-Math.PI/2;return [100+r*Math.cos(a),100+r*Math.sin(a)];};
  /** Once around is a period. The lines are the chain of generators that made the notes. */
@@ -275,9 +339,11 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
    const list=all?[...TEMPERAMENTS,PYTHAGOREAN]:FIRST,pick=(q,name)=>{const b=button(name,null,()=>{set.temperament=begin(q.key);choosing=false;take();},is&&(q.key===s.id||!all&&q.name===t.name));b.title=q.fullName+(q.commas.length?' tempers out '+q.commas.join(', '):'');return b;};
    const picks=grid(all?2:3,list.map(q=>pick(q,all?q.fullName:q.name)));picks.classList.add('temperaments');
    // The temperaments fold away behind the chosen one, so that its tunings and scales are at hand.
-   const open=choosing||!is,which=button('',open?'Keep this temperament':'Change temperament',()=>{choosing=!open;paint();});which.className='which';which.setAttribute('aria-expanded',String(open));which.append(el('b','',t.name),el('small','',t.commas.join('  ')),el('i','',open&&is?'▴':'▾',{'aria-hidden':'true'}));
-   if(open)return [...is?[which]:[],picks,button(all?'Fewer temperaments':'All '+TEMPERAMENTS.length+' temperaments',null,()=>{all=!all;paint();})];
-   return [which,dial(circle(chain),[middle],'notes',()=>go(sizes.findLast(n=>n<s.count)),()=>go(sizes.find(n=>n>s.count))),...named,errors,...rows];
+   const open=choosing||!is,which=button('',open?'Keep this temperament':'Change temperament',()=>{choosing=!open;paint();});which.className='which';which.setAttribute('aria-expanded',String(open));which.append(el('b','',t.name),el('small','',t.own?t.primes.join('.'):t.fullName===t.name?'':(/\((.*)\)/.exec(t.fullName)?.[1]??'')),el('i','',open&&is?'▴':'▾',{'aria-hidden':'true'}));
+   if(open)return [...is?[which]:[],picks,button(all?'Fewer temperaments':'All '+TEMPERAMENTS.length+' temperaments',null,()=>{all=!all;paint();}),...yours()];
+   const own=commasOf(t);if(comma&&own.includes(comma))return commaSide();
+   const commas=own.length?[line('Comma'+(own.length>1?'s':''),'Commas',own.map(c=>{const b=button(c,'Hear '+c,()=>{comma=c;paint();});b.title=c+', '+size0(c).toFixed(1)+'¢';return b;}))]:[];
+   return [which,...commas,dial(circle(chain),[middle],'notes',()=>go(sizes.findLast(n=>n<s.count)),()=>go(sizes.find(n=>n>s.count))),...named,errors,...rows];
   }
  };
  const KINDS=[['equal','Equal'],['just','Just'],['mos','MOS'],['temperament','Tempered']];
@@ -285,7 +351,7 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
   const typing=document.activeElement,box=$('tuning-more');if(!panel||panel.contains(typing)&&!box.contains(typing)&&typing.type==='text')return;
   const shown=more?'more':kind,label=n=>n.getAttribute('aria-label')??n.textContent,key=panel.contains(typing)&&!box.contains(typing)?label(typing):null,old=panel.querySelector('.side'),scroll=old?.dataset.kind===shown?old.scrollTop:0;
   const rail=el('div','rail'),tabs=el('div','kinds',null,{role:'tablist','aria-label':'Kinds of tuning'}),side=el('div','side',null,{'data-kind':shown});
-  for(const [id,text] of KINDS){const b=el('button','',text,{type:'button',role:'tab','aria-selected':String(!more&&id===kind)});b.onclick=()=>{kind=id;more=false;choosing=false;paint();};tabs.append(b);}
+  for(const [id,text] of KINDS){const b=el('button','',text,{type:'button',role:'tab','aria-selected':String(!more&&id===kind)});b.onclick=()=>{kind=id;more=false;choosing=false;comma=null;paint();};tabs.append(b);}
   const rest=button('More','Root, scale and more',()=>{more=true;paint();},more),done=button('Done','Done',close);done.className='done';rail.append(tabs,rest,done);
   if(more){
    const id=subject();box.dataset.main=String(id===RAIL_TUNING);box.dataset.any=String(!!id);
@@ -307,7 +373,7 @@ export function createTuningPanel({host,tuning,sound,commit,edit,undo,settings,r
  const adjustable=id=>{const now=describeSystem(reference(id));return !!now&&!!reference(id).period&&now.family!=='division';};
  function open(id,{focus=false}={}){
   if(!focus||!docked())closeSheet();   // T leaves the rhythm panel open where there is room for both
-  target=id;adding=!id;added=null;tried=null;more=false;choosing=false;follow=true;if(id){read(reference(id));more=!adjustable(id);}
+  target=id;adding=!id;added=null;tried=null;more=false;choosing=false;comma=null;follow=true;if(id){read(reference(id));more=!adjustable(id);}
   panel=el('section',null,null,{id:'tuning-panel',role:'dialog','aria-label':id?'Tuning':'Add tuning'});
   $('add-tuning').toggleAttribute('data-card',adding);place();paint();onChange();if(focus)panel.querySelector('[aria-selected=true],.rail [aria-pressed=true]')?.focus({preventScroll:true});
  }

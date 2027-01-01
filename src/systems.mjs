@@ -12,7 +12,7 @@ import {describeSystem} from './guide-editor.mjs';
 // A scale and its tuning, as short as they can be said: Blackjack · 31edo, Orwell[22] · CWE.
 const tunedName=(label,tuned)=>{const [name,scale]=label.split(' · ');return (/^\d+$/.test(scale)?name+'['+scale+']':scale)+(tuned.divisions?' · '+tuned.divisions+'edo':tuned.id==='own'?'':tuned.group==='pure'?' · pure '+tuned.label:' · '+tuned.label);};
 
-export function installSystems({host,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned}) {
+export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned}) {
  const $=id=>document.getElementById(id);
  let activeBeat=null;
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
@@ -20,7 +20,7 @@ export function installSystems({host,choice,commit,edit,undo,settings,replay,pit
  const beside=createPhoneCard({host,rhythm,status,onChange:()=>refresh()});
  let showSheet=()=>{};
  const board=createRhythmBoard({host,rhythm,sound,openAll:id=>openBeat(id,true),closeSheet:()=>showSheet(''),status,onChange:()=>refresh()});
- const tunings=createTuningPanel({host,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),
+ const tunings=createTuningPanel({host,progression,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),
   closeSheet:()=>{if(isPhone())showSheet('');else if(rhythm.expanded())rhythm.toggle();},onClose:()=>queueMicrotask(()=>{if(!tunings.isOpen())onTuned();})});
  const card=Object.freeze({...beside,
   close(){beside.close();board.close();tunings.close();},
