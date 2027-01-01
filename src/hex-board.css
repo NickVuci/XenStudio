@@ -18,6 +18,10 @@
 .hex-view{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .hex-picture{display:block;height:100%;font-family:"IBM Plex Mono",monospace}
 .hex-body{fill:var(--hex-body);stroke:var(--border);stroke-width:1;vector-effect:non-scaling-stroke}
+/* The knob, on a tab at the edge of the board */
+.hex-tab{fill:var(--hex-body)}
+.hex-dial{fill:var(--panel);stroke:var(--muted);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.hex-point{stroke:var(--accent);stroke-width:4.5;stroke-linecap:round}
 .hex-key{cursor:pointer}
 .hex-key polygon{fill:var(--k);stroke:var(--hex-body);stroke-width:2.4;stroke-linejoin:round}
 .hex-key text,.hex-marks text{font-size:var(--letters);font-weight:500;text-anchor:middle;fill:var(--ink,var(--text));pointer-events:none}
@@ -78,7 +82,6 @@
 .hex-sum span{display:block}
 .hex-missing[data-some=true]{color:var(--alert)}
 .hex-said{font:500 12px/1.5 "IBM Plex Mono",monospace;white-space:pre!important}
-.hex-grip{display:none}
 /* Without a tuning a board can still be connected, and moved. */
 #hex-board[data-empty=true] :is(.hex-choose,.hex-steps,.hex-read,.hex-buttons button:nth-last-child(n+3)){visibility:hidden}
 
@@ -106,8 +109,7 @@
 [data-hex=below]>#hex-board[data-narrow=true][data-low=true] .hex-buttons{grid-area:3/2/4/-1;padding-bottom:8px}
 [data-hex=below]>#hex-board[data-narrow=true][data-low=true] .hex-read{grid-area:4/2/5/-1;align-items:center}
 [data-hex=below]>#hex-board[data-narrow=true][data-low=true] :is(.hex-lamp,.hex-count){display:none}
-[data-hex=below]>#hex-board .hex-grip{display:block;position:absolute;inset:-5px 0 auto;height:10px;cursor:ns-resize;touch-action:none;z-index:2}
-[data-hex=below]>#hex-board .hex-grip:hover,[data-hex=below]>#hex-board .hex-grip:focus-visible{background:linear-gradient(transparent 4px,var(--accent) 4px 6px,transparent 6px);outline:none}
+[data-hex=below]>#hex-board [data-hex=below]>#hex-board .hex-grip:hover,[data-hex=below]>#hex-board .hex-grip:focus-visible{background:linear-gradient(transparent 4px,var(--accent) 4px 6px,transparent 6px);outline:none}
 
 /* Beside: the controls are in the room above the notes, and the readout in the room under them. */
 /* Two rows of them fit above the notes of a short window. */

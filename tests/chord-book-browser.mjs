@@ -115,6 +115,9 @@ export async function verifySplitChords(browser,url,options,shots=typeof options
   const keys=await page.locator('.hex-key').evaluateAll(all=>all.map(k=>({text:k.textContent,step:Number(k.dataset.step),root:k.matches('.root'),start:k.matches('.start')})));
   assert.match(await page.locator('.hex-sum').innerText(),new RegExp('Every step of '+total+' · [\\d.]+ octaves'));
   for(const k of keys){assert.equal(k.text,String(mod(k.step,total)));assert.equal(k.root,mod(k.step,total)===0);assert.equal(k.start,!k.root&&mod(k.step,size)===0);}
+  // The knob shows which way round the board is. It is in view, beside the keys.
+  const wheel=await page.locator('#hex-board .hex-dial').boundingBox(),frame=await page.locator('#hex-board .hex-view').boundingBox();assert.ok(wheel.x>=frame.x&&wheel.y>=frame.y&&wheel.x+wheel.width<=frame.x+frame.width&&wheel.y+wheel.height<=frame.y+frame.height,'the knob is in view');
+  const middle=[wheel.x+wheel.width/2,wheel.y+wheel.height/2],nearest=await page.locator('#hex-board .hex-key polygon').evaluateAll((all,[x,y])=>Math.min(...all.map(p=>{const b=p.getBoundingClientRect();return Math.hypot(b.x+b.width/2-x,b.y+b.height/2-y)-Math.max(b.width,b.height)/2;})),middle);assert.ok(nearest>wheel.width/2,'the knob covers no key');
   if(shots)await page.screenshot({path:shots+'/number-'+name.split(' ')[0]+'.png'});
   if(!await book.isVisible())await page.locator('#book-toggle').click();await page.waitForTimeout(400);
   await press('Just '+(await book.getByRole('button',{name:/^Just \d/}).textContent()).split(' ')[1]);await book.getByRole('group',{name:'Sort by'}).getByRole('button',{name:'Notes'}).click();await page.waitForTimeout(200);

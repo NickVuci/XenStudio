@@ -91,7 +91,7 @@ export function installHexEditor({download,voice,wake,apply}){
    preview.replaceChildren(image);preview.removeAttribute('aria-disabled');
    get('note').textContent='Press a key to hear it.';
    const represented=new Set(keys.map(k=>k.degree));
-   get('count').textContent=keys.length+' / 133 keys · '+target.filter(i=>represented.has(i)).length+' / '+target.length+' degrees';
+   get('count').textContent=keys.length+' / 133 keys · '+target.filter(i=>represented.has(i)).length*source.tuning.periods+' / '+target.length*source.tuning.periods+' degrees';
    if(w){
     controls.column.value=w.column;controls.row.value=w.row;
     const shifts=new Set([...series(17,i=>i-8),w.step]);
