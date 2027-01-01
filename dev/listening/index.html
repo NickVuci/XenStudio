@@ -3620,6 +3620,9 @@
   var MIN_PITCH = hzToPitch(MIN_FREQUENCY);
   var MAX_PITCH = hzToPitch(MAX_FREQUENCY);
 
+  // node_modules/xencore/packages/xen-project/temperament-key.mjs
+  var KNOWN = [...new Set(TEMPERAMENT_CATALOG.flatMap((t) => t.commas))];
+
   // node_modules/xencore/packages/xen-project/pitch-workstation-session.mjs
   var empty = createPitchReferenceCollection();
 
@@ -3766,6 +3769,42 @@
     scales: t.key === "miracle11" ? TEMPERAMENT_PRESETS.find((p) => p.id === "miracle").scales : null
   })]));
   var TEMPERAMENTS = freeze13([...FIRST.map((k) => entries.get(k)), ...[...entries.values()].filter((t) => !t.first)]);
+
+  // node_modules/xencore/packages/xen-project/comma-pump-model.mjs
+  var PRIMES = [3, 5, 7, 11, 13];
+  function oddVector(n2, d) {
+    n2 = BigInt(n2);
+    d = BigInt(d);
+    return PRIMES.map((p) => {
+      let e = 0;
+      const q = BigInt(p);
+      while (n2 % q === 0n) {
+        n2 /= q;
+        e++;
+      }
+      while (d % q === 0n) {
+        d /= q;
+        e--;
+      }
+      return e;
+    });
+  }
+  var LOGS = PRIMES.map(Math.log2);
+  var CHORDS = [
+    ["4:5:6", "1/1 5/4 3/2", 0],
+    ["10:12:15", "1/1 6/5 3/2", 0.2],
+    ["6:7:9", "1/1 7/6 3/2", 1.2],
+    ["14:18:21", "1/1 9/7 3/2", 1.6],
+    ["4:6:7", "1/1 3/2 7/4", 2.3],
+    ["18:22:27", "1/1 11/9 3/2", 1.4],
+    ["26:32:39", "1/1 16/13 3/2", 1.8],
+    ["4:5:6:7", "1/1 5/4 3/2 7/4", 1.5],
+    ["10:12:15:18", "1/1 6/5 3/2 9/5", 1.3],
+    ["60:70:84:105", "1/1 7/6 7/5 7/4", 2.4],
+    ["4:5:6:11", "1/1 5/4 3/2 11/8", 2.6],
+    ["4:6:7:11", "1/1 3/2 7/4 11/8", 2.8],
+    ["4:5:6:13", "1/1 5/4 3/2 13/8", 2.8]
+  ].map(([name, tones, cost]) => ({ name, cost, tones: tones.split(" ").map((t) => oddVector(...t.split("/"))) }));
 
   // node_modules/xencore/packages/xen-project/chord-entry-model.mjs
   var freeze14 = Object.freeze;
