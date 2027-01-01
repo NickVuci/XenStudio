@@ -1612,6 +1612,8 @@ main #tuning-panel #tuning-more output{overflow-wrap:anywhere;white-space:pre-li
 .hex-picture[data-names=false] text{display:none}
 [data-layer="0"]{--k:var(--k0);--ink:var(--ink0)}[data-layer="1"]{--k:var(--k1);--ink:var(--ink1)}[data-layer="2"]{--k:var(--k2)}[data-layer="3"]{--k:var(--k3)}
 .hex-key.root{--k:var(--tonic);--ink:var(--ink0)}
+/* Where a period begins again within the octave, as at the tritone of Pajara. */
+.hex-key.start polygon{stroke:var(--tonic);stroke-width:4}
 .hex-key.out{opacity:.34}
 
 /* What sounds, is chosen, pressed or pointed at. The key to use is full, and others with the same pitch have a ring. The
@@ -1874,6 +1876,10 @@ main .canvas-layout[data-hex=below] #canvas [data-axis-title=pitch]{display:none
 #hx-current{float:right;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-weight:400}
 #hx-advanced[open] #hx-current{display:none}
 @media(max-width:740px){#hex-editor:has(#hx-advanced:not([open])){width:100vw}}
+
+/* Where a period begins again within the octave */
+.xenroll .tonal-guide.period-guide{stroke-opacity:.55;stroke-width:1.2;stroke-dasharray:7 5}
+.xenroll .degree-label.period{fill:var(--accent)}
 </style>
   <style>/* The chords of a temperament at the right of the notes (chord-book.mjs). A list that is sorted, and above it the chord that is
    chosen, with its shapes on the board. Grades are green, blue, brown and red, and always a letter too. */
@@ -11038,6 +11044,14 @@ fifth 3/2</textarea></label>
     const { referenceId, memberId } = anchor.position, id5 = referenceId === RAIL_SCALE2 ? RAIL_TUNING2 : referenceId;
     return memberName(context3?.collection.references.find((r2) => r2.id === id5)?.members.find((x) => x.id === memberId));
   }
+  var mod2 = (a, n2) => (a % n2 + n2) % n2;
+  function octavePeriods(ref) {
+    if (!ref?.period || ["equal", "division", void 0].includes(describeTuning(ref)?.family)) return 1;
+    const mapping2 = chainConstruction(ref.source.tuning)?.mapping;
+    if (mapping2) return Number(mapping2.matrix[0][0]) || 1;
+    const cents4 = centsOf(ref.period), n2 = Math.round(1200 / cents4);
+    return n2 > 1 && Math.abs(n2 * cents4 - 1200) < 1e-6 ? n2 : 1;
+  }
   function guideLabelFor(context3, member) {
     const own5 = member.referenceId === RAIL_TUNING2 || member.referenceId === RAIL_SCALE2;
     const ref = context3?.collection.references.find((r2) => r2.id === (own5 ? RAIL_TUNING2 : member.referenceId));
@@ -11047,6 +11061,11 @@ fifth 3/2</textarea></label>
     const index = ref.members.findIndex((x) => x.id === member.memberId);
     if (index < 0) return null;
     const text5 = memberLabel(ref.members[index]) ?? (info.family === "division" ? info.division + " " + (info.direction === "descending" ? "\u2212" : "") + member.memberId.slice(5) + "/" + info.divisions : info.family === "equal" ? index + "\\" + info.divisions + (info.period && info.period !== "2/1" ? "<" + info.period + ">" : "") : String(index));
+    const periods = octavePeriods(ref);
+    if (periods > 1) {
+      const part = mod2(Number(member.periodIndex ?? 0), periods), step = index + part * ref.members.length, name = memberLabel(ref.members[index]);
+      return { text: name ?? String(step), index: step, root: step === 0, family: info.family, referenceId: ref.id, periods, part, ...memberName(ref.members[index]) ? { named: true } : {} };
+    }
     return { text: text5, index, root: index === 0, family: info.family, referenceId: ref.id, ...memberName(ref.members[index]) ? { named: true } : {} };
   }
   function nameRailMembers(context3, labels) {
@@ -11808,11 +11827,11 @@ fifth 3/2</textarea></label>
     if (!list3.includes(one3)) return freeze20(simplest([...list3, one3]));
     return freeze20(one3 === "1/1" || list3.length < 3 ? list3 : list3.filter((r2) => r2 !== one3));
   }
-  var mod2 = (a, n2) => (a % n2 + n2) % n2;
+  var mod3 = (a, n2) => (a % n2 + n2) % n2;
   function chainCents(generator, period2, count8, down = 0) {
     const g = centsOf(parsePeriod(generator)), p = centsOf(parsePeriod(period2));
     return freeze20(Array.from({ length: count8 }, (_, i) => {
-      const c = mod2((i - down) * g, p);
+      const c = mod3((i - down) * g, p);
       return p - c < 1e-6 ? 0 : c;
     }).sort((a, b) => a - b));
   }
@@ -11833,7 +11852,7 @@ fifth 3/2</textarea></label>
 
   // node_modules/xencore/packages/xen-project/temperament-model.mjs
   var freeze21 = Object.freeze;
-  var mod3 = (a, n2) => (a % n2 + n2) % n2;
+  var mod4 = (a, n2) => (a % n2 + n2) % n2;
   var key3 = (text5) => intervalValueKey(parsePeriod(text5));
   var gcd6 = (a, b) => {
     while (b) [a, b] = [b, a % b];
@@ -11999,7 +12018,7 @@ fifth 3/2</textarea></label>
       const at3 = e.pitchCurve.map(({ pitch }) => {
         const over2 = pitch - root, anchor = tied.get(e.id), hold = anchor?.pitchAnchor.kind === "degree" && anchor.pitchAnchor.position.referenceId === ref.id ? members2.find((x) => x.id === anchor.pitchAnchor.position.memberId) : null;
         const on = (x) => {
-          const off = mod3(over2 - x.cents + period2 / 2, period2) - period2 / 2;
+          const off = mod4(over2 - x.cents + period2 / 2, period2) - period2 / 2;
           return Math.abs(off) < NEAR;
         }, found = hold && on(hold) ? hold : sorted.find(on);
         return found ? freeze21({ place: found.place, periods: Math.round((over2 - found.cents) / period2) - turns.get(found.place) }) : null;
@@ -12026,7 +12045,7 @@ fifth 3/2</textarea></label>
     while (b) [a, b] = [b, a % b];
     return a;
   };
-  var mod4 = (a, n2) => (a % n2 + n2) % n2;
+  var mod5 = (a, n2) => (a % n2 + n2) % n2;
   function fail11(message) {
     throw new RangeError("Comma pump: " + message);
   }
@@ -12052,7 +12071,7 @@ fifth 3/2</textarea></label>
   var LOGS = PRIMES3.map(Math.log2);
   var centsOf2 = (v) => {
     const x = 1200 * v.reduce((s, e, i) => s + e * LOGS[i], 0);
-    return mod4(x, 1200);
+    return mod5(x, 1200);
   };
   function ratioOf(v) {
     let n2 = 1n, d = 1n;
@@ -12311,7 +12330,7 @@ fifth 3/2</textarea></label>
   function fail13(message) {
     throw new RangeError("HexBoard: " + message);
   }
-  var mod5 = (a, n2) => (a % n2 + n2) % n2;
+  var mod6 = (a, n2) => (a % n2 + n2) % n2;
   var gcd8 = (a, b) => {
     a = Math.abs(a);
     b = Math.abs(b);
@@ -12361,9 +12380,9 @@ fifth 3/2</textarea></label>
       const fifth = fifthOf(size3, period2), rings = gcd8(fifth, size3), around = size3 / rings, out = Array(size3).fill(3);
       if (around < 5) return out.fill(0);
       const first = -Math.floor(around * 0.4), layer = chainLayers(fifth / rings, around, first, first + around - 1);
-      for (let k = first; k < first + around; k++) out[mod5(k * fifth, size3)] = layer(k);
+      for (let k = first; k < first + around; k++) out[mod6(k * fifth, size3)] = layer(k);
       if (rings > 1) for (let i = 0; i < size3; i++) {
-        const off = mod5(i, rings);
+        const off = mod6(i, rings);
         if (off) out[i] = Math.min(off, rings - off) * 2 < rings || rings === 2 ? 2 : 3;
       }
       return out;
@@ -12400,7 +12419,7 @@ fifth 3/2</textarea></label>
     const step = Array.from({ length: n2 }, (_, i) => i).find((s) => s * period2 / n2 >= SECOR[0] - 1e-6 && s * period2 / n2 <= SECOR[1] + 1e-6 && gcd8(s, n2) === 1);
     if (!step) return null;
     const at3 = new Map(Array.from({ length: n2 }, (_, k) => [k * step % n2, k])), places = steps.map((s) => at3.get(s)).sort((a, b) => a - b);
-    const [, from] = places.map((p, i) => [i ? p - places[i - 1] : p + n2 - places.at(-1), p]).reduce((a, b) => b[0] > a[0] ? b : a), along2 = places.map((p) => mod5(p - from, n2)), last = Math.max(...along2), root = mod5(-from, n2);
+    const [, from] = places.map((p, i) => [i ? p - places[i - 1] : p + n2 - places.at(-1), p]).reduce((a, b) => b[0] > a[0] ? b : a), along2 = places.map((p) => mod6(p - from, n2)), last = Math.max(...along2), root = mod6(-from, n2);
     return last + 1 < n2 && last + 1 - steps.length <= GAPS ? { generator: step * period2 / n2, first: 0 - root, last: last - root, step } : null;
   }
   var tunings = /* @__PURE__ */ new WeakMap();
@@ -12415,7 +12434,7 @@ fifth 3/2</textarea></label>
     }
     if (tunings.has(ref)) return tunings.get(ref);
     const period2 = centsOf(ref.period), all = ref.members.map((member) => {
-      const c = mod5(centsOf(member.interval), period2);
+      const c = mod6(centsOf(member.interval), period2);
       return { member, cents: period2 - c < 1e-6 ? 0 : c };
     }).sort((a, b) => a.cents - b.cents);
     const merged2 = ref.source.kind === "tuning" && !!chainConstruction(ref.source.tuning)?.aliases, sorted = merged2 ? all.filter((x, i) => !i || x.cents - all[i - 1].cents > 1e-6) : all;
@@ -12424,6 +12443,7 @@ fifth 3/2</textarea></label>
       id: ref.id,
       size: size3,
       period: period2,
+      periods: octavePeriods(ref),
       even: cents4.every((c, i) => Math.abs(c - i * period2 / size3) < 1e-6),
       cents: freeze24(cents4),
       members: freeze24(members2.map((x) => x.id)),
@@ -12436,11 +12456,12 @@ fifth 3/2</textarea></label>
   function runOf(ref, scale2) {
     const period2 = centsOf(ref.period), run = secorsIn(ref, scale2, period2);
     if (!run) return null;
-    const n2 = ref.members.length, { generator, first, last, step } = run, list3 = Array.from({ length: last - first + 1 }, (_, i) => first + i).map((place4) => ({ place: place4, at: mod5(place4 * step, n2) })).sort((a, b) => a.at - b.at), places = list3.map((x) => x.place);
+    const n2 = ref.members.length, { generator, first, last, step } = run, list3 = Array.from({ length: last - first + 1 }, (_, i) => first + i).map((place4) => ({ place: place4, at: mod6(place4 * step, n2) })).sort((a, b) => a.at - b.at), places = list3.map((x) => x.place);
     return freeze24({
       id: ref.id,
       size: list3.length,
       period: period2,
+      periods: 1,
       even: false,
       cents: freeze24(list3.map((x) => x.at * period2 / n2)),
       members: freeze24(list3.map((x) => ref.members[x.at].id)),
@@ -12498,7 +12519,7 @@ fifth 3/2</textarea></label>
   function stepsOf({ size: size3, period: period2, chain: own5 }, { right, upRight, shift, chain }) {
     if (chain === void 0) return (key7) => key7.right * right + key7.up * upRight + shift;
     const length = own5.last - own5.first + 1, byPlace = new Map(own5.places.map((p, degree) => [p, degree])), turns = (n2) => -Math.round(n2 * own5.generator / period2);
-    const a = turns(right), b = turns(upRight), again = chain - turns(length), middle = mod5(shift, size3), from = own5.places[middle], lift = Math.floor(shift / size3) - own5.turns[middle];
+    const a = turns(right), b = turns(upRight), again = chain - turns(length), middle = mod6(shift, size3), from = own5.places[middle], lift = Math.floor(shift / size3) - own5.turns[middle];
     return (key7) => {
       const at3 = from + key7.right * right + key7.up * upRight, stretch = Math.floor((at3 - own5.first) / length), degree = byPlace.get(at3 - stretch * length);
       return degree + size3 * (lift + key7.right * a + key7.up * b + stretch * again + own5.turns[degree]);
@@ -12517,9 +12538,9 @@ fifth 3/2</textarea></label>
     for (const key7 of HEX_KEYS) {
       const step = stepOf(key7);
       if (step == null) continue;
-      const degree = mod5(step, size3), periodIndex = Math.floor(step / size3), pitch = root + periodIndex * period2 + tuning.cents[degree];
+      const degree = mod6(step, size3), periodIndex = Math.floor(step / size3), pitch = root + periodIndex * period2 + tuning.cents[degree];
       if (pitch < MIN_PITCH || pitch > MAX_PITCH) continue;
-      keys.push(freeze24({ ...key7, step, degree, periodIndex, memberId: tuning.members[degree], pitch, layer: tuning.layers[degree] }));
+      keys.push(freeze24({ ...key7, step, degree, periodIndex, root: mod6(step, size3 * (tuning.periods ?? 1)) === 0, memberId: tuning.members[degree], pitch, layer: tuning.layers[degree] }));
       if (!bySteps.has(step)) bySteps.set(step, { step, pitch, keys: [] });
       bySteps.get(step).keys.push(key7.index);
     }
@@ -12552,7 +12573,7 @@ fifth 3/2</textarea></label>
       const stepOf = stepsOf(tuning, { right, upRight, shift, chain }), there = new Set(HEX_KEYS.map(stepOf));
       found.set(shift, [...count8].reduce((sum, [step, n2]) => sum + (there.has(step) ? n2 : 0), 0));
     }
-    const most = Math.max(...found.values()), best = [...found].filter(([, n2]) => n2 === most).map(([shift]) => shift), rooted = best.filter((s) => mod5(s, tuning.size) === 0);
+    const most = Math.max(...found.values()), best = [...found].filter(([, n2]) => n2 === most).map(([shift]) => shift), rooted = best.filter((s) => mod6(s, tuning.size) === 0);
     return (rooted.length ? rooted : best).reduce((a, b) => Math.abs(b - middle) < Math.abs(a - middle) - 1e-9 ? b : a);
   }
   var PARTIAL = 500;
@@ -12560,7 +12581,7 @@ fifth 3/2</textarea></label>
   function hexChordShapes(board, degrees, { reach = 8, range: range2 = 2700, most = 48, periods = 1 } = {}) {
     const byDegree = /* @__PURE__ */ new Map(), around = board.tuning.size * periods;
     for (const k of board.keys) {
-      const step = mod5(k.step, around);
+      const step = mod6(k.step, around);
       if (!byDegree.has(step)) byDegree.set(step, []);
       byDegree.get(step).push(k);
     }
@@ -12592,9 +12613,9 @@ fifth 3/2</textarea></label>
   }
 
   // node_modules/xencore/packages/xen-project/chord-place.mjs
-  var mod6 = (a, n2) => (a % n2 + n2) % n2;
+  var mod7 = (a, n2) => (a % n2 + n2) % n2;
   var generatorsOf = (note2, periods) => Math.floor(note2 / periods);
-  var noteAt = (place4, part, periods) => place4 * periods + mod6(part, periods);
+  var noteAt = (place4, part, periods) => place4 * periods + mod7(part, periods);
   var noteLess = (a, b, periods) => periods === 1 ? a - b : noteAt(generatorsOf(a, periods) - generatorsOf(b, periods), a - b, periods);
   var noteMore = (a, b, periods) => periods === 1 ? a + b : noteAt(generatorsOf(a, periods) + generatorsOf(b, periods), a + b, periods);
   var sizeOf2 = (note2, periods) => {
@@ -35906,7 +35927,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "631e7f0b13afbf34cbd60f687ff8fa05eeefc775" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "5206bd5fd3dbf4283b4b814ff37127edbc6f83ba" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39249,8 +39270,8 @@ ${d.actual}`)
       if (!guide || Math.abs(guide.pitch - pitch) > 0.01) return { ...plain5, cents: "Hz" };
       const labels = guide.members.map((m2) => ({ m: m2, label: guideLabelFor(context3, m2) })).filter((l) => l.label), { m, label: label2 } = labels.find((l) => l.label.root) ?? labels[0] ?? {};
       if (!label2) return { ...plain5, cents: "Hz" };
-      const step2 = context3.collection.references.find((r2) => r2.id === m.referenceId).members.find((x) => x.id === m.memberId);
-      return { text: label2.text, root: label2.root, cents: Math.round(evaluateIntervalValueCents(step2.interval)) + "\xA2" };
+      const ref = context3.collection.references.find((r2) => r2.id === m.referenceId), step2 = ref.members.find((x) => x.id === m.memberId), below = label2.part ? label2.part * evaluateIntervalValueCents(ref.period) : 0;
+      return { text: label2.text, root: label2.root, cents: Math.round(below + evaluateIntervalValueCents(step2.interval)) + "\xA2" };
     }
     function bar(time2) {
       const { value: { rhythm: rhythm2, project: { tempoMap } }, settings } = host2.snapshot(), grid = rhythm2?.grids[0]?.grid;
@@ -40136,15 +40157,16 @@ ${d.actual}`)
   }
   function boardPicture(map2, angle, labels, { title, level = false, outside = /* @__PURE__ */ new Set(), periodLabels = false }) {
     const spots = new Map(map2.keys.map((k) => [k.index, turned(k, angle)]));
+    const labelOf = (k) => labels[(k.step % labels.length + labels.length) % labels.length];
     const keys = map2.keys.map((k) => {
       const at3 = spots.get(k.index), g = svg4("g", {
-        class: "hex-key" + (k.degree ? "" : " root") + (outside.has(k.memberId) ? " out" : ""),
+        class: "hex-key" + (k.root ? " root" : k.degree ? "" : " start") + (outside.has(k.memberId) ? " out" : ""),
         "data-key": k.index,
         "data-layer": k.layer,
         "data-period": k.periodIndex,
         "data-step": k.step
       }, svg4("polygon", { points: hexagon(at3, angle) }));
-      if (labels[k.degree]) g.append(keyName(labels[k.degree], at3, periodLabels ? k.periodIndex : void 0));
+      if (labelOf(k)) g.append(keyName(labelOf(k), at3, periodLabels ? k.periodIndex : void 0));
       return g;
     });
     const silent = map2.conflicts ? HEX_KEYS.filter((k) => !spots.has(k.index)).map((k) => {
@@ -40159,14 +40181,15 @@ ${d.actual}`)
       svg4("path", { class: "hex-body", d: outline(angle, level ? 1.7 : 0.8) }),
       ...COMMANDS.map((c) => svg4("polygon", { class: "hex-command", points: hexagon(turned(c, angle), angle, 0.42) })),
       ...silent,
-      ...keys,
+      ...keys.filter((k) => !k.matches(".start")),
+      ...keys.filter((k) => k.matches(".start")),
       others
     );
     const top = svg4("g", {}, marks), image = svg4("svg", { class: "hex-picture", role: "img", "aria-label": title }, board, lines, top);
     const corners = [[EDGE.left, EDGE.top], [EDGE.right, EDGE.top], [EDGE.right, EDGE.bottom], [EDGE.left, EDGE.bottom]].map(([x, y]) => turned({ x, y }, angle)), places = level ? [...spots.values()] : corners, room = level ? 0.6 : 0;
     const range2 = (k) => [Math.min(...places.map((p) => p[k])) - room, Math.max(...places.map((p) => p[k])) + room];
     const long = (text5) => /^\d+\/\d+$/.test(text5) ? Math.max(...text5.split("/").map((t) => t.length)) : text5.length;
-    return { periodLabels, angle, spots, labels, image, board, top, lines, others, marks, across: range2("x"), down: range2("y"), longest: Math.max(1, ...labels.map(long)), ratios: labels.some((t) => /^\d+\/\d+$/.test(t)) };
+    return { periodLabels, angle, spots, labels, labelOf, image, board, top, lines, others, marks, across: range2("x"), down: range2("y"), longest: Math.max(1, ...labels.map(long)), ratios: labels.some((t) => /^\d+\/\d+$/.test(t)) };
   }
 
   // src/hex-lights.mjs
@@ -40175,7 +40198,7 @@ ${d.actual}`)
   var CHOSEN = "#ff1020";
   var LEVELS = [0.55, 0.2, 0.08, 0.04];
   var PART = 0.22;
-  var keyColour = (k) => k.degree ? [WHITE, LEVELS[k.layer]] : [TONIC, LEVELS[0]];
+  var keyColour = (k) => k.root ?? !k.degree ? [TONIC, LEVELS[0]] : [WHITE, LEVELS[k.layer]];
   var TRACKS = ["#1e4bff", "#1e4bff", "#00d264", "#ff8c00", "#b032ff", "#ff1eb4", "#d2ff00"];
   function hexLights({ keys, outside = /* @__PURE__ */ new Set() }, marks = [], { held: held2 = /* @__PURE__ */ new Set(), wrong = /* @__PURE__ */ new Set(), brightness = 1 } = {}) {
     const lights = new Map(Array.from({ length: BUTTONS }, (_, i) => [i, DARK])), light = (hex2, level) => lightOf(hex2, level * brightness), cache5 = /* @__PURE__ */ new Map();
@@ -40868,14 +40891,14 @@ ${d.actual}`)
       return levelled() ? Math.atan2(rise.y, rise.x) - Math.PI / 2 : quarter() * Math.PI / 2;
     };
     let picture = null;
-    function labelOf(memberId) {
-      const l = guideLabelFor(now.context, { referenceId: now.ref.id, memberId });
+    function labelOf(memberId, periodIndex = 0) {
+      const l = guideLabelFor(now.context, { referenceId: now.ref.id, memberId, periodIndex });
       if (!l) return "";
       return !l.named && describeTuning(now.ref)?.family === "equal" ? String(l.index) : l.text;
     }
     function labelsFor(board) {
-      const { members: members2, chain } = board.tuning;
-      return members2.map((id5, i) => id5 !== null ? labelOf(id5) : chain ? "g" + chain.places[i] : String(i));
+      const { members: members2, chain, periods = 1 } = board.tuning;
+      return Array.from({ length: periods }, (_, part2) => members2.map((id5, i) => id5 !== null ? labelOf(id5, part2) : chain ? "g" + chain.places[i] : String(i))).flat();
     }
     function draw2() {
       stale = false;
@@ -41032,7 +41055,7 @@ ${d.actual}`)
       shine();
       if (!on || !picture || stale) return;
       const mark = (index, kind2, color, size4) => {
-        const at3 = picture.spots.get(index), g = svg4("g", { class: kind2 }, svg4("polygon", { points: hexagon(at3, picture.angle, size4) })), text5 = picture.labels[now.keys.get(index).degree];
+        const at3 = picture.spots.get(index), g = svg4("g", { class: kind2 }, svg4("polygon", { points: hexagon(at3, picture.angle, size4) })), text5 = picture.labelOf(now.keys.get(index));
         g.style.setProperty("--c", color);
         if (text5 && !kind2.startsWith("copy")) g.append(keyName(text5, at3, picture.periodLabels ? now.keys.get(index).periodIndex : void 0));
         return g;
@@ -41048,7 +41071,7 @@ ${d.actual}`)
       guides.redraw();
       strike();
     }
-    const describe = (m) => m ? (now.keys.get(m.key).memberId === null ? picture.labels[now.keys.get(m.key).degree] : guideLabelFor(now.context, { referenceId: now.ref.id, memberId: now.keys.get(m.key).memberId })?.text ?? "") + "  " + (m.note.pitch - now.root).toFixed(1).replace("-", "\u2212") + "\xA2" : "";
+    const describe = (m) => m ? (now.keys.get(m.key).memberId === null ? picture.labelOf(now.keys.get(m.key)) : guideLabelFor(now.context, { referenceId: now.ref.id, memberId: now.keys.get(m.key).memberId, periodIndex: now.keys.get(m.key).periodIndex })?.text ?? "") + "  " + (m.note.pitch - now.root).toFixed(1).replace("-", "\u2212") + "\xA2" : "";
     function walk(by) {
       const starts = host2.snapshot().realized.events.map((e) => e.start), to = by > 0 ? Math.min(...starts.filter((s) => s > time2 + 1e-3)) : Math.max(...starts.filter((s) => s < time2 - (playing() ? 0.3 : 1e-3)));
       if (!Number.isFinite(to)) return;
@@ -41077,19 +41100,23 @@ ${d.actual}`)
         said.textContent = "";
         return;
       }
-      const { size: size4, period: period2 } = now.tuning, range2 = (board.notes.at(-1).pitch - board.notes[0].pitch) / period2, { none, all } = fingers();
+      const { size: size4, periods } = now.tuning, period2 = now.tuning.period * periods, octaves = periods > 1 || Math.abs(period2 - 1200) < 0.01, range2 = (board.notes.at(-1).pitch - board.notes[0].pitch) / period2, { none, all } = fingers();
       const coverage = (b) => {
+        if (periods > 1) {
+          const n2 = b.tuning.size, has = new Set(b.keys.map((k) => k.degree + n2 * ((k.periodIndex % periods + periods) % periods))), wanted2 = b.target ?? Array.from({ length: n2 }, (_, i) => i), all2 = Array.from({ length: periods }, (_, part2) => wanted2.map((i) => i + n2 * part2)).flat();
+          return [all2.filter((i) => has.has(i)).length, all2.length];
+        }
         if (!b.target) return [b.degrees, size4];
         const have = new Set(b.keys.map((k) => k.degree));
         return [b.target.filter((i) => have.has(i)).length, b.target.length];
       };
-      count8.textContent = share(...coverage(board)) + " \xB7 " + range2.toFixed(1) + (Math.abs(period2 - 1200) < 0.01 ? " octaves" : " periods");
+      count8.textContent = share(...coverage(board)) + " \xB7 " + range2.toFixed(1) + (octaves ? " octaves" : " periods");
       missing.textContent = !all ? "" : none ? none === 1 ? "1 note has no key" : none + " notes have no key" : "All notes have a key";
       missing.dataset.some = String(none > 0);
       const list3 = now.layouts.map((l) => {
         const b = l === now.layout ? board : createHexBoard(now.tuning, { root: now.root, ...only(l) });
         const [have, total] = coverage(b);
-        return { l, text: ((b.notes.at(-1).pitch - b.notes[0].pitch) / period2).toFixed(1) + (Math.abs(period2 - 1200) < 0.01 ? " oct \xB7 " : " per \xB7 ") + (have === total ? "all " : have + " of ") + total };
+        return { l, text: ((b.notes.at(-1).pitch - b.notes[0].pitch) / period2).toFixed(1) + (octaves ? " oct \xB7 " : " per \xB7 ") + (have === total ? "all " : have + " of ") + total };
       });
       const same8 = JSON.stringify(list3.map(({ l, text: text5 }) => [l.id, l.label, l.right, l.upRight, text5]));
       if (layouts.dataset.shown !== same8) {
@@ -41126,7 +41153,7 @@ ${d.actual}`)
       for (const n2 of now.board.notes) {
         if (n2.pitch < view2.low || n2.pitch > view2.low + view2.range) continue;
         const a = Math.max(edge(n2, -1), view2.low), b = Math.min(edge(n2, 1), view2.low + view2.range), key7 = now.keys.get(n2.keys[0]);
-        layer.append(node3("rect", { x: plot.left - 6 * pixel.x, width: 5 * pixel.x, y: y(b), height: Math.max(0, y(a) - y(b)), class: "hex-swatch" + (key7.degree ? "" : " root"), "data-layer": key7.layer }));
+        layer.append(node3("rect", { x: plot.left - 6 * pixel.x, width: 5 * pixel.x, y: y(b), height: Math.max(0, y(a) - y(b)), class: "hex-swatch" + (key7.root ? " root" : ""), "data-layer": key7.layer }));
       }
     }, { place: "under", clip: false });
     const guides = roll2.addOverlay((layer, { view: view2, plot, pixel, x, y, node: node3, text: text5 }) => {
@@ -41138,7 +41165,7 @@ ${d.actual}`)
         const line = node3("line", { x1: apart2 ? 0 : plot.left, x2: end, y1: y(pitch), y2: y(pitch), class: "hex-line " + m.kind });
         line.style.stroke = m.color;
         layer.append(line);
-        const label2 = apart2 || m.from === void 0 ? "" : picture.labels[now.keys.get(m.key).degree];
+        const label2 = apart2 || m.from === void 0 ? "" : picture.labelOf(now.keys.get(m.key));
         if (label2) {
           const t = text5(from2 + 5 * pixel.x, y(pitch) - 5 * pixel.y, label2, { class: "hex-name" });
           t.style.fill = m.color;
@@ -41610,7 +41637,7 @@ ${d.actual}`)
   };
   var cap = (s) => s[0].toUpperCase() + s.slice(1);
   var count6 = (n2, what) => n2.toLocaleString("en") + " " + what + (n2 === 1 ? "" : "s");
-  var mod7 = (a, n2) => (a % n2 + n2) % n2;
+  var mod8 = (a, n2) => (a % n2 + n2) % n2;
   var KEY = new Map(HEX_KEYS.map((k) => [k.index, k]));
   var AT = new Map(HEX_KEYS.map((k) => [k.right + " " + k.up, k]));
   var SIDES = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
@@ -41631,10 +41658,10 @@ ${d.actual}`)
     let book = null, base2 = null, shown = false, need = [], at3 = { root: 0, shape: null, place: 0 }, picked = [], source = "", fresh = true, armed = false, idle = false, unasked = false, opened = /* @__PURE__ */ new Set();
     const chord3 = () => book.byId.get(S2.chord) ?? book.chords[0];
     let raters = {}, rated = /* @__PURE__ */ new Map(), shapes = /* @__PURE__ */ new Map(), grades = /* @__PURE__ */ new Map();
-    const stepOf = (place4) => base2.octave.notes.indexOf(place4), placeOf2 = (index) => base2.octave.notes[mod7(base2.keys.get(index).step, base2.octave.notes.length)];
+    const stepOf = (place4) => base2.octave.notes.indexOf(place4), placeOf2 = (index) => base2.octave.notes[mod8(base2.keys.get(index).step, base2.octave.notes.length)];
     const noteName = (place4) => {
-      const step = stepOf(place4), name = placeRatio(book, place4) ?? (book.periods > 1 ? Math.round(base2.octave.cents[step]) + "\xA2" : null);
-      return step % base2.tuning.size + (name ? " \xB7 " + name : "");
+      const name = placeRatio(book, place4);
+      return stepOf(place4) + (name ? " \xB7 " + name : "");
     };
     function readBoard() {
       const b = hexBoard2.board, next = b ? chordCatalogue(b.ref, b.scale) : null;
@@ -42021,7 +42048,7 @@ ${d.actual}`)
       const notes = host2.snapshot().realized.events.filter((e) => roll2.selection.has(e.id)), { octave: octave3, root } = base2, from = Math.max(...notes.map((e) => e.start)), to = Math.min(...notes.map((e) => e.start + e.duration));
       if (from >= to) return;
       const places = notes.map((e) => {
-        const over3 = mod7(e.pitchCurve[0].pitch - root + 0.01, octave3.size), d = octave3.cents.findIndex((c) => Math.abs(c + 0.01 - over3) < 0.05);
+        const over3 = mod8(e.pitchCurve[0].pitch - root + 0.01, octave3.size), d = octave3.cents.findIndex((c) => Math.abs(c + 0.01 - over3) < 0.05);
         return d < 0 ? null : octave3.notes[d];
       });
       if (places.includes(null)) return;
@@ -42162,7 +42189,7 @@ ${d.actual}`)
         }, { "aria-pressed": String(on), "data-prime": v.prime, ...!n2 && !on ? { disabled: "" } : {} });
       }));
       const words3 = [count6(found2.length, "chord")];
-      if (picked.length) words3.push("with " + [...new Set(picked.map(placeOf2))].map((p) => placeRatio(book, p) ?? (book.periods > 1 ? noteName(p) : "step " + stepOf(p))).join(" ") + " from the board");
+      if (picked.length) words3.push("with " + [...new Set(picked.map(placeOf2))].map((p) => placeRatio(book, p) ?? "step " + stepOf(p)).join(" ") + " from the board");
       if (S2.ease) words3.push("for " + (!S2.hand ? "one hand" : S2.hand === "B" ? "both hands" : "the " + HANDS[S2.hand].toLowerCase() + " hand") + (S2.hand !== "B" && found2.some((c) => c.size > 5) ? ", two from six notes up" : "") + (left ? ", " + left + " still to grade" : ""));
       tell.replaceChildren(el15("span", "", words3.join(" ")));
       if (picked.length) tell.append(button2("Clear keys", "Let go of the keys from the board", clearPicks));
@@ -42909,6 +42936,26 @@ ${d.actual}`)
       for (const label2 of labels) for (const text5 of shorter(label2.textContent)) {
         if (label2.getBoundingClientRect().left >= edge) break;
         label2.textContent = text5;
+      }
+    }, { place: "top", clip: false });
+  }
+
+  // src/period-lines.mjs
+  function installPeriodLines(roll2, host2) {
+    roll2.addOverlay(() => {
+      const { context: context3 } = host2.snapshot().value.project, split = (context3?.collection.references ?? []).map((ref) => ({ ref, periods: octavePeriods(ref) })).filter((x) => x.periods > 1);
+      for (const { ref, periods } of split) {
+        const key7 = tonalStyleKey(ref.id, context3), root = context3.roots.find((r2) => r2.id === context3.bindings.find((b) => b.referenceId === ref.id)?.rootId);
+        if (!root) continue;
+        const from = hzToPitch(root.hz), period2 = centsOf(ref.period), size3 = ref.members.length, alone = context3.collection.references.filter((r2) => tonalStyleKey(r2.id, context3) !== key7).length === 0;
+        for (const line of roll2.element.querySelectorAll(".tonal-guide:not(.root-guide)")) {
+          if (line.dataset.tonalKey !== key7) continue;
+          const n2 = (Number(line.dataset.tonalPitch) - from) / period2;
+          if (Math.abs(n2 - Math.round(n2)) < 1e-6 && Math.round(n2) % periods) line.classList.add("period-guide");
+        }
+        if (alone) {
+          for (const label2 of roll2.element.querySelectorAll(".degree-label:not(.root)")) if (Number(label2.dataset.degree) % size3 === 0) label2.classList.add("period");
+        }
       }
     }, { place: "top", clip: false });
   }
@@ -44706,7 +44753,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("631e7f0b13afbf34cbd60f687ff8fa05eeefc775", () => {
+    watchDeployment("5206bd5fd3dbf4283b4b814ff37127edbc6f83ba", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
@@ -44839,6 +44886,7 @@ ${d.actual}`)
     onTuned: () => chordBook?.chosen()
   });
   installAxisLabels(roll);
+  installPeriodLines(roll, host);
   refreshSystems = systems.refresh;
   installPhone({ roll, host, rhythm: rhythmRail, card: systems.card });
   installSoundWall({ host, tracks: tracksPanel, sound: soundControls, card: systems.card, phoneOnly: narrow, onError: (message) => status(message, true) });
