@@ -12557,11 +12557,12 @@ fifth 3/2</textarea></label>
   }
   var PARTIAL = 500;
   var WIDEST = Math.max(...HEX_KEYS.flatMap((a) => HEX_KEYS.map((b) => apart(a, b))));
-  function hexChordShapes(board, degrees, { reach = 8, range: range2 = 2700, most = 48 } = {}) {
-    const byDegree = /* @__PURE__ */ new Map();
+  function hexChordShapes(board, degrees, { reach = 8, range: range2 = 2700, most = 48, periods = 1 } = {}) {
+    const byDegree = /* @__PURE__ */ new Map(), around = board.tuning.size * periods;
     for (const k of board.keys) {
-      if (!byDegree.has(k.degree)) byDegree.set(k.degree, []);
-      byDegree.get(k.degree).push(k);
+      const step = mod5(k.step, around);
+      if (!byDegree.has(step)) byDegree.set(step, []);
+      byDegree.get(step).push(k);
     }
     if (!degrees.every((d) => byDegree.has(d))) return freeze24([]);
     let sets2 = [{ keys: [], size: 0 }];
@@ -12577,7 +12578,7 @@ fifth 3/2</textarea></label>
       }
       sets2 = next.length > PARTIAL * 4 ? next.sort((a, b) => a.size - b.size).slice(0, PARTIAL * 4) : next;
     }
-    if (!sets2.length && reach < WIDEST) return hexChordShapes(board, degrees, { reach: reach + 1, range: range2, most });
+    if (!sets2.length && reach < WIDEST) return hexChordShapes(board, degrees, { reach: reach + 1, range: range2, most, periods });
     const shapes = /* @__PURE__ */ new Map(), far = (keys) => keys.reduce((sum, k) => sum + Math.hypot(k.x, k.y), 0);
     for (const { keys, size: size3 } of sets2) {
       const [first] = keys, low = keys.reduce((least, k, i) => k.pitch < keys[least].pitch ? i : least, 0), id5 = keys.map((k) => k.right - first.right + "," + (k.up - first.up)).join(" ") + " " + low;
@@ -12588,6 +12589,29 @@ fifth 3/2</textarea></label>
       const places = all.sort((a, b) => far(a) - far(b) || a[0].index - b[0].index), [keys] = places;
       return freeze24({ id: id5, low, reach: Math.max(...keys.flatMap((a) => keys.map((b) => apart(a, b)))), keys: freeze24(keys.map((k) => k.index)), places: freeze24(places.map((p) => freeze24(p.map((k) => k.index)))) });
     }));
+  }
+
+  // node_modules/xencore/packages/xen-project/chord-place.mjs
+  var mod6 = (a, n2) => (a % n2 + n2) % n2;
+  var generatorsOf = (note2, periods) => Math.floor(note2 / periods);
+  var noteAt = (place4, part, periods) => place4 * periods + mod6(part, periods);
+  var noteLess = (a, b, periods) => periods === 1 ? a - b : noteAt(generatorsOf(a, periods) - generatorsOf(b, periods), a - b, periods);
+  var noteMore = (a, b, periods) => periods === 1 ? a + b : noteAt(generatorsOf(a, periods) + generatorsOf(b, periods), a + b, periods);
+  var sizeOf2 = (note2, periods) => {
+    const back = noteLess(0, note2, periods);
+    return note2 < 0 ? back : back < 0 ? note2 : Math.min(note2, back);
+  };
+  function atHome(notes, periods) {
+    const all = [...new Set(notes)].sort((a, b) => a - b);
+    if (!all.length) return { notes: all, from: 0 };
+    const low = generatorsOf(all[0], periods);
+    let best = null;
+    for (const from of all) {
+      if (generatorsOf(from, periods) !== low) break;
+      const own5 = all.map((n2) => noteLess(n2, from, periods)).sort((a, b) => a - b);
+      if (!best || (own5.map((n2, i) => n2 - best.notes[i]).find(Boolean) ?? 0) < 0) best = { notes: own5, from };
+    }
+    return best;
   }
 
   // node_modules/xencore/packages/xen-project/chord-search.mjs
@@ -12611,7 +12635,7 @@ fifth 3/2</textarea></label>
   var over = ([a, b], [c, d]) => fold(a * d, b * c);
   var MOST = 2500;
   var LIMITS = [15, 11, 9, 7, 5];
-  function intervalsOf(primes, limit2, placeOf2) {
+  function intervalsOf(primes, limit2, placeOf2, periods) {
     const fits = (n2) => {
       for (const p of primes) while (n2 % p === 0) n2 /= p;
       return n2 === 1;
@@ -12620,31 +12644,41 @@ fifth 3/2</textarea></label>
       if (gcd9(a, b) !== 1 || !fits(a) || !fits(b)) continue;
       const r2 = a === 5 && b === 3 ? [6, 5] : fold(a, b), place4 = placeOf2(r2);
       if (!place4) continue;
-      for (const [x, p] of [[r2, place4], [fold(r2[1], r2[0]), -place4]]) {
+      for (const [x, p] of [[r2, place4], [fold(r2[1], r2[0]), noteLess(0, place4, periods)]]) {
         if (!at3.has(p)) at3.set(p, []);
         at3.get(p).push(x);
       }
-      const known2 = bySteps.get(Math.abs(place4));
+      const steps = sizeOf2(place4, periods), known2 = bySteps.get(steps);
       if (known2) {
         known2.also ??= text(r2);
         continue;
       }
-      const own5 = { index: list3.length, ratio: text(r2), also: null, steps: Math.abs(place4), place: place4, prime: Math.max(...primes.filter((p) => a % p === 0 || b % p === 0)) };
+      const own5 = { index: list3.length, ratio: text(r2), also: null, steps, place: place4, prime: Math.max(...primes.filter((p) => a % p === 0 || b % p === 0)) };
       list3.push(own5);
       bySteps.set(own5.steps, own5);
     }
     return { list: list3, at: at3, rank: new Map(list3.map((i) => [i.steps, i.index])) };
   }
-  function sets(allowed, most) {
-    const up = [...allowed].sort((a, b) => a - b), out = [];
+  function sets(allowed, most, periods) {
+    const up = [...new Set([...allowed].flatMap((n2) => {
+      const back = noteLess(0, n2, periods);
+      return back > 0 ? [n2, back] : [n2];
+    }))].sort((a, b) => a - b), out = [], seen = /* @__PURE__ */ new Set();
+    const keep2 = (set2) => {
+      const { notes } = periods === 1 ? { notes: set2 } : atHome(set2, periods), id5 = notes.join();
+      if (!seen.has(id5)) {
+        seen.add(id5);
+        out.push(notes);
+      }
+    };
     const grow = (set2, rest) => {
-      if (set2.length > 2) out.push(set2);
+      if (set2.length > 2) keep2(set2);
       if (out.length > most) return false;
-      return rest.every((x, i) => grow([...set2, x], rest.slice(i + 1).filter((y) => allowed.has(y - x))));
+      return rest.every((x, i) => grow([...set2, x], rest.slice(i + 1).filter((y) => allowed.has(sizeOf2(noteLess(y, x, periods), periods)))));
     };
     return grow([0], up) ? out.sort((a, b) => a.length - b.length) : null;
   }
-  function readChord(rel, at3, consonant) {
+  function readChord(rel, at3, consonant, periods) {
     let best = null;
     const chosen = [], height = ([n2, d]) => odd(n2) * odd(d);
     const go = (i, commas, cost, size3) => {
@@ -12658,7 +12692,7 @@ fifth 3/2</textarea></label>
         for (let j = 0; j < i; j++) {
           const q2 = over(r2, chosen[j]);
           if (q2[0] === q2[1] * 1 || consonant.has(text(q2))) continue;
-          more.push((at3.get(rel[i] - rel[j]) ?? []).map((c) => {
+          more.push((at3.get(noteLess(rel[i], rel[j], periods)) ?? []).map((c) => {
             let [n2, d] = over(q2, c);
             if (n2 * n2 > 2 * d * d) [n2, d] = fold(d * 2, n2);
             const g = gcd9(n2, d);
@@ -12683,26 +12717,30 @@ fifth 3/2</textarea></label>
     return parts.sort((a, b) => a.size - b.size);
   }
   function searchChords(mapping2) {
-    const primes = mapping2.subgroup.basis.map((v) => Number(intervalValueToRational(v).num)), basis2 = createPrimeBasis(primes.map(BigInt));
-    const placeOf2 = ([n2, d]) => Number(mapMonzo(mapping2, toMonzoInBasis(parseFraction(n2 + "/" + d), basis2))[1]);
+    const primes = mapping2.subgroup.basis.map((v) => Number(intervalValueToRational(v).num)), basis2 = createPrimeBasis(primes.map(BigInt)), periods = Number(mapping2.matrix[0][0]);
+    const placeOf2 = ([n2, d]) => {
+      const [part, place4] = mapMonzo(mapping2, toMonzoInBasis(parseFraction(n2 + "/" + d), basis2)).map(Number);
+      return noteAt(place4, part, periods);
+    };
+    const from = (a, b) => noteLess(a, b, periods), rankOf = (a, b) => rank.get(sizeOf2(from(a, b), periods)), home = (notes) => atHome(notes, periods).notes.join("-");
     let limit2, intervals2, found = null;
     for (limit2 of LIMITS) {
-      intervals2 = intervalsOf(primes, limit2, placeOf2);
-      found = sets(new Set(intervals2.list.map((i) => i.steps)), MOST);
+      intervals2 = intervalsOf(primes, limit2, placeOf2, periods);
+      found = sets(new Set(intervals2.list.map((i) => i.steps)), MOST, periods);
       if (found) break;
     }
     const { list: list3, at: at3, rank } = intervals2, consonant = new Set([...at3.values()].flat().map(text));
     const triple = (p, t) => {
-      const own5 = [...new Set([[1, 0], [2, 0], [2, 1]].map(([a, b]) => rank.get(p[t[a]] - p[t[b]])))].sort((a, b) => a - b);
+      const own5 = [...new Set([[1, 0], [2, 0], [2, 1]].map(([a, b]) => rankOf(p[t[a]], p[t[b]])))].sort((a, b) => a - b);
       while (own5.length < 3) own5.push(list3.length);
       return own5;
     };
     const cores = /* @__PURE__ */ new Map();
     function coreOf(p) {
-      const id5 = p.map((x) => x - p[0]).join();
+      const id5 = p.map((x) => from(x, p[0])).join();
       if (!cores.has(id5)) {
-        const simple = list3[Math.min(...[[1, 0], [2, 0], [2, 1]].map(([a, b]) => rank.get(p[a] - p[b])))], pair = [[0, 1], [0, 2], [1, 2]].find(([a, b]) => p[b] - p[a] === simple.steps), root = simple.place > 0 ? pair[0] : pair[1];
-        const rest = [0, 1, 2].filter((i) => i !== root), read2 = readChord([root, ...rest].map((i) => p[i] - p[root]), at3, consonant);
+        const simple = list3[Math.min(...[[1, 0], [2, 0], [2, 1]].map(([a, b]) => rankOf(p[a], p[b])))], [root] = [[0, 1], [0, 2], [1, 2], [1, 0], [2, 0], [2, 1]].find(([a, b]) => from(p[b], p[a]) === simple.place);
+        const rest = [0, 1, 2].filter((i) => i !== root), read2 = readChord([root, ...rest].map((i) => from(p[i], p[root])), at3, consonant, periods);
         cores.set(id5, { root, simple, cost: read2.cost * 1e3 + read2.ratios.map((r2) => r2[1]).reduce(lcm2) });
       }
       return cores.get(id5);
@@ -12717,10 +12755,10 @@ fifth 3/2</textarea></label>
         }
       }
       const { root: at0, simple } = coreOf(core.map((i) => places[i])), root = places[core[at0]];
-      const rel = places.map((p) => p - root), order = [...core, ...places.keys()].filter((x, i, all) => all.indexOf(x) === i).sort((a, b) => (rel[b] === 0) - (rel[a] === 0));
-      const read2 = readChord(order.map((i) => rel[i]), at3, consonant), ratioAt = new Map(order.map((i, n2) => [i, read2.ratios[n2]])), ratios2 = places.map((_, i) => ratioAt.get(i));
+      const rel = places.map((p) => from(p, root)), order = [...core, ...places.keys()].filter((x, i, all) => all.indexOf(x) === i).sort((a, b) => (rel[b] === 0) - (rel[a] === 0));
+      const read2 = readChord(order.map((i) => rel[i]), at3, consonant, periods), ratioAt = new Map(order.map((i, n2) => [i, read2.ratios[n2]])), ratios2 = places.map((_, i) => ratioAt.get(i));
       const parts = nameOf2(ratios2, core), has = Array(list3.length).fill(0);
-      for (let i = 0; i < places.length; i++) for (let j = 0; j < i; j++) has[rank.get(places[i] - places[j])]++;
+      for (let i = 0; i < places.length; i++) for (let j = 0; j < i; j++) has[rankOf(places[i], places[j])]++;
       const just = read2.cost === 0, commas = [...read2.commas].sort((a, b) => Number(a.split("/")[0]) - Number(b.split("/")[0]));
       let kind2 = commas.join(" and ");
       if (just) {
@@ -12735,16 +12773,17 @@ fifth 3/2</textarea></label>
         score: freeze25(score),
         powers: freeze25(powers),
         size: places.length,
-        span: places.at(-1),
+        periods,
+        span: generatorsOf(places.at(-1), periods),
         kind: kind2,
         commas: freeze25(commas),
         just,
         limit: limit2,
         has: freeze25(has),
         family: simple.ratio,
-        core: middle.map((x) => x - middle[0]).join("-"),
+        core: home(middle),
         inCore: freeze25(powers.map((p) => middle.includes(p))),
-        mirror: places.map((p) => places.at(-1) - p).reverse().join("-"),
+        mirror: home(places.map((p) => from(0, p))),
         title: null,
         titleFrom: null
       };
@@ -14053,6 +14092,7 @@ fifth 3/2</textarea></label>
         ratios: freeze26(ratios2),
         powers: freeze26(powers),
         size: places.length,
+        periods: 1,
         span: places.at(-1),
         kind: MIRACLE_KINDS[parseInt(kind2, 16)],
         commas: freeze26([...commas].map((i) => MIRACLE_COMMAS[Number(i)])),
@@ -14069,7 +14109,7 @@ fifth 3/2</textarea></label>
       byId3.set(chord3.id, chord3);
       return chord3;
     });
-    miracle = freeze26({ id: "miracle", name: "Miracle", kinds: MIRACLE_KINDS, sizes: freeze26([10, 11, 21, 31]), intervals: intervals2, chords: freeze26(chords), byId: byId3 });
+    miracle = freeze26({ id: "miracle", name: "Miracle", periods: 1, kinds: MIRACLE_KINDS, sizes: freeze26([10, 11, 21, 31]), intervals: intervals2, chords: freeze26(chords), byId: byId3 });
     return miracle;
   }
   function chordHarmonics(chord3) {
@@ -14085,15 +14125,15 @@ fifth 3/2</textarea></label>
   var FAR = 50;
   function readTemperament(key7) {
     if (!searched.has(key7)) {
-      const t = findTemperament(key7), found = t?.periods === 1 ? searchChords(temperamentMapping(key7)) : null;
-      searched.set(key7, found?.chords.length ? freeze26({ id: key7, name: t.name, sizes: scaleCounts(key7, temperamentTunings(key7)[0]), ...found }) : null);
+      const t = findTemperament(key7), found = t ? searchChords(temperamentMapping(key7)) : null;
+      searched.set(key7, found?.chords.length ? freeze26({ id: key7, name: t.name, periods: t.periods, sizes: scaleCounts(key7, temperamentTunings(key7)[0]), ...found }) : null);
     }
     return searched.get(key7);
   }
-  var scaleName = (book, count8) => (book.id === "miracle" ? namedScale(TEMPERAMENT_PRESETS.find((p) => p.id === "miracle"), count8)?.name : null) ?? book.name + "[" + count8 + "]";
+  var scaleName = (book, count8) => (book.id === "miracle" ? namedScale(TEMPERAMENT_PRESETS.find((p) => p.id === "miracle"), count8)?.name : null) ?? book.name + "[" + count8 * book.periods + "]";
   function catalogueOf(places, book = readMiracle()) {
-    const { id: id5, name, intervals: intervals2, kinds, sizes, chords, byId: byId3 } = book, all = [...places.values()], size3 = all.length;
-    return freeze26({ id: id5, name, scale: scaleName(book, size3), size: size3, first: Math.min(...all), last: Math.max(...all), intervals: intervals2, kinds, sizes, chords, byId: byId3, places });
+    const { id: id5, name, periods, intervals: intervals2, kinds, sizes, chords, byId: byId3 } = book, all = [...places.values()], size3 = all.length;
+    return freeze26({ id: id5, name, periods, scale: scaleName(book, size3), size: size3, first: Math.min(...all), last: Math.max(...all), intervals: intervals2, kinds, sizes, chords, byId: byId3, places });
   }
   function chordCatalogue(ref, scale2 = null) {
     const tuning = scale2 ? hexTuning(ref, scale2) : null;
@@ -14119,17 +14159,23 @@ fifth 3/2</textarea></label>
     catalogues.set(ref, result);
     return result;
   }
-  function chordRoots({ first, last }, chord3) {
-    const count8 = last - first + 1 - chord3.span, out = [];
-    for (let i = 0; i < count8; i++) out.push(first + i + chord3.powers[0]);
-    return freeze26(out);
+  function octaveNotes({ periods }, { chain, cents: cents4, period: period2 }) {
+    const notes = [], all = [];
+    for (let part = 0; part < periods; part++) chain.places.forEach((place4, i) => {
+      notes.push(Number.isInteger(place4) ? noteAt(place4, periods === 1 ? 0 : part - chain.turns[i], periods) : null);
+      all.push(part * period2 + cents4[i]);
+    });
+    return freeze26({ notes: freeze26(notes), cents: freeze26(all) });
   }
-  var chordPlaces = (chord3, root) => freeze26(chord3.powers.map((p) => p - chord3.powers[0] + root));
-  function chordAt({ byId: byId3 }, places) {
-    const list3 = [...new Set(places)].sort((a, b) => a - b);
-    if (!list3.length) return null;
-    const chord3 = byId3.get(list3.map((p) => p - list3[0]).join("-"));
-    return chord3 ? freeze26({ chord: chord3, root: list3[0] + chord3.powers[0] }) : null;
+  function chordRoots({ first, last, periods = 1 }, chord3) {
+    const count8 = last - first + 1 - chord3.span, out = [];
+    for (let i = 0; i < count8; i++) for (let part = 0; part < periods; part++) out.push(noteMore(chord3.powers[0], noteAt(first + i, part, periods), periods));
+    return freeze26(out.sort((a, b) => a - b));
+  }
+  var chordPlaces = (chord3, root) => freeze26(chord3.powers.map((p) => noteMore(noteLess(p, chord3.powers[0], chord3.periods), root, chord3.periods)));
+  function chordAt({ byId: byId3, periods = 1 }, places) {
+    const { notes, from } = atHome(places, periods), chord3 = byId3.get(notes.join("-"));
+    return chord3 ? freeze26({ chord: chord3, root: noteMore(from, chord3.powers[0], periods) }) : null;
   }
   function chordsWith(catalogue2, places) {
     const list3 = [...new Set(places)], out = [];
@@ -14144,9 +14190,9 @@ fifth 3/2</textarea></label>
     }
     return freeze26(out);
   }
-  function placeRatio({ intervals: intervals2 }, place4) {
+  function placeRatio({ intervals: intervals2, periods = 1 }, place4) {
     if (!place4) return "1/1";
-    const found = intervals2.find((i) => i.steps === Math.abs(place4));
+    const found = intervals2.find((i) => i.steps === sizeOf2(place4, periods));
     if (!found) return null;
     const [n2, d] = found.ratio.split("/").map(Number);
     if (found.place === place4) return found.ratio;
@@ -28321,7 +28367,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     function carry(g) {
       if (g.tool === "note") {
         g.startPitch = g.to;
-        g.draft = noteAt(g.id, g.at, g.to);
+        g.draft = noteAt2(g.id, g.at, g.to);
         return;
       }
       g.previewEvents = null;
@@ -28343,9 +28389,9 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         core.select([]);
         return null;
       }
-      return noteAt(core.freshId(), snap.on() ? snap.cellStart(g.startTime) : g.startTime, snap.pitch(g.startPitch).pitch);
+      return noteAt2(core.freshId(), snap.on() ? snap.cellStart(g.startTime) : g.startTime, snap.pitch(g.startPitch).pitch);
     }
-    function noteAt(id5, start, pitch) {
+    function noteAt2(id5, start, pitch) {
       const wanted = start + beat3(start), end = snap.on() ? snap.time(wanted, { minSeconds: start + SHORTEST2 }) : wanted;
       return createNote({ id: id5, start, duration: end - start, pitch });
     }
@@ -35860,7 +35906,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "86c62a3bd47a600c9fd59d4e4d39bfbe0823a362" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "631e7f0b13afbf34cbd60f687ff8fa05eeefc775" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -40810,7 +40856,7 @@ ${d.actual}`)
       };
       return far(b) < far(a) ? b : a;
     });
-    function noteAt(pitch, near2 = false) {
+    function noteAt2(pitch, near2 = false) {
       const { board } = now, found = board.find(pitch);
       if (found || !near2) return found;
       const n2 = board.notes.reduce((a, b) => Math.abs(b.pitch - pitch) < Math.abs(a.pitch - pitch) ? b : a);
@@ -40934,7 +40980,7 @@ ${d.actual}`)
         const list3 = /* @__PURE__ */ new Map(), mine = Number(trackVoices(readTracks(value2.tracks)).get(own5) ?? 0);
         for (const e of realized.events) {
           if (cue ? !cue.next.has(e.id) : e.start >= start + span || e.start + e.duration <= start) continue;
-          const pitch = steady(e), note2 = pitch === null ? null : noteAt(pitch);
+          const pitch = steady(e), note2 = pitch === null ? null : noteAt2(pitch);
           if (!note2) continue;
           const voice2 = voiceOf(e.id), key7 = best(note2, trackOf2(e.id));
           if (!list3.has(key7) || voice2 === mine) list3.set(key7, { note: note2, kind: "part", voice: voice2, key: key7 });
@@ -40946,7 +40992,7 @@ ${d.actual}`)
     function marks() {
       const { realized } = host2.snapshot(), out = /* @__PURE__ */ new Map(), { selection: selection3 } = roll2, INK = { down: "var(--text)", wrong: "var(--alert)", aim: "var(--text)", chosen: "var(--selected)", chord: "var(--selected)" };
       const add4 = (pitch, kind2, { key: key7, voice: voice2, from: from2, id: id5 } = {}) => {
-        const note2 = pitch === null ? null : noteAt(pitch);
+        const note2 = pitch === null ? null : noteAt2(pitch);
         if (!note2) return;
         const own5 = key7 ?? best(note2, id5 === void 0 ? void 0 : trackOf2(id5)), there2 = out.get(note2.step), at3 = there2 && id5 !== void 0 && there2.kind === kind2 && there2.key !== own5 ? note2.step + " " + own5 : note2.step;
         if (!out.has(at3)) out.set(at3, { note: note2, kind: kind2, color: INK[kind2] ?? colour(voice2), voice: voice2, from: from2, key: own5 });
@@ -40971,7 +41017,7 @@ ${d.actual}`)
       }
       const when = playing() ? time2 : aim ? aim.time : selection3.size || asked ? null : time2;
       if (when !== null) for (const e of sounding(when)) add4(steady(e), "now", { voice: voiceOf(e.id), from: e.start, id: e.id });
-      const near2 = over2 !== null ? now.keys.get(over2) ?? null : aim && aim.pitch !== null ? noteAt(aim.pitch, true) : null, there = near2 && out.get(near2.step);
+      const near2 = over2 !== null ? now.keys.get(over2) ?? null : aim && aim.pitch !== null ? noteAt2(aim.pitch, true) : null, there = near2 && out.get(near2.step);
       if (there) there.at = true;
       else if (near2) add4(near2.pitch, "aim", over2 !== null ? { key: over2 } : {});
       return [...out.values()];
@@ -41269,7 +41315,7 @@ ${d.actual}`)
     function cueTrack(step) {
       for (const ids of [cue.now, cue.next]) for (const id5 of ids) {
         const e = host2.snapshot().realized.events.find((x) => x.id === id5), pitch = e ? steady(e) : null;
-        if (pitch !== null && noteAt(pitch)?.step === step) return trackOf2(id5);
+        if (pitch !== null && noteAt2(pitch)?.step === step) return trackOf2(id5);
       }
     }
     function settle2(shiftKey = shifted, show2 = paint2, time3 = performance.now()) {
@@ -41564,7 +41610,7 @@ ${d.actual}`)
   };
   var cap = (s) => s[0].toUpperCase() + s.slice(1);
   var count6 = (n2, what) => n2.toLocaleString("en") + " " + what + (n2 === 1 ? "" : "s");
-  var mod6 = (a, n2) => (a % n2 + n2) % n2;
+  var mod7 = (a, n2) => (a % n2 + n2) % n2;
   var KEY = new Map(HEX_KEYS.map((k) => [k.index, k]));
   var AT = new Map(HEX_KEYS.map((k) => [k.right + " " + k.up, k]));
   var SIDES = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
@@ -41585,7 +41631,11 @@ ${d.actual}`)
     let book = null, base2 = null, shown = false, need = [], at3 = { root: 0, shape: null, place: 0 }, picked = [], source = "", fresh = true, armed = false, idle = false, unasked = false, opened = /* @__PURE__ */ new Set();
     const chord3 = () => book.byId.get(S2.chord) ?? book.chords[0];
     let raters = {}, rated = /* @__PURE__ */ new Map(), shapes = /* @__PURE__ */ new Map(), grades = /* @__PURE__ */ new Map();
-    const degreeOf = (place4) => base2.tuning.chain.places.indexOf(place4), placeOf2 = (index) => base2.tuning.chain.places[base2.keys.get(index).degree];
+    const stepOf = (place4) => base2.octave.notes.indexOf(place4), placeOf2 = (index) => base2.octave.notes[mod7(base2.keys.get(index).step, base2.octave.notes.length)];
+    const noteName = (place4) => {
+      const step = stepOf(place4), name = placeRatio(book, place4) ?? (book.periods > 1 ? Math.round(base2.octave.cents[step]) + "\xA2" : null);
+      return step % base2.tuning.size + (name ? " \xB7 " + name : "");
+    };
     function readBoard() {
       const b = hexBoard2.board, next = b ? chordCatalogue(b.ref, b.scale) : null;
       if (!next) {
@@ -41596,7 +41646,7 @@ ${d.actual}`)
       if (book === next && base2?.board === b.board && base2.quarters === b.quarters) return;
       const lies = base2?.quarters === b.quarters;
       book = next;
-      base2 = { ...b, keys: new Map(b.board.keys.map((k) => [k.index, k])) };
+      base2 = { ...b, octave: { ...octaveNotes(next, b.tuning), size: b.tuning.period * next.periods }, keys: new Map(b.board.keys.map((k) => [k.index, k])) };
       shapes = /* @__PURE__ */ new Map();
       grades = /* @__PURE__ */ new Map();
       if (!lies) {
@@ -41617,7 +41667,7 @@ ${d.actual}`)
     }
     function shapesOf(c, root) {
       const id5 = c.id + " " + root;
-      if (!shapes.has(id5)) shapes.set(id5, hexChordShapes(base2.board, chordPlaces(c, root).map(degreeOf)).map((s) => ({ ...s, grades: gradeOf2(s.keys) })));
+      if (!shapes.has(id5)) shapes.set(id5, hexChordShapes(base2.board, chordPlaces(c, root).map(stepOf), { periods: book.periods }).map((s) => ({ ...s, grades: gradeOf2(s.keys) })));
       return shapes.get(id5);
     }
     const strain = (s, hand) => s.grades[hand]?.strain ?? Infinity, easiest = (list4, hand) => [...list4].sort((a, b) => strain(a, hand) - strain(b, hand));
@@ -41749,10 +41799,10 @@ ${d.actual}`)
       head2.append(word, el15("span", "", cap(c.kind) + " " + NOTES[c.size] + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")), el15("small", "", reading(c)));
       stageBody.replaceChildren(head2);
       if (!roots.length) {
-        stageBody.append(el15("p", "book-none", "It needs " + (c.span + 1) + " notes of the chain, and " + book.scale + " has " + book.size + "."));
+        stageBody.append(el15("p", "book-none", "It needs " + (c.span + 1) + " notes of " + (book.periods > 1 ? "each" : "the") + " chain, and " + book.scale + " has " + book.size + (book.periods > 1 ? " in each of its " + book.periods : "") + "."));
         return;
       }
-      const i = roots.indexOf(at3.root), ratio4 = placeRatio(book, at3.root), step = degreeOf(at3.root), go = (n2) => {
+      const i = roots.indexOf(at3.root), go = (n2) => {
         at3 = { root: roots[i + n2], shape: at3.shape, place: 0, own: null };
         if (!list3().some((s) => s.id === at3.shape)) at3.shape = null;
         middle();
@@ -41762,7 +41812,7 @@ ${d.actual}`)
       };
       const line = el15("div", "book-line"), places = now ? placesOf(now) : [];
       line.append(
-        stepper("Root", step + (ratio4 ? " \xB7 " + ratio4 : ""), () => go(-1), () => go(1), [i > 0, i < roots.length - 1]),
+        stepper("Root", noteName(at3.root), () => go(-1), () => go(1), [i > 0, i < roots.length - 1]),
         stepper("Place", places.length ? at3.place + 1 + " of " + places.length : "\u2013", () => {
           at3.place--;
           paintChord();
@@ -41872,10 +41922,10 @@ ${d.actual}`)
     function over2(pitch) {
       const c = chord3(), keys = keysNow().map((k) => base2.keys.get(k).pitch);
       if (!keys.length) return null;
-      const { tuning, root } = base2;
+      const { octave: octave3, root } = base2;
       let best = null;
       for (const place4 of chordRoots(book, c)) {
-        const cents4 = root + tuning.cents[degreeOf(place4)], p = cents4 + 1200 * Math.round((pitch - cents4) / 1200);
+        const cents4 = root + octave3.cents[stepOf(place4)], p = cents4 + octave3.size * Math.round((pitch - cents4) / octave3.size);
         if (best === null || Math.abs(p - pitch) < Math.abs(best - pitch)) best = p;
       }
       return best === null ? null : keys.map((p) => p - keys[0] + best);
@@ -41968,11 +42018,11 @@ ${d.actual}`)
       if (id5 === asked) return;
       asked = id5;
       if (ids.length < 3) return;
-      const notes = host2.snapshot().realized.events.filter((e) => roll2.selection.has(e.id)), { tuning, root } = base2, from = Math.max(...notes.map((e) => e.start)), to = Math.min(...notes.map((e) => e.start + e.duration));
+      const notes = host2.snapshot().realized.events.filter((e) => roll2.selection.has(e.id)), { octave: octave3, root } = base2, from = Math.max(...notes.map((e) => e.start)), to = Math.min(...notes.map((e) => e.start + e.duration));
       if (from >= to) return;
       const places = notes.map((e) => {
-        const over3 = mod6(e.pitchCurve[0].pitch - root + 0.01, 1200), d = tuning.cents.findIndex((c) => Math.abs(c + 0.01 - over3) < 0.05);
-        return d < 0 ? null : tuning.chain.places[d];
+        const over3 = mod7(e.pitchCurve[0].pitch - root + 0.01, octave3.size), d = octave3.cents.findIndex((c) => Math.abs(c + 0.01 - over3) < 0.05);
+        return d < 0 ? null : octave3.notes[d];
       });
       if (places.includes(null)) return;
       const hit = chordAt(book, places);
@@ -42033,7 +42083,7 @@ ${d.actual}`)
       both.replaceChildren(badge(g.B, "Both hands"));
     }
     function rowOf(c) {
-      const b = el15("button", "book-row", null, { type: "button", "data-id": c.id, "aria-pressed": String(c.id === S2.chord) }), name = el15("span", "book-name"), n2 = Math.max(0, book.size - c.span);
+      const b = el15("button", "book-row", null, { type: "button", "data-id": c.id, "aria-pressed": String(c.id === S2.chord) }), name = el15("span", "book-name"), n2 = Math.max(0, book.size - c.span) * book.periods;
       name.append(el15("b", "", c.name), el15("small", "", cap(c.kind) + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")));
       b.append(name, el15("span", "cell mini"), el15("span", "cell"), el15("span", "cell"), el15("span", "cell"), el15("i", "", n2 || "\u2013", { title: n2 ? count6(n2, "root") + " in " + book.scale : "Not in " + book.scale }));
       b.dataset.out = String(!n2);
@@ -42112,7 +42162,7 @@ ${d.actual}`)
         }, { "aria-pressed": String(on), "data-prime": v.prime, ...!n2 && !on ? { disabled: "" } : {} });
       }));
       const words3 = [count6(found2.length, "chord")];
-      if (picked.length) words3.push("with " + [...new Set(picked.map(placeOf2))].map((p) => placeRatio(book, p) ?? "step " + degreeOf(p)).join(" ") + " from the board");
+      if (picked.length) words3.push("with " + [...new Set(picked.map(placeOf2))].map((p) => placeRatio(book, p) ?? (book.periods > 1 ? noteName(p) : "step " + stepOf(p))).join(" ") + " from the board");
       if (S2.ease) words3.push("for " + (!S2.hand ? "one hand" : S2.hand === "B" ? "both hands" : "the " + HANDS[S2.hand].toLowerCase() + " hand") + (S2.hand !== "B" && found2.some((c) => c.size > 5) ? ", two from six notes up" : "") + (left ? ", " + left + " still to grade" : ""));
       tell.replaceChildren(el15("span", "", words3.join(" ")));
       if (picked.length) tell.append(button2("Clear keys", "Let go of the keys from the board", clearPicks));
@@ -44656,7 +44706,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("86c62a3bd47a600c9fd59d4e4d39bfbe0823a362", () => {
+    watchDeployment("631e7f0b13afbf34cbd60f687ff8fa05eeefc775", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
