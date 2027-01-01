@@ -1604,7 +1604,6 @@ main #tuning-panel #tuning-more output{overflow-wrap:anywhere;white-space:pre-li
 .hex-view{position:relative;min-width:0;min-height:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .hex-picture{display:block;height:100%;font-family:"IBM Plex Mono",monospace}
 .hex-body{fill:var(--hex-body);stroke:var(--border);stroke-width:1;vector-effect:non-scaling-stroke}
-.hex-command{fill:none;stroke:color-mix(in srgb,var(--muted) 45%,transparent);stroke-width:1;vector-effect:non-scaling-stroke}
 .hex-key{cursor:pointer}
 .hex-key polygon{fill:var(--k);stroke:var(--hex-body);stroke-width:2.4;stroke-linejoin:round}
 .hex-key text,.hex-marks text{font-size:var(--letters);font-weight:500;text-anchor:middle;fill:var(--ink,var(--text));pointer-events:none}
@@ -35927,7 +35926,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "8d25f36e91a1f74ca0dc09a91d34da3b7bf1530f" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "8607c86694f16ae48871430edf484480d70d9840" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -40125,8 +40124,7 @@ ${d.actual}`)
   };
   var el14 = (tag, attributes = {}, ...inside) => make(null, tag, attributes, ...inside);
   var svg4 = (tag, attributes = {}, ...inside) => make(SVG4, tag, attributes, ...inside);
-  var COMMANDS = [0, 2, 4, 6, 8, 10, 12].map((row) => ({ x: -5, y: (6 - row) * TALL2 }));
-  var EDGE = { left: -5.9, right: 5.4, top: 6 * TALL2 + 0.95, bottom: -7 * TALL2 - 0.95 };
+  var EDGE = { left: -5.4, right: 5.4, top: 6 * TALL2 + 0.95, bottom: -7 * TALL2 - 0.95 };
   var turned = (p, angle) => ({ x: p.x * Math.cos(angle) + p.y * Math.sin(angle), y: p.x * Math.sin(angle) - p.y * Math.cos(angle) });
   var hexagon = (at3, angle, r2 = CORNER) => Array.from({ length: 6 }, (_, i) => {
     const a = (i * 60 + 30) * Math.PI / 180 - angle;
@@ -40179,7 +40177,6 @@ ${d.actual}`)
       "g",
       {},
       svg4("path", { class: "hex-body", d: outline(angle, level ? 1.7 : 0.8) }),
-      ...COMMANDS.map((c) => svg4("polygon", { class: "hex-command", points: hexagon(turned(c, angle), angle, 0.42) })),
       ...silent,
       ...keys.filter((k) => !k.matches(".start")),
       ...keys.filter((k) => k.matches(".start")),
@@ -44753,7 +44750,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("8d25f36e91a1f74ca0dc09a91d34da3b7bf1530f", () => {
+    watchDeployment("8607c86694f16ae48871430edf484480d70d9840", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
