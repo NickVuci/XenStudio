@@ -1,18 +1,33 @@
-/** The whole Tuning panel, from the + that adds a tuning. On a phone that is behind More. */
-export async function openTuningRail(page){
- await page.locator('#add-tuning').click();const more=page.locator('#tuning-panel').getByRole('button',{name:'More kinds of tuning'});
- if(await more.count())await more.click();
- await page.locator('#pitch-settings').click();
+const panelOf=page=>page.locator('#tuning-panel');
+const press=(page,name)=>panelOf(page).getByRole('button',{name,exact:true}).click();
+/** The tuning panel: that of the first tuning, or the one that adds a tuning when there is none. */
+export async function openTuning(page){
+ if(await panelOf(page).count())return;
+ const first=page.locator('#pitch-list .system-tag').first();await (await first.count()?first:page.locator('#add-tuning')).click();
 }
-// Panels that used to live in Properties now sit in the Tuning rail
-// (tuning colours, Advanced references) and the Instrument panel's Mix tab
+/** What the tuning panel has under More. */
+export async function openTuningMore(page){await openTuning(page);await press(page,'Root, scale and more');}
+/** Tap one of a kind of tuning, such as ['Equal','12 equal']. `add` makes it another tuning. */
+export async function pickTuning(page,kind,name,{add=false,done=false}={}){
+ if(add){if(await panelOf(page).count())await press(page,'Done');await page.locator('#add-tuning').click();}
+ else await openTuning(page);
+ await panelOf(page).getByRole('tab',{name:kind,exact:true}).click();
+ const change=panelOf(page).getByRole('button',{name:'Change temperament'});if(await change.count()&&!await panelOf(page).getByRole('button',{name,exact:true}).count())await change.click();
+ await press(page,name);
+ if(done)await press(page,'Done');
+}
+export async function setRoot(page,hz){
+ await openTuningMore(page);const root=panelOf(page).getByLabel('Root frequency in Hz');await root.fill(String(hz));await root.press('Enter');
+}
+// Panels that used to live in Properties now sit in the tuning panel's More
+// (tuning colours, Tonal references) and the Instrument panel's Mix tab
 // (buses, mixer, expression). Open whichever holds the element.
 export async function reveal(page,id){
  if(id==='recovery-menu')await openCommands(page);
- const where=await page.locator('#'+id).evaluate(el=>({rail:!!el.closest('#tuning-rail-panel'),railOpen:document.getElementById('tuning-rail').dataset.expanded==='true',
+ const where=await page.locator('#'+id).evaluate(el=>({more:!!el.closest('#tuning-more'),moreOpen:!el.closest('#tuning-store'),
   picker:!!el.closest('#sound-picker'),pickerOpen:document.getElementById('sound-picker').open,
   mix:!!el.closest('#instrument-mix'),mixHidden:document.getElementById('instrument-mix').hidden}));
- if(where.rail&&!where.railOpen){await openTuningRail(page);}
+ if(where.more&&!where.moreOpen)await openTuningMore(page);
  if(where.picker&&!where.pickerOpen)await page.locator('#sound-picker > summary').click();
  if(where.mix&&where.mixHidden)await page.locator('#instrument-tab-mix').click();
 }

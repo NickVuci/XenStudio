@@ -28,6 +28,7 @@ export async function verifyBackgroundPlayback(browser,url){
       };
     });
     await page.goto(url);
+    await page.locator('#status').filter({hasText:'Ready.'}).waitFor();
     const events=Array.from({length:6},(_,i)=>({
       id:'test'+i,time:{kind:'seconds',start:i*.25,duration:.18},amplitude:.08,
       pitch:{kind:'absolute',knots:[{offsetSeconds:0,pitch:9200}]}

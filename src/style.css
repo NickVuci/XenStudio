@@ -187,59 +187,33 @@ input[type=number],input[type=text],select{font:inherit;color:inherit;background
 .evaluation-panel fieldset label{flex-wrap:wrap}
 .evaluation-dialog input[type=file]{max-width:100%}
 
-/* Tuning rail: a collapsed tab between the pitch navigator and the note-label
-   gutter that expands into the root / period / tuning / scale panel. */
+/* What a tuning has besides its notes, under More in the tuning panel (tuning-panel.css). */
 .canvas-layout{grid-template-columns:28px auto minmax(0,1fr)}
 .time-axis-controls,.plot-shell{grid-column:3}
-.tuning-rail{grid-column:2;grid-row:2/4;position:relative;display:flex;min-width:0;border-left:1px solid var(--border);border-right:1px solid var(--border);background:color-mix(in srgb,var(--panel) 70%,var(--bg))}
-.tuning-rail[data-expanded=true]{width:276px}
-.tuning-rail-tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;width:28px;min-height:0;padding:10px 0;margin:0;border:0;border-radius:0;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-.tuning-rail-tab:hover,.tuning-rail-tab:focus-visible{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.tuning-rail[data-tuned=true] .tuning-rail-tab{color:var(--accent)}
-.tuning-rail-tab-label{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:600;letter-spacing:.02em;max-height:100%}
-.tuning-rail-panel{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;padding:8px 10px 10px;display:flex;flex-direction:column;gap:10px;font-size:12px}
-.rail-head{display:flex;align-items:center;gap:6px;position:sticky;top:-8px;margin:-8px -10px 0;padding:8px 10px 6px;background:inherit;background:var(--panel);border-bottom:1px solid var(--border);z-index:1}
-.rail-head h2{font-size:13px;margin:0}.rail-head #rail-headline{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
-.rail-head button{min-height:26px;min-width:28px;padding:0 6px;font-size:16px;line-height:1}
+#tuning-more{display:flex;flex-direction:column;gap:10px;font-size:12px}
 .rail-section{display:flex;flex-direction:column;gap:5px;min-width:0}
 .rail-section h3{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0;font-weight:650;display:flex;justify-content:space-between;gap:6px}
 .rail-section h3 .rail-hint{text-transform:none;letter-spacing:0;font-weight:400}
 .rail-row{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
 .rail-hint{color:var(--muted);font-size:11px;margin:0;overflow-wrap:anywhere}
-.rail-unit{color:var(--muted);font-size:11px}
-.tuning-rail-panel input:not([type=checkbox]),.tuning-rail-panel select,.tuning-rail-panel textarea{min-width:0;padding:4px 5px;font:inherit;font-size:12px;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:4px}
-.tuning-rail-panel button{min-height:26px;padding:2px 7px;font-size:12px}
-.tuning-rail-panel label{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:11px;color:var(--muted);min-width:0}
-.tuning-rail-panel label>select,.tuning-rail-panel label>textarea,#rail-scale{width:100%;color:var(--text)}
-.tuning-rail-panel textarea{font-family:ui-monospace,monospace;resize:vertical}
-.rail-root-row #rail-root-note{width:58px}.rail-root-row #rail-root-octave{width:42px}.rail-root-row #rail-root-hz{flex:1;width:70px;font-variant-numeric:tabular-nums}
-.rail-segmented{display:flex;border:1px solid var(--border);border-radius:5px;overflow:hidden}
-.rail-segmented button{flex:1 1 0;min-width:0;border:0;border-radius:0;border-right:1px solid var(--border);background:var(--panel);color:var(--text);padding:3px 4px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rail-segmented button:last-child{border-right:0}
-.rail-segmented button[aria-checked=true]{background:var(--accent);color:var(--panel);font-weight:600}
-.rail-family-body{display:flex;flex-direction:column;gap:6px;min-width:0}
-.rail-stepper #rail-divisions{width:56px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.rail-stepper button{min-width:28px}
-.rail-chips{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
-.rail-chips button,.rail-degrees button{min-width:0;min-height:24px;padding:2px 0;font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text)}
-.rail-chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--panel);font-weight:600}
+#tuning-more input:not([type=checkbox]),#tuning-more select,#tuning-more textarea{min-width:0;padding:4px 5px;font:inherit;font-size:12px;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:4px}
+#tuning-more button{min-height:26px;padding:2px 7px;font-size:12px}
+#tuning-more label{display:flex;flex-direction:column;align-items:stretch;gap:3px;font-size:11px;color:var(--muted);min-width:0}
+#tuning-more label>select,#tuning-more label>textarea,#rail-scale{width:100%;color:var(--text)}
+#tuning-more textarea{font-family:ui-monospace,monospace;resize:vertical}
+.rail-degrees button{min-width:0;min-height:24px;padding:2px 0;font-size:11px;font-variant-numeric:tabular-nums;border:1px solid var(--border);border-radius:4px;background:var(--panel);color:var(--text)}
 .rail-degrees{display:grid;grid-template-columns:repeat(var(--rail-columns,6),minmax(0,1fr));gap:3px;max-height:220px;overflow:auto}
 .rail-degrees button[aria-pressed=false]{color:var(--muted);background:transparent;border-style:dashed}
 .rail-degrees button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 22%,var(--panel));border-color:var(--accent);font-weight:600}
 .rail-degrees button.root-degree{box-shadow:inset 0 -2px 0 var(--accent)}
-.tuning-rail-panel .rail-snap{flex-direction:row;align-items:center;gap:6px;color:var(--text);font-size:12px;padding-top:6px;border-top:1px solid var(--border)}
 .rail-dependencies{border:1px solid var(--selected);border-radius:5px;padding:6px;display:flex;flex-direction:column;gap:6px}.rail-dependencies p{margin:0}
 .rail-message{margin:0;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.rail-message:empty{display:none}.rail-message[data-error=true]{color:var(--alert)}
-.rail-foot{margin:auto 0 0;font-size:11px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.tuning-rail-panel .rail-link{border:0;background:none;color:var(--accent);padding:0;min-height:0;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 
 @media(max-width:600px){
  .canvas-layout{grid-template-columns:24px auto minmax(0,1fr)}
- .tuning-rail-tab{width:26px}
- .tuning-rail[data-expanded=true]{width:0;border:0}
- .tuning-rail[data-expanded=true] .tuning-rail-panel{right:auto;width:min(300px,calc(100vw - 36px));z-index:30;background:var(--panel);border:1px solid var(--border);border-radius:0 6px 6px 0;box-shadow:0 6px 18px #0004}
 }
-@media(pointer:coarse){.tuning-rail-panel button,.rail-chips button,.rail-degrees button{min-height:34px}}
-.tuning-rail-panel{text-align:left}.rail-segmented button{flex:1 1 auto}
+@media(pointer:coarse){#tuning-more button,.rail-degrees button{min-height:34px}}
+#tuning-more{text-align:left}
 /* B.07.2 rhythm rail: a docked bar below the piano roll that expands upwards
    into References / Tempo / Editing / Metronome sections. View-only layout:
    opening, closing or resizing never changes the project. */
@@ -507,10 +481,6 @@ figure{margin:0}figcaption{font-size:11px}
 /* Keep the editing strip the same size whatever is selected, so the piano roll
    below it never shifts: the selection count has room for its longer form and
    the hint stays on one line (its full text is in the tooltip). */
-.rail-extras{display:grid;gap:4px}.rail-extra{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rail-extra-name{flex:1 1 5rem;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.rail-extra label{display:inline-flex;align-items:center;gap:3px;min-height:32px}
-.rail-extra-add input{flex:1 1 4rem;min-width:0}
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .rail-advanced{border-top:1px solid var(--border);padding-top:6px}.rail-advanced>summary{font-weight:600;cursor:pointer}
 #track-settings{width:min(640px,calc(100vw - 16px));max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;box-shadow:0 8px 32px #0003;font-size:13px}
@@ -554,7 +524,7 @@ main{padding:5px;gap:4px}
 #systems .system-tag[data-muted=true]::before{background:transparent;outline:1px solid var(--swatch)}
 .current-guide{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:6px;padding:7px}
 #rhythm-panel{grid-row:5}
-#rhythm-panel[data-expanded=false],#tuning-rail[data-expanded=false]{display:none}
+#rhythm-panel[data-expanded=false]{display:none}
 .canvas-layout{grid-template-rows:auto auto minmax(0,1fr) auto auto;height:var(--roll-height,calc(100dvh - 139px));min-height:390px}
 .canvas-layout .plot-shell{min-height:0}
 .canvas-layout #plot-shell #canvas{height:100%;min-height:0}
@@ -573,7 +543,6 @@ body:has(.canvas-focus){overflow:hidden}
  #systems button{min-height:33px}
  #new-beat{left:8px}
  .canvas-layout{min-height:360px}
- #tuning-rail[data-expanded=true]{position:absolute;top:0;left:0;bottom:80px;width:min(290px,90vw);z-index:12}
  .canvas-layout{position:relative}
 }
 #guides-tonal .guide-head,#guides-tonal .guide-snap{display:flex;align-items:center;gap:6px;flex-direction:row}
@@ -582,9 +551,6 @@ body:has(.canvas-focus){overflow:hidden}
 #guides-tonal .guide-controls input[type=range]{flex:1;min-width:48px}
 #guides-tonal .guide-controls select{width:78px}
 #guides-tonal .guide-controls input[type=color]{width:30px}
-#tuning-rail-panel.extra-only>.rail-section:not(#rail-extra-section),.extra-only #rail-headline,.extra-only .rail-snap,.extra-only #guides-tonal>:not(.current-guide),.extra-only #rail-extra-add,.extra-only #rail-extra-title{display:none}
-#extra-headline{flex:1;color:var(--accent)}
-#tuning-rail-panel.extra-only #rail-extra-section{order:0}
 #systems .systems-group>div{position:relative}
 #pitch-density{font-size:11px;color:var(--muted)}
 .compact-action{display:none}
@@ -657,21 +623,8 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 .guide-card [data-action]{color:var(--muted)}
 #systems .guide-card button[aria-pressed=true],#pitch-stack .guide-card button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
 #systems .guide-card button:hover,#pitch-stack .guide-card button:hover{background:var(--bg);outline:1px solid var(--border)}
-#new-pitch{inset:60px auto auto 10px;max-height:calc(100dvh - 74px);width:min(280px,95vw)}
-#new-pitch .families{display:grid;grid-template-columns:1fr 1fr}
-#new-pitch .families button{white-space:normal;min-height:48px}
 #new-beat{left:10px;bottom:96px;max-height:calc(100dvh - 108px)}
-#reference-editor:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 0}
-#reference-editor>*{grid-column:1/-1;min-width:0}
-#reference-editor label:has(input[type=number]),#reference-editor label:has([name=rootHz]),#reference-editor label:has([name=period]){grid-column:auto}
-#reference-editor label{display:grid;gap:5px;color:var(--muted);font-size:12px}
-#reference-editor :is(select,textarea,input){width:100%;min-width:0;color:var(--text);min-height:33px;background:var(--panel)}
-#reference-editor textarea{min-height:80px;resize:vertical}
-#reference-editor output{color:var(--alert)}
-#tuning-rail-panel.creating>:not(.rail-head,#reference-editor),#tuning-rail-panel.creating #rail-headline{display:none}
-#tuning-rail-panel .rail-head>button{margin-left:auto}
 @media(max-width:950px){
- #tuning-rail[data-expanded=true]{position:absolute;top:0;left:0;bottom:0;width:min(296px,calc(100vw - 24px));z-index:50;background:var(--panel);box-shadow:5px 4px 18px #142c451c}
  .canvas-layout{position:relative}
 
 }
@@ -768,36 +721,30 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #tracks-move[hidden]{display:none}
 
 /* Lane names open just the selected system. Detailed tools stay in Advanced. */
-#tuning-rail-panel.simple-tuning>:not(.rail-head,#reference-editor),
-#tuning-rail-panel.simple-tuning .rail-head>:not(h2,button),
 #rhythm-panel.simple-lane>:not(#rhythm-rail-body,#rhythm-message,#rhythm-confirm),
 #rhythm-panel.simple-lane #rhythm-rail-body>:not(#simple-rhythm){display:none!important}
 #rhythm-panel.simple-lane #rhythm-rail-body{height:auto;flex:none;overflow:auto}
 #rhythm-panel.simple-lane #rhythm-message:empty{display:none}
-#simple-rhythm:not([hidden]),#reference-editor:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
+#simple-rhythm:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:10px}
 #simple-rhythm:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));max-width:760px;width:100%;align-items:end}
 #simple-rhythm .lane-title,#simple-rhythm output,.lane-actions{grid-column:1/-1}
 #simple-rhythm .lane-title,.lane-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#reference-editor>strong,.lane-title strong{font-size:13px;color:var(--title)}
-#simple-rhythm label,#reference-editor label{display:grid;min-width:0;gap:5px;color:var(--muted);font:12px var(--font)}
-#simple-rhythm :is(input,select),#reference-editor :is(input,select,textarea){min-width:0;width:100%;min-height:35px;color:var(--text);font:13px var(--font);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
-#simple-rhythm output,#reference-editor output{font-size:12px;color:var(--alert)}
-#simple-rhythm output:empty,#reference-editor output:empty{display:none}
-#simple-rhythm button,#reference-editor button{min-height:34px;padding:5px 12px;font:500 12px var(--font);border-radius:6px}
+.lane-title strong{font-size:13px;color:var(--title)}
+#simple-rhythm label{display:grid;min-width:0;gap:5px;color:var(--muted);font:12px var(--font)}
+#simple-rhythm :is(input,select){min-width:0;width:100%;min-height:35px;color:var(--text);font:13px var(--font);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
+#simple-rhythm output{font-size:12px;color:var(--alert)}
+#simple-rhythm output:empty{display:none}
+#simple-rhythm button{min-height:34px;padding:5px 12px;font:500 12px var(--font);border-radius:6px}
 .lane-actions button.instrument-primary{background:var(--accent);color:var(--panel);border-color:var(--accent)}
-#reference-editor .lane-actions button:first-child,#simple-rhythm .lane-actions button:first-child{background:transparent;border-color:transparent;color:var(--accent);padding-left:0}
-#reference-editor:not([hidden]) label:has([name=divisions]){grid-column:1/-1}
-#new-beat,#new-pitch{width:min(284px,94vw);gap:9px}
+#simple-rhythm .lane-actions button:first-child{background:transparent;border-color:transparent;color:var(--accent);padding-left:0}
+#new-beat{width:min(284px,94vw);gap:9px}
 .new-system :is(input,select,button){min-width:0;min-height:34px;font-size:12px;border-radius:6px}
 .new-system :is(input,select){border:1px solid var(--border);background:var(--panel);color:var(--text);padding:4px}
 .new-system form{align-items:center}
 .new-system form input,.new-system div button{flex:1}
-#new-pitch .families button{min-height:36px;padding:4px}
 @media(max-width:600px){#simple-rhythm:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 @media(max-width:950px){
- #tuning-rail[data-expanded=true]:has(.simple-tuning){bottom:auto;max-height:100%;height:fit-content}
- #tuning-rail-panel.simple-tuning{position:relative;width:100%;max-height:inherit}
 }
 @media(max-height:600px){
  main:not(.canvas-focus) .canvas-layout[data-rhythm-expanded=true]:has(.simple-lane){
@@ -807,14 +754,10 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
   position:absolute;grid-area:auto;left:0;right:0;bottom:48px;max-height:calc(100% - 48px);overflow:auto;
   display:flex;flex-direction:column;z-index:40;background:var(--panel);box-shadow:0 -3px 12px #142c451c
  }
- #tuning-rail-panel.simple-tuning{max-height:calc(var(--roll-height) - 48px);gap:2px}
- #reference-editor:not([hidden]){padding:5px;gap:6px}
- #reference-editor .lane-actions{position:sticky;bottom:-10px;background:var(--panel);padding:4px 0}
 }
 
 
 
-#tuning-rail-panel .rail-foot:has(#rail-others:empty){display:none}
 
 /* Independent track controls stay reachable while the command bar scrolls. */
 #track-strip{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
@@ -1009,3 +952,5 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 #play-options #mic.recording{background:var(--record);color:var(--panel)}
 .roll-controls #play-options{margin:0}
 #systems #play-options #mic:not(.listening,.recording){background:none;color:var(--text)}
+
+#canvas[data-placed] .binding-link{display:none}

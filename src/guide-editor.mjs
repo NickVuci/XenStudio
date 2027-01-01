@@ -1,12 +1,11 @@
-// Each added guide is a real stored reference. Edits use the same dependency
-// checks and exact interval constructors as the main rail.
+// Tunings beside the main one. Each is a real stored reference. Edits use the same dependency
+// checks and exact interval constructors as the main tuning.
 import * as math from 'xencore';
 import {
-  describeTuning,mosModes,periodText,centsOf,parsePeriod,intervalSpecText,tuningSpec,JI_PRESETS,TEMPERAMENT_PRESETS,presetMappingKey,
+  describeTuning,mosModes,periodText,centsOf,parsePeriod,intervalSpecText,tuningSpec,
   proposeTonalContext,affectedDependencies,dependencyOptions
 } from 'xencore/project';
 
-const families={equal:'Equal division',just:'Just intonation',mos:'MOS scale',temperament:'Temperament'};
 const cache=new WeakMap();
 export function describeSystem(ref){
  if(!ref)return null;
@@ -90,98 +89,4 @@ export function planSystem(project,ref,patch,mode){
 export function planNewSystem(context,values,beside){
  const id=freeId(values.family+'-',context.collection.references),rootId=context.bindings.find(b=>b.referenceId===beside.id).rootId;
  return {plan:proposeTonalContext(context,{kind:'create',spec:tuningSpec(values,parsePeriod(values.period),{rootId,newRoot:false},id)}),id};
-}
-
-export function createGuideEditor({host,commit,onDone,onAdvanced}){
- const form=document.getElementById('reference-editor'),panel=document.getElementById('tuning-rail-panel');
- let editing;
- function close(){
-  editing=null;form.hidden=true;form.replaceChildren();panel.classList.remove('creating','simple-tuning');
- }
- function show(family,old=null){
-  close();
-  if(!families[family])return;
-  const info=describeSystem(old)??{};
-  // The saved mapping is independent of generator-chain bounds. Legacy
-  // generators can match a preset without having a mapping at all.
-  let mappingKey=info.mappingKey??'';
-  editing=old;
-  form.hidden=false;panel.classList.add('simple-tuning');panel.classList.toggle('creating',!old);
-  const title=document.createElement('strong');title.textContent=families[family];form.append(title);
-  function field(label,name,value,options={}){
-   const wrap=document.createElement('label'),el=document.createElement(options.tag??'input');
-   wrap.textContent=label;el.name=name;
-   if(el.tagName==='INPUT')el.type=options.type??'text';
-   if(el.type==='number'){el.min=options.min??1;if(options.max!=null)el.max=options.max;el.step='1';}
-   el.required=true;
-   if(el.tagName==='SELECT')for(const [id,text] of options.items)el.add(new Option(text,id));
-   el.value=String(value);wrap.append(el);form.append(wrap);return el;
-  }
-  const number=(label,key,v,min=1,max=512)=>field(label,key,v,{type:'number',min,max});
-  const root=field('Root (Hz)','rootHz',old?.rootHz??220,{type:'number',min:0});
-  root.step='any';
-  if(old){
-   const c=host.snapshot().value.project.context,rootId=c.bindings.find(b=>b.referenceId===old.id).rootId;
-   if(c.bindings.filter(b=>b.rootId===rootId).length>1){root.readOnly=true;root.parentElement.prepend('Shared ');}
-  }
-  const period=field('Period','period',info.period||'2/1');
-  if(family==='equal')number('Divisions','divisions',info.divisions??22);
-  if(family==='just'||family==='temperament'){
-   const presets=family==='just'?JI_PRESETS:TEMPERAMENT_PRESETS;
-   const select=field('Preset','preset',info.preset||(!old?presets[0].id:'custom'),{tag:'select',items:[['custom','Custom'],...presets.map(p=>[p.id,p.label])]});
-   const fields=family==='just'?[field('Ratios','ratios',info.ratios??presets[0].ratios,{tag:'textarea'})]:
-    [field('Generator','generator',info.generator??presets[0].generator),number('Notes','count',info.count??12),number('Below root','down',info.down??3,0,511)];
-   if(!old&&family==='temperament')mappingKey=presetMappingKey(select.value);
-   fields[0].oninput=()=>{select.value='custom';mappingKey='';};
-   select.onchange=()=>{
-    if(family==='temperament')mappingKey=presetMappingKey(select.value);
-    const preset=presets.find(p=>p.id===select.value);
-    if(!preset)return;
-    for(const el of fields)el.value=preset[el.name];
-    period.value=preset.period??'2/1';
-   };
-  }
-  if(family==='mos'){
-   const a=number('Large steps','large',info.large??5,1,63),b=number('Small steps','small',info.small??2,1,63);
-   number('L weight','largeWeight',info.largeWeight??2,2,64);
-   number('s weight','smallWeight',info.smallWeight??1,1,63);
-   const modes=field('Mode','rotation',0,{tag:'select',items:[]});
-   function fill(){
-    modes.replaceChildren();
-    if(!a.checkValidity()||!b.checkValidity()||+a.value + +b.value>64)return;
-    for(const mode of mosModes(+a.value,+b.value))modes.add(new Option(mode.label,mode.rotation));
-   }
-   a.oninput=b.oninput=fill;fill();
-   if(old)modes.value=String(info.rotation);
-  }
-  const submit=document.createElement('button'),error=document.createElement('output');
-  submit.textContent=old?'Apply':'Add tuning';submit.className='instrument-primary';
-  const actions=document.createElement('div'),more=document.createElement('button');
-  more.type='button';more.textContent='Advanced';more.onclick=()=>onAdvanced(old?.id??null);
-  actions.className='lane-actions';actions.append(more,submit);
-  error.setAttribute('role','alert');form.append(actions,error);
-  form.onsubmit=e=>{
-   e.preventDefault();
-   try{
-    const d=host.snapshot().value;
-    if(old&&!d.project.context?.collection.references.includes(old))throw Error('This reference changed. Reopen it before editing.');
-    const {plan,id}=propose(d.project.context,old,{family,mappingKey,...Object.fromEntries(new FormData(form))});
-    const save=ready=>{commit(ready,id,!!old);close();onDone(id);};
-    const tied=affectedDependencies(d.project,plan).length;
-    if(!tied){save(plan);return;}
-    // The notes tied to this tuning have two ways to go. Neither is taken without asking.
-    error.textContent=tied+(tied===1?' note is':' notes are')+' tied to this tuning.';
-    actions.replaceChildren(...[['follow','Move with tuning'],['preserve','Keep pitch']].map(([mode,text])=>{
-     const b=document.createElement('button');b.type='button';b.dataset.tied=mode;b.textContent=text;
-     b.onclick=()=>{try{
-      if(host.snapshot().value!==d)throw Error('The project changed. Reopen this tuning first.');
-      save({context:plan.context,options:answerFor(d.project,plan,mode)});
-     }catch(err){error.textContent=err.message;}};
-     return b;
-    }));
-    actions.firstChild.focus({preventScroll:true});
-   }catch(err){error.textContent=err.message;}
-  };
- }
- return {show,close,editing:()=>editing};
 }

@@ -17,12 +17,10 @@ The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**.
 Everything below works the same on a narrow screen. Only the places differ.
 
 - The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
-- Tap a tuning to choose another, or the **+** beside it to add one. The kinds are on the left, and the notes of one are drawn beside them. **Equal** has the steps around a circle: tap the number to type one, and set the period below, as a ratio or in cents. **Just** has a lattice, with 3 across and 5 up: tap a ratio to take it out, or a hollow one to add it. **MOS** has a horogram: tap a ring, or use − and + beside it, and set the generator with the slider. **Tempered** has a circle with the chain of generators, and − and + go through the sizes that are a MOS.
-- Looking at another kind changes nothing. What you tap does, and you hear it: the song from its start, or the scale and a chord for an added tuning. Notes on the old lines go to the nearest new ones, while the tuning's lock is on. The next tap takes the place of the last until you tap **Done**, so one undo goes back to where you began. **More** has the root note, and a card with the rest.
+- Tap a tuning, or the **+** beside it, and its [panel](#tuning) lies over the notes. Tap anywhere else to close it.
 - Tap the tempo or the track you are on, and a card opens beside it with what is changed most. Each choice works at once. Hold − or + to run on. Tap anywhere else to close the card.
 - **Sound** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
-- **Notes move with the tuning** on a tuning's card says what notes tied to it do when it changes: go along, or keep their pitch.
-- The last lines of a card open everything there is: **Tuning**, **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each.
+- The last lines of a card open everything there is: **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each. Its **Tuning** tab opens the tuning's panel.
 - Tap a rhythm, or the **+** beside it, to work with all of them together. **Rows** lays them out over the same stretch of time, and **Wheel** gives each a ring that is its bar; it remembers which you like. **+ Add** fits any number evenly into the first rhythm's bar, such as 3 against 4. **Hear** plays them round and round, each at its own pitch, while you change them.
 - In either one, tap a step to accent it, silence it or play it again. **Hits** spreads that many evenly over the steps: 3 over 8 is 3+3+2. **Same bar** keeps a rhythm to the first one's bar, whatever its length, and **Own bar** lets it drift, like 5/4 beside 4/4. The arrows, or a finger around its ring, start it earlier or later. **More settings** has the subdivision and the way to the whole Rhythm panel.
 - **Note** does it all by hand. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Rest your finger on a note for a moment and it goes right along with the finger, or a new one does beside the notes. The upper right corner then shows what is under your finger larger: the steps with their names and cents, and the bar with its beats. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.
@@ -31,6 +29,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 - To change a chord that is there, tap **Change** at the one you just added, or tap any chord and then the line, and pick another. **Build** puts notes in or takes them out one at a time: tap an interval, or slide around the circle of steps and let go. It stays open until you tap the line or the notes. With a chord selected, a tap beside it adds the next one.
 - The bottom bar has undo, playback, **Erase** and the drawing tool. The drawing button shows the tool in hand: hold it and slide up, or tap it, for **Chord**, for **Curve**, or for **Select**, which draws a box around notes.
 - Two fingers pan and zoom. **View → Bars** brings back the bars that do the same, and the exact ends of the view.
+- **More → HexBoard** puts a [HexBoard](#hexboard) under the notes. In the full view it is as wide as the screen. With Miracle, the button at the end of the row of tunings opens its [chords](#chords) over the notes. **More → Practice** is for [practising](#practice) with your fingers on the picture. Its **Options** fold away.
 - The ruler counts bars while the first rhythm shows its lines, and seconds otherwise.
 
 ## Notes
@@ -53,18 +52,56 @@ A track has its own tuning, root, rhythm and instrument. While you work on it, t
 
 ## Tuning
 
-The tunings are in a row above the notes. Each has a name, which opens its settings, an eye that shows or hides its lines, and a lock that snaps notes to them. **+** adds one. **T** opens the Tuning panel too.
+The tunings are in a row above the notes. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. **+** adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
+
+The kinds are on the left, and the notes of one are drawn beside them:
+
+- **Equal** has the steps around a circle: tap the number to type one, and set the period below, as a ratio or in cents.
+- **Just** has a lattice, with 3 across and 5 up: tap a ratio to take it out, or a hollow one to add it.
+- **MOS** has a horogram: tap a ring, or use − and + beside it, and set the generator with the slider.
+- **Tempered** has the temperament at the top, with the commas that it tempers out. Tap it for the others: nine to begin with, and all 47 under them. Below are its [scale and its tuning](#temperaments).
+
+Looking at another kind changes nothing. What you tap does, and you hear it: the song from its start, or the scale and a chord for an added tuning. Notes on the old lines go to the nearest new ones, while the tuning's lock is on, or in another tuning of the same temperament to the same place as before. The next tap takes the place of the last until you tap **Done**, so one undo goes back to where you began.
+
+### Temperaments
+
+A temperament, its scale and its tuning are three choices, and each can be changed without the others.
+
+- **Scale.** − and + go through the sizes that are a MOS. *Miracle* has buttons for its own: 10 or 11 notes, Blackjack, Canasta and StudLoco.
+- **Tuning.** Tap one after another to compare them: the piece starts again in each.
+  - **Best:** *CWE* weighs all intervals, with pure octaves. *WE* does too, and stretches or squeezes the octave. *Minimax* has the smallest largest error, and *LS*, least squares, the smallest squared ones.
+  - **Equal:** the equal divisions up to 99 that have the temperament.
+  - **Pure:** one interval exactly in tune. Meantone with a pure 5/4 is quarter-comma. **Own ¢** takes a generator in cents.
+- Above them are the size of the generator, and how many cents each simple interval is off.
+- **Notes keep their place.** A piece can go from 72 to 31 to CWE and back, and is the same again. In 10-EDO, Blackjack's 21 notes have 10 pitches, and they are still 21 notes when you leave it. From then on they are tied to the tuning, so they also follow its root.
+- Going to another temperament moves notes to its nearest lines, since the places there mean something else.
+
+**Your own temperament.** Under the list, type commas, such as `81/80 126/125`, or two equal divisions, such as `12 & 19`.
+
+- If more commas are needed, it says how many and offers some. If the commas leave only one equal division, it offers that.
+- **EDO limit** is the highest prime that two equal divisions are compared in. It has no effect on commas.
+- One that is in the list of 47 gets its name there. Any other is named for two equal divisions, as in *8 & 19*.
+
+**Hear a comma.** Tap one beside **Commas**. You get a progression whose chords add up to it: for 81/80 in Meantone it is I vi ii V I.
+
+- **▶ Just** plays it three times round with pure intervals, and each time it ends a comma off. **▶ Tempered** plays it in the tuning at hand, and it comes home. In the picture the red line is the just roots and the blue one the tempered ones.
+- **Add just** and **Add tempered** put two rounds on the piano roll, from the playhead. The tempered notes go along when you change the tuning. The just ones have pitches of their own.
+
+**When the octave is several periods.** *Pajara* repeats at the tritone, and others at a third, a quarter or a smaller part of the octave. Steps are still numbered through the whole octave, so each number is one interval over the root: 4:5:6:7 in Pajara[12] is 0 4 7 10. The root has the solid line and the gold keys. Where the tuning begins again, the line is dashed and the key has a gold edge.
+
+The name in the row says it all: *Blackjack · 31edo*, or *Orwell[22] · CWE*. A song that uses a tuning which was worked out, or with notes that share a pitch, can't be opened by copies of XenStudio from before January 2027.
 
 Beside the notes, each line is named by its step. Where two tunings meet and there is no room for both names, `0\31+1` means one more.
 
-- **Root:** a note name and octave, or Hz.
-- **Period:** octave, tritave, fifth, or any exact interval such as `5/2` or `2^(19/12)`.
-- **Tuning:** equal divisions, just intonation from a preset or your own ratios, or a temperament from a generator such as `5^(1/4)`.
-- **Scale:** moment-of-symmetry patterns and their modes, common 12-note scales, or tap degrees on and off.
+**More** has the rest:
 
-Every change is one step to undo. If notes are bound to a degree that would move, the panel asks whether they move with the tuning or keep their pitch.
-
-**Tunings and colours** sets the colour, opacity and line style of each tuning, and adds more tunings on the same root. **Scale analysis & tuning files** analyses a scale, makes tonality diamonds, maps scales through 47 temperaments, and writes Scala (`.scl`, `.kbm`), AnaMark (`.tun`) and MIDI tuning (`.syx`) files. **Tonal references** is the full list behind the panel, with several independent roots.
+- **Root note**, **Octave** and **Hz.** Tunings that you add share the root of the first one, and move with it.
+- **Exact values:** your own ratios and period for a just tuning, with a few more sets such as Bohlen–Pierce, and the generator, such as `5^(1/4)`, the number of notes and how many are below the root for a tempered one.
+- **Notes move with the tuning** says what notes tied to it do when you change something here: go along, or keep their pitch.
+- **Scale**, for the first tuning: moment-of-symmetry patterns and their modes, common 12-note scales, or tap degrees on and off.
+- **Colour and lines:** its colour, opacity and line style. **Remove tuning** leaves the notes where they are.
+- **Scale analysis & tuning files** analyses a scale, makes tonality diamonds, maps scales through 47 temperaments, and writes Scala (`.scl`, `.kbm`), AnaMark (`.tun`) and MIDI tuning (`.syx`) files.
+- **Tonal references** is the full list behind the panel, with several independent roots.
 
 A degree can have a name, from a link or from the member list in **Tonal references**. Names stand beside the roll instead of step numbers, and beside each note on that degree. They are saved with the project, and go when you choose another tuning. The font `Secor Signs` supplies the Sagittal signs for 72-EDO and George Secor's signs of 1975 ([licence](../src/SECOR-SIGNS-OFL.txt)).
 
@@ -89,6 +126,56 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 If a project uses a sample that isn't here, **Locate asset…** takes the file and checks that it is the right one.
 
 If playback stutters, choose another profile under **More → Playback profile**, or **Calibrate this device** first. If the line reaches notes before you hear them, pause and raise the delay under **More → Audio sync**. If it arrives late, reduce the delay or use a negative value to move the line ahead. Try 10 ms at a time. Reset returns to the browser’s timing estimate. This browser remembers your setting. A link with `?xen-sync-ms=110` sets it once.
+
+## HexBoard
+
+**HexBoard**, at the right end of the row of tunings, or **B**, shows which keys of a [HexBoard](https://github.com/shapingthesilence/HexBoard) play the tuning of the track you are on, and which play the notes.
+
+- **Keys.** Each has the name of its step, and the tonic is gold. The lightest keys are the scale that the tuning's chain of fifths or generators begins with, and the ones that join it later are darker. In just intonation they are darker with each prime. Steps outside the scale are faded.
+- **Notes.** Every note on the screen has its key marked in the colour of its track. The keys to press at the playhead are full, and a line leads from each to its note. Point at any notes to see their keys instead, with a dark ring on the one under the mouse. They stay lit while you go to the board. **Previous** and **Next** move the playhead from notes to notes. Selected notes are burgundy.
+- When several keys play a pitch, the marked one is the easiest, and the others have only a ring. Each track is followed along the rows, from key to key, with a few notes at a time under one position of the hand. The lower tracks are for the left hand and the upper ones for the right, when the layout lets them. A pitch keeps its key in a track, and can have another in another track, so it helps to have each voice on a track of its own. A note without a key is drawn with a broken line, and pitches that the board doesn't have are tinted on the roll. Press a key, and the notes that it plays stand out.
+- **Place.** Beside the notes, the board is turned so that each key is level with its line. Scroll over it to move both, or press **Level** to turn it the way it lies on a table. **Below** puts it under the notes, with the layouts next to it, and the notes to play say the names of their keys. Drag its upper edge for its height, or double-click that for the usual one. A narrow window has it below.
+- **Layouts.** *Compact* has the whole tone and the semitone next to each key, so chords stay close together. *Bosanquet* rises from left to right like a keyboard, with the sharps above. *Wicki–Hayden* has whole tones in a row, the fifth up to the right and the fourth up to the left. *Harmonic table* has the fifth above and its two thirds on either side, so three keys that touch are a triad. *In order* goes up one step to the right. **−** and **+** change how many steps higher the next key is, in the direction of the arrow. **Flip H** mirrors the note assignments left to right and **Flip V** mirrors them top to bottom. The board switches to its physical orientation for a flip. **Fit** moves the layout to cover as many notes of the piece as possible and keeps the layout’s shape. It moves the tonic button when another button reaches more notes. A moved tonic stays in the session and is included in the HexBoard export.
+- **A song keeps the layout** that you choose in it, one for each of its tunings, and choosing is a step to undo. Until then it has the one that you chose last for such a tuning. Copies of XenStudio from before this was added can't open a song that keeps one.
+- **Miracle** begins with the grid of Erv Wilson, in which the next keys are 1, 10 and 11 secors along the chain. It is turned a quarter, because that way all 21 notes of Blackjack are on the board. *Compact* and *Bosanquet* keep most chords under one hand, and *In order* goes up one step to the right. Above the board it says how far along the chain each direction goes. A piece in 72-EDO with a scale of Miracle chosen, like the files of *What Blackjack can do*, has the same board and the same chords.
+- **Playing.** Press keys with the mouse or your fingers, and slide from one to the next. With **Shift** they stay down until you let it go. You hear the instrument of the track. Nothing is written.
+
+### Layout & export
+
+Press **Layout & export** (the sliders beside the layout name). Expand **Advanced layout** to edit the settings. Fold it away to enlarge the preview. Your edits stay in place while you switch views. The picture shows the physical buttons, with the command keys along one edge. Press a key to hear it and see its number, period and frequency. The preview opens with the same pitches and registers as the board beside the roll. **As on board** uses the quick layout, including a custom step or a shift. To work with the generator chain, choose **Compressed**, **Bosanquet**, **Period and generator** or **Custom musical axes**. Miracle also offers **Wilson** and **Compact**.
+
+- **Scales** filters the available sizes. **Target scale** sets the number of pitches in a period. **Target mode** chooses which of those pitches becomes the tonic. In an equal division the generator is the nearest fifth that reaches every step. A tuning without a generator chain keeps its own steps.
+- **Base subset** chooses a smaller scale with two step sizes, large (L) and small (s). **Base subset position** moves that group along the chain. The lightest keys belong to it. Bosanquet uses L and L − s for its axes, Compressed uses L + s and L. For custom axes, enter the periods and generators to the right and up-right. Their determinant must be +1 or −1.
+- **Musical rotation** moves the intervals around the keys in 60° steps. **Board orientation** turns the whole picture in 90° steps. **Tonic button** moves the root, and **Register** raises or lowers the layout by whole periods. **Show period labels** adds the signed register under each key name.
+- **Period wrapping** repeats the target scale. With it off, the two musical axes continue across the board. Keys outside the target are silent unless you enable them. With wrapping on, **Scale order** keeps consecutive degrees in one register until the scale starts over. When a scale has no single order, the editor reports that it uses copy shifts.
+- **Column shift** counts keys to the right and **Row shift** counts rows down-right on the unturned board. Negative numbers go the other way. **Reverse placement** reverses both. Choose **Manual copy shifts** to set how many periods higher or lower each copy sounds, including zero for a unison. Keys marked × have conflicting pitches. Change the shifts or press **Reset / Auto** before using or exporting the map. **Reset layout** restores the starting settings.
+
+**Use on board** applies the preview to the screen, practice and a connected HexBoard for this session. A star marks the edited layout. Pick a quick layout to leave it. Saving the song keeps its quick layout. **Export for HexBoard** downloads the preview independently as a JSON tuning bundle. Open it in the [HexBoard companion app](https://shapingthesilence.github.io/HexBoard/), review the tuning and use **Save to HexBoard** with firmware that supports cents tables and explicit button assignments.
+
+**With a real HexBoard,** plug it in with a USB cable and press **Connect**, in Chrome or Edge, and allow MIDI devices when the browser asks. Its keys then play these notes with the instrument of the track, and its lights show the same picture. The tuning is white and dimmer, and the tonic gold. Notes have the colour of their track, bright for the ones to press and dimmer for the others on the screen, and selected notes and chords from the list are red. Only the keys of the notes change: the rest of the board keeps its light. Turn its knob for the next or previous notes, and press it to play and pause. **Lights** makes the lights dimmer. It stays connected while the picture is closed. **Connected** gives the board back to itself, and so does closing the page or holding the knob for five seconds. One tab of XenStudio has the board at a time: connect in another, and the first lets go of it. If another program or page is using it, close that first.
+
+### Chords
+
+**Chords**, beside **HexBoard**, has every chord of a temperament in which any two notes are an interval of the 15-odd limit within its primes. Miracle has 1,250, of which 939 are in Blackjack, and they open with the HexBoard when you have chosen it and tap **Done**. Every other temperament has its own list, worked out from its commas, and so has one that you make yourself. In *Pajara* and others that divide the octave into equal periods, **Root** goes through all of them.
+
+- **From the list to the board.** Click a chord, and you hear it and see its keys. In a piece that you open, the board shows its notes until you do, and **Previous**, **Next** or the knob go back to them. It opens under its row: **Root** goes through the notes of the scale that it can stand on, each picture is another shape of it, and **Place** is where on the board that shape lies.
+- **From the board to the list.** Press keys, on the screen or on a real HexBoard, and the list has the chords with those notes. On the screen they stay lit: press a key again to let go of it, or **Clear keys** for all. A real one goes back to what it showed. Notes that you select on the roll find their chord too.
+- **On the roll.** **Add at playhead** puts in the shape that you see, a beat long, and moves the playhead on, so the next chord follows it. **Draw it** hands the chord to the drawing tool.
+- **Order.** **Just** chords are ratios of whole numbers, and **Tempered** ones exist only because the temperament leaves out small differences, which are named. **Sort by** groups them by the first interval they have out of 3/2, 5/4, 6/5 and so on, with the chord they grow from, by kind, by number of notes or by the scale they first fit. **More filters** has the number of notes, the grade, and intervals that a chord must have. **All of Miracle** has the ones that need a longer chain too.
+- **Fingers.** **L**, **R** and **L+R** grade a chord for the left hand, the right and both: **A** easy, **B** fair, **C** a stretch, **D** awkward, on the layout you have. Choose a hand to see which finger goes where, or **Ratios** for the notes. From six notes up it takes two hands. The grades come from an estimate of a typical adult hand, and nobody has tested them on an instrument, so trust your own hands first.
+
+### Practice
+
+**Practice**, beside **HexBoard**, is for learning a piece on the board. It lights what to play in the colours of the tracks: bright for the keys to press, and dim for the ones after them. A key that you press by mistake is red. It works with a real HexBoard, and with the mouse or fingers on the picture.
+
+- **Step by step** has no clock. The board waits until all the keys of a step are down and no wrong one is, and goes on. **Hear it** plays the step, and **Back** and **Skip** move. At the end it says how many steps were right at the first try, and is ready to go again.
+- **In time** plays the piece after about a bar of clicks, from 20 to 150% of its speed, without the notes that are yours. A press within 40 ms of its note is on time, and up to 130 ms off it counts for less. Wrong keys count against you, and the same key twice doesn't.
+- **What to play.** Choose the tracks: one is one hand, and the piece plays the others in time. **Whole piece** or **Selected notes** is the part. Select notes on the piano roll before you open it, or while it is open.
+- **Click** goes on after the count-in, **Hear my notes** has the piece play yours as well, and **Repeat** begins again after each run. **Lights** can also show only the keys to press now, or none, to play from the notes.
+- **How it went.** A grade from **A** to **D**, what you missed, how late or early you are on average, and each hand on its own. The notes on the roll are gold, or red and broken where you missed them. Below is what may help: the weakest bar to practise by itself, another speed, or **Allow for 30 ms** when you are always as late, which may be the sound and not you. This browser remembers your best run of each piece.
+- **From the board.** Press its knob to hear the step, or to start and stop. Turn it for another step, or for the speed.
+
+Nothing in the piece changes, and **Done** goes back to it.
 
 ## Recording
 

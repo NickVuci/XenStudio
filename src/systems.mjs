@@ -7,51 +7,40 @@ import {isPhone} from './phone.mjs';
 import {createPhoneCard} from './phone-card.mjs';
 import {createRhythmBoard} from './rhythm-board.mjs';
 import {createTuningPanel} from './tuning-panel.mjs';
-import {createGuideEditor,describeSystem} from './guide-editor.mjs';
+import {identifyTuning} from 'xencore/project';
+import {describeSystem} from './guide-editor.mjs';
+// A scale and its tuning, as short as they can be said: Blackjack · 31edo, Orwell[22] · CWE.
+const tunedName=(label,tuned)=>{const [name,scale]=label.split(' · ');return (/^\d+$/.test(scale)?name+'['+scale+']':scale)+(tuned.divisions?' · '+tuned.divisions+'edo':tuned.id==='own'?'':tuned.group==='pure'?' · pure '+tuned.label:' · '+tuned.label);};
 
-export function installSystems({host,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status}) {
+export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned}) {
  const $=id=>document.getElementById(id);
- let activePitch=null,activeBeat=null;
+ let activeBeat=null;
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
- const editor=createGuideEditor({host,commit,onDone:openPitch,onAdvanced:id=>openPitch(id,true)});
- // On a phone a tuning opens the panel to choose it, and a rhythm the board with all of them. The rest have cards.
- const beside=createPhoneCard({host,commit,tuning:pitch,rhythm,openPitch,status,onChange:()=>refresh()});
+ // A tuning opens the panel to choose it. On a phone a rhythm opens the board with all of them, and the rest have cards.
+ const beside=createPhoneCard({host,rhythm,status,onChange:()=>refresh()});
  let showSheet=()=>{};
  const board=createRhythmBoard({host,rhythm,sound,openAll:id=>openBeat(id,true),closeSheet:()=>showSheet(''),status,onChange:()=>refresh()});
- const tunings=createTuningPanel({host,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),closeSheet:()=>showSheet(''),
-  openCard:id=>{if(!beside.toggle('pitch',id))openPitch(id);},openMore:()=>$('new-pitch').showPopover()});
+ const tunings=createTuningPanel({host,progression,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),
+  closeSheet:()=>{if(isPhone())showSheet('');else if(rhythm.expanded())rhythm.toggle();},onClose:()=>queueMicrotask(()=>{if(!tunings.isOpen())onTuned();})});
  const card=Object.freeze({...beside,
   close(){beside.close();board.close();tunings.close();},
   toggle(kind,id){
    if(kind!=='beat')board.close();
    if(kind==='beat'){beside.close();tunings.close();board.toggle(id);return true;}
    if(kind!=='pitch'){tunings.close();return beside.toggle(kind,id);}
-   if(beside.shows('pitch')===id){beside.close();return true;}
-   beside.close();return tunings.toggle(id);
+   beside.close();tunings.toggle(id);return true;
   },
-  shows:kind=>kind==='beat'?board.shows():kind==='pitch'?tunings.shows()??beside.shows(kind):beside.shows(kind),
+  shows:kind=>kind==='beat'?board.shows():kind==='pitch'?tunings.shows():beside.shows(kind),
+  toggleTuning(){beside.close();board.close();tunings.toggleFirst();},
+  tuningOpen:tunings.isOpen,tuningDocked:tunings.docked,
   sync(){beside.sync();tunings.sync();},
   onSheet(show){showSheet=show;beside.onSheet(show);}
  });
  $('add-rhythm').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();tunings.close();board.add();});
- $('add-tuning').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();board.close();tunings.add();});
- function openPitch(id,advanced=false){
-  card.close();
-  editor.close();
-  if(rhythm.expanded())rhythm.toggle();
-  if(!pitch.expanded())pitch.toggle();
-  activePitch=id;
-  const ref=host.snapshot().value.project.context?.collection.references.find(r=>r.id===id);
-  const info=describeSystem(ref);
-  if(!advanced&&info&&ref.period)editor.show(info.family,ref);
-  refresh();
-  const panel=$('tuning-rail-panel');
-  panel.scrollTop=0;
- }
+ $('add-tuning').addEventListener('click',()=>{beside.close();board.close();tunings.add();});
  function openBeat(id,advanced=false){
   card.close();
   quick.close();
-  if(pitch.expanded())pitch.toggle();
   rhythm.open('references');
   activeBeat=id;
   if(id){
@@ -75,7 +64,7 @@ export function installSystems({host,choice,commit,edit,undo,settings,replay,pit
   b.onclick=()=>{try{choice(kind,id,action,!pressed);refresh();}catch(err){status(err.message,true);}};
   return b;
  }
- function list(kind,entries,active,open,rail){
+ function list(kind,entries,active,open){
   const box=$(kind+'-list'),key=JSON.stringify([entries,active]);
   if(box.dataset.key===key)return;
   const prior=box.contains(document.activeElement)?document.activeElement.closest(".guide-card")?.dataset.id:null;
@@ -89,7 +78,7 @@ export function installSystems({host,choice,commit,edit,undo,settings,replay,pit
    b.setAttribute('aria-expanded',String(id===active));
    b.setAttribute('aria-label',b.title);
    b.dataset.muted=String(hidden);
-   b.onclick=()=>{if(isPhone()&&!rail.expanded()&&card.toggle(kind,id))return;if(id===active)rail.toggle();else open(id);};
+   b.onclick=()=>open(id,id===active);
    const chip=document.createElement('div');
    chip.className='guide-card';chip.dataset.id=id;chip.style.setProperty('--swatch',color);
    chip.append(b,control(kind,id,label,'show',!hidden),control(kind,id,label,'snap',locked));
@@ -104,51 +93,29 @@ export function installSystems({host,choice,commit,edit,undo,settings,replay,pit
   const tones=tonalStyleKeys(c).map((id,i)=>{
    const ref=c.collection.references.find(r=>r.id===id),style=g.tonal[id];
    const belongs=p=>tonalStyleKey(p.referenceId,c)===id;
-   return {id,label:describeSystem(ref)?.label??id,color:guideColor(style,i,'tonal'),
+   const now=describeSystem(ref),tuned=now?.mappingKey?identifyTuning(now.mappingKey,now.period,now.generator):null;   // which tuning of its temperament
+   return {id,label:tuned?tunedName(now.label,tuned):now?.label??id,color:guideColor(style,i,'tonal'),
     locked:settings.snapSource==='tonal'&&settings.pitchTargets.some(belongs),
     hidden:!!style?.hidden||!settings.pitchVisible.some(belongs)};
   });
+  // In a temperament every note has its place, so it isn't marked on each of them.
+  document.getElementById('canvas').toggleAttribute('data-placed',(c?.collection.references??[]).some(r=>describeSystem(r)?.mappingKey));
   const beats=(d.rhythm?.grids??[]).map(({id,grid},i)=>{
    const lane=readLane(grid),style=g.rhythm[id];
    const visible=settings.rhythmVisible.some(p=>p.gridId===id);
    return {id,locked:$('rhythm-snap').checked&&settings.rhythmTargets.some(p=>p.gridId===id),label:lane?signatureLabel(lane):id,color:guideColor(style,i,'rhythm'),hidden:!$('rhythm-show').checked||!visible||!!style?.hidden};
   });
-  if(!pitch.expanded())editor.close();
-  else if(editor.editing()&&!c?.collection.references.includes(editor.editing())){
-   const ref=c?.collection.references.find(r=>r.id===activePitch),info=describeSystem(ref);
-   if(info&&ref.period)editor.show(info.family,ref);else editor.close();
-  }
-  const a=pitch.expanded()?activePitch:null;
-  const selected=tones.find(t=>t.id===a);
-  const extra=!!selected&&a!=='tuning';
-  $('tuning-rail-panel').classList.toggle('extra-only',extra);
-  $('extra-headline').hidden=!extra;
-  $('extra-headline').textContent=extra?selected.label:'';
-  if(!pitch.expanded()||!selected)activePitch=null;
   if(!rhythm.expanded()||!beats.some(b=>b.id===activeBeat))activeBeat=null;
-  for(const row of $('guides-tonal').children)row.classList.toggle('current-guide',!!a&&row.dataset.guideId===a);
-  list('pitch',tones,a??card.shows('pitch'),openPitch,pitch);
-  list('beat',beats,rhythm.expanded()?activeBeat:card.shows('beat'),openBeat,rhythm);
+  const about=tunings.subject();for(const row of $('guides-tonal').children)row.classList.toggle('current-guide',row.dataset.guideId===about);
+  list('pitch',tones,card.shows('pitch'),id=>card.toggle('pitch',id));
+  list('beat',beats,rhythm.expanded()?activeBeat:card.shows('beat'),(id,open)=>{if(isPhone()&&!rhythm.expanded())card.toggle('beat',id);else if(open)rhythm.toggle();else openBeat(id);});
   card.sync();
  }
  const watch=new MutationObserver(refresh);
- for(const id of ['rhythm-panel','tuning-rail'])watch.observe($(id),{attributes:true,attributeFilter:['data-expanded']});
+ watch.observe($('rhythm-panel'),{attributes:true,attributeFilter:['data-expanded']});
  watch.observe($('guides-tonal'),{childList:true});
  $('rhythm-show').addEventListener('change',refresh);
  $('rhythm-targets').addEventListener('click',()=>{activeBeat=$('rhythm-grid-id').value;refresh();});
- function addPitch(n){
-  $('new-pitch').hidePopover();
-  try{
-   const previous=host.snapshot().value.project.context;
-   pitch.addOctave(n);
-   const next=host.snapshot().value.project.context;
-   if(next===previous)openPitch(null);
-   else if(pitch.expanded())openPitch(tonalStyleKeys(next).find(id=>!tonalStyleKeys(previous).includes(id)));
-  }catch(err){status(err.message,true);}
-  refresh();
- }
- for(const b of document.querySelectorAll('[data-div]'))b.onclick=()=>addPitch(Number(b.dataset.div));
- $('quick-edo').onsubmit=e=>{e.preventDefault();addPitch(e.target.querySelector('input').valueAsNumber);};
  function addMetre(beats,denominator=4){
   $('new-beat').hidePopover();
   try{
@@ -166,11 +133,6 @@ export function installSystems({host,choice,commit,edit,undo,settings,replay,pit
   e.preventDefault();
   addMetre(e.target.querySelector('input').valueAsNumber,Number(e.target.querySelector('select').value));
  };
- for(const button of $('new-pitch').querySelectorAll('[data-family]'))button.onclick=()=>{
-  $('new-pitch').hidePopover();openPitch(null);editor.show(button.dataset.family);
-  $('reference-editor').querySelector('input')?.focus({preventScroll:true});
- };
- $('pitch-settings').onclick=()=>{$('new-pitch').hidePopover();openPitch(null);};
  $('more-beat').onclick=()=>{$('new-beat').hidePopover();openBeat(null);};
  const menu=installMenu({isPhone});
  // Use the actual toolbar and footer heights across font sizes and wraps.

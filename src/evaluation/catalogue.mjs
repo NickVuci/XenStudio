@@ -42,7 +42,7 @@ export const catalogue = [
     title: 'Build a 22edo reference for a chord',
     task: 'Create an equal division reference named edo22 with a new root named R at 240 Hz, 22 divisions and an octave period. Apply the preview.',
     objective: 'Connect the existing 0/7/13-step chord to a reference while preserving the original pitches.',
-    hints: ['Open Advanced tonal references in Properties and use the reference builder.', 'Choose Equal divisions, enter period 2/1, and apply the preview after checking the settings.'],
+    hints: ['Open a tuning or the + above the notes, then More, then Tonal references, and use the reference builder.', 'Choose Equal divisions, enter period 2/1, and apply the preview after checking the settings.'],
     precondition: s => s.realized.events.length === 3 && s.doc.project.context === null,
     steps: [check('reference', 'Exact 22edo steps and a 240 Hz root; chord unchanged', ({state, signal, baseline}) => {
       if (signal !== 'edit') return;
@@ -177,7 +177,7 @@ catalogue.push(
     'Inspect the embedded 5L 2s MOS, weight 4:1. Create 12 equal octave divisions and 13 equal tritave divisions from 240 Hz. Create a ratio reference with 5/4 and 10/8 as separate members. Try a generated 3/2 chain and a scale from selected members.',
     'Verify 100¢ steps, 22 equal units in 5L 2s, a 720 Hz tritave and two 300 Hz aliases. The expected MOS step sequence is 4,4,4,1,4,4,1.',
     'Record observed values, any octave assumption and where exact identities were difficult to inspect.',
-    ['Reference construction and coincidences are under Advanced tonal references.']),
+    ['Reference construction and coincidences are under Tonal references, in More on the tuning panel.']),
   manualCase('TONAL-IDENTITY', ['IDENTITY','T01','T02'], 'XenTonal', 'ji-texture-v1', 'Bind a voice to its own root',
     'Inspect the two independent 240 Hz roots. Bind the reply at an inner knot, first preserving sound and then aligning it. Switch which references display and which are snap targets. Detach the reply, undo and compare.',
     'Use stable root and alias identities while controlling when the sound changes.',
@@ -187,7 +187,7 @@ catalogue.push(
     'Retune the root of the degree-bound voice using Preserve and Follow previews. Cancel one preview; apply the other and undo. Try an exact interval and its inverse, an ED-step shift, a cents shift, explicit identity conversion, group quantize and shape-changing retune. Invalidate an open preview with another edit and try to apply it.',
     'Keep the two roots independent and ensure that shape or identity changes are deliberate.',
     'Record what changed after each preview, whether inverse transposition restored identity, and whether a stale preview could be applied.',
-    ['Use the root preview under Advanced tonal references and the Pitch transformations disclosure for the selection.']),
+    ['Use the root preview under Tonal references, in More on the tuning panel and the Pitch transformations disclosure for the selection.']),
   manualCase('RHYTHM-GRIDS', ['RHYTHM','R01','A02'], 'XenRhythm', 'polymeter-v1', 'Compare accents across three grids',
     'Inspect the 2+2+3 grid and phase-shifted triplets against quarters. Enable distinct click streams, switch coincident clicks between merged and separate, then seek into the tempo ramp. Try a weighted subdivision and a group onset snap.',
     'Hear independent phase and accents while beat-bound and seconds-bound voices coexist.',

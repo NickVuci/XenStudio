@@ -1,7 +1,10 @@
+/** Is this the preview of the dev branch, at /XenStudio/dev/? */
+export const isPreview = (where = location) => where.hostname === 'nickvuci.github.io' && /^\/XenStudio\/dev\/(index\.html)?$/.test(where.pathname);
+
 // Only the published app has a sibling version marker. Never poll portable builds.
 export function watchDeployment(build, capture, restore) {
   if (location.protocol !== 'https:' || location.hostname !== 'nickvuci.github.io' ||
-      !/^\/XenStudio\/(index\.html)?$/.test(location.pathname) ||
+      !/^\/XenStudio\/(dev\/)?(index\.html)?$/.test(location.pathname) ||
       !/^[a-f0-9]{40}$/.test(build)) return;
 
   const badge = document.createElement('small');

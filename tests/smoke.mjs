@@ -1,8 +1,9 @@
 // The one browser check every push waits for: does the built Studio work at all? A few seconds.
 //   npm run build:site && npm run test:smoke
 // It opens dist/pages at the published address, with no network: start, draw, play, save, clear,
-// load, open a lesson, open a Tonnetz link, and update itself. How the piano roll behaves in
-// detail is browser.mjs's job (pull requests and every night), not this file's.
+// load, open a lesson, open a Tonnetz link, update itself, and keep the preview of dev apart from
+// the live app. How the piano roll behaves in detail is browser.mjs's job (pull requests and every
+// night), not this file's.
 import assert from 'node:assert/strict';
 import {access, readFile} from 'node:fs/promises';
 import {resolve, sep} from 'node:path';
@@ -38,8 +39,8 @@ try {
       const url = new URL(route.request().url());
       if (url.origin !== origin) return route.abort();
       if (url.pathname === '/lesson.html') return route.fulfill({contentType: 'text/html', body: lessonPage});
-      if (published && url.pathname === '/XenStudio/version.txt') return route.fulfill({contentType: 'text/plain', body: published});
-      const file = resolve(site, '.' + url.pathname.replace(/^\/XenStudio/, '').replace(/\/$/, '/index.html'));
+      if (published && /^\/XenStudio\/(dev\/)?version\.txt$/.test(url.pathname)) return route.fulfill({contentType: 'text/plain', body: published});
+      const file = resolve(site, '.' + url.pathname.replace(/^\/XenStudio(\/dev(?=\/))?/, '').replace(/\/$/, '/index.html'));
       if (!url.pathname.startsWith('/XenStudio/') || !file.startsWith(resolve(site) + sep)) return route.fulfill({status: 404, body: ''});
       const body = await readFile(file).catch(() => null);
       return body ? route.fulfill({contentType: file.endsWith('.html') ? 'text/html' : 'text/plain', body}) : route.fulfill({status: 404, body: ''});
@@ -97,15 +98,35 @@ try {
   await count(link, 12, 'three chords of three notes, each with its bass');
   await link.close();
 
+  // The preview of dev is in the same browser storage, and neither may find the other's working copy.
+  const both = await visitor(), preview = await both(studio + 'dev/');
+  await ready(preview);
+  await drag(preview, await preview.locator('#canvas').boundingBox(), .3, .45, .5);
+  await count(preview, 1, 'the preview draws too');
+  assert.equal(await preview.title(), 'XenStudio dev');
+  await preview.waitForTimeout(900);   // it keeps a working copy 400 ms after a change
+  const copies = view => view.evaluate(async () => (await indexedDB.databases()).map(d => d.name).filter(n => n.includes('recovery')).sort());
+  assert.deepEqual(await copies(preview), ['xen-dev-xen-workstation-recovery']);
+  const live = await both(studio);
+  await ready(live);
+  await live.waitForTimeout(300);
+  assert.equal(await live.locator('#restore-recovery').getAttribute('hidden'), '', 'the live app has nothing to restore');
+  const again = await both(studio + 'dev/');
+  await again.locator('#restore-recovery:not([hidden])').waitFor({state: 'attached'});
+  for (const view of [preview, live, again]) await view.close();
+
   // The page knows its commit. An idle Studio with nothing to lose moves to a newer one by itself.
   const build = (await readFile(resolve(site, 'version.txt'), 'utf8')).trim();
   if (/^[0-9a-f]{40}$/.test(build)) {
-    const newer = 'f'.repeat(40), idle = await (await visitor(newer))(studio, page => page.clock.install());
-    await ready(idle);
-    assert.equal(await idle.locator('#deployment-version').textContent(), build.slice(0, 7));
-    await idle.clock.runFor(11000);
-    await idle.waitForURL('**/XenStudio/?xen-build=' + newer);
-    await idle.close();
+    const newer = 'f'.repeat(40);
+    for (const place of ['', 'dev/']) {
+      const idle = await (await visitor(newer))(studio + place, page => page.clock.install());
+      await ready(idle);
+      assert.equal(await idle.locator('#deployment-version').textContent(), build.slice(0, 7));
+      await idle.clock.runFor(11000);
+      await idle.waitForURL('**/XenStudio/' + place + '?xen-build=' + newer);
+      await idle.close();
+    }
   } else console.log('Update check skipped: this build has uncommitted changes.');
 
   assert.deepEqual(errors, [], 'no page errors');

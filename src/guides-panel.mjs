@@ -1,10 +1,11 @@
-// Tuning guides, listed in the Tuning rail: for every tuning, show/hide,
-// colour, opacity and line style, and for extra tunings Snap and Remove. The
+// Tuning guides, for the tuning panel's More: colour, opacity, line style and
+// Remove. The eye and the lock are beside the name of each tuning. The
 // grid-lines switch sits in the Rhythm bar. Rhythm lanes are styled in the
 // Rhythm rail (B.07.7d) through the same `styleControls`. Styles live in the
 // project's optional `guides` section, so each change is one undoable edit.
 // Hiding a guide only stops drawing it: snapping and pitch targets are unchanged.
-import {tonalStyleKeys,withGuideChange,readGuides,RAIL_TUNING,RAIL_SCALE,describeTuning,proposeTonalContext,affectedDependencies} from 'xencore/project';
+import {tonalStyleKeys,withGuideChange,readGuides,RAIL_TUNING,RAIL_SCALE,describeTuning,proposeTonalContext} from 'xencore/project';
+import {answerFor} from './guide-editor.mjs';
 import {effectiveStyle} from 'xenroll';
 const $=id=>document.getElementById(id);
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
@@ -50,7 +51,7 @@ export function guideColor(style,index,kind){return hex(effectiveStyle(style,ind
  * @param {()=>boolean} o.rhythmOn whether the Rhythm bar's Guides switch is on
  * @param {()=>void} o.turnRhythmOn
  */
-export function createGuidesPanel({host,onGuides,onReference,onSettings,rhythmOn,turnRhythmOn,openLanes=()=>{},onError=()=>{}}){
+export function createGuidesPanel({host,onGuides,onReference,onSettings,onRemoveMain,rhythmOn,turnRhythmOn,openLanes=()=>{},onError=()=>{}}){
  const doc=()=>host.snapshot().value;
  let key=null;
  function message(text,error=false){$('guides-message').textContent=text;$('guides-message').dataset.error=String(error);if(error&&text)onError(text);}
@@ -65,27 +66,11 @@ export function createGuidesPanel({host,onGuides,onReference,onSettings,rhythmOn
  $('guides-grid').addEventListener('change',()=>change({grid:$('guides-grid').checked},$('guides-grid').checked?'Show grid lines':'Hide grid lines'));
 
  function row(kind,id,label,detail,style,index){
-  const eff=effectiveStyle(style,index,kind),name=kind==='rhythm'?'grid '+id:'tuning '+id;
   const r=el('div',null,{class:'guide-row','data-guide-kind':kind,'data-guide-id':id});
-  const show=el('input',null,{type:'checkbox','aria-label':'Show '+name});show.checked=!eff.hidden;
-  show.addEventListener('change',()=>change({kind,id,style:{hidden:!show.checked}},(show.checked?'Show ':'Hide ')+name));
   const title=el('span',null,{class:'guide-name'});title.append(el('strong',label),el('span',detail?' · '+detail:'',{class:'subtle'}));
-  const controls=styleControls({kind,id,style,index,change});
-  const head=el('label',null,{class:'guide-head'});head.append(show,title);
-  r.append(head,controls);
-  if(kind==='tonal'&&id!==RAIL_TUNING){
-   const s=host.snapshot(),ref=s.value.project.context?.collection.references.find(x=>x.id===id);
-   const snapLabel=el('label',null,{class:'guide-snap'}),snap=el('input',null,{type:'checkbox','aria-label':'Snap to '+name});
-   snap.checked=s.settings.pitchTargets.some(p=>p.referenceId===id);
-   snap.addEventListener('change',()=>{
-    const now=host.snapshot(),rest=now.settings.pitchTargets.filter(p=>p.referenceId!==id);
-    onSettings(snap.checked&&ref?{pitchTargets:[...rest,...ref.members.map(x=>({referenceId:id,memberId:x.id}))],snapSource:'tonal'}:{pitchTargets:rest});
-    render(true);
-   });
-   snapLabel.append(snap,' Snap');head.after(snapLabel);
-   const remove=el('button','Remove',{type:'button','aria-label':'Remove tuning '+id});
-   remove.addEventListener('click',()=>removeTuning(id));controls.append(remove);
-  }
+  const main=id===RAIL_TUNING,remove=el('button','Remove tuning',{type:'button',class:'guide-remove','aria-label':main?'Remove the main tuning':'Remove tuning '+id});
+  remove.addEventListener('click',()=>main?onRemoveMain():removeTuning(id));
+  r.append(title,styleControls({kind,id,style,index,change}),remove);
   return r;
  }
  function render(force=false){
@@ -99,7 +84,6 @@ export function createGuidesPanel({host,onGuides,onReference,onSettings,rhythmOn
    const detail=(ref?.members.length??0)+' notes'+(k===RAIL_TUNING&&c.collection.references.some(r=>r.id===RAIL_SCALE)?' · with its scale':'')+(k===RAIL_TUNING?' · main tuning':'');
    tonal.append(row('tonal',k,describeTuning(ref)?.label??k,detail,look.tonal[k],i));
   });
-  if(!keys.length)tonal.append(el('p','No tunings yet: choose one above or add one below.',{class:'subtle'}));
  }
 
  // ---- Add and remove extra tunings -------------------------------------------
@@ -107,10 +91,9 @@ export function createGuidesPanel({host,onGuides,onReference,onSettings,rhythmOn
   message('');
   const before=host.snapshot(),context=before.value.project.context;
   try{
+   // Notes that were tied to it stay where they are.
    const p=proposeTonalContext(context,{kind:'remove-reference',referenceId:id});
-   const proposal={context:p.context,options:p.options,added:p.added,commands:[{kind:'remove-reference',referenceId:id}]};
-   if(affectedDependencies(before.value.project,proposal).length){message('Notes are bound to '+id+'. Remove it in Advanced tonal references, which shows how those notes are kept.',true);return;}
-   onReference(host.prepareReference(p.context,p.options),'Remove tuning guide '+id);
+   onReference(host.prepareReference(p.context,answerFor(before.value.project,p,'preserve')),'Remove tuning guide '+id);
   }catch(err){message(err.message,true);}
   render(true);
  }

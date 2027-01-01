@@ -56,8 +56,15 @@ The browser tests need `npx playwright install chromium` once.
 
 ## Ship
 
-- **Most changes: commit to `main` and push.** CI runs the first two lines above and puts the Studio live
-  at <https://nickvuci.github.io/XenStudio/>, for lessons too, in about a minute. Nothing else to do.
+- **To try something first: push it to `dev`,** then run `bash .github/publish-pages.sh` from the checkout. In a minute
+  or two it is at <https://nickvuci.github.io/XenStudio/dev/>, with `main` unchanged at the root. It keeps its own
+  working copies, apart from the live Studio's. `dev` may use a branch of a library, by its commit. Before it goes to
+  `main`, that branch is released and `package.json` pinned to the release.
+- **To put something live: commit to `main` and push,** wait for the check, about a minute, and run the same script. It is
+  then at <https://nickvuci.github.io/XenStudio/>, for lessons too.
+- The script works as in IntroToXen: it builds both **remote** branches, checks them, and pushes the result as
+  `gh-pages`. Running it with no changes is safe. Never merge `gh-pages` into anything. GitHub Pages has to be set to
+  **Deploy from a branch → gh-pages → / (root)**.
 - **Moving to other versions of the libraries: open a pull request** and merge when its checks are green. The
   whole app is then tried in Chromium, Firefox and WebKit, about 5 minutes.
 - **Every night** the same runs on `main`, with the one-file app opened from disk. It never blocks a push. If the

@@ -1,0 +1,73 @@
+/* Practising: the bar in place of the one below the piano roll, and the marks on the notes. */
+#practice-toggle{display:inline-flex;align-items:center;gap:7px;flex:none;margin-left:auto;min-height:32px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap;border-radius:6px}
+#practice-toggle[hidden]{display:none}
+#practice-toggle svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#practice-toggle:not([hidden])~:is(#book-toggle,#hex-toggle){margin-left:4px}
+main[data-practice] .roll-controls{padding:0;display:block}
+main[data-practice] .roll-controls>:not(#practice){display:none!important}
+main[data-practice] #systems{display:none}
+#practice{display:grid;gap:6px;padding:0 10px 8px}
+#practice button{min-height:32px;padding:3px 12px;font-size:13px;font-weight:500;white-space:nowrap}
+#practice button:disabled{opacity:.45;cursor:default}
+.pr-line{height:3px;margin:0 -10px;overflow:hidden;border-radius:9px 9px 0 0;background:color-mix(in srgb,var(--muted) 20%,transparent)}
+.pr-line i{display:block;height:100%;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .15s}
+.pr-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+.pr-seg{display:inline-flex;min-width:0;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+#practice .pr-seg button{border:0;border-radius:0;background:none;box-shadow:none}
+#practice .pr-seg button+button{border-left:1px solid var(--border)}
+#practice .pr-seg button[aria-pressed=true]{background:var(--accent);color:var(--on-blue)}
+.pr-tracks{display:inline-flex;flex-wrap:wrap;gap:4px}
+#practice .pr-tracks button{border-color:var(--c);color:var(--c);box-shadow:none}
+#practice .pr-tracks button[aria-pressed=true]{background:var(--c);color:var(--on-blue)}
+#practice .pr-tracks button[aria-pressed=false]{border-style:dashed}
+.pr-speed{display:inline-flex;align-items:center;gap:2px}
+#practice .pr-speed button{width:32px;padding:0;font-size:16px}
+.pr-speed output{width:52px;text-align:center;font:500 14px "IBM Plex Mono",monospace}
+.pr-lights{display:inline-flex;align-items:center;gap:6px;margin-left:auto;color:var(--muted);font-size:13px}
+.pr-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;min-height:44px}
+.pr-keys{display:flex;align-items:center;gap:6px}
+#practice .pr-main{min-width:132px;min-height:42px;border-color:var(--accent);background:var(--accent);color:var(--on-blue);font-size:15px;font-weight:600}
+.pr-right{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+#practice .pr-fold{display:none}
+.pr-tell{display:flex;align-items:center;flex-wrap:wrap;gap:2px 10px;min-width:0;height:40px;font-size:13px;line-height:1.35}
+.pr-tell[data-over=true]{flex-wrap:nowrap}
+.pr-where{min-width:128px;font-weight:600;font-variant-numeric:tabular-nums}
+.pr-said{min-width:150px;color:var(--muted)}
+.pr-said[data-bad=true]{color:var(--alert);font-weight:600}
+.pr-tell[data-over=true] .pr-where,.pr-tell[data-over=true] .pr-said{display:none}
+.pr-tell .grade{min-width:30px;height:30px;font-size:17px;border-radius:6px}
+.pr-outcome{min-width:0;flex:1;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.pr-outcome strong{font:600 15px "IBM Plex Mono",monospace}
+.pr-more{display:inline-flex;gap:6px;min-width:0}
+#practice .pr-more button{min-height:28px;padding:2px 10px;border-color:var(--accent);color:var(--accent)}
+
+/* On the piano roll */
+.xenroll .pr-rest{opacity:.32}
+.xenroll .pr-right .event{stroke:var(--gold);opacity:1}
+.xenroll .pr-near .event{stroke:color-mix(in srgb,var(--gold) 55%,var(--muted));opacity:1}
+.xenroll .pr-missed .event{stroke:var(--alert);stroke-dasharray:5 4;opacity:1}
+.xenroll .pr-out{fill:var(--panel);fill-opacity:.6}
+
+/* A key that is down by mistake */
+.hex-marks .main.wrong polygon{stroke:var(--text);stroke-width:4}
+.hex-lines .wrong,.xenroll .hex-line.wrong{stroke-dasharray:4 3}
+
+@media(max-width:1300px){.pr-top{gap:6px 9px}#practice .pr-top button{padding:3px 8px;font-size:12px}.pr-lights>span{display:none}.pr-speed output{width:44px}#practice .pr-more button{padding:2px 7px;font-size:12px}}
+@media(max-width:1000px){.pr-lights{margin-left:0}}
+@media(max-width:700px){
+ #practice-toggle{display:none}
+ #practice{gap:5px;padding:0 6px 6px}
+ .pr-line{margin:0 -6px}
+ .pr-top{gap:5px 8px}
+ #practice button{min-height:36px;padding:2px 9px;font-size:12px}
+ #practice:not([data-open]) .pr-top>:not(:first-child){display:none}
+ #practice .pr-fold{display:block}
+ .pr-bottom{grid-template-columns:auto minmax(0,1fr);gap:4px 8px}
+ .pr-tell{grid-column:1/-1}
+ .pr-more{position:absolute;right:6px;bottom:calc(100% + 6px);z-index:2}
+ #practice .pr-more button{background:var(--panel)}
+ #practice{position:relative}
+ .pr-where{min-width:110px}.pr-said{min-width:120px}
+ .pr-keys{justify-self:start}
+ #practice .pr-main{min-width:96px;min-height:40px;font-size:14px}
+}

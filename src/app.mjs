@@ -29,7 +29,7 @@ import {createPlaybackProfiles,LIVE_PROFILES} from './playback-profile.mjs';
 import {createOverloadLog,overloadSummary,describeOverload,loadSummary,loadTrouble,forecastWarning} from './playback-health.mjs';
 import {createSoundControls} from './sound-controls.mjs';
 import {createTonalEditor} from './tonal-editor.mjs';
-import {createTuningRail} from './tuning-rail.mjs';
+import {createTuningSettings} from './tuning-settings.mjs';
 import {createRhythmRail} from './rhythm-rail.mjs';
 import {createRhythmReferences} from './rhythm-references.mjs';
 import {createRhythmTempo} from './rhythm-tempo.mjs';
@@ -59,7 +59,11 @@ const lessonId=testing?null:lessonKey(evaluationParams.get('xen-lesson'),window.
 let lesson=null;
 // A progression opens in a tab of its own, or in a frame of a page from the same origin.
 const tonnetzLink=!testing&&(window.top===window||window.frameElement)&&location.hash.startsWith('#tonnetz=')?location.hash:null;
-const recoveryName=tonnetzLink?'xen-tonnetz-recovery':lessonId?'xen-lesson-'+lessonId:recoveryOnly?'xen-evaluation-recovery-'+scratchKey:'xen-workstation-recovery';
+// The preview of the dev branch shares the browser's storage with the live Studio. It keeps working copies of its own, since
+// what it writes may be something that the live one can't read yet.
+const onDev=isPreview();
+const recoveryName=(onDev?'xen-dev-':'')+(tonnetzLink?'xen-tonnetz-recovery':lessonId?'xen-lesson-'+lessonId:recoveryOnly?'xen-evaluation-recovery-'+scratchKey:'xen-workstation-recovery');
+if(onDev)document.title='XenStudio dev';
 let evaluation,refreshSystems;
 const host=createPitchWorkstationSession(createPitchDocument({project:createPitchContourProject()}),{
  onChange({kind}){if(refreshSystems)queueMicrotask(refreshSystems);evaluation?.observe(kind);}
@@ -72,7 +76,7 @@ let soundControls=null;
 let rhythmRail=null;
 // Session-only rhythm functions and playback options; the rail is their only owner (B07-D14).
 const rhythmView=()=>rhythmRail?.view()??DEFAULT_RHYTHM_VIEW;
-let transformEditor=null,tonalEditor=null,tuningRail=null,guidesPanel=null,tracksPanel=null,identityEditor=null;
+let transformEditor=null,tonalEditor=null,tuningSettings=null,guidesPanel=null,tracksPanel=null,identityEditor=null;
 // The piano roll. This page decides what it draws and snaps to, and which track is edited; everything about
 // notes, guides, gestures, the selection and the view is the roll's.
 const roll=createXenRoll($('canvas'),{session:host,keys:false,
@@ -155,7 +159,7 @@ function updateDocumentUI(){
 function applyHistory({queue=true}={}){
   const h=history.snapshot();
   project=h.value.music;durationCache=projectDuration(project);
-  syncLaneSelections();syncRhythm();tonalEditor?.sync();tuningRail?.sync();guidesPanel?.sync();tracksPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);
+  syncLaneSelections();syncRhythm();tonalEditor?.sync();tuningSettings?.sync();guidesPanel?.sync();tracksPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);
   updateDocumentUI();soundControls?.sync();
   if(queue)queueRecovery();
 }
@@ -194,7 +198,7 @@ function restoreGuideDisplay(){
 function afterReplacement({queue=true}={}){
  looping=false;$('loop').setAttribute('aria-pressed','false');$('track-settings').hidePopover();
  sharedPitch=null;mic?.reset();
- tonalEditor?.cancel();tuningRail?.cancel();identityEditor?.cancel();transformEditor?.cancel();
+ tonalEditor?.cancel();tuningSettings?.cancel();identityEditor?.cancel();transformEditor?.cancel();
  roll.cancel();stopPlayback(true);soundControls?.stopPreview();audio.stopAll();lesson?.silence();
  rhythmReferences?.invalidate();tempoEditorKey=null;rhythmRail?.reset();rhythmTempo?.reset();guidesPanel?.reset();tracksPanel?.reset();
  applyHistory({queue});viewportDirty.clear();roll.fit();syncViewportFields(true);
@@ -416,7 +420,7 @@ function syncInspector(force=false){
 function showPosition(display=position){
   $('position').textContent=display.toFixed(2)+' s';
   if(!seekDraft)$('seek').value=String(Number(position.toFixed(4)));
-  rhythmTempo?.playhead(display);mic?.drawMarker();
+  rhythmTempo?.playhead(display);mic?.drawMarker();hexBoard?.position(display);
 }
 function drawCursor(options,display=position){roll.setPlayhead(display,options);showPosition(display);}
 function transportActive(){return ['playing','starting'].includes(transport.snapshot().state);}
@@ -554,7 +558,7 @@ async function play(){
   }catch(e){playbackStatus(e.message,true);}
 }
 function pausePlayback(){if(transportActive()){stopPlayback();playbackStatus('Paused.');}}
-function togglePlayback(){if(transportActive())pausePlayback();else void play();}
+function togglePlayback(){if(practice?.on){practice.press();return;}if(transportActive())pausePlayback();else void play();}
 function seek(t){
   if(!Number.isFinite(t)||t<0){status('Enter a finite, nonnegative playback position.',true);return;}
   const resume=['playing','starting'].includes(transport.snapshot().state);
@@ -567,7 +571,7 @@ function updateToolHint(){
  $('hint').textContent=tool==='hand'?'Tap to add a note or choose one. Drag a note to move it.':tool==='note'?'Drag to draw a note.':tool==='curve'?'Draw a curve from left to right.':tool==='erase'?'Tap or swipe to erase notes on this track.':tool==='pan'?'Drag to pan; pinch to zoom.':touchSelection.matches?'Tap to toggle notes. Drag a box to add notes, or tap empty space to clear.':'Drag to select; Shift extends or toggles.';$('hint').title=$('hint').textContent;
 }
 // Chord is the hand tool of a phone with a chord in it (chord-tool.mjs).
-let chordTool=null;
+let chordTool=null,hexBoard=null,chordBook=null,practice=null;
 const syncDrawTool=installDrawTools(tool=>{
  if(tool==='chord'){const quietly=roll.tool==='erase';chordTool?.start({quietly});setTool('hand');}
  else{chordTool?.stop();setTool(tool);}
@@ -644,9 +648,10 @@ document.addEventListener('keydown',e=>{
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey){
     if(e.key.toLowerCase()==='l'){e.preventDefault();if(!e.repeat)setLoop(!looping);return;}
     if(e.code==='Space'||e.key===' '){e.preventDefault();if(!e.repeat){roll.cancel();togglePlayback();}return;}
-    if(e.key==='Home'){e.preventDefault();if(!e.repeat)stopAndReset();return;}
-    if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&rhythmRail.expanded())rhythmRail.toggle();tuningRail.toggle();}return;}
-    if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(innerWidth<=950&&tuningRail.expanded())tuningRail.toggle();rhythmRail.toggle();}return;}
+    if(e.key==='Home'&&!practice?.on){e.preventDefault();if(!e.repeat)stopAndReset();return;}
+    if(e.key.toLowerCase()==='t'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(!document.querySelector('main').classList.contains('canvas-focus'))systems.card.toggleTuning();}return;}
+    if(e.key.toLowerCase()==='r'&&!e.shiftKey){e.preventDefault();if(!e.repeat){if(!systems.card.tuningDocked())systems.card.close();rhythmRail.toggle();}return;}
+    if(e.key.toLowerCase()==='b'&&!e.shiftKey&&!lessonId){e.preventDefault();if(!e.repeat)hexBoard.toggle();return;}
     if(e.key.toLowerCase()==='f'&&e.shiftKey){e.preventDefault();if(!e.repeat)toggleCanvasFocus();return;}
   }
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='a'){e.preventDefault();if(!e.repeat)selectNotes({everyTrack:e.shiftKey});return;}
@@ -705,7 +710,7 @@ $('master-volume').addEventListener('input',()=>{
   const value=$('master-volume').valueAsNumber;audio.setMasterVolume(value);$('volume-value').textContent=Math.round(value*100)+'%';
 });
 function configureTonal(patch){
- roll.cancel();host.configure(patch);tonalEditor?.sync();tuningRail?.sync();guidesPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);render();
+ roll.cancel();host.configure(patch);tonalEditor?.sync();tuningSettings?.sync();guidesPanel?.sync();identityEditor?.sync(roll.selection);transformEditor?.sync(roll.selection);render();
 }
 function downloadText(text,name){
  const type=name.endsWith('.csv')?'text/csv':name.endsWith('.txt')?'text/plain':'application/json';
@@ -812,7 +817,7 @@ tonalEditor=createTonalEditor(host,{
  onPreview:tonalPreview.show,
  onError:message=>status(message,true)
 });
-tuningRail=createTuningRail(host,{
+tuningSettings=createTuningSettings(host,{
  onBegin:()=>{roll.cancel();tonalEditor?.cancel();identityEditor?.cancel();transformEditor?.cancel();},
  onCommit:(plan,label)=>{roll.cancel();const changed=assignPrepared(plan,label);if(changed){stopPlayback();render();editNotice(label+'.');}},
  onSettings:configureTonal,
@@ -849,7 +854,7 @@ rhythmReferences.sync();
 guidesPanel=createGuidesPanel({host,
  onGuides:()=>{applyHistory();render();},
  onReference:(plan,label)=>{roll.cancel();if(assignPrepared(plan,label)){stopPlayback();render();editNotice(label+'.');}},
- onSettings:configureTonal,
+ onSettings:configureTonal,onRemoveMain:()=>tuningSettings.remove(),
  rhythmOn:()=>rhythmView().guides,
  turnRhythmOn:()=>{if(!$('rhythm-show').checked)$('rhythm-show').click();},
  openLanes:()=>{rhythmRail.open('references');$('rhythm-section-references').focus({preventScroll:false});},
@@ -1035,12 +1040,12 @@ evaluation=installEvaluation({
  }
 });
 
-import {watchDeployment} from './live-update.mjs';
+import {watchDeployment,isPreview} from './live-update.mjs';
 if (!testing && !lessonId && typeof __XENCORE_BUILD__ !== 'undefined') {
   watchDeployment(__XENCORE_BUILD__, () => {
     // Keep the live session intact when a reload would discard work or history.
     const h = host.snapshot();
-    if (mic?.busy() || !$('reference-editor').hidden || $('export-audio').disabled || h.dirty || h.canUndo || h.canRedo || h.generation || loadingRevision ||
+    if (mic?.busy() || systems.card.tuningOpen() || $('export-audio').disabled || h.dirty || h.canUndo || h.canRedo || h.generation || loadingRevision ||
         project.events.length || roll.busy || seekDraft ||
         viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() ||
         recoveryBusy || recoveryQueued || recoveryTimer || !recovery ||
@@ -1068,7 +1073,7 @@ $('new-project').onclick=()=>{
   rhythmRail.reset({functions:true});setTool('note');afterReplacement();
   setView({start:0,span:8,low:hzToPitch(110),range:3600},{explicit:true});
   for(const menu of document.querySelectorAll('#commands details[open]'))if(menu.id!=='sound-advanced')menu.open=false;
-  if(tuningRail.expanded())tuningRail.toggle();
+  systems.card.close();
   if(rhythmRail.expanded())rhythmRail.toggle();
   status('New project.');roll.element.focus();
  }catch(e){host.cancelLoad(token);status(e.message,true);}
@@ -1138,12 +1143,19 @@ import {installNoteKeys} from './note-keys.mjs';
 import {installNoteZoom} from './note-zoom.mjs';
 import {installChordTool} from './chord-tool.mjs';
 import {installSoundWall} from './sound-wall.mjs';
+import {installHexBoard} from './hex-board.mjs';
+import {installChordBook} from './chord-book.mjs';
+import {installPractice} from './practice.mjs';
 import {installAxisLabels} from './axis-labels.mjs';
-const systems=installSystems({host,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
- replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningRail,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status});
-installAxisLabels(roll);
+import {installPeriodLines} from './period-lines.mjs';
+import {createSecondsEvent,createBeatEvent} from 'xencore/music';
+import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
+import {rationaliseBeat} from 'xencore/project';
+const systems=installSystems({host,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+ replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
+installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;
-installPhone({roll,host,tuning:tuningRail,rhythm:rhythmRail,card:systems.card});
+installPhone({roll,host,rhythm:rhythmRail,card:systems.card});
 installSoundWall({host,tracks:tracksPanel,sound:soundControls,card:systems.card,phoneOnly:narrow,onError:message=>status(message,true)});
 installNoteKeys({roll,lesson:!!lessonId,phoneOnly:narrow});
 installNoteZoom({roll,host});
@@ -1151,6 +1163,52 @@ if(lessonId)document.querySelector('#draw-choices [data-tool=chord]').hidden=tru
 chordTool=installChordTool({roll,host,track:tracksPanel.active,status,wake:async()=>{if($('audition').checked&&soundLocked())await turnOnSound();},
  edit:(plan,label,options)=>{stopPlayback();if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},
  voice:hz=>{const {id,instrument}=tracksPanel.active();return $('audition').checked&&soundOn()&&!transportActive()?soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8):null;}});
+if(lessonId)$('hex-toggle').hidden=true;
+else hexBoard=installHexBoard({roll,host,download:downloadText,track:tracksPanel.active,playing:transportActive,status,wake:turnOnSound,onPlay:togglePlayback,onSeek:seek,
+ warm:()=>soundControls.warm(tracksPanel.active().instrument),onEdit:label=>{applyHistory();render();editNotice(label+'.');},
+ voice:playTrack,onPlayed:how=>practice?.played(how),onTurn:by=>practice?.turn(by)??false,
+ onBoard:()=>{chordBook?.board();practice?.board();},onKeys:(keys,how)=>chordBook?.keys(keys,how)});
+/** Start a note as a track sounds, the active one unless there is another `of`. Null while sound is off. */
+function playTrack(hz,of){
+ const {id,instrument}=readTracks(canonical().tracks).find(t=>t.id===of)??tracksPanel.active();return soundLocked()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id));
+}
+/** Put notes at the playhead, a beat long, choose them, and move the playhead behind them. */
+function addChord(pitches,label){
+ roll.cancel();stopPlayback();
+ const map=canonical().project.tempoMap,id='chord-'+crypto.randomUUID(),note={id,amplitude:.14},[first]=pitches;let event,end;
+ if(map&&rhythmView().newAnchor==='beats'){
+  const startBeat=rationaliseBeat(numberOf(inverseProjectedBeat(map,position))),endBeat=rationaliseBeat(numberOf(startBeat)+1);
+  event=createBeatEvent({...note,anchor:'beats',startBeat,durationBeats:'1/1',pitchCurve:[{offsetBeats:'0/1',pitch:first}]});end=projectBeat(map,endBeat).seconds;
+ }else{
+  const beat=map?projectBeat(map,rationaliseBeat(numberOf(inverseProjectedBeat(map,position))+1)).seconds-position:1;
+  event=createSecondsEvent({...note,start:position,duration:beat,pitchCurve:[{offsetSeconds:0,pitch:first}]});end=position+beat;
+ }
+ if(!assignPrepared(host.prepare({kind:'draw',event}),label))return;
+ const plan=host.prepare({kind:'chord',ids:[id],pitches,newIds:pitches.map(()=>'chord-'+crypto.randomUUID())});
+ assignPrepared(plan,label,{join:true});roll.select([...plan.details.ids]);render();editNotice(label+'.');seek(end);
+ const {start,span}=roll.view;if(end<start||end>start+span*.94)roll.setView({...roll.view,start:Math.max(0,end-span*.6)});
+}
+/** Put a progression at the playhead, `notes` as `{onset,length,pitch}` in chords of two beats, choose it, and move the playhead behind it. Its ids, in order. */
+function addProgression(notes,label){
+ roll.cancel();stopPlayback();
+ const map=canonical().project.tempoMap,inBeats=!!map&&rhythmView().newAnchor==='beats',from=map?numberOf(inverseProjectedBeat(map,position)):0,ids=notes.map(()=>'pump-'+crypto.randomUUID()),at=chords=>map?projectBeat(map,rationaliseBeat(from+2*chords)).seconds:position+chords;
+ const events=notes.map(({onset,length,pitch},i)=>inBeats?createBeatEvent({id:ids[i],amplitude:.1,anchor:'beats',startBeat:rationaliseBeat(from+2*onset),durationBeats:rationaliseBeat(2*length),pitchCurve:[{offsetBeats:'0/1',pitch}]}):
+  createSecondsEvent({id:ids[i],amplitude:.1,start:at(onset),duration:at(onset+length)-at(onset),pitchCurve:[{offsetSeconds:0,pitch}]}));
+ if(!assignPrepared(host.prepare({kind:'insert',events}),label))return [];
+ roll.select(ids);render();editNotice(label+'.');
+ // All of it in view, from the first chord to the last and from the lowest note to the highest.
+ const first=at(0),end=at(Math.max(...notes.map(n=>n.onset+n.length))),all=notes.map(n=>n.pitch),low=Math.min(...all)-120,high=Math.max(...all)+120,view=roll.view,inside=low>=view.low&&high<=view.low+view.range;seek(end);
+ setView({...view,start:first,span:Math.max(view.span,(end-first)*1.05),...inside?{}:{low,range:Math.max(view.range,high-low)}},{explicit:true});return ids;
+}
+const numberOf=text=>{const [a,b=1]=String(text).split('/').map(Number);return a/b;};
+if(!lessonId){
+ chordBook=installChordBook({roll,host,hexBoard,status,choosing:systems.card.tuningOpen,wake:async()=>{if(soundLocked())await turnOnSound();},drawing:()=>!!chordTool?.on,add:addChord,
+  voice:hz=>{const {id,instrument}=tracksPanel.active();return soundLocked()||transportActive()?null:soundControls.startDraw(hz,null,instrument,trackMix.level(id)*.8);},
+  join:(ids,pitches,label)=>{stopPlayback();if(assignPrepared(host.prepare({kind:'chord',ids,pitches,newIds:pitches.map(()=>'chord-'+crypto.randomUUID())}),label,{join:true})){render();editNotice(label+'.');}}});
+ chordBook.start();
+ practice=installPractice({roll,host,hexBoard,audio,run:soundPlayback(audio,canonical,{trackMix}),status,seek,cursor:t=>drawCursor({follow:false},t),wake:async()=>{if(soundLocked()||!soundOn())await turnOnSound();},
+  voice:(pitch,of)=>playTrack(pitchToHz(pitch),of),quiet:()=>{roll.cancel();stopPlayback();soundControls?.stopPreview();},aside:chordBook.aside});
+}else $('practice-toggle').hidden=true;
 
 // A same-origin lesson owns the exercise controls. All editing, playback,
 // history and project serialization still use the normal workstation session.

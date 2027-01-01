@@ -8,6 +8,11 @@ import {verifyTouchNavigation} from './touch-navigation-browser.mjs';
 import {verifySystems} from './systems-browser.mjs';
 import {verifyPhone} from './phone-browser.mjs';
 import {verifyChordTool} from './chord-tool-browser.mjs';
+import {verifyHexBoard} from './hex-board-browser.mjs';
+import {verifyHexEditor} from './hex-editor-browser.mjs';
+import {verifyChordBook,verifySplitChords} from './chord-book-browser.mjs';
+import {verifyHexPractice} from './hex-practice-browser.mjs';
+import {verifyPractice} from './practice-browser.mjs';
 import assert from 'node:assert/strict';
 import {engines,likeChromium} from './engines.mjs';
 import {openRhythmRail,openLaneLevels,openLaneExact} from './rhythm-rail-helpers.mjs';
@@ -21,7 +26,9 @@ import {verifyIndexedRecovery} from './indexed-recovery-browser.mjs';
 import {verifyNativeCanvas} from './native-canvas-browser.mjs';
 import {verifyFileRecoveryHost} from './file-recovery-host-browser.mjs';
 import {verifyTonalHost} from './tonal-host-browser.mjs';
-import {verifyTuningRail} from './tuning-rail-browser.mjs';
+import {verifyTuningPanel} from './tuning-panel-browser.mjs';
+import {verifyTemperaments} from './temperament-browser.mjs';
+import {verifyCommas} from './comma-browser.mjs';
 import {verifyNoteNames} from './note-names-browser.mjs';
 import {verifyRhythmRail} from './rhythm-rail-browser.mjs';
 import {verifyRhythmReferences} from './rhythm-references-browser.mjs';
@@ -101,7 +108,7 @@ try{
   for(const name of selected.filter(name=>name!=='chromium')){
     const other=likeChromium(await playwright[name].launch({headless:true}));await followMenus(other);
     try{await each(name,other,[
-      verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,
+      verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningPanel,verifyTemperaments,verifyCommas,verifySplitChords,
       verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifySystems,verifyGuides,
       verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
       function interactionLatency(b,url){return measureInteractionLatency(b,url,name);},verifyEvaluation]);
@@ -112,8 +119,8 @@ try{
   await followMenus(browser);
   await each('chromium',browser,[verifyBackgroundPlayback,verifySoundUI,verifyInstrumentPanel,verifyClassicInstrument,verifyStudioProjects,verifyOverload,
     function touchAudioUnlock(b,url){return verifyTouchAudioUnlock(playwright,url);},
-    verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningRail,verifyNoteNames,
-    verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifyPhone,verifyChordTool,verifySystems,
+    verifyIndexedRecovery,verifyNativeCanvas,verifyFileRecoveryHost,verifyTonalHost,verifyTuningPanel,verifyTemperaments,verifyCommas,verifySplitChords,verifyNoteNames,
+    verifyRhythmRail,verifyRhythmReferences,verifyRhythmTempo,verifyRhythmEditing,verifyRhythmSnap,verifyTouchNavigation,verifyPhone,verifyChordTool,verifyHexBoard,verifyHexEditor,verifyChordBook,verifyHexPractice,verifyPractice,verifySystems,
     verifyGuides,verifyTracks,verifyMidiExport,verifyIdentityHost,verifyTransformHost,verifyIntegratedWorkflows,
     function interactionLatency(b,url){return measureInteractionLatency(b,url,'chromium');},
     function evaluation(b,url){return verifyEvaluation(b,url,{listening:true});}]);
@@ -348,7 +355,7 @@ try{
   await page.locator('#stop').click();
   const original=await save();
   assert.equal(await page.locator('.tonal-guide').count(),0);
-  assert.equal(await page.locator('#rail-snap').isChecked(),false);
+  assert.equal(await page.locator('#tonal-snap-source').inputValue(),'off');
   const envelope=await saveDocument();
   assert.equal(envelope.format,PROJECT);assert.equal(envelope.pitchContext,null);assert.equal('reference' in envelope,false);
   assert.deepEqual(plain(envelope),original);
@@ -664,7 +671,7 @@ try{
       const c=document.querySelector('#canvas').getBoundingClientRect(),clip=document.querySelector('.xenroll-plot');
       return {gutter:Number(clip.getAttribute('x'))*c.width/1000,canvasWidth:c.width,canvasHeight:c.height,overflow:document.documentElement.scrollWidth>innerWidth,
         panel:!!document.querySelector('.menu-set[open]'),
-        reference:!!document.querySelector('#tuning-rail-panel #tonal-panel'),
+        reference:!!document.querySelector('#tuning-more #tonal-panel'),
         recovery:!document.querySelector('#recovery-menu').open};
     });
     assert.ok(!geometry.overflow&&!geometry.panel&&geometry.reference&&geometry.recovery);

@@ -1,4 +1,4 @@
-import {editCommand} from './reveal-helper.mjs';
+import {editCommand,pickTuning} from './reveal-helper.mjs';
 // Tracks: several tracks, each with its own tuning, rhythm lane and
 // instrument default; drawing on the active track, undo, fading and save/load.
 import assert from 'node:assert/strict';
@@ -18,19 +18,17 @@ export async function verifyTracks(browser,url){
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();
   assert.equal(await q('tracks-active').textContent(),'Track 1');
   assert.equal((await save()).tracks,undefined,'a project without tracks writes none');
-  // Two tunings: 12-EDO in the rail and an added 22-EDO.
+  // Two tunings: 12-EDO, the main one, and an added 22-EDO.
   await q('canvas').focus();await page.keyboard.press('t');
-  await page.locator('#rail-family [data-value=equal]').click();await page.locator('#rail-edo-chips [data-divisions="12"]').click();
-  await q('rail-extra-value').fill('22');await page.locator('#rail-extra-add button[type=submit]').click();
-  await q('tuning-rail-close').click();
+  await pickTuning(page,'Equal','12 equal');await pickTuning(page,'Equal','22 equal',{add:true,done:true});
   // Track 2 uses 22-EDO.
   await q('quick-track').click();await menu(true);
   assert.equal(await q('tracks-active').textContent(),'Track 2');
   const row=page.locator('.track-row[data-track-id=t2]');
-  await row.getByLabel('Tuning of Track 2').selectOption('edo22');
+  await row.getByLabel('Tuning of Track 2').selectOption('equal-1');
   await row.getByLabel('Name of Track 2').fill('Bass');await row.getByLabel('Name of Track 2').press('Enter');
   assert.equal(await q('tracks-active').textContent(),'Bass');
-  assert.ok(await page.locator('.tonal-guide[data-tonal-key=edo22]').count()>0);
+  assert.ok(await page.locator('.tonal-guide[data-tonal-key=equal-1]').count()>0);
   assert.equal(await page.locator('.tonal-guide[data-tonal-key=tuning]').count(),0,'only the active track\'s tuning is drawn');
   await menu(false);
   await page.getByLabel('Switch to Track 1', {exact:true}).click();
@@ -53,7 +51,7 @@ export async function verifyTracks(browser,url){
   const box=await q('canvas').boundingBox(),y=box.y+box.height*.5;
   await page.mouse.move(box.x+box.width*.3,y);await page.mouse.down();await page.mouse.move(box.x+box.width*.4,y,{steps:3});await page.mouse.up();
   const drawn=await save(),id=drawn.music.events[0].id;
-  assert.deepEqual(drawn.tracks.find(t=>t.id==='t2'),{id:'t2',name:'Bass',tuning:'edo22',events:[id]});
+  assert.deepEqual(drawn.tracks.find(t=>t.id==='t2'),{id:'t2',name:'Bass',tuning:'equal-1',events:[id]});
   await q('undo').click();
   assert.equal((await save()).tracks.find(t=>t.id==='t2').events,undefined,'undo removes the note and its membership together');
   await q('redo').click();
@@ -72,12 +70,12 @@ export async function verifyTracks(browser,url){
   assert.notEqual(bass,await colour('.track-channel:nth-child(1) input','accentColor'),'each track has its own colour');
   assert.ok(await page.locator('.tonal-guide[data-tonal-key=tuning]').count()>0);
   // Undo and redo of the active track's tuning also restore what is drawn and snapped to.
-  await page.locator('.track-row[data-track-id=t1]').getByLabel('Tuning of Track 1').selectOption('edo22');
+  await page.locator('.track-row[data-track-id=t1]').getByLabel('Tuning of Track 1').selectOption('equal-1');
   assert.equal(await page.locator('.tonal-guide[data-tonal-key=tuning]').count(),0);
   await menu(false);await q('undo').click();
   await page.locator('.tonal-guide[data-tonal-key=tuning]').first().waitFor({state:'attached'});
-  assert.equal(await page.locator('.tonal-guide[data-tonal-key=edo22]').count(),0,'undo restores the active track\'s tuning');
-  await q('redo').click();await page.locator('.tonal-guide[data-tonal-key=edo22]').first().waitFor({state:'attached'});
+  assert.equal(await page.locator('.tonal-guide[data-tonal-key=equal-1]').count(),0,'undo restores the active track\'s tuning');
+  await q('redo').click();await page.locator('.tonal-guide[data-tonal-key=equal-1]').first().waitFor({state:'attached'});
   assert.equal(await page.locator('.tonal-guide[data-tonal-key=tuning]').count(),0,'redo reapplies it');
   await q('undo').click();await page.locator('.tonal-guide[data-tonal-key=tuning]').first().waitFor({state:'attached'});
   // Clicking or dragging Bass's faded note from Track 1 neither selects nor moves it.
@@ -100,7 +98,7 @@ export async function verifyTracks(browser,url){
   await menu(true);await q('tracks-move').click();
   assert.equal(await page.locator('.event.other-track').count(),0);
   const saved=await save();
-  assert.deepEqual(saved.tracks,[{id:'t1',name:'Track 1',tuning:'tuning'},{id:'t2',name:'Bass',tuning:'edo22'}]);
+  assert.deepEqual(saved.tracks,[{id:'t1',name:'Track 1',tuning:'tuning'},{id:'t2',name:'Bass',tuning:'equal-1'}]);
   await load({...saved,tracks:undefined});assert.equal(await page.locator('.track-channel').count(),1);
   await load(saved);
   assert.equal(await page.getByLabel('Volume of Bass').inputValue(),'100');
@@ -124,7 +122,7 @@ export async function verifyTracks(browser,url){
   assert.equal((await save()).music.events.length,1);
   // The Instrument panel is about the active track, and sets its instrument with its notes in one undo step.
   await q('undo').click();
-  await load({...saved,tracks:[{id:'t1',name:'Lead',tuning:'tuning'},{id:'t2',name:'Bass',tuning:'edo22',events:[id]}]});
+  await load({...saved,tracks:[{id:'t1',name:'Lead',tuning:'tuning'},{id:'t2',name:'Bass',tuning:'equal-1',events:[id]}]});
   await q('canvas').focus();await page.keyboard.press('Control+a');assert.equal(await page.locator('.event.selected').count(),0,'Lead has no notes');
   await page.keyboard.press('Control+Shift+a');assert.equal(await page.locator('.event.selected').count(),1);
   await page.keyboard.press('Escape');

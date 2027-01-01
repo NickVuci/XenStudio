@@ -33,8 +33,8 @@ export function installNoteZoom({roll,host}){
   if(!guide||Math.abs(guide.pitch-pitch)>.01)return {...plain,cents:'Hz'};
   const labels=guide.members.map(m=>({m,label:guideLabelFor(context,m)})).filter(l=>l.label),{m,label}=labels.find(l=>l.label.root)??labels[0]??{};
   if(!label)return {...plain,cents:'Hz'};
-  const step=context.collection.references.find(r=>r.id===m.referenceId).members.find(x=>x.id===m.memberId);
-  return {text:label.text,root:label.root,cents:Math.round(evaluateIntervalValueCents(step.interval))+'¢'};
+  const ref=context.collection.references.find(r=>r.id===m.referenceId),step=ref.members.find(x=>x.id===m.memberId),below=label.part?label.part*evaluateIntervalValueCents(ref.period):0;
+  return {text:label.text,root:label.root,cents:Math.round(below+evaluateIntervalValueCents(step.interval))+'¢'};
  }
 
  // ---- Across: the bar -------------------------------------------------------------

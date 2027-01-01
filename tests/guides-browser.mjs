@@ -3,6 +3,7 @@
 // swatch in the Rhythm rail, B.07.7d) and each tuning, several drawn together. Styles are saved with the project and
 // undoable; hiding a guide never changes snapping or music.
 import assert from 'node:assert/strict';
+import {openTuningMore,pickTuning,setRoot} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 import {openRhythmRail} from './rhythm-rail-helpers.mjs';
 export async function verifyGuides(browser,url){
@@ -61,38 +62,36 @@ export async function verifyGuides(browser,url){
   assert.equal((await save()).guides?.rhythm?.main,undefined);
   // Several tunings together: the panel's 12-EDO plus an added 19-EDO.
   await q('canvas').focus();await page.keyboard.press('t');
-  await q('rail-root-note').selectOption({label:'C'});await q('rail-root-octave').fill('4');await q('rail-root-octave').dispatchEvent('change');
-  await page.locator('#rail-family [data-value=equal]').click();await page.locator('#rail-edo-chips [data-divisions="12"]').click();
-  // Tunings and their colours are in the Tuning rail, which stays open.
+  await pickTuning(page,'Equal','12 equal');await setRoot(page,261.626);
+  // Its colour and lines are under More, and the panel stays open beside the notes.
   const beforeTuning=await save();
-  await q('rail-extra-value').fill('19');await page.locator('#rail-extra-add button[type=submit]').click();
-  assert.equal(await q('undo').getAttribute('aria-label'),'Undo: Add tuning edo19');
-  assert.ok(await page.locator('.tonal-guide[data-tonal-key="edo19"]').count()>0);assert.ok(await page.locator('.tonal-guide[data-tonal-key="tuning"]').count()>0);
-  const [t12]=await strokes('.tonal-guide[data-tonal-key="tuning"]:not(.root-guide)'),[t19]=await strokes('.tonal-guide[data-tonal-key="edo19"]:not(.root-guide)');
+  await pickTuning(page,'Equal','19 equal',{add:true});
+  assert.equal(await q('undo').getAttribute('aria-label'),'Undo: Add equal-1');
+  assert.ok(await page.locator('.tonal-guide[data-tonal-key="equal-1"]').count()>0);assert.ok(await page.locator('.tonal-guide[data-tonal-key="tuning"]').count()>0);
+  const [t12]=await strokes('.tonal-guide[data-tonal-key="tuning"]:not(.root-guide)'),[t19]=await strokes('.tonal-guide[data-tonal-key="equal-1"]:not(.root-guide)');
   assert.notEqual(t12.stroke,t19.stroke,'a second tuning gets a distinct default colour');
   const withTunings=await save();assert.deepEqual(withTunings.music,beforeTuning.music,'adding a tuning guide never changes music');assert.deepEqual(withTunings.rhythm,beforeTuning.rhythm);
-  await field('tonal','edo19','line').selectOption('dashed');
-  for(const s of await strokes('.tonal-guide[data-tonal-key="edo19"]:not(.root-guide)'))assert.equal(s.dash,'6px, 4px');
-  await row('tonal','tuning').locator('input[type=checkbox]').uncheck();
+  await openTuningMore(page);await field('tonal','equal-1','line').selectOption('dashed');
+  for(const s of await strokes('.tonal-guide[data-tonal-key="equal-1"]:not(.root-guide)'))assert.equal(s.dash,'6px, 4px');
+  await page.locator('#pitch-list .guide-card[data-id=tuning] [data-action=show]').click();
   assert.equal(await page.locator('.tonal-guide[data-tonal-key="tuning"]').count(),0);
   // Save and reopen keeps every choice and redraws it.
   const styled=await save();
-  assert.deepEqual(styled.guides.tonal,{edo19:{line:'dashed'},tuning:{hidden:true}});
+  assert.deepEqual(styled.guides.tonal,{'equal-1':{line:'dashed'},tuning:{hidden:true}});
   await load(base);assert.equal(await page.locator('.guide-row[data-guide-kind="tonal"]').count(),0);
   await load(styled);
-  assert.equal(await row('tonal','tuning').locator('input[type=checkbox]').isChecked(),false);assert.equal(await field('tonal','edo19','line').inputValue(),'dashed');
+  assert.equal(await page.locator('#pitch-list .guide-card[data-id=tuning] [data-action=show]').getAttribute('aria-pressed'),'false');assert.equal(await field('tonal','equal-1','line').inputValue(),'dashed');
   assert.equal(await page.locator('.tonal-guide[data-tonal-key="tuning"]').count(),0);
   // Removing an extra tuning is one undoable edit.
-  await row('tonal','edo19').getByRole('button',{name:'Remove tuning edo19'}).click();
-  assert.equal(await q('undo').getAttribute('aria-label'),'Undo: Remove tuning guide edo19');assert.equal(await row('tonal','edo19').count(),0);
-  await q('undo').click();assert.equal(await row('tonal','edo19').count(),1);
+  await page.locator('#pitch-list .system-tag').nth(1).click();await openTuningMore(page);await row('tonal','equal-1').getByRole('button',{name:'Remove tuning equal-1'}).click();
+  assert.equal(await q('undo').getAttribute('aria-label'),'Undo: Remove tuning guide equal-1');assert.equal(await row('tonal','equal-1').count(),0);
+  await q('undo').click();assert.equal(await row('tonal','equal-1').count(),1);
   // PR #24 review: undoing a Remove, and undo then redo of an Add, draw the tuning again.
-  assert.ok(await page.locator('.tonal-guide[data-tonal-key="edo19"]').count()>0,'undone Remove is drawn');
-  await q('rail-extra-value').fill('5');await page.locator('#rail-extra-add button[type=submit]').click();
-  assert.ok(await page.locator('.tonal-guide[data-tonal-key="edo5"]').count()>0);
-  await q('undo').click();assert.equal(await page.locator('.tonal-guide[data-tonal-key="edo5"]').count(),0);
-  await q('redo').click();assert.ok(await page.locator('.tonal-guide[data-tonal-key="edo5"]').count()>0,'redone Add is drawn');
-  assert.equal(await row('tonal','edo5').getByLabel('Show tuning edo5').isChecked(),true);
+  assert.ok(await page.locator('.tonal-guide[data-tonal-key="equal-1"]').count()>0,'undone Remove is drawn');
+  await pickTuning(page,'Equal','5 equal',{add:true});
+  assert.ok(await page.locator('.tonal-guide[data-tonal-key="equal-2"]').count()>0);
+  await q('undo').click();assert.equal(await page.locator('.tonal-guide[data-tonal-key="equal-2"]').count(),0);
+  await q('redo').click();assert.ok(await page.locator('.tonal-guide[data-tonal-key="equal-2"]').count()>0,'redone Add is drawn');
   assert.deepEqual(errors,[]);
   console.log('Guides passed: blank by default, grid lines, several grids and tunings with distinct colours, colour/opacity/line, hide without changing snap, reset, add/remove tuning, save/reload, undo');
  }finally{await page.close();}
