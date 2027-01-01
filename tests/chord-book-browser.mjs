@@ -115,6 +115,9 @@ export async function verifySplitChords(browser,url,options,shots=typeof options
   const keys=await page.locator('.hex-key').evaluateAll(all=>all.map(k=>({text:k.textContent,step:Number(k.dataset.step),root:k.matches('.root'),start:k.matches('.start')})));
   assert.match(await page.locator('.hex-sum').innerText(),new RegExp('Every step of '+total+' · [\\d.]+ octaves'));
   for(const k of keys){assert.equal(k.text,String(mod(k.step,total)));assert.equal(k.root,mod(k.step,total)===0);assert.equal(k.start,!k.root&&mod(k.step,size)===0);}
+  // The arrow shows which way round the board is. It is in view, and on no key.
+  const arrow=await page.locator('#hex-board .hex-up').boundingBox(),frame=await page.locator('#hex-board .hex-view').boundingBox();assert.ok(arrow.x>=frame.x&&arrow.y>=frame.y&&arrow.x+arrow.width<=frame.x+frame.width&&arrow.y+arrow.height<=frame.y+frame.height,'the arrow is in view');
+  assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y).getAttribute('class'),[arrow.x+arrow.width/2,arrow.y+arrow.height/2]),'hex-up');
   if(shots)await page.screenshot({path:shots+'/number-'+name.split(' ')[0]+'.png'});
   if(!await book.isVisible())await page.locator('#book-toggle').click();await page.waitForTimeout(400);
   await press('Just '+(await book.getByRole('button',{name:/^Just \d/}).textContent()).split(' ')[1]);await book.getByRole('group',{name:'Sort by'}).getByRole('button',{name:'Notes'}).click();await page.waitForTimeout(200);
