@@ -77,7 +77,11 @@ export async function verifyHexBoard(browser,url){
   await board.getByRole('group',{name:'next key in the row',exact:false}).first().getByRole('button',{name:'One step more'}).click();await pause();assert.equal(await pick.inputValue(),'custom');assert.equal(JSON.parse(await saved()).hexboard.layouts.tuning.right,6);
 
   // Below the notes, and back. The browser remembers it.
-  await button('below the notes').click();await pause();assert.equal(await place(),'below');
+  assert.ok(await board.locator('.hex-grip').isHidden(),'beside the notes there is no handle');await button('below the notes').click();await pause();assert.equal(await place(),'below');
+  // Its upper edge can be dragged for its height, and a double click there gives the usual one back.
+  {const grip=board.locator('.hex-grip'),tall=async()=>(await board.boundingBox()).height,was=await tall(),b=await grip.boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2,own=await board.boundingBox();assert.ok(Math.abs(y-own.y)<2&&Math.abs(b.height-10)<1&&Math.abs(b.width-own.width)<3,'the handle lies on the upper edge: '+JSON.stringify([b,own]));await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y-60,{steps:5});await page.mouse.up();await pause();const now=await tall();assert.ok(Math.abs(now-was-60)<3,'dragged from '+was+' to '+now);
+  const c=await grip.boundingBox();await page.mouse.dblclick(c.x+c.width/2,c.y+c.height/2);await pause();assert.ok(Math.abs(await tall()-was)<2,'back to '+was);}
+  
   const [roll,below]=[await q('canvas').boundingBox(),await board.boundingBox()];assert.ok(roll.y+roll.height<=below.y+1&&roll.height>150,JSON.stringify([roll,below]));
   assert.equal((await page.locator('#canvas .hex-name').allTextContents()).sort((a,b)=>a-b).join(' '),await marks('now'),'without a line to its key, a note has its name');
   await page.locator('.hex-layouts [data-layout=compact]').click();await pause();assert.match(await sum(),/ · Every step of 31/);
