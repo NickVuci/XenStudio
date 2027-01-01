@@ -4,7 +4,7 @@
 // chosen lights up on the board, and keys that are pressed there choose their chord. It can be put in the piece at the playhead,
 // or drawn. What the chords are, where they fit, their shapes and the grades are XenCore's. Looks are in chord-book.css.
 import {pitchToHz} from 'xencore';
-import {HEX_KEYS,chordCatalogue,chordHarmonics,chordRoots,chordPlaces,chordAt,chordsWith,placeRatio,groupChords,hexChordShapes,createHandRater,rateBothHands} from 'xencore/project';
+import {HEX_KEYS,chordCatalogue,octaveNotes,chordHarmonics,chordRoots,chordPlaces,chordAt,chordsWith,placeRatio,groupChords,hexChordShapes,createHandRater,rateBothHands} from 'xencore/project';
 import {UNIT,turned,hexagon} from './hex-picture.mjs';
 import {isPhone} from './phone.mjs';
 
@@ -33,12 +33,15 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  // ---- Shapes and hands --------------------------------------------------------------------
  // Everything that is worked out for one board is kept until the tuning, the layout or the way it lies is another.
  let raters={},rated=new Map(),shapes=new Map(),grades=new Map();
- const degreeOf=place=>base.tuning.chain.places.indexOf(place),placeOf=index=>base.tuning.chain.places[base.keys.get(index).degree];
+ // The notes of an octave by their steps. Where several periods make the octave, as in Pajara, they are the steps of them all.
+ const stepOf=place=>base.octave.notes.indexOf(place),placeOf=index=>base.octave.notes[mod(base.keys.get(index).step,base.octave.notes.length)];
+ /** A note as the lines beside the notes say it, where each period begins at 0 again, with its ratio, or else with its cents where the step alone could be several. */
+ const noteName=place=>{const step=stepOf(place),name=placeRatio(book,place)??(book.periods>1?Math.round(base.octave.cents[step])+'¢':null);return step%base.tuning.size+(name?' · '+name:'');};
  function readBoard(){
   const b=hexBoard.board,next=b?chordCatalogue(b.ref,b.scale):null;
   if(!next){book=null;base=null;return;}
   if(book===next&&base?.board===b.board&&base.quarters===b.quarters)return;
-  const lies=base?.quarters===b.quarters;book=next;base={...b,keys:new Map(b.board.keys.map(k=>[k.index,k]))};shapes=new Map();grades=new Map();
+  const lies=base?.quarters===b.quarters;book=next;base={...b,octave:{...octaveNotes(next,b.tuning),size:b.tuning.period*next.periods},keys:new Map(b.board.keys.map(k=>[k.index,k]))};shapes=new Map();grades=new Map();
   if(!lies){
    rated=new Map();
    for(const hand of ['L','R']){
@@ -53,7 +56,7 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  }
  /** The shapes of a chord over a root, each with its grades. */
  function shapesOf(c,root){
-  const id=c.id+' '+root;if(!shapes.has(id))shapes.set(id,hexChordShapes(base.board,chordPlaces(c,root).map(degreeOf)).map(s=>({...s,grades:gradeOf(s.keys)})));return shapes.get(id);
+  const id=c.id+' '+root;if(!shapes.has(id))shapes.set(id,hexChordShapes(base.board,chordPlaces(c,root).map(stepOf),{periods:book.periods}).map(s=>({...s,grades:gradeOf(s.keys)})));return shapes.get(id);
  }
  const strain=(s,hand)=>s.grades[hand]?.strain??Infinity,easiest=(list,hand)=>[...list].sort((a,b)=>strain(a,hand)-strain(b,hand));
  const good=g=>g==='A'||g==='B';
@@ -125,10 +128,10 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
   const word=el('b',c.name.length>24?'long':c.name.length>15?'some':'');c.name.split(':').forEach((t,i)=>{if(i)word.append(':');word.append(c.inCore[i]?el('u','',t):t);});
   head.append(word,el('span','',cap(c.kind)+' '+NOTES[c.size]+(c.title&&!c.titleFrom?' · '+c.title.toLowerCase():'')),el('small','',reading(c)));
   stageBody.replaceChildren(head);
-  if(!roots.length){stageBody.append(el('p','book-none','It needs '+(c.span+1)+' notes of the chain, and '+book.scale+' has '+book.size+'.'));return;}
-  const i=roots.indexOf(at.root),ratio=placeRatio(book,at.root),step=degreeOf(at.root),go=n=>{at={root:roots[i+n],shape:at.shape,place:0,own:null};if(!list().some(s=>s.id===at.shape))at.shape=null;middle();paintChord();light();void hear();};
+  if(!roots.length){stageBody.append(el('p','book-none','It needs '+(c.span+1)+' notes of '+(book.periods>1?'each':'the')+' chain, and '+book.scale+' has '+book.size+(book.periods>1?' in each of its '+book.periods:'')+'.'));return;}
+  const i=roots.indexOf(at.root),go=n=>{at={root:roots[i+n],shape:at.shape,place:0,own:null};if(!list().some(s=>s.id===at.shape))at.shape=null;middle();paintChord();light();void hear();};
   const line=el('div','book-line'),places=now?placesOf(now):[];
-  line.append(stepper('Root',step+(ratio?' · '+ratio:''),()=>go(-1),()=>go(1),[i>0,i<roots.length-1]),
+  line.append(stepper('Root',noteName(at.root),()=>go(-1),()=>go(1),[i>0,i<roots.length-1]),
    stepper('Place',places.length?(at.place+1)+' of '+places.length:'–',()=>{at.place--;paintChord();light();void hear();},()=>{at.place++;paintChord();light();void hear();},[!at.own&&at.place>0,!at.own&&at.place<places.length-1]));
   stageBody.append(line);
   if(!all.length&&!now){stageBody.append(el('p','book-none','The board, as it lies now, has no key for one of these notes. Move it, or try another layout or root.'));return;}
@@ -165,8 +168,8 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  }
  /** The chord with a root at the pitch, or at the nearest one where it fits. The notes are as far apart as those of the shape. */
  function over(pitch){
-  const c=chord(),keys=keysNow().map(k=>base.keys.get(k).pitch);if(!keys.length)return null;const {tuning,root}=base;let best=null;
-  for(const place of chordRoots(book,c)){const cents=root+tuning.cents[degreeOf(place)],p=cents+1200*Math.round((pitch-cents)/1200);if(best===null||Math.abs(p-pitch)<Math.abs(best-pitch))best=p;}
+  const c=chord(),keys=keysNow().map(k=>base.keys.get(k).pitch);if(!keys.length)return null;const {octave,root}=base;let best=null;
+  for(const place of chordRoots(book,c)){const cents=root+octave.cents[stepOf(place)],p=cents+octave.size*Math.round((pitch-cents)/octave.size);if(best===null||Math.abs(p-pitch)<Math.abs(best-pitch))best=p;}
   return best===null?null:keys.map(p=>p-keys[0]+best);
  }
  let known=new Set(),ghosts=[],joining=false;
@@ -213,8 +216,8 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
  let asked='';
  roll.on('notes',()=>{
   if(!shown||!book)return;const ids=[...roll.selection],id=ids.join();if(id===asked)return;asked=id;if(ids.length<3)return;
-  const notes=host.snapshot().realized.events.filter(e=>roll.selection.has(e.id)),{tuning,root}=base,from=Math.max(...notes.map(e=>e.start)),to=Math.min(...notes.map(e=>e.start+e.duration));if(from>=to)return;
-  const places=notes.map(e=>{const over=mod(e.pitchCurve[0].pitch-root+.01,1200),d=tuning.cents.findIndex(c=>Math.abs(c+.01-over)<.05);return d<0?null:tuning.chain.places[d];});if(places.includes(null))return;
+  const notes=host.snapshot().realized.events.filter(e=>roll.selection.has(e.id)),{octave,root}=base,from=Math.max(...notes.map(e=>e.start)),to=Math.min(...notes.map(e=>e.start+e.duration));if(from>=to)return;
+  const places=notes.map(e=>{const over=mod(e.pitchCurve[0].pitch-root+.01,octave.size),d=octave.cents.findIndex(c=>Math.abs(c+.01-over)<.05);return d<0?null:octave.notes[d];});if(places.includes(null))return;
   const hit=chordAt(book,places);if(hit&&(hit.chord.id!==S.chord||hit.root!==at.root)){if(S.set!=='all'&&hit.chord.just!==(S.set==='just'))S.set='all';choose(hit.chord,{root:hit.root,quiet:true});reveal=true;paintList();}
  });
 
@@ -244,7 +247,7 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
   if(s)mini.replaceChildren(picture(s.keys,{size:9}));l.replaceChildren(c.size>5?'':badge(g.L,'Left hand'));r.replaceChildren(c.size>5?'':badge(g.R,'Right hand'));both.replaceChildren(badge(g.B,'Both hands'));
  }
  function rowOf(c){
-  const b=el('button','book-row',null,{type:'button','data-id':c.id,'aria-pressed':String(c.id===S.chord)}),name=el('span','book-name'),n=Math.max(0,book.size-c.span);
+  const b=el('button','book-row',null,{type:'button','data-id':c.id,'aria-pressed':String(c.id===S.chord)}),name=el('span','book-name'),n=Math.max(0,book.size-c.span)*book.periods;
   name.append(el('b','',c.name),el('small','',cap(c.kind)+(c.title&&!c.titleFrom?' · '+c.title.toLowerCase():'')));
   b.append(name,el('span','cell mini'),el('span','cell'),el('span','cell'),el('span','cell'),el('i','',n||'–',{title:n?count(n,'root')+' in '+book.scale:'Not in '+book.scale}));b.dataset.out=String(!n);
   if(n){if(grades.has(c.id))fill(b);else watch.observe(b);}return b;
@@ -273,7 +276,7 @@ export function installChordBook({roll,host,hexBoard,voice,wake,add,join,drawing
    labelled('Show',segments('Show',[[false,'In '+book.scale],[true,'All of '+book.name]],S.all,v=>set({all:v}))),
    labelled('Grade',segments('Grade for the hand',[['','Any'],['A','A'],['B','A or B']],S.ease,v=>{set({ease:v});start();})));
   strip.replaceChildren(el('span','','Must have'),...book.intervals.map(v=>{const n=found.filter(c=>c.has[v.index]).length,on=need.includes(v.index);return button(v.ratio,v.ratio+(v.also?' or '+v.also:'')+', in '+count(n,'chord'),()=>{need=on?need.filter(x=>x!==v.index):[...need,v.index];paintList();},{'aria-pressed':String(on),'data-prime':v.prime,...(!n&&!on?{disabled:''}:{})});}));
-  const words=[count(found.length,'chord')];if(picked.length)words.push('with '+[...new Set(picked.map(placeOf))].map(p=>placeRatio(book,p)??'step '+degreeOf(p)).join(' ')+' from the board');if(S.ease)words.push('for '+(!S.hand?'one hand':S.hand==='B'?'both hands':'the '+HANDS[S.hand].toLowerCase()+' hand')+(S.hand!=='B'&&found.some(c=>c.size>5)?', two from six notes up':'')+(left?', '+left+' still to grade':''));
+  const words=[count(found.length,'chord')];if(picked.length)words.push('with '+[...new Set(picked.map(placeOf))].map(p=>placeRatio(book,p)??(book.periods>1?noteName(p):'step '+stepOf(p))).join(' ')+' from the board');if(S.ease)words.push('for '+(!S.hand?'one hand':S.hand==='B'?'both hands':'the '+HANDS[S.hand].toLowerCase()+' hand')+(S.hand!=='B'&&found.some(c=>c.size>5)?', two from six notes up':'')+(left?', '+left+' still to grade':''));
   tell.replaceChildren(el('span','',words.join(' ')));if(picked.length)tell.append(button('Clear keys','Let go of the keys from the board',clearPicks));else if(!need.length&&!S.size&&!S.ease)tell.append(el('small','','Press keys on the board to find theirs'));else tell.append(button('Clear','Show all of them again',()=>{need=[];set({size:0,ease:''});}));
   watch?.disconnect();waiting.clear();watch=new IntersectionObserver(all=>{for(const e of all)if(e.isIntersecting){watch.unobserve(e.target);waiting.add(e.target);}if(waiting.size)start();},{root:scroller,rootMargin:'120px'});
   const made=groupChords(book,found,by),few=found.length<=FEW,seen=reveal;let family='';if(reveal){const g=made.find(g=>g.chords.some(c=>c.id===S.chord));if(g)opened.add(g.id);}reveal=false;stage.remove();

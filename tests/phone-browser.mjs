@@ -301,7 +301,7 @@ export async function verifyPhone(browser,url){
    assert.equal(await q('track-settings').getAttribute('popover'),'auto');
    // There a tuning has the same panel, beside the notes or over them.
    await tag('pitch').click();assert.equal(await card.count(),0);await choice.waitFor();assert.equal(await choice.getAttribute('data-docked'),null);
-   await page.setViewportSize({width:1200,height:760});assert.equal(await choice.getAttribute('data-docked'),'');
+   await page.setViewportSize({width:1200,height:760});await page.locator('#tuning-panel[data-docked=""]').waitFor({timeout:5000});
    for(const [answer,root] of [['follow','440'],['preserve','330']]){
     await choice.getByRole('button',{name:'Root, scale and more'}).click();const move=choice.getByRole('switch');if((await move.getAttribute('aria-checked')==='true')!==(answer==='follow'))await move.click();
     const was=await pitches(),hz=choice.getByLabel('Root frequency in Hz');await hz.fill(root);await hz.press('Enter');await page.waitForTimeout(80);

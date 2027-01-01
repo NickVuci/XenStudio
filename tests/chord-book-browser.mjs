@@ -2,7 +2,7 @@
 // a chord lights up on the board, keys that are pressed there find their chord, and it goes into the piece. What the chords are,
 // their shapes and their grades have their tests in XenCore.
 import assert from 'node:assert/strict';
-import {pickTuning} from './reveal-helper.mjs';
+import {pickTuning,openTuning} from './reveal-helper.mjs';
 import {readFile} from 'node:fs/promises';
 import {plugIn} from './support/hexboard.mjs';
 
@@ -91,4 +91,34 @@ export async function verifyChordBook(browser,url){
   assert.equal(await phone.locator('.hex-marks .main.chord').count(),3);const row=phone.locator('.book-groups .book-row').nth(1);await row.tap();await phone.waitForTimeout(200);assert.equal(await phone.locator('.hex-marks .main.chord').count(),4);
   const shown=await phone.locator('.book-row[aria-pressed=true]').boundingBox();assert.ok(shown.y>=over.y,'its row can be seen');assert.deepEqual(wrong,[]);
  }finally{await phone.close();}
+}
+
+/** Where the octave is several periods, as in Pajara, the chords are whole ones: on the board, in the piece, and found again from both. */
+export async function verifySplitChords(browser,url,options,shots=typeof options==='string'?options:null){
+ const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true}),errors=[];page.setDefaultTimeout(10000);page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ const book=page.locator('#chord-book'),press=name=>book.getByRole('button',{name,exact:true}).click(),root=()=>book.getByRole('group',{name:'Root'}),mod=(a,n)=>((a%n)+n)%n,chosen=()=>book.locator('.book-word b').textContent();
+ const saved=async()=>{const d=page.waitForEvent('download');await page.locator('#save').click();const {music:{events},pitchContext:{roots:[{hz}]}}=JSON.parse(await readFile(await (await d).path(),'utf8'));return events.map(e=>({at:e.time.start??e.time.startBeat,cents:e.pitch.knots[0].pitch-1200*Math.log2(hz)}));};
+ const find=async name=>{const row=book.locator('.book-row').filter({has:page.locator('.book-name b',{hasText:new RegExp('^'+name+'$')})}).first();await row.click();await page.waitForTimeout(150);};
+ await page.goto(url);await page.locator('#status').filter({hasText:'Ready.'}).waitFor();
+ for(const [name,step,just] of [['Pajara',600,[4,5,6,7]],['Diminished (7-limit)',300,[4,5,6,7]],['Augmented (5-limit)',400,[4,5,6]]]){
+  await page.locator('#canvas').focus();await page.keyboard.press('Control+a');await page.keyboard.press('Delete');
+  if(name==='Pajara')await pickTuning(page,'Tempered',name,{done:true});
+  else{await openTuning(page);const panel=page.locator('#tuning-panel');await panel.getByRole('button',{name:'Change temperament',exact:true}).click();if(await panel.getByRole('button',{name:'All 47 temperaments'}).count())await panel.getByRole('button',{name:'All 47 temperaments'}).click();await panel.getByRole('button',{name,exact:true}).click();await panel.getByRole('button',{name:'Done',exact:true}).click();}
+  await page.waitForTimeout(500);if(!await book.isVisible())await page.locator('#book-toggle').click();await page.waitForTimeout(400);
+  await press('Just '+(await book.getByRole('button',{name:/^Just \d/}).textContent()).split(' ')[1]);await book.getByRole('group',{name:'Sort by'}).getByRole('button',{name:'Notes'}).click();await page.waitForTimeout(200);
+  for(const shut=book.locator('.book-groups details:not([open]) > summary');await shut.count();)await shut.first().click();
+  await find(just.join(':'));assert.equal(await chosen(),just.join(':'));assert.match(await root().locator('output').textContent(),/^0 · 1\/1$/);
+  const before=(await saved()).length;await press('Add at playhead');await page.waitForTimeout(150);
+  // The next root is a period up. The same chord stands on it.
+  await root().getByRole('button',{name:'Root: the next one'}).click();await page.waitForTimeout(150);assert.match(await root().locator('output').textContent(),/^0 · /);await press('Add at playhead');await page.waitForTimeout(150);
+  const notes=(await saved()).slice(before),times=[...new Set(notes.map(n=>n.at))];assert.equal(times.length,2,name);
+  const over=times.map(t=>notes.filter(n=>n.at===t).map(n=>mod(n.cents+.01,1200)-.01).sort((a,b)=>a-b));assert.equal(over[0].length,just.length);
+  const want=just.map(n=>mod(1200*Math.log2(n/4),1200)).sort((a,b)=>a-b);over[0].forEach((c,i)=>assert.ok(Math.abs(c-want[i])<36,name+': '+c+' for '+want[i]));
+  const moved=over[0].map(c=>mod(c+step+.01,1200)-.01).sort((a,b)=>a-b),down=over[0].map(c=>mod(c-step+.01,1200)-.01).sort((a,b)=>a-b);assert.ok([moved,down].some(m=>m.every((c,i)=>Math.abs(c-over[1][i])<.01)),name+': '+over[1]);
+  // Another chord is chosen, and then these notes find theirs.
+  await find('10:12:15');assert.equal(await chosen(),'10:12:15');const first=page.locator('#canvas .xenroll-notes [data-event-id]');assert.equal(await first.count(),just.length*2);
+  await page.locator('#canvas').focus();await page.keyboard.press('Control+z');await page.waitForTimeout(150);await page.keyboard.press('Control+a');await page.waitForTimeout(300);assert.equal(await chosen(),just.join(':'),name+' is found from its notes');
+  if(shots)await page.screenshot({path:shots+'/split-'+name.split(' ')[0]+'.png'});
+ }
+ assert.deepEqual(errors,[]);await page.close();
 }
