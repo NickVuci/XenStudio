@@ -366,7 +366,7 @@ export function createTuningPanel({host,progression,tuning,sound,commit,edit,und
  function place(){
   const home=docked()?document.querySelector('.canvas-layout'):document.querySelector('main');if(panel.parentElement!==home)home.append(panel);
   panel.toggleAttribute('data-docked',docked());panel.style.top=panel.style.height='';if(docked())return;
-  const top=$('pitch-list').getBoundingClientRect().bottom+2,room=document.querySelector('.roll-controls').getBoundingClientRect().top-top-6;
+  const top=document.querySelector('.mixer-row').getBoundingClientRect().bottom,room=document.querySelector('.roll-controls').getBoundingClientRect().top-top-6;
   panel.style.top=top+'px';panel.style.height=(room>540?468:room)+'px';
  }
  /** Whether the pictures can show this tuning. What they can't has only More, until another is chosen. */
@@ -385,7 +385,7 @@ export function createTuningPanel({host,progression,tuning,sound,commit,edit,und
  const spent=new Set(),swallow=e=>{e.stopImmediatePropagation();e.preventDefault();};
  document.addEventListener('pointerdown',e=>{
   if(spent.size){spent.add(e.pointerId);swallow(e);return;}
-  if(!panel||docked()||panel.contains(e.target)||e.target.closest('.roll-controls,#play-options,#pitch-list,#add-tuning'))return;
+  if(!panel||docked()||panel.contains(e.target)||e.target.closest('.roll-controls,#play-options,#pitch-stack'))return;
   if(e.target.closest('#canvas')){spent.add(e.pointerId);swallow(e);}
   close();
  },true);

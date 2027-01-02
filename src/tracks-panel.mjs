@@ -4,11 +4,12 @@
 // is a view choice (not saved); every other change is one undoable edit.
 import {
   readTracks,withTrackChange,TRACK_LIMITS,eventsOf,projectEventIds,tonalStyleKeys,readLane,signatureLabel,addInstrument,assignInstrument,
-  RAIL_TUNING,RAIL_SCALE
+  RAIL_TUNING,RAIL_SCALE,trackSettings
 } from 'xencore/project';
 import {instantiate,BUILTIN_PRESETS} from '@nickvuci/xensound/instruments';
 import {HYBRID_BANK} from '@nickvuci/xensound/synthesis';
 import {describeSystem} from './guide-editor.mjs';
+import {createFader} from './track-fader.mjs';
 // Quick picks: the reference sine and the Classic and Spectral hybrid patches (the full bank is in the Instrument panel).
 const presets=[...BUILTIN_PRESETS,...HYBRID_BANK.filter(e=>['Classic','Spectral'].includes(e.family)&&e.preset.values['a.mode']!=='sample').map(e=>e.preset)];
 const $=id=>document.getElementById(id);
@@ -40,28 +41,16 @@ export function tuningPairs(context,key){
  return ref?ref.members.map(m=>({referenceId:ref.id,memberId:m.id})):null;
 }
 
-/** Dragging up or down anywhere on a track changes its level, a percent for each pixel. A press that moves is not a click. */
-function dragLevel(group,read,write){
- let from=null,moved=false;
- group.addEventListener('pointerdown',e=>{moved=false;from=e.isPrimary&&!e.button?{y:e.clientY,level:read()}:null;});
- group.addEventListener('pointermove',e=>{
-  if(!from||!e.isPrimary)return;
-  const up=from.y-e.clientY;
-  if(!moved){if(Math.abs(up)<6)return;moved=true;group.setPointerCapture(e.pointerId);group.dataset.dragging='true';}
-  write(Math.max(0,Math.min(100,Math.round(from.level+up))));
- });
- for(const end of ['pointerup','pointercancel'])group.addEventListener(end,()=>{from=null;delete group.dataset.dragging;});
- group.addEventListener('click',e=>{if(moved){moved=false;e.preventDefault();e.stopPropagation();}},true);
-}
-
-export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,recording=()=>null,onError=()=>{}}){
+export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,recording=()=>null,onOpen=()=>{},onError=()=>{}}){
  let activeId=readTracks(host.snapshot().value.tracks)[0].id,key=null,applied=null;
  const doc=()=>host.snapshot().value;
  const message=(text,error=false)=>{$('tracks-message').textContent=text;$('tracks-message').dataset.error=String(error);if(error&&text)onError(text);};
  function active(){const list=readTracks(doc().tracks);return list.find(t=>t.id===activeId)??list[0];}
  // What the active track last applied to drawing and snapping; undo and redo can change it underneath.
- const settings=t=>JSON.stringify([t.tuning,t.rhythm,t.rootHz]);
- function apply(){const t=active();applied=settings(t);onActive(t);}
+ // What a track goes by: its own tuning and rhythm, or the song's.
+ const going=t=>({...t,...trackSettings(doc(),t)});
+ const settings=t=>{const g=going(t);return JSON.stringify([g.tuning,g.rhythm,g.rootHz]);};
+ function apply(){const t=going(active());applied=settings(t);onActive(t);}
  function change(c,label,sound=null){
   message('');
   try{
@@ -100,43 +89,41 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
    trackMix.retain(new Set(list.map(t=>t.id)));
    const voices=trackVoices(list);
    strip.replaceChildren(...list.map(t=>{
-    const group=el('div',null,{class:'track-channel',role:'group','aria-label':t.name});paint(group,voices.get(t.id));
-    // The whole block is the track: its name chooses it, and opens its settings once it is chosen. Settings that are open
-    // already stay open, and turn to this track.
-    const title=el('button',null,{type:'button',class:'track-title',popovertarget:'track-settings'});
-    const value=el('small');
-    title.append(el('span',t.name),value);
-    title.onclick=e=>{if(t.id!==activeId)e.preventDefault();activate(t.id);};
+    const group=el('div',null,{class:'track-channel',role:'group','aria-label':t.name,'data-track':t.id});paint(group,voices.get(t.id));
+    // The name and what the track plays with are one button, which opens its card (systems.mjs). Mute and level stand beside it.
+    const title=el('button',null,{type:'button',class:'track-title'});
+    title.append(el('strong',t.name),...['instrument','tuning','rhythm'].map(what=>el('span',null,{'data-what':what})));
+    title.onclick=()=>{activate(t.id);onOpen(t.id);};
     const mute=el('button',null,{type:'button',class:'track-mute','aria-label':'Mute '+t.name});
     mute.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path class="track-on" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="track-off" d="m16 9 5 6m0-6-5 6"/></svg>';
-    // For the keyboard and screen readers. A pointer drags the block itself.
-    const volume=el('input',null,{type:'range',min:0,max:100,'aria-label':'Volume of '+t.name});
-    function refresh(){
-     const state=trackMix.read(t.id);
-     mute.setAttribute('aria-pressed',String(state.muted));
-     mute.title=(state.muted?'Unmute ':'Mute ')+t.name;
-     volume.value=state.volume;
-     volume.setAttribute('aria-valuetext',state.volume+'%');
-     group.style.setProperty('--level',state.volume+'%');
-     value.textContent=state.muted?'Muted':state.volume+'%';
-    }
-    mute.onclick=()=>{trackMix.set(t.id,{muted:!trackMix.read(t.id).muted});refresh();};
-    volume.oninput=()=>{trackMix.set(t.id,{volume:volume.valueAsNumber});refresh();};
-    dragLevel(group,()=>trackMix.read(t.id).volume,level=>{trackMix.set(t.id,{volume:level});refresh();});
-    refresh();
-    group.append(title,mute,volume);
+    const level=createFader({name:t.name,read:()=>trackMix.read(t.id),write:volume=>trackMix.set(t.id,{volume})});
+    function muted(){const on=trackMix.read(t.id).muted;mute.setAttribute('aria-pressed',String(on));mute.title=(on?'Unmute ':'Mute ')+t.name;}
+    mute.onclick=()=>{trackMix.set(t.id,{muted:!trackMix.read(t.id).muted});muted();};
+    muted();group.append(title,mute,level.fader);
     return group;
    }));
    shown=null;
   }
+  describe();
   if(shown===activeId)return;
   shown=activeId;
   list.forEach((t,i)=>{
    const group=strip.children[i],selected=t.id===activeId;
-   const title=group.firstChild,does=(selected?'Settings for ':'Switch to ')+t.name;
-   title.setAttribute('aria-pressed',String(selected));title.setAttribute('aria-label',does);title.title=does+' · Drag up or down for its level';
+   group.firstChild.setAttribute('aria-pressed',String(selected));
    if(selected)group.scrollIntoView({block:'nearest',inline:'nearest'});
   });
+ }
+ // What each track plays with. Greyed where it has none of its own and follows the project.
+ let named=()=>null;
+ function describe(){
+  const sound=doc().sound;
+  for(const t of readTracks(doc().tracks)){
+   const title=[...strip.children].find(g=>g.dataset.track===t.id)?.firstChild;if(!title)continue;
+   const own={instrument:sound?.instruments[t.instrument]?.name,tuning:t.tuning&&named('pitch',t.tuning),rhythm:t.rhythm&&named('beat',t.rhythm)};
+   const shared={instrument:sound?.instruments[sound.defaultInstrument]?.name??'Default sound',tuning:named('pitch',null)??'No tuning',rhythm:named('beat',null)??'No rhythm'};
+   for(const line of title.querySelectorAll('[data-what]')){const what=line.dataset.what;line.textContent=own[what]??shared[what];line.toggleAttribute('data-shared',!own[what]);}
+   const says='Edit '+t.name;title.setAttribute('aria-label',says);title.title=[...title.children].map(x=>x.textContent).join(' · ');
+  }
  }
  function select(label,value,options,onPick){
   const s=el('select',null,{'aria-label':label});
@@ -147,14 +134,14 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
  }
  function render(force=false){
   moveButton();
-  const d=doc(),list=readTracks(d.tracks),next=[d.tracks,d.project,d.project.context,d.rhythm,d.sound,activeId];
+  const d=doc(),list=readTracks(d.tracks),next=[d.tracks,d.song,d.project,d.project.context,d.rhythm,d.sound,activeId];
   if(!force&&key&&next.every((v,i)=>v===key[i]))return;key=next;
   if(!list.some(t=>t.id===activeId)){activeId=list[0].id;queueMicrotask(()=>apply());}
   else if(applied!==null&&settings(active())!==applied)queueMicrotask(()=>{if(settings(active())!==applied)apply();});
   if(applied===null)applied=settings(active());
   const c=d.project.context,ids=projectEventIds(d.project);
-  const tunings=[['','All tunings'],...tonalStyleKeys(c).map(k=>[k,(describeSystem(c.collection.references.find(r=>r.id===k))?.label??k)+(k===RAIL_TUNING?' (main)':'')])];
-  const lanes=[['','All rhythms'],...(d.rhythm?.grids??[]).map(g=>[g.id,(readLane(g.grid)?signatureLabel(readLane(g.grid)):'Lane')+' · '+g.id])];
+  const tunings=[['','Project default'],...tonalStyleKeys(c).map(k=>[k,(describeSystem(c.collection.references.find(r=>r.id===k))?.label??k)+(k===RAIL_TUNING?' (main)':'')])];
+  const lanes=[['','Project default'],...(d.rhythm?.grids??[]).map(g=>[g.id,(readLane(g.grid)?signatureLabel(readLane(g.grid)):'Lane')+' · '+g.id])];
   const instruments=[['','Project default'],...Object.values(d.sound?.instruments??{}).map(i=>[i.instanceId,i.name??i.instanceId]),...presets.map((p,i)=>['+preset:'+i,'+ '+p.name])];
   syncStrip(list);
   $('tracks-active').textContent=active().name;
@@ -190,7 +177,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
    const up=el('button','←',{type:'button',title:'Move left','aria-label':'Move '+t.name+' left'});up.disabled=i===0;up.addEventListener('click',()=>change({kind:'order',id:t.id,delta:-1},'Move track '+t.name+' left'));
    const down=el('button','→',{type:'button',title:'Move right','aria-label':'Move '+t.name+' right'});down.disabled=i===list.length-1;down.addEventListener('click',()=>change({kind:'order',id:t.id,delta:1},'Move track '+t.name+' right'));
    const remove=el('button','Remove',{type:'button','aria-label':'Remove '+t.name,title:'Its notes move to the first track'});remove.disabled=list.length===1;
-   remove.addEventListener('click',()=>{change({kind:'remove',id:t.id},'Remove track '+t.name);if(!readTracks(doc().tracks).some(x=>x.id===t.id))$('track-settings').hidePopover();});
+   remove.addEventListener('click',()=>{drop(t);if(!readTracks(doc().tracks).some(x=>x.id===t.id))$('track-settings').hidePopover();});
    if(take){
     const mute=el('button',take.muted?'Unmute take':'Mute take',{type:'button'});
     mute.onclick=()=>{take.toggle();render(true);};
@@ -201,6 +188,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   })());
   moveButton();
  }
+ const drop=t=>change({kind:'remove',id:t.id},'Remove track '+t.name);
  function moveButton(){$('tracks-move').hidden=$('tracks-move').disabled=!selectedIds().size;$('tracks-move').textContent='Move selected notes to '+active().name;}
  function add(from,name,id){
   const before=readTracks(doc().tracks).map(t=>t.id);
@@ -209,13 +197,19 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   if(added)activate(added.id);
   return added;
  }
- $('quick-track').onclick=()=>add(active().id);
+ // A new track has nothing of its own, so it goes by the project's defaults.
+ $('quick-track').onclick=()=>add();
  $('tracks-copy').onclick=()=>change({kind:'copy',id:active().id},'Copy track defaults to all tracks');
  $('tracks-move').addEventListener('click',()=>{
   const ids=[...selectedIds()];if(!ids.length)return;
   change({kind:'move',id:active().id,events:ids},'Move '+ids.length+(ids.length===1?' note':' notes')+' to '+active().name);
  });
  render(true);
- return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,giveInstrument,notes:t=>eventsOf(doc().tracks,t.id,projectEventIds(doc().project)),
+ return Object.freeze({sync:()=>render(),render:()=>render(true),active:()=>going(active()),own:active,add,
+  /** `name(kind,id)` is what a tuning ('pitch') or a rhythm ('beat') of the project is called, or with null what the song's own is. */
+  describe:name=>{named=name;describe();},
+  rename:(t,name)=>change({kind:'rename',id:t.id,name},'Rename track '+t.name),remove:drop,
+  use:(id,field,value)=>{const t=readTracks(doc().tracks).find(t=>t.id===id);change({kind:'set',id,field,value},'Set '+field+' on '+t.name);},
+  giveInstrument,notes:t=>eventsOf(doc().tracks,t.id,projectEventIds(doc().project)),
   reset:()=>{trackMix.reset();stripKey='';activeId=readTracks(doc().tracks)[0].id;render(true);apply();}});
 }

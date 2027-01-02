@@ -3,7 +3,7 @@ const press=(page,name)=>panelOf(page).getByRole('button',{name,exact:true}).cli
 /** The tuning panel: that of the first tuning, or the one that adds a tuning when there is none. */
 export async function openTuning(page){
  if(await panelOf(page).count())return;
- const first=page.locator('#pitch-list .system-tag').first();await (await first.count()?first:page.locator('#add-tuning')).click();
+ const first=page.locator('#pitch-list .system-tag').first();if(await first.count())await first.click();else{await page.locator('#add-tuning').click();}
 }
 /** What the tuning panel has under More. */
 export async function openTuningMore(page){await openTuning(page);await press(page,'Root, scale and more');}
@@ -34,7 +34,7 @@ export async function reveal(page,id){
 
 // The tabs work once the app has started, which matters just after a reload.
 const started=page=>page.waitForFunction(()=>!document.getElementById('commands')||document.getElementById('commands').dataset.open);
-// The commands are under five tabs, and some of them in settings that close by themselves. Before any action on one of
+// The tracks, the tunings and rhythms and the commands are under tabs, and some commands in settings that close by themselves. Before any action on one of
 // them, this opens its tab, and the settings it is in, as a person would. phone-browser.mjs and systems-browser.mjs check
 // that the tabs can be reached.
 export async function followMenus(browser){
@@ -50,9 +50,9 @@ export async function followMenus(browser){
   if(at.tab)await press.evaluate(tab=>tab.click());
   if(at.set&&settings)await target.page().locator('#'+at.set+' > summary').evaluate(summary=>summary.click());
  };
- for(const action of ['click','tap','check','uncheck','fill','selectOption','press']){
+ for(const action of ['click','tap','check','uncheck','fill','selectOption','press','boundingBox']){
   const act=locator[action];
-  locator[action]=async function(...args){await open(this,true);return act.apply(this,args);};
+  locator[action]=async function(...args){await open(this,action!=='boundingBox');return act.apply(this,args);};
  }
 }
 

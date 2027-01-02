@@ -1,6 +1,6 @@
 /* eslint-env browser */
-// Every sound for a track on a phone, a kind at a time. Tapping one sets it and plays the track's own first notes with it.
-// The Instrument panel has the same sounds with everything else about them; the wider page has only that.
+// The phone sound browser groups sounds by kind and previews the track’s first notes.
+// Both layouts keep the full Instrument panel for editing sounds.
 import {instantiate} from '@nickvuci/xensound/instruments';
 import {readTracks} from 'xencore/project';
 
@@ -87,7 +87,18 @@ export function installSoundWall({host,tracks,sound,card,phoneOnly,onError}){
   for(const b of wall.querySelectorAll('.sounds button'))b.setAttribute('aria-pressed',String(b.isOn()));
  }
 
- card.onSounds(open);
+ // What a track's card lists: the sounds of the song, then the whole bank. The wall is the phone's; the wider page has the panel.
+ const inSong=on=>Object.values(project()).map(i=>({name:i.name??i.instanceId,value:{id:i.instanceId},group:SONG,on:i.instanceId===on}));
+ const bank=()=>catalogue().map(e=>({name:e.preset.name,preset:e.preset,group:e.family,on:false}));
+ const standard=()=>doc().sound?.defaultInstrument??null;
+ const list=()=>[{name:'Project default'+(project()[standard()]?' · '+project()[standard()].name:''),value:{id:null},on:!now()},...inSong(tracks.active().instrument),...bank()];
+ // The project's own, for its card. It plays as it is chosen too.
+ const forProject={list:()=>[{name:'Default sound',value:{id:null},on:!project()[standard()]},...inSong(standard()),...bank()],
+  choose(c){
+   const there=c.preset&&Object.values(project()).find(i=>untouched(i,c.preset));
+   sound.setProjectSound(there?{id:there.instanceId}:c.preset?{preset:c.preset}:c.value);play(project()[standard()]??null);
+  }};
+ card.onSounds({open:()=>{if(phoneOnly.matches)open();else $('sound-picker').open=true;},begin:()=>{tried=null;},list,choose:c=>c.preset?choose(c.preset):give(c.value),project:forProject});
  // The tracks stay above the wall and say whose sound it is.
  $('track-strip').addEventListener('click',e=>{
   const title=wall&&e.target.closest('.track-title');if(!title)return;

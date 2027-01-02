@@ -51,7 +51,7 @@ export async function verifyTemperaments(browser,url,options,shots=typeof option
  await song.locator('#file').setInputFiles({name:'song.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(json))});await song.waitForTimeout(600);await pickTuning(song,'Equal','5 equal');await song.waitForTimeout(200);
  const [moved]=pitches(decodePitchDocument(JSON.stringify(await file())));near(moved/240,Math.round(moved/240),1e-6,'a note on the scale goes along');await song.close();
  const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.on('pageerror',e=>errors.push(e.message));await phone.goto(url);await phone.locator('#status').filter({hasText:'Ready.'}).waitFor({state:'attached'});
- await phone.tap('#add-tuning');await phone.getByRole('tab',{name:'Tempered'}).tap();await phone.getByRole('button',{name:'Miracle',exact:true}).tap();await phone.getByRole('button',{name:'31-EDO',exact:true}).tap();
+ await phone.locator('#add-tuning').tap();await phone.getByRole('tab',{name:'Tempered'}).tap();await phone.getByRole('button',{name:'Miracle',exact:true}).tap();await phone.getByRole('button',{name:'31-EDO',exact:true}).tap();
  const side=phone.locator('#tuning-panel .side');assert.ok(await side.evaluate(e=>e.scrollWidth<=e.clientWidth+1),'nothing is cut off at the side');await side.evaluate(e=>{e.scrollTop=0;});await shot(phone,'phone');await phone.getByRole('button',{name:'10-EDO',exact:true}).tap();assert.match(await phone.locator('#tuning-panel .middle').textContent(),/21.*10 pitches/);
  await phone.close();assert.deepEqual(errors,[]);await page.close();
 }

@@ -36,7 +36,7 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
   if(open)applyHeight();
   if(!open)cancelPending();
   onToggle(open);
-  if(focus)(open?rail.querySelector('[data-rhythm-section="'+section+'"]'):addButton).focus({preventScroll:true});
+  if(focus)(open?rail.querySelector('[data-rhythm-section="'+section+'"]'):addButton.offsetParent?addButton:$('guides-menu-tab')).focus({preventScroll:true});
  }
  function showSection(name,{focus=false}={}){
   section=name;
@@ -59,10 +59,10 @@ export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>
  $('rhythm-rail-close').addEventListener('click',()=>setExpanded(false,{focus:true}));
  let drag=null;
  handle.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();onLayout();drag={id:e.pointerId,y:e.clientY,start:height};handle.setPointerCapture(e.pointerId);});
- handle.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;height=drag.start-(e.clientY-drag.y);applyHeight();});
+ handle.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;height=drag.start+e.clientY-drag.y;applyHeight();});
  for(const type of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(type,e=>{if(drag?.id===e.pointerId)drag=null;});
  handle.addEventListener('keydown',e=>{
-  const step=RAIL_HEIGHT.step,map={ArrowUp:step,ArrowDown:-step,PageUp:step*4,PageDown:-step*4};
+  const step=RAIL_HEIGHT.step,map={ArrowUp:-step,ArrowDown:step,PageUp:-step*4,PageDown:step*4};
   if(e.key in map)height+=map[e.key];else if(e.key==='Home')height=RAIL_HEIGHT.min;else if(e.key==='End')height=Infinity;else return;
   e.preventDefault();onLayout();applyHeight();
  });

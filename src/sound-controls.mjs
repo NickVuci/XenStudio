@@ -1,4 +1,4 @@
-import {instrumentFor,setDefaultInstrument,assignInstrument,projectEventIds} from 'xencore/project';
+import {instrumentFor,addInstrument,setDefaultInstrument,assignInstrument,projectEventIds} from 'xencore/project';
 import * as S from '@nickvuci/xensound/instruments';
 import * as X from '@nickvuci/xensound/synthesis';
 import {definitionAvailable,editInstrument,sampleZones,hasProjectAsset,playableInstrument,projectSoundReport} from '@nickvuci/xensound/project';
@@ -197,5 +197,13 @@ export function createSoundControls({audio, document, realized, selection, track
     return {release, finish, retuneHz(next) { target = next; voice?.retuneHz(next); }};
   }
   function stopPreview() { panel.stopPreview(); }
-  return {sync, updateCost, startDraw, warm, stopPreview, previewTrack: panel.previewTrack, sounds: panel.sounds};
+  function setProjectSound({id=null,preset}){
+    if(preset)id=uniqueId(current());
+    if(!id&&!current())return;
+    commit(sound=>{
+      if(preset)sound=addInstrument(sound,S.instantiate(preset,{instanceId:id,name:preset.name}));
+      return setDefaultInstrument(sound,id);
+    },'Set project default instrument');
+  }
+  return {sync, updateCost, startDraw, warm, stopPreview, setProjectSound, previewTrack: panel.previewTrack, sounds: panel.sounds};
 }

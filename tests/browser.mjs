@@ -578,7 +578,7 @@ try{
       const bottom=document.querySelector('.roll-controls');
       return {grouped:['undo','redo','play','pause','stop'].every(id=>bottom.contains(document.getElementById(id)))&&['save','load','new-project','midi-export'].every(id=>files.querySelector('#'+id))&&
         ['restore-recovery','discard-recovery'].every(id=>recovery.querySelector('#'+id))&&
-        ['edit-action','document-state','recovery-status'].every(id=>document.querySelector('.command-line #'+id)),
+        ['edit-action','document-state','recovery-status'].every(id=>document.querySelector(':is(.command-line,.mixer-row) #'+id)),
         timeAbove:time.bottom<=canvas.top+.5,pitchLeft:pitch.right<=canvas.left+.5,
         overflow:document.documentElement.scrollWidth>innerWidth,canvasHeight:canvas.height,canvasTop:canvas.top};
     });
@@ -675,7 +675,7 @@ try{
         recovery:!document.querySelector('#recovery-menu').open};
     });
     assert.ok(!geometry.overflow&&!geometry.panel&&geometry.reference&&geometry.recovery);
-    // The reported desktop layout should use two rows, not a persistent sidebar.
+    // The top is the name with playback, and the tabs under it. Nothing is a persistent sidebar.
     const viewport=page.viewportSize();
     await page.setViewportSize({width:1700,height:900});
     const compact=await page.evaluate(()=>{
@@ -687,7 +687,7 @@ try{
         overflow:document.documentElement.scrollWidth>innerWidth,
         propertiesInToolbar:!!b.querySelector('#note-values')};
     });
-    assert.ok(compact.primaryHeight<=48&&compact.editingHeight<=48,JSON.stringify(compact));
+    assert.ok(compact.primaryHeight<=80&&compact.editingHeight<=48,JSON.stringify(compact));
     assert.ok(compact.fullWidth&&!compact.overflow&&compact.propertiesInToolbar,JSON.stringify(compact));
     await page.setViewportSize(viewport);
     close(geometry.gutter,56,1);

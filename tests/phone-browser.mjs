@@ -16,7 +16,7 @@ export async function verifyPhone(browser,url){
    const fits=async what=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight]),[true,true],what+' fits '+width);
    await fits('the page');
    const whole=await canvas();
-   assert.ok(whole.width>=width-1&&whole.height>height*(height>700?.6:.52),'the roll has the room: '+JSON.stringify(whole));
+   assert.ok(whole.width>=width-1&&whole.height>height*(height>700?.55:.46),'the roll has the room: '+JSON.stringify(whole));
    // Playback, Draw, Erase and history stay in one bar, inside the screen, tall enough to hit.
    for(const id of ['play','stop','loop','mic','draw-tool','erase','undo','redo']){
     const b=await q(id).boundingBox();
@@ -25,28 +25,34 @@ export async function verifyPhone(browser,url){
    assert.ok(await q('pause').isHidden());
    // The bar that was chosen for a phone, from the left. Play and Draw are the big ones, and Draw is under the right thumb.
    const across=await page.locator('.roll-controls button:visible').evaluateAll(all=>all.map(b=>[b.id,b.getBoundingClientRect()]).sort((a,b)=>a[1].x-b[1].x).map(([id,r])=>[id,r.width]));
-   assert.deepEqual(across.map(([id])=>id),['undo','redo','stop','play','erase','draw-tool']);
+   assert.deepEqual(across.map(([id])=>id),['undo','redo','loop','stop','play','erase','draw-tool']);
+   {const [name,tools,focus,row,tabs]=[await page.locator('.nv-home').boundingBox(),await q('play-bar').boundingBox(),await q('focus-canvas').boundingBox(),await q('project-button').boundingBox(),await q('menu-tabs').boundingBox()];
+   assert.ok(tools.x>=name.x+name.width-1&&tools.x+tools.width<=focus.x+1&&tools.y+tools.height<=row.y+3,'playback is on the line of the name, before focus '+JSON.stringify([name,tools,focus,row]));
+   assert.ok(row.x===0&&row.width===width&&row.y+row.height<=tabs.y+1,'the project has a line to itself over the tabs');
+   const parts=await q('project-button').locator(':scope > *').evaluateAll(a=>a.map(x=>x.getBoundingClientRect()).map(r=>[r.left,r.top+r.height/2]));assert.ok(parts.every(([x,y],i)=>!i||x>parts[i-1][0]&&Math.abs(y-parts[0][1])<1.5),'one after the other');}
    for(const big of ['play','draw-tool'])assert.ok(across.every(([id,w])=>['play','draw-tool'].includes(id)||w*1.4<Object.fromEntries(across)[big]),big+' is big '+JSON.stringify(across));
    assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
-   // A track's name chooses it, and opens its settings once it is chosen.
+   // A tap on a track goes to it and opens its card.
    const name=page.locator('.track-title');
    // Mute has room for a thumb, and does not choose the track.
    const mute=page.locator('.track-mute').nth(1),target=await mute.boundingBox();
    assert.ok(target.width>=44&&target.height>=44,'mute '+JSON.stringify(target));
    for(const on of ['true','false']){await page.touchscreen.tap(target.x+3,target.y+3);assert.equal(await mute.getAttribute('aria-pressed'),on);}
    assert.equal(await name.nth(0).getAttribute('aria-pressed'),'true');
-   await name.nth(1).tap();
-   assert.equal(await page.locator('.track-title').nth(1).getAttribute('aria-pressed'),'true');
+   // So does the level. It is shown large in the corner while a finger holds it.
+   {const r=await page.locator('.track-fader').nth(1).boundingBox();assert.ok(r.width>=44&&r.height>=40,'level '+JSON.stringify(r));
+   await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);assert.match(await q('level-zoom').locator('b').textContent(),/^(4[5-9]|5[0-5])%$/);await page.getByLabel(/^Volume of/).nth(1).fill('100');}
    const card=q('phone-card'),press=text=>card.getByRole('button',{name:text,exact:true}).tap();
-   assert.ok(await q('track-settings').isHidden()&&!await card.count());
-   await name.nth(1).tap();await card.waitFor();
-   assert.equal(await card.locator('h2').textContent(),await name.nth(1).locator('span').textContent());
+   await name.nth(1).tap();await card.waitFor();assert.equal(await name.nth(1).getAttribute('aria-pressed'),'true');assert.ok(await q('track-settings').isHidden());
+   assert.equal(await card.getByLabel('Name of the track').inputValue(),await name.nth(1).locator('strong').textContent());
+   for(const control of await card.locator('button:visible,select').all()){const r=await control.boundingBox();assert.ok(r.height>=44&&r.width>=36&&r.x>=0&&r.x+r.width<=width,await control.textContent()+' '+JSON.stringify(r));}
+   assert.ok(await card.evaluate(c=>c.scrollWidth<=c.clientWidth));
    const before=await q('tracks-list').locator('select[aria-label^=Instrument]').inputValue();
    // Sound opens a wall of every sound. A tap sets one, and the track plays with it.
    const wall=q('sound-wall'),kindTab=text=>wall.getByRole('tab',{name:text,exact:true}).tap(),pickSound=text=>wall.getByRole('group').getByRole('button',{name:text,exact:true}).tap();
    const plays=()=>q('tracks-list').locator('select[aria-label^=Instrument]').evaluate(s=>[s.selectedOptions[0].text,[...s.options].filter(o=>!o.value.startsWith('+')).map(o=>o.text)]);
-   const had=await plays();await card.locator('.card-open').tap();await wall.waitFor();assert.equal(await card.count(),0);
+   const had=await plays();await press('Browse and hear instruments');await wall.waitFor();assert.equal(await card.count(),0);
    const at=await wall.boundingBox(),under=await q('play').boundingBox();assert.ok(at.x===0&&at.width===width&&at.y+at.height<=under.y,'the wall leaves the tracks and playback '+JSON.stringify(at));
    await page.evaluate(()=>{window.__voices=0;const start=AudioScheduledSourceNode.prototype.start;AudioScheduledSourceNode.prototype.start=function(...a){window.__voices++;return start.apply(this,a);};const post=MessagePort.prototype.postMessage;MessagePort.prototype.postMessage=function(...a){window.__voices++;return post.apply(this,a);};});
    await kindTab('Keys, mallets');
@@ -56,13 +62,13 @@ export async function verifyPhone(browser,url){
    await pickSound('Kalimba');assert.deepEqual(await plays(),['Kalimba',[...had[1],'Kalimba']],'a sound that was only tried does not stay in the project');
    await q('undo').tap();assert.equal((await plays())[0],'Marimba');await q('undo').tap();assert.deepEqual(await plays(),had);
    // The other track's sound, from the same wall; and a sound by its name.
-   await name.nth(0).tap();await wall.getByRole('heading',{name:'Sound for '+await name.nth(0).locator('span').textContent()}).waitFor();
+   await name.nth(0).tap();await wall.getByRole('heading',{name:'Sound for '+await name.nth(0).locator('strong').textContent()}).waitFor();
    await wall.getByRole('button',{name:'Find a sound'}).tap();await wall.getByRole('searchbox').fill('harp');await pickSound('Harp');assert.equal((await plays())[0],'Harp');
    await name.nth(1).tap();await kindTab('This song');await pickSound('Harp');assert.deepEqual((await plays())[1].filter(n=>n==='Harp').length,1,'both tracks share it');
    await wall.getByRole('button',{name:'Done'}).tap();assert.equal(await wall.count(),0);
    await name.nth(1).tap();await card.waitFor();
    assert.notEqual(await q('tracks-list').locator('select[aria-label^=Instrument]').inputValue(),before);
-   await press('Rename, move or remove this track');await q('track-settings').waitFor();assert.equal(await card.count(),0);
+   await press('More settings');await q('track-settings').waitFor();assert.equal(await card.count(),0);
    // Only that track's: another name turns the open sheet to that one.
    const rows=()=>page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId));
    assert.deepEqual(await rows(),['t2']);await name.nth(0).tap();
@@ -147,7 +153,7 @@ export async function verifyPhone(browser,url){
    const board=q('rhythm-board'),key=text=>board.getByRole('button',{name:text,exact:true}).tap();
    const boardFits=async what=>{
     const b=await board.boundingBox(),row=await q('systems').boundingBox(),mixer=await page.locator('.mixer-row').boundingBox();
-    assert.ok(b.x>=0&&b.x+b.width<=width&&b.y>=mixer.y+mixer.height-1&&Math.abs(b.y+b.height-row.y)<1.5,what+' '+JSON.stringify(b));
+    assert.ok(b.x>=0&&b.x+b.width<=width&&Math.abs(b.y-mixer.y-mixer.height)<1.5&&b.y+b.height<=row.y+1.5,what+' '+JSON.stringify(b));
     assert.ok(await board.evaluate(e=>e.scrollWidth<=e.clientWidth),what+' has no sideways scroll');
     for(const control of await board.locator('button:not(.cell)').all()){const r=await control.boundingBox();assert.ok(r.height>=44&&r.width>=40&&r.x>=0&&r.x+r.width<=width,what+' '+await control.textContent()+' '+JSON.stringify(r));}
    };
@@ -227,8 +233,9 @@ export async function verifyPhone(browser,url){
     await finger('touchStart',x,y);await zoom.waitFor();
     const box=await zoom.boundingBox();assert.ok(box.x+box.width>width-14&&box.x+box.width<=width&&box.y>=0&&box.y<=10&&box.x>width/2,'the upper right '+JSON.stringify(box));
     const from=await label();assert.deepEqual(await zoom.locator('.bar-name').allTextContents(),['1','2']);assert.equal(await zoom.locator('.name').count(),5);
-    let worst=0;for(let i=1;i<=20;i++){await finger('touchMove',x,y-i*4);await page.waitForTimeout(25);worst=Math.max(worst,Math.abs(await second()-(y-i*4)));}
-    assert.ok(worst<5,'under the finger all the way: '+worst);const to=await label();assert.notEqual(to,from);assert.match(to,/^\d+[\\/]\d+$/,'a step: '+to);assert.match(await zoom.locator('.cents').textContent(),/^\d+¢$/);
+    // An 80 px drag can span exactly one octave on a short screen, repeating the step label.
+    let worst=0,halfway;for(let i=1;i<=20;i++){await finger('touchMove',x,y-i*4);await page.waitForTimeout(25);if(i===10)halfway=await label();worst=Math.max(worst,Math.abs(await second()-(y-i*4)));}
+    assert.ok(worst<5,'under the finger all the way: '+worst);const to=await label();assert.ok(halfway!==from||to!==from,'the step changes during the drag');assert.match(to,/^\d+[\\/]\d+$/,'a step: '+to);assert.match(await zoom.locator('.cents').textContent(),/^\d+¢$/);
     assert.deepEqual(await zoom.boundingBox(),box,'it keeps still');
     const across=await page.evaluate(()=>{const all=[...document.querySelectorAll('.cycle-guide')].map(l=>l.getBoundingClientRect().x);return all[1]-all[0];});
     await finger('touchMove',x+across/2,y-80);await page.waitForTimeout(80);assert.deepEqual(await zoom.locator('.bar-name').allTextContents(),['2','3'],'the next bar');
@@ -262,10 +269,10 @@ export async function verifyPhone(browser,url){
    await q('erase').tap();await tool('note');assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    while(!await q('undo').isDisabled())await q('undo').tap();
    await q('fit').evaluate(b=>b.click()).catch(()=>{});
-   const plus=await q('quick-track').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'adding a track stays in its row');
+   const plus=await q('add-tuning').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'Add stays above the roll');
    assert.deepEqual(await canvas(),whole);
    await page.touchscreen.tap(...await middle(0));
-   // Five tabs. The commands of the open one lie over the tracks, all in reach, and the notes stay where they are.
+   // Seven tabs. The open one fills the space under them, all in reach, and the notes stay where they are.
    const inside=async(what,el)=>{const b=await el.boundingBox();assert.ok(b&&b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5&&b.height>=44,what+' '+JSON.stringify(b));};
    const commandsIn={'sound-menu':3,'file-menu':6,'selection-menu':6,'view-menu':8,'more-menu':5};
    for(const [id,least] of Object.entries(commandsIn)){
@@ -279,8 +286,14 @@ export async function verifyPhone(browser,url){
      assert.ok(b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5,id+' settings '+JSON.stringify(b));
      await set.locator('summary').tap();
     }
-    await tab.tap();assert.ok(await q('track-strip').isVisible()&&await q(id).isHidden());
    }
+   // Pressing the open tab closes the space, which goes to the notes.
+   {const tab=q('tracks-menu-tab');await tab.tap();assert.ok(await q('track-strip').isVisible());assert.deepEqual(await canvas(),whole);
+   await tab.tap();assert.ok(await q('track-strip').isHidden());const all=await canvas();assert.ok(all.y<whole.y-60&&Math.abs(all.y+all.height-whole.y-whole.height)<1.5,JSON.stringify(all));await tab.tap();assert.deepEqual(await canvas(),whole);}
+   // The project: its title and defaults, at the top right.
+   await inside('project',q('project-button'));await q('project-button').tap();await card.waitFor();await cardFits('project');
+   await card.getByLabel('Title of the project').fill('Nocturne');await card.getByLabel('Title of the project').press('Enter');assert.equal(await q('project-button').locator('strong').textContent(),'Nocturne');
+   await card.locator('.card-close').tap();await q('undo').tap();assert.equal(await q('project-button').locator('strong').textContent(),'Untitled');
    await fits('the menu');
    assert.equal(await page.locator('.app-name').textContent(),'XenStudio');assert.ok(await page.locator('.app-name').isVisible());
    await pressKey('done');
@@ -296,7 +309,7 @@ export async function verifyPhone(browser,url){
    await page.reload();await q('time-navigator').waitFor();
    // A wider window is the desktop again, with nothing left behind.
    await page.setViewportSize({width:1000,height:700});
-   assert.ok(await q('save').isVisible()&&await q('sheet-tabs').isHidden());
+   assert.ok(await q('menu-tabs').isVisible()&&await q('sheet-tabs').isHidden());
    assert.ok(await q('draw-tool').isVisible()&&await q('erase').isVisible()&&await keys.isHidden());
    assert.equal(await q('track-settings').getAttribute('popover'),'auto');
    // There a tuning has the same panel, beside the notes or over them.

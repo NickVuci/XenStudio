@@ -15,7 +15,7 @@ import {snapCollectionTime} from 'xencore/rhythm';
 import {createXenTransport,MAX_STANDALONE_METRONOME_SECONDS} from 'xencore/transport';
 import {
   formatTempoEditor,parseTempoEditor,createPitchDocument,encodePitchDocument,projectEventIds,createPitchWorkstationSession,
-  nativeEventId,readTracks,eventsOf,withTrackChange,trackRootHz,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,tonalStyleKey,tonalStyleKeys,
+  nativeEventId,readTracks,eventsOf,withSongChange,withTrackChange,trackRootHz,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,tonalStyleKey,tonalStyleKeys,
   createTransactionalRecovery,queuePitchRecovery,laneChoiceChange,withGuideChange
 } from 'xencore/project';
 import {createXenAudioEngine,MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
@@ -197,7 +197,7 @@ function restoreGuideDisplay(){
 }
 function afterReplacement({queue=true}={}){
  looping=false;$('loop').setAttribute('aria-pressed','false');$('track-settings').hidePopover();
- sharedPitch=null;mic?.reset();
+ sharedPitch=viewOf=null;trackView.clear();mic?.reset();
  tonalEditor?.cancel();tuningSettings?.cancel();identityEditor?.cancel();transformEditor?.cancel();
  roll.cancel();stopPlayback(true);soundControls?.stopPreview();audio.stopAll();lesson?.silence();
  rhythmReferences?.invalidate();tempoEditorKey=null;rhythmRail?.reset();rhythmTempo?.reset();guidesPanel?.reset();tracksPanel?.reset();
@@ -731,7 +731,7 @@ function exportWorkingCopy(){
  roll.cancel();let token;
  try{
   token=host.beginSave();
-  downloadText(token.text,'xen-workstation.json');
+  const {title}=host.snapshot().value.song??{};downloadText(token.text,(title?.replace(/[\\/:*?"<>|]+/g,' ').trim()||'xen-workstation')+'.json');
   if(!host.completeSave(token,{success:true}))throw Error('Export requested, but working document changed; baseline unchanged.');
   updateDocumentUI();queueRecovery();void flushRecovery();status(mic?.hasTakes()?'Project saved without audio takes. Save WAV from the microphone menu.':'Project export requested.');
  }catch(error){if(token)host.completeSave(token,{success:false});status('Export failed: '+error.message,true);}
@@ -859,17 +859,30 @@ guidesPanel=createGuidesPanel({host,
  turnRhythmOn:()=>{if(!$('rhythm-show').checked)$('rhythm-show').click();},
  openLanes:()=>{rhythmRail.open('references');$('rhythm-section-references').focus({preventScroll:false});},
  onError:message=>status(message,true)});
-let sharedPitch=null;
-tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,recording:id=>mic?.recordingOn(id),
+let sharedPitch=null,viewOf=null;
+// What is shown and locked on a track, for as long as it keeps its tuning. It lasts until another project opens.
+const trackView=new Map();
+tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,recording:id=>mic?.recordingOn(id),onOpen:()=>systems.openTrack(),
  onEdit:label=>{applyHistory();render();editNotice(label+'.');},
  onActive:track=>{
   // A track's tuning is what is drawn and snapped to while it is active.
   const pairs=track.tuning?tuningPairs(host.snapshot().value.project.context,track.tuning):null;
   const {settings:s,value:d}=host.snapshot();
   let patch={trackRootHz:track.rootHz??null};
+  const arrived=viewOf&&viewOf.id!==track.id;
+  if(arrived&&viewOf.tuning)trackView.set(viewOf.id,{tuning:viewOf.tuning,context:d.project.context,pitchVisible:s.pitchVisible,pitchTargets:s.pitchTargets,snapSource:s.snapSource});
+  const kept=arrived?trackView.get(track.id):null;
+  viewOf={id:track.id,tuning:track.tuning};
   if(pairs){
    sharedPitch??={pitchVisible:s.pitchVisible,pitchTargets:s.pitchTargets,snapSource:s.snapSource};
    Object.assign(patch,{pitchVisible:pairs,pitchTargets:pairs,snapSource:'tonal'});
+   if(kept?.tuning===track.tuning){
+    // A tuning edited in the meantime comes back with all of its notes.
+    const context=d.project.context,now=list=>kept.context===context?list:context.collection.references.filter(r=>list.some(p=>p.referenceId===r.id))
+     .flatMap(r=>r.members.map(m=>({referenceId:r.id,memberId:m.id})));
+    const targets=now(kept.pitchTargets);
+    Object.assign(patch,{pitchVisible:now(kept.pitchVisible),pitchTargets:targets,snapSource:targets.length?kept.snapSource:'off'});
+   }
   }else if(sharedPitch){
    const refs=d.project.context?.collection.references??[];
    const valid=p=>refs.some(r=>r.id===p.referenceId&&r.members.some(m=>m.id===p.memberId));
@@ -882,8 +895,28 @@ tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,reco
   syncLaneSelections();render();status('Editing on '+track.name+'.');
  },
  onError:message=>status(message,true)});
+/** A setting of the song, as one edit. Going without a tuning or rhythm takes its lines and its lock away as well. */
+function editSong(field,value,label){
+ if(field==='tuning'&&value===null){
+  const none={pitchVisible:[],pitchTargets:[],snapSource:'off'};
+  if(sharedPitch)sharedPitch=none;else configureTonal(none);
+ }
+ if(host.editSong(song=>withSongChange(song,field,value),label)){applyHistory();render();editNotice(label+'.');}
+ if(field==='rhythm'){for(const id of value===null?['rhythm-show','rhythm-snap']:['rhythm-show'])if($(id).checked===(value===null)&&!$(id).disabled)$(id).click();}
+ if(value===null)refreshSystems?.();
+}
+// A tuning or rhythm that was asked for from a card is taken up as it is added, in the same undo step: by the song, or by a track.
+let adopting=null;
+function takeUp(before,next){
+ const {kind,to}=adopting,ids=d=>kind==='pitch'?tonalStyleKeys(d.project.context):(d.rhythm?.grids??[]).map(g=>g.id),had=new Set(ids(before)),id=ids(next).find(id=>!had.has(id));
+ if(!id)return null;
+ if(kind==='beat')adopting=null;   // a tuning can still be swapped for another while its panel is open
+ const field=kind==='pitch'?'tuning':'rhythm';
+ return createPitchDocument(to?{...next,tracks:withTrackChange(next.tracks,{kind:'set',id:to,field,value:id})}:{...next,song:withSongChange(next.song,field,id)});
+}
 // Notes drawn while a track is active join it and play its instrument, in the same undo step.
 host.onNewEvents((before,next)=>{
+ if(adopting){const taken=takeUp(before,next);if(taken)return taken;}
  const track=tracksPanel?.active();if(!track)return null;
  const old=new Set(projectEventIds(before.project)),added=projectEventIds(next.project).filter(id=>!old.has(id));
  if(!added.length)return null;
@@ -1151,7 +1184,7 @@ import {installPeriodLines} from './period-lines.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
-const systems=installSystems({host,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+const systems=installSystems({host,tracks:()=>tracksPanel,editSong,followed:()=>tracksPanel?.active().tuning&&sharedPitch||host.snapshot().settings,adopt:what=>{adopting=what;},progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
 installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;

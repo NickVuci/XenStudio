@@ -15,7 +15,7 @@ const listen=()=>{
 };
 
 export async function verifyHexBoard(browser,url){
- const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true}),errors=[];page.setDefaultTimeout(10000);
+ const page=await browser.newPage({viewport:{width:1440,height:960},acceptDownloads:true}),errors=[];page.setDefaultTimeout(10000);
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());await page.addInitScript(plugIn);await page.addInitScript(listen);
  const q=id=>page.locator('#'+id),board=q('hex-board'),pick=page.locator('.hex-pick'),pause=(ms=250)=>page.waitForTimeout(ms),place=()=>page.locator('.canvas-layout').getAttribute('data-hex');
  const button=name=>board.getByRole('button',{name}),sum=()=>page.locator('.hex-sum span').allTextContents().then(t=>t.filter(Boolean).join(' · ')),marks=kind=>page.locator('.hex-marks .main.'+kind).allTextContents().then(t=>t.sort((a,b)=>a-b).join(' '));
