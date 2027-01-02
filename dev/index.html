@@ -896,8 +896,22 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 .track-channel svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .track-level{text-align:center;font:500 11px/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .track-mute[aria-pressed=true] .track-on,.track-mute[aria-pressed=false] .track-off{display:none}
+.track-channel .track-sound{grid-column:1/-1;grid-row:3;min-width:0;height:31px;margin:1px 5px 5px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px system-ui;color:var(--c);background:var(--panel);border:1px solid var(--border);border-radius:5px}
+#quick-sound{position:fixed;inset:auto;margin:0;width:min(350px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 34px #101d3c30}
+#quick-sound header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#quick-sound strong,#quick-sound small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#quick-sound header button{min-width:42px;font-size:20px}
+#quick-sound .quick-tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
+#quick-sound button,#quick-sound select{min-height:44px}
+#quick-sound select{width:100%;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:0 7px}
+#quick-sound .quick-tiles button{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
 .track-channel input[type=range]{min-width:0;width:100%;height:100%;margin:0;padding:0;accent-color:var(--c);touch-action:none;cursor:pointer;outline-offset:-2px}
-@media(min-width:601px) and (max-height:480px){.track-channel{--hit:30px;grid-template-rows:26px var(--hit)}}
+@media(min-width:601px) and (max-height:480px){
+ .track-channel{--hit:30px;min-width:196px;grid-template-columns:var(--hit) minmax(0,1fr) 82px 36px;grid-template-rows:28px var(--hit)}
+ .track-channel .track-sound{grid-area:1/3/2/4;height:24px;margin:3px 0 1px;padding:0 2px}
+ .track-channel .track-configure{grid-area:1/4/2/5}
+ .track-channel input[type=range]{grid-column:2/4}
+}
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
 #clipboard-tools{flex:none;margin-inline-start:auto;gap:3px}
@@ -1085,7 +1099,7 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 :root{--font:"Montserrat","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 main *,[popover],[popover] *,dialog,dialog *{border-radius:2px!important}
 main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]),#draw-choices .phone-only:not([hidden]){display:flex}
-main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:87px;--command-height:calc(var(--mixer-height) - 1px);
+main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:119px;--command-height:calc(var(--mixer-height) - 1px);
  --quiet:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px,100dvh - 328px - var(--mixer-height))}
 main:not(.canvas-focus)[data-sheet=sound]{--sheet:min(58dvh,520px,100dvh - 328px - var(--mixer-height))}
@@ -1097,14 +1111,18 @@ main .command-line .nv-home .mark{width:40px}
 main .command-line #focus-canvas{width:44px;min-height:44px;padding:0;border:0;background:none;align-items:center;justify-content:center}
 main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:var(--mixer-height);padding:0 2px 0 4px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
 main:not(.canvas-focus) .mixer-row #track-strip{flex:1;max-width:none;gap:4px;scrollbar-width:none}
-main .track-channel{--hit:44px;flex:1 0 150px;min-width:0;max-width:225px;grid-template-rows:38px var(--hit)}
+main .track-channel{--hit:44px;flex:1 0 150px;min-width:0;max-width:225px;grid-template-rows:36px var(--hit)}
 main .track-channel .track-title{font-size:12px}
 
 @media(max-height:700px){
- main:not(.canvas-focus){--mixer-height:76px}
+ main:not(.canvas-focus){--mixer-height:113px}
  main .track-channel{grid-template-rows:30px var(--hit)}
 }
 
+main #sound-menu .volume-label{flex-direction:column;justify-content:center;gap:1px;flex:1 0 82px;padding:0 3px}
+main #sound-menu .volume-label input{width:100%;max-width:130px;flex:none}
+main #sound-menu .volume-label output{text-align:center}
+main #sound-menu .mc{padding-inline:2px}
 /* The piano roll */
 main:not(.canvas-focus) .workspace{flex:1;min-height:0;display:block}
 main:not(.canvas-focus) .editor{height:100%;border:0}
@@ -2135,7 +2153,8 @@ main[data-practice] #systems{display:none}
           </div>
         </div>
       </details>
-          <label class="volume-label">Volume <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
+          <button type="button" class="mc" id="project-sound" aria-label="Project default instrument" aria-haspopup="dialog"><span aria-hidden="true">♫</span><span class="wide">Project default</span><span class="short">Default</span></button>
+          <label class="volume-label">Master <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
           <label class="mc check"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="wide">Hear notes while drawing</span><span class="short">Hear notes</span><input id="audition" type="checkbox" checked aria-label="Hear notes while drawing"></label>
         </div>
         <div id="file-menu" class="menu-pane" role="tabpanel" aria-label="File" hidden>
@@ -25006,11 +25025,21 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
             refresh();
           };
           refresh();
-          group.append(title, configure, mute, volume, value2);
+          const shortcut = el("button", null, { type: "button", class: "track-sound", "aria-haspopup": "dialog", "data-track": t.id });
+          group.append(title, configure, mute, volume, value2, shortcut);
           return group;
         }));
         shown = null;
       }
+      const sound = doc().sound;
+      list3.forEach((t, i) => {
+        const b = strip.children[i].querySelector(".track-sound"), name = sound?.instruments[t.instrument]?.name ?? "Default";
+        const label2 = "Instrument for " + t.name + ": " + name;
+        if (b.title === label2) return;
+        b.title = label2;
+        b.setAttribute("aria-label", label2);
+        b.textContent = "\u266B " + name + " \u25BE";
+      });
       if (shown === activeId) return;
       shown = activeId;
       list3.forEach((t, i) => {
@@ -31946,7 +31975,15 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     function stopPreview() {
       panel.stopPreview();
     }
-    return { sync, updateCost, startDraw, warm, stopPreview, previewTrack: panel.previewTrack, sounds: panel.sounds };
+    function setProjectSound({ id: id5 = null, preset: preset2 }) {
+      if (preset2) id5 = uniqueId(current());
+      if (!id5 && !current()) return;
+      commit((sound) => {
+        if (preset2) sound = addInstrument(sound, instantiate(preset2, { instanceId: id5, name: preset2.name }));
+        return setDefaultInstrument(sound, id5);
+      }, "Set project default instrument");
+    }
+    return { sync, updateCost, startDraw, warm, stopPreview, setProjectSound, previewTrack: panel.previewTrack, sounds: panel.sounds };
   }
 
   // src/identity-target.mjs
@@ -35897,7 +35934,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "7e3b4069f2fd4acb7226aa1e13a272cc5b09924a" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "202cd6b185230795a639a7835faa9c6e51686aeb" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39900,6 +39937,79 @@ ${d.actual}`)
       for (const b of wall2.querySelectorAll(".kinds button")) b.setAttribute("aria-selected", String(query === null && b.dataset.kind === kind2));
       for (const b of wall2.querySelectorAll(".sounds button")) b.setAttribute("aria-pressed", String(b.isOn()));
     }
+    const quick = el13("section", null, null, { id: "quick-sound", popover: "auto", role: "dialog", "aria-labelledby": "quick-sound-name" });
+    document.body.append(quick);
+    function showQuick(button2) {
+      close2();
+      card.close();
+      const id5 = button2.dataset.track, track = () => readTracks(doc().tracks).find((t) => t.id === id5);
+      const title = id5 ? track()?.name : "Project default";
+      if (!title) return;
+      const name = el13("strong", null, id5 ? "Sound \xB7 " + title : title, { id: "quick-sound-name" });
+      const done = el13("button", null, "\xD7", { type: "button", "aria-label": "Close sounds" });
+      const head = el13("header"), tiles = el13("div", "quick-tiles"), list3 = catalogue2();
+      const select3 = el13("select", null, null, { "aria-label": "All instruments for " + title });
+      const current = id5 ? track().instrument : doc().sound?.defaultInstrument;
+      const choices2 = [
+        { name: id5 ? "Project default" : "Built-in oscillator", id: null },
+        ...Object.values(project4()).map((i) => ({ name: i.name ?? i.instanceId, id: i.instanceId, family: "This song" })),
+        ...list3.map((e) => ({ name: e.preset.name, preset: e.preset, family: e.family }))
+      ];
+      function pick(choice) {
+        const t = track();
+        if (id5 && !t) {
+          quick.hidePopover();
+          return;
+        }
+        const existing = choice.preset && Object.values(project4()).find((i) => untouched(i, choice.preset));
+        const value2 = existing ? { id: existing.instanceId } : choice;
+        quick.hidePopover();
+        try {
+          if (id5) tracks.giveInstrument(t, value2);
+          else sound.setProjectSound(value2);
+        } catch (error) {
+          onError(error.message);
+        }
+      }
+      head.append(name, done);
+      done.onclick = () => quick.hidePopover();
+      for (const choice of [choices2[0], ...["Marimba", "Celesta", "Clarinet"].map((n2) => choices2.find((c) => c.preset && c.name === n2)).filter(Boolean)]) {
+        const b = el13("button", null, choice.name, { type: "button" });
+        b.onclick = () => pick(choice);
+        tiles.append(b);
+      }
+      select3.append(new Option("All instruments\u2026", ""));
+      const groups3 = /* @__PURE__ */ new Map();
+      choices2.forEach((c, i) => {
+        if (!c.family) {
+          select3.append(new Option(c.name, String(i)));
+          return;
+        }
+        if (!groups3.has(c.family)) {
+          const g = el13("optgroup", null, null, { label: c.family });
+          groups3.set(c.family, g);
+          select3.append(g);
+        }
+        groups3.get(c.family).append(new Option(c.name, String(i)));
+      });
+      select3.onchange = () => {
+        if (select3.value !== "") pick(choices2[Number(select3.value)]);
+      };
+      quick.replaceChildren(head, el13("small", null, "Current: " + (project4()[current]?.name ?? choices2[0].name)), tiles, select3);
+      quick.showPopover({ source: button2 });
+      const r2 = button2.getBoundingClientRect();
+      quick.style.left = Math.max(4, Math.min(r2.left, innerWidth - quick.offsetWidth - 4)) + "px";
+      quick.style.top = Math.max(4, Math.min(r2.bottom + 3, innerHeight - quick.offsetHeight - 4)) + "px";
+      tiles.firstElementChild.focus({ preventScroll: true });
+    }
+    $20("track-strip").addEventListener("click", (e) => {
+      const b = e.target.closest(".track-sound");
+      if (b) showQuick(b);
+    });
+    $20("project-sound").onclick = (e) => showQuick(e.currentTarget);
+    window.addEventListener("resize", () => {
+      if (quick.matches(":popover-open")) quick.hidePopover();
+    });
     card.onSounds(open);
     $20("track-strip").addEventListener("click", (e) => {
       const title = wall2 && e.target.closest(".track-title");
@@ -44752,7 +44862,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("7e3b4069f2fd4acb7226aa1e13a272cc5b09924a", () => {
+    watchDeployment("202cd6b185230795a639a7835faa9c6e51686aeb", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
