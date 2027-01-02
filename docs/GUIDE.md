@@ -12,7 +12,7 @@ If your browser or phone interrupts audio, return to XenStudio. Tap **Turn on so
 
 The top bar has seven tabs, and one space under them that the open one fills: the **Tracks**, the tunings and rhythms (**Tuning & rhythm**), or the commands of **Sound**, **File**, **Edit**, **View** or **More**. Press the open tab again to close the space and give it to the notes. Commands with settings open them underneath. *Save* and *File* have a dot when there are changes that aren't in a file yet.
 
-Over the tabs is the project: its title, and the instrument, tuning and rhythm that tracks go by. Click it to change [any of them](#project). Beside it are the metronome and the microphone, with **Practice** and **HexBoard** on a wider page and the tempo on a phone.
+Over the tabs is the project: its title, then the instrument, tuning and rhythm that tracks go by. Click it to change [any of them](#project). The metronome and the microphone are at the upper right, before the focus button, with **Practice** and **HexBoard** on a wider page and the tempo on a phone.
 
 ## On a phone
 
@@ -192,7 +192,7 @@ Nothing in the piece changes, and **Done** goes back to it.
 ## Recording
 
 1. Add a tuning with **Add** beside the tunings, or record free pitch without one.
-2. Choose a track and put the playhead where the take begins. Open the microphone, over the tabs. **Turn mic on** shows your pitch without recording. **Record** starts a take.
+2. Choose a track and put the playhead where the take begins. Open the microphone, at the upper right. **Turn mic on** shows your pitch without recording. **Record** starts a take.
 3. Sing or play one line, with headphones on. The dot is your pitch, the ring is the target, and the reading says how many cents you are above or below. Quiet or unpitched moments leave gaps.
 4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. The faint line is what you sang and the strong one is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.
 5. **Original WAV** and **Tuned WAV** save the take. **Load audio** brings one back at the playhead, or at its own start time if XenStudio named the file.
@@ -207,7 +207,7 @@ It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy atta
 - **Recovery** keeps a working copy in this browser as you go. After a restart, **More → Recovery** offers the last copy or the one before. It isn't a backup: a browser can clear it. Save a file.
 - **File → Download WAV** renders the mix in stereo, up to five minutes and 4,096 notes.
 - **File → Download MIDI** writes a file for a DAW, and says what MIDI couldn't carry. **MIDI options** chooses MPE, one track per voice, or plain notes with tuning files. Set the synth's pitch-bend range to the one you exported with. [How each works](https://github.com/NickVuci/XenCore/blob/master/docs/MIDI_EXPORT.md).
-- The loop button is between **Redo** and **Stop**. The metronome and microphone are over the tabs, and in focus view in the bar at the bottom.
+- The loop button is between **Redo** and **Stop**. The metronome and microphone are at the upper right, and in focus view in the bar at the bottom.
 - **L** or the loop button repeats the project from the start. A WAV has it once.
 
 ## Generalized Tonnetz

@@ -983,23 +983,24 @@ body:has(#phone-card:is([data-card=track],[data-card=project])) #status:not([dat
 @media(min-width:601px) and (max-height:600px){.canvas-layout{min-height:150px}.mixer-row{--space:64px}#quick-track{height:58px}#guides-menu .guide-card button,#guides-menu .add{min-height:28px!important}}
 @media(min-width:601px) and (max-height:480px){#simple-rhythm:not([hidden]){gap:5px 10px;padding:4px 10px}#simple-rhythm label{gap:2px}#simple-rhythm .lane-title button{min-height:28px}#simple-rhythm .lane-actions button{min-height:30px}}
 /* Three lines at the top: the name, what playback does and the title; the tabs; and the space of the open one. */
-.command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;row-gap:2px}
-.command-line .nv-home{grid-area:1/1}.command-line .app-name{grid-area:1/2}.command-line #focus-canvas{grid-area:1/4}
+.command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;row-gap:2px}
+.command-line .nv-home{grid-area:1/1}.command-line .app-name{grid-area:1/2}.command-line #project-button{grid-area:1/3}.command-line #focus-canvas{grid-area:1/5}
 #menu-tabs{grid-area:2/1/3/-1}
 #menu-tabs button{min-height:32px}
-#play-bar{grid-area:1/3;display:flex;align-items:center;gap:6px;min-width:0;padding-left:4px}
+#play-bar{grid-area:1/4;display:flex;align-items:center;gap:6px;min-width:0;padding-left:4px}
 #play-bar>:is(#practice-toggle,#hex-toggle,#book-toggle){margin:0}
 #play-bar>#play-options{margin:0 0 0 2px}
 #play-bar #mic:not(.listening,.recording){background:none;color:var(--text)}
 .roll-controls #loop[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
 @media(min-width:601px) and (max-height:480px){.command-line{row-gap:0;padding-block:1px}.command-line .nv-home,.command-line>button,#play-bar>button,#play-bar #play-options button{min-height:30px}#menu-tabs button{min-height:28px}}
-/* The project: its title, and under or beside it the instrument, tuning and rhythm that tracks go by. */
-#project-button{position:relative;flex:0 1 auto;display:grid;grid-template-columns:repeat(3,minmax(0,auto));justify-content:start;align-content:center;gap:1px 9px;min-width:0;min-height:36px;margin-right:4px;padding:0 24px 0 9px;border:0;border-radius:6px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));color:var(--text);text-align:left;font:500 11.5px/1.25 "Montserrat",Arial,sans-serif}
-#project-button>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#project-button strong{grid-column:1/-1;font-size:13px;font-weight:600}
-#project-button span{color:var(--muted)}
-#project-button::after{content:"";position:absolute;right:10px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--accent);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+/* The project, along the whole of its line: its title, then the instrument, tuning and rhythm that tracks go by. */
+#project-button{display:flex;align-items:center;min-width:0;min-height:36px;margin:0 6px 0 4px;padding:0 12px;border:0;border-radius:6px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));color:var(--text);text-align:left;font:500 12.5px/1.25 "Montserrat",Arial,sans-serif}
+#project-button>*{flex:0 .2 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+/* Where there is little room, the title and the instrument give way before the tuning and the rhythm do. */
+#project-button strong{flex-shrink:9;min-width:62px;font-size:13px;font-weight:600}
+#project-button span{margin-left:12px;padding-left:12px;border-left:1px solid color-mix(in srgb,var(--accent) 28%,var(--panel));color:var(--muted)}
+#project-button strong+span{flex-shrink:12}
 #project-button:is(:hover,[data-card]){background:color-mix(in srgb,var(--accent) 15%,var(--panel))}
-@media(min-width:1001px){#project-button{display:flex;align-items:center;gap:14px;max-width:560px;padding-right:28px;font-size:12.5px}#project-button>*{flex:0 1 auto}#project-button strong{flex-shrink:.5}}
 @media(min-width:601px) and (max-width:900px){#play-bar>:is(#practice-toggle,#hex-toggle,#book-toggle) span{display:none}}
-@media(min-width:601px) and (max-height:480px){#project-button{min-height:30px;line-height:1.1}}
+@media(min-width:601px) and (max-height:480px){#project-button{min-height:30px}}
+@media(min-width:601px) and (max-width:820px){.command-line #focus-canvas{width:38px;padding:0;font-size:0}.command-line #focus-canvas::after{content:'⛶';font-size:19px}}

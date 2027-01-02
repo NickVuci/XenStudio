@@ -128,7 +128,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   now={pitch:tones,beat:beats};tracks()?.describe((kind,id)=>{const e=now[kind].find(e=>e.id===(id??songs(kind)));return e?shortName(e.label):null;});
   // The project on its button: the title, and what every track without its own goes by.
   const named=kind=>{const e=now[kind].find(e=>e.id===songs(kind));return e&&shortName(e.label);},button=$('project-button');
-  const says=[d.song?.title??'Untitled',d.sound?.instruments[d.sound.defaultInstrument]?.name??'Default',named('pitch')??'No tuning',named('beat')??'No rhythm'];
+  const says=[d.song?.title??'Untitled',d.sound?.instruments[d.sound.defaultInstrument]?.name??'Default sound',named('pitch')??'No tuning',named('beat')??'No rhythm'];
   says.forEach((text,i)=>{if(button.children[i].textContent!==text)button.children[i].textContent=text;});
   button.title='Title and defaults of the project';button.setAttribute('aria-label','Project: '+says.join(', '));
   card.sync();

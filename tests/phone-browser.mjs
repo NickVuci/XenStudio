@@ -26,7 +26,10 @@ export async function verifyPhone(browser,url){
    // The bar that was chosen for a phone, from the left. Play and Draw are the big ones, and Draw is under the right thumb.
    const across=await page.locator('.roll-controls button:visible').evaluateAll(all=>all.map(b=>[b.id,b.getBoundingClientRect()]).sort((a,b)=>a[1].x-b[1].x).map(([id,r])=>[id,r.width]));
    assert.deepEqual(across.map(([id])=>id),['undo','redo','loop','stop','play','erase','draw-tool']);
-   {const [name,row,tabs]=[await page.locator('.nv-home').boundingBox(),await q('play-bar').boundingBox(),await q('menu-tabs').boundingBox()];assert.ok(name.y+name.height<=row.y+1&&row.y+row.height<=tabs.y+1,'the name, then playback, then the tabs');}
+   {const [name,tools,focus,row,tabs]=[await page.locator('.nv-home').boundingBox(),await q('play-bar').boundingBox(),await q('focus-canvas').boundingBox(),await q('project-button').boundingBox(),await q('menu-tabs').boundingBox()];
+   assert.ok(tools.x>=name.x+name.width-1&&tools.x+tools.width<=focus.x+1&&tools.y+tools.height<=row.y+3,'playback is on the line of the name, before focus '+JSON.stringify([name,tools,focus,row]));
+   assert.ok(row.x===0&&row.width===width&&row.y+row.height<=tabs.y+1,'the project has a line to itself over the tabs');
+   const parts=await q('project-button').locator(':scope > *').evaluateAll(a=>a.map(x=>x.getBoundingClientRect()).map(r=>[r.left,r.top+r.height/2]));assert.ok(parts.every(([x,y],i)=>!i||x>parts[i-1][0]&&Math.abs(y-parts[0][1])<1.5),'one after the other');}
    for(const big of ['play','draw-tool'])assert.ok(across.every(([id,w])=>['play','draw-tool'].includes(id)||w*1.4<Object.fromEntries(across)[big]),big+' is big '+JSON.stringify(across));
    assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
