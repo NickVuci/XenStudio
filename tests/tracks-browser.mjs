@@ -22,7 +22,7 @@ export async function verifyTracks(browser,url){
   await q('canvas').focus();await page.keyboard.press('t');
   await pickTuning(page,'Equal','12 equal');await pickTuning(page,'Equal','22 equal',{add:true,done:true});
   // Track 2 uses 22-EDO.
-  await q('quick-track').click();await menu(true);
+  await q('studio-add').click();await q('quick-track').click();await menu(true);
   assert.equal(await q('tracks-active').textContent(),'Track 2');
   const row=page.locator('.track-row[data-track-id=t2]');
   await row.getByLabel('Tuning of Track 2').selectOption('equal-1');
@@ -113,7 +113,7 @@ export async function verifyTracks(browser,url){
   await q('duplicate-notes').click();
   assert.equal((await save()).music.events.length,2);
   await q('undo').click();
-  await q('quick-track').click();
+  await q('studio-add').click();await q('quick-track').click();
   await q('paste-notes').click();
   const pasted=await save();
   assert.equal(pasted.music.events.length,2);

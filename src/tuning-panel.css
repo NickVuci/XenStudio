@@ -81,7 +81,6 @@ main #tuning-panel :is(.root,.node.on.root){fill:var(--gold)}
 @media(max-width:350px){main #tuning-panel{grid-template-columns:80px minmax(0,1fr)}main #tuning-panel .rail button{padding-left:9px;font-size:12.5px}main #tuning-panel .side{gap:6px;padding:7px}main #tuning-panel .grid button{font-size:12.5px}main #tuning-panel .period{grid-template-columns:44px repeat(3,minmax(0,1fr)) 1.2fr}main #tuning-panel .period span{font-size:12px}}
 @media(min-width:601px){
 main #tuning-panel{left:6px;right:auto;width:min(440px,calc(100vw - 12px));border-width:1px;border-radius:6px}
-#pitch-stack #add-tuning[data-card]{background:var(--accent);color:var(--on-blue)}
 }
 main #tuning-panel[data-docked]{position:relative;grid-area:2/2/4/3;z-index:auto;left:auto;width:clamp(360px,31vw,420px);height:0;min-height:100%;border-width:0 1px 0 0;border-radius:0;box-shadow:none}
 main #tuning-panel[data-docked] .dial{flex-grow:0;flex-basis:min(300px,42vh)}

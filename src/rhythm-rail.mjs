@@ -10,7 +10,7 @@ const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!==und
 const SECTIONS=['references','tempo','editing','metronome'];
 
 export function createRhythmRail(host,{onCommit,onFunctions=()=>{},onLayout=()=>{},onError=()=>{},onEditMain=()=>{},onToggle=()=>{},onSection=()=>{}}){
- const rail=$('rhythm-panel'),body=$('rhythm-rail-body'),addButton=$('add-rhythm'),handle=$('rhythm-rail-resize'),layout=rail.closest('.canvas-layout');
+ const rail=$('rhythm-panel'),body=$('rhythm-rail-body'),addButton=$('studio-add'),handle=$('rhythm-rail-resize'),layout=rail.closest('.canvas-layout');
  const bpm=$('rhythm-bpm'),metre=$('rhythm-metre'),sub=$('rhythm-subdivision');
  let view={...DEFAULT_VIEW},section='references',height=RAIL_HEIGHT.initial,pending=null,lastDoc=null;
 

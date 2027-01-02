@@ -2,7 +2,7 @@
 
 Open it at <https://nickvuci.github.io/XenStudio/>. Nothing has to be installed. To have it as one file that also opens without a connection, run `npm run build` in a copy of this repository and open `dist/xenstudio/index.html`.
 
-The piano roll starts empty: pitch goes up, time goes right, and a note can have any pitch and any start. Tunings are listed down the left side and rhythms along the bottom. Each has a **+** to add one, an eye that shows its lines and a padlock that makes notes snap to them. The two are independent: a hidden tuning still snaps while it is locked.
+The piano roll starts empty: pitch goes up, time goes right, and a note can have any pitch and any start. Use **+ Add** above the notes to add a **Track**, **Tuning** or **Rhythm**. Tunings appear above the notes and rhythms below. Each has an eye that shows its lines and a padlock that makes notes snap to them. The two are independent: a hidden tuning still snaps while it is locked.
 
 Press **Play** and leave the tab open. Playback and loops can continue when you switch tabs, change apps or lock your phone. Where supported, use **Pause** and **Play** on the lock screen. Switching away still stops microphone recording and releases the microphone.
 
@@ -17,11 +17,11 @@ The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**.
 Everything below works the same on a narrow screen. Only the places differ.
 
 - The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
-- Tap a tuning, or the **+** beside it, and its [panel](#tuning) lies over the notes. Tap anywhere else to close it.
+- Tap a tuning, or **Add → Tuning**, and its [panel](#tuning) lies over the notes. Tap anywhere else to close it.
 - Tap the tempo or the track you are on, and a card opens beside it with what is changed most. Each choice works at once. Hold − or + to run on. Tap anywhere else to close the card.
 - **Sound** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
 - The last lines of a card open everything there is: **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each. Its **Tuning** tab opens the tuning's panel.
-- Tap a rhythm, or the **+** beside it, to work with all of them together. **Rows** lays them out over the same stretch of time, and **Wheel** gives each a ring that is its bar; it remembers which you like. **+ Add** fits any number evenly into the first rhythm's bar, such as 3 against 4. **Hear** plays them round and round, each at its own pitch, while you change them.
+- Tap a rhythm, or **Add → Rhythm**, to work with all of them together. **Rows** lays them out over the same stretch of time, and **Wheel** gives each a ring that is its bar; it remembers which you like. **+ Add** fits any number evenly into the first rhythm's bar, such as 3 against 4. **Hear** plays them round and round, each at its own pitch, while you change them.
 - In either one, tap a step to accent it, silence it or play it again. **Hits** spreads that many evenly over the steps: 3 over 8 is 3+3+2. **Same bar** keeps a rhythm to the first one's bar, whatever its length, and **Own bar** lets it drift, like 5/4 beside 4/4. The arrows, or a finger around its ring, start it earlier or later. **More settings** has the subdivision and the way to the whole Rhythm panel.
 - **Note** does it all by hand. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Rest your finger on a note for a moment and it goes right along with the finger, or a new one does beside the notes. The upper right corner then shows what is under your finger larger: the steps with their names and cents, and the bar with its beats. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.
 - With notes selected, the keys above the bottom bar make them **Shorter** or **Longer**, **Copy** them to right after themselves, or **Delete** them. **Select more** lets you tap others too. **Move** opens keys for a step or an octave up or down and a grid line earlier or later. Hold a key to repeat.
@@ -44,7 +44,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 ## Tracks
 
-Tap a track to work on it, tap it again for its settings, and tap **+** for a new one with the same settings. The panel shows one track at a time; tap another to turn to that one. Drag up or down on a track for its level: its colour stands as high as the level is. The speaker mutes it. Level and mute last until you open another project, and they apply to WAV files too.
+Tap a track to work on it, tap it again for its settings, and choose **Add → Track** for a new one with the same settings. The panel shows one track at a time; tap another to turn to that one. Drag up or down on a track for its level: its colour stands as high as the level is. The speaker mutes it. Level and mute last until you open another project, and they apply to WAV files too.
 
 With more than one track, each has its own colour, on its block and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 
@@ -52,7 +52,7 @@ A track has its own tuning, root, rhythm and instrument. While you work on it, t
 
 ## Tuning
 
-The tunings are in a row above the notes. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. **+** adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
+The tunings are in a row above the notes. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. **Add → Tuning** adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
 
 The kinds are on the left, and the notes of one are drawn beside them:
 
@@ -107,7 +107,7 @@ A degree can have a name, from a link or from the member list in **Tonal referen
 
 ## Rhythm
 
-Open the Rhythm panel with a rhythm's name, or press **R**. ♩ is always one beat.
+Choose **Add → Rhythm** to set up a rhythm. Open the Rhythm panel with a rhythm's name, or press **R**. ♩ is always one beat.
 
 - **The top row** has the tempo, the metre and subdivision of the lane called `main`, and switches for all lanes: **Guides**, **Snap time** and **Metronome**. **Grid lines** adds plain lines for seconds and Hz.
 - **Lanes.** Each rhythm is a lane with a time signature (or a number of pulses in a span), a subdivision, and **Show**, **Snap** and **Click**. In its strip, tap a beat to accent or silence it, and drag to shift the lane. **+ Pulses** adds a cross-rhythm such as 3:2. The arrow opens the same choices for bars, beats and subdivisions separately, and the swatch the lane's name and style. Below the lanes it says how often they all line up.
@@ -179,7 +179,7 @@ Nothing in the piece changes, and **Done** goes back to it.
 
 ## Recording
 
-1. Add a tuning with the **+** above the notes, or record free pitch without one.
+1. Add a tuning with **Add → Tuning**, or record free pitch without one.
 2. Choose a track and put the playhead where the take begins. Open the microphone, next to the loop button in the rhythm lane. **Turn mic on** shows your pitch without recording. **Record** starts a take.
 3. Sing or play one line, with headphones on. The dot is your pitch, the ring is the target, and the reading says how many cents you are above or below. Quiet or unpitched moments leave gaps.
 4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. The faint line is what you sang and the strong one is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.

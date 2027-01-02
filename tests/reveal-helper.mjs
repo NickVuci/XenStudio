@@ -3,13 +3,13 @@ const press=(page,name)=>panelOf(page).getByRole('button',{name,exact:true}).cli
 /** The tuning panel: that of the first tuning, or the one that adds a tuning when there is none. */
 export async function openTuning(page){
  if(await panelOf(page).count())return;
- const first=page.locator('#pitch-list .system-tag').first();await (await first.count()?first:page.locator('#add-tuning')).click();
+ const first=page.locator('#pitch-list .system-tag').first();if(await first.count())await first.click();else{await page.locator('#studio-add').click();await page.locator('#add-tuning').click();}
 }
 /** What the tuning panel has under More. */
 export async function openTuningMore(page){await openTuning(page);await press(page,'Root, scale and more');}
 /** Tap one of a kind of tuning, such as ['Equal','12 equal']. `add` makes it another tuning. */
 export async function pickTuning(page,kind,name,{add=false,done=false}={}){
- if(add){if(await panelOf(page).count())await press(page,'Done');await page.locator('#add-tuning').click();}
+ if(add){if(await panelOf(page).count())await press(page,'Done');await page.locator('#studio-add').click();await page.locator('#add-tuning').click();}
  else await openTuning(page);
  await panelOf(page).getByRole('tab',{name:kind,exact:true}).click();
  const change=panelOf(page).getByRole('button',{name:'Change temperament'});if(await change.count()&&!await panelOf(page).getByRole('button',{name,exact:true}).count())await change.click();

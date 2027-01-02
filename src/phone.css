@@ -21,7 +21,6 @@ main:not(.canvas-focus) .mixer-row #track-strip{flex:1;max-width:none;gap:4px;sc
 main .track-channel{flex:1 0 82px;min-width:0;max-width:200px;height:60px}
 main .track-channel::before{border-top:2px solid var(--c)}
 main .track-channel .track-title{padding:4px 4px 6px 7px;font-size:12px}
-main #quick-track{width:36px;flex:none;padding:0;min-height:44px;border:0;background:none;color:var(--muted)}
 
 /* The piano roll */
 main:not(.canvas-focus) .workspace{flex:1;min-height:0;display:block}
@@ -34,13 +33,12 @@ main:not(.canvas-focus):not([data-bars=true]) :is(.time-axis-controls,.pitch-axi
 main:not(.canvas-focus)[data-bars=true] .canvas-layout{grid-template-columns:28px minmax(0,1fr)}
 main:not(.canvas-focus)[data-bars=true] .canvas-layout .pitch-axis-controls{grid-area:3/1}
 main:not(.canvas-focus)[data-bars=true] .canvas-layout :is(.plot-shell,.time-axis-controls){grid-column:2}
+main #studio-add{height:44px;padding:0 7px;margin-right:3px}
 main #pitch-stack{height:44px;padding:0 2px;gap:0}
 main #systems .guide-card{border:0;padding:0;background:none}
 main #pitch-stack .guide-card button{min-height:44px;font-family:"Secor Signs",var(--mono)}
 main #pitch-stack .guide-card .system-tag{font-size:14px}
 main #pitch-stack .guide-card [data-action]{width:40px}
-main #systems #add-rhythm{width:32px;height:44px;border:0;background:none;color:var(--muted)}
-main #pitch-stack #add-tuning{width:40px;height:44px;border:0;background:none;color:var(--muted)}
 main #systems .guide-card button{min-height:44px;min-width:32px;padding:0 4px;font-weight:500}
 main #systems .guide-card .system-tag{font-family:"Secor Signs",var(--mono);padding:0 8px;background:none;border:0}
 main :is(#pitch-stack,#systems) .guide-card button[aria-pressed=true]{background:none}

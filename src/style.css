@@ -599,6 +599,12 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #axis-plus,#axis-minus{min-width:0;padding:0;min-height:24px;font-size:14px}
 /* The tunings: a row above the notes, so their names read across. */
 #pitch-stack{grid-area:1/1/2/-1;display:flex;align-items:center;gap:4px;height:38px;min-width:0;padding:0 4px;border-bottom:1px solid var(--border);background:var(--panel)}
+#studio-add,#add-options button{font-size:13px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--panel));border-radius:6px}
+#studio-add{height:32px;min-height:0;padding:0 9px;flex:none;white-space:nowrap}
+#add-options{position:fixed;inset:auto;margin:0;width:162px;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 26px #18234530}
+#add-options:popover-open{display:grid;gap:3px}
+#add-options button{min-height:45px;text-align:left;padding:0 12px}
+#studio-add:hover,#add-options button:is(:hover,:focus-visible),#studio-add[data-card],body:has(#add-options:popover-open) #studio-add{background:var(--accent);color:var(--on-blue)}
 #pitch-stack #pitch-list{display:flex;flex:0 1 auto;align-items:center;height:100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
 #pitch-stack .guide-card{border:0;border-radius:0;padding:0;background:none}
 #pitch-stack .guide-card+.guide-card{margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
@@ -609,8 +615,6 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #pitch-stack .system-tag::before{flex:none;width:10px;height:10px;border-radius:2px}
 #pitch-density{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
 @media(max-height:600px){#pitch-stack{height:34px}}
-#pitch-stack #add-tuning,#systems #add-rhythm{display:grid;place-items:center;flex:none;align-self:center;width:32px;height:32px;min-height:0;min-width:0;padding:0;border-radius:7px}
-#pitch-stack #add-tuning:hover,#systems #add-rhythm:hover{border-color:var(--accent)}
 #pitch-stack button[popovertarget],#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
 #systems{display:flex;padding:0;min-width:0}
 #systems .systems-group{width:100%;gap:6px;padding:5px}
@@ -784,11 +788,10 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
 #clipboard-tools{flex:none;margin-inline-start:auto;gap:3px}
-#clipboard-tools button,#quick-track{padding:0 8px;min-height:36px;font-size:12px;font-weight:600}
+#clipboard-tools button{padding:0 8px;min-height:36px;font-size:12px;font-weight:600}
 #quick-count{padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent)}
 #quick-delete{color:var(--alert)}
 #deselect svg{display:none}
-#quick-track{font-size:19px;color:var(--accent);flex:none}
 main.canvas-focus .roll-controls{position:relative}
 .canvas-focus #clipboard-tools{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 8px);justify-content:center;background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:0 2px 8px #15244220;padding:3px}
 @media(max-width:760px){

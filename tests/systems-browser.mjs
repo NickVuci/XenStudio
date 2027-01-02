@@ -34,19 +34,18 @@ export async function verifySystems(browser,url){
       &&buttons.every(b=>b.width>0&&b.left>=0&&b.right<=innerWidth&&Math.abs(b.top-buttons[0].top)<1);
    }),'all the controls fit below the lanes on one line');
    assert.deepEqual(await q('#play-options button').evaluateAll(bs=>bs.map(b=>b.id)),['metronome','loop','mic']);
-   for(const [parent,id] of [['#pitch-stack','add-tuning'],['#systems','add-rhythm']]){
-    const box=await q('#'+id).boundingBox();
-    assert.equal(box.width,box.height);
-    assert.ok(box.width<=34);
-    assert.equal(await q(parent+' button').filter({hasText:/^(Pitch|Rhythm)$/}).count(),0);
-   }
+   assert.ok(await q('#studio-add').isVisible());
+   await q('#studio-add').click();
+   assert.deepEqual(await q('#add-options button').allTextContents(),['Track','Tuning','Rhythm']);
+   await page.keyboard.press('Escape');
+   await q('#add-options').waitFor({state:'hidden'});
    const [minus,bar,plus]=await Promise.all(['#time-out','#time-navigator','#time-in'].map(id=>q(id).boundingBox()));
    assert.ok(minus.x+minus.width<=bar.x&&bar.x+bar.width<=plus.x);
   }
   await checkLanes();
   const row=(await q('#pitch-stack').boundingBox()).height;
   for(const n of [22,31])await pickTuning(page,'Equal',n+' equal',{add:true,done:true});
-  for(const n of [4,3]){await q('[popovertarget="new-beat"]').click();await q('[data-beats="'+n+'"]').click();}
+  for(const n of [4,3]){await q('#studio-add').click();await q('[popovertarget="new-beat"]').click();await q('[data-beats="'+n+'"]').click();}
   assert.deepEqual(await q('#pitch-list .system-tag').allTextContents(),['22edo','31edo']);
   assert.deepEqual(await q('#beat-list .system-tag').allTextContents(),['4/4','3/4']);
   assert.ok(await q('.tonal-guide').count()>128);
@@ -121,7 +120,7 @@ export async function verifySystems(browser,url){
   assert.equal(await q('#pitch-list .system-tag').first().evaluate(e=>getComputedStyle(e).writingMode),'horizontal-tb');
   await page.setViewportSize({width:844,height:390});
   await checkLanes();
-  const add=await q('#add-rhythm').boundingBox();
+  const add=await q('#systems').boundingBox();
   assert.ok(add.y+add.height<=390,'landscape rhythm control stays in view');
   await q("#beat-list .system-tag").first().click();
   const apply=await q("#simple-rhythm .instrument-primary").boundingBox();

@@ -62,7 +62,7 @@ export async function verifyRhythmRail(browser,url){
   // R-011/R-012: toggling and resizing are view-only; switching between rails keep a usable canvas.
   const project=await save(),state=await observe();
   for(let i=0;i<5;i++){await q('rhythm-rail-close').click();await openRhythmRail(page);}
-  await q('add-tuning').click();assert.equal(await q('rhythm-rail-body').isHidden(),true);
+  await q('studio-add').click();await q('add-tuning').click();assert.equal(await q('rhythm-rail-body').isHidden(),true);
   await openRhythmRail(page);assert.equal(await q('tuning-panel').count(),0);
   await assertSection('references');
   for(const name of ['tempo','editing','metronome','references']){
@@ -83,7 +83,7 @@ export async function verifyRhythmRail(browser,url){
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.rhythmSection),'tempo');assert.equal(await page.locator('[data-rhythm-section=tempo]').getAttribute('aria-current'),'true');
   await assertSection('tempo');
   await page.keyboard.press('Escape');assert.equal(await q('rhythm-panel').getAttribute('data-expanded'),'false');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'add-rhythm');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'studio-add');
   await q('canvas').focus();await page.keyboard.press('r');assert.equal(await q('rhythm-panel').getAttribute('data-expanded'),'true');
   await page.locator('[data-rhythm-section=references]').click();
   await openLaneExact(page);await q('rhythm-grid-id').focus();await page.keyboard.type('r');assert.equal(await q('rhythm-panel').getAttribute('data-expanded'),'true','R in a field is text');
@@ -128,7 +128,7 @@ export async function verifyRhythmRail(browser,url){
    if(await q('rhythm-panel').getAttribute('data-expanded')!=='true')await openRhythmRail(page);
    await page.locator('[data-rhythm-section=metronome]').click();await assertSection('metronome');
    g=await geometry();assert.ok(!g.overflow,'no overflow at '+w+'x'+h);assert.ok(g.rail.height<=h*.7+2||w>600,'sheet limited at '+w+'x'+h);
-   assert.equal(await q('add-rhythm').isVisible(),true);
+   assert.equal(await q('studio-add').isVisible(),true);
   }
   assert.deepEqual(errors,[]);
   console.log('Rhythm rail passed: docked collapsed default, ID audit, atomic first metre, presets, exact tempo, invalid draft, view-only toggle/resize, keyboard, gesture abort, variable-map confirmation, custom main protection, free time, focus mode, viewport matrix');

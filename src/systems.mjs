@@ -36,6 +36,28 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   sync(){beside.sync();tunings.sync();},
   onSheet(show){showSheet=show;beside.onSheet(show);}
  });
+ const add=$('studio-add'),options=$('add-options');
+ function placeAdd(){
+  if(!options.matches(':popover-open'))return;
+  const r=add.getBoundingClientRect();
+  options.style.left=Math.max(4,Math.min(r.left,innerWidth-options.offsetWidth-4))+'px';
+  options.style.top=Math.max(4,Math.min(r.bottom+3,innerHeight-options.offsetHeight-4))+'px';
+ }
+ options.addEventListener('toggle',placeAdd);
+ // Close before the selected action opens its own panel or popover.
+ options.addEventListener('click',e=>{if(e.target.closest('button'))options.hidePopover();},true);
+ options.addEventListener('keydown',e=>{
+  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  const items=[...options.children],i=items.indexOf(e.target),n=items.length;
+  items[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowDown'?1:-1)+n)%n].focus();
+ });
+ add.addEventListener('keydown',e=>{
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault();e.stopPropagation();
+  if(!options.matches(':popover-open'))options.showPopover({source:add});
+  (e.key==='ArrowDown'?options.firstElementChild:options.lastElementChild).focus();
+ });
  $('add-rhythm').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();tunings.close();board.add();});
  $('add-tuning').addEventListener('click',()=>{beside.close();board.close();tunings.add();});
  function openBeat(id,advanced=false){
@@ -138,7 +160,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
  // Use the actual toolbar and footer heights across font sizes and wraps.
  const layout=document.querySelector('.canvas-layout'),footer=document.querySelector('.roll-controls');
  function fit(){
-  menu.resize();
+  menu.resize();placeAdd();
   if(document.querySelector('main').classList.contains('canvas-focus'))return;
   const height=window.innerHeight-layout.getBoundingClientRect().top-window.scrollY-footer.offsetHeight-12;
   layout.style.setProperty('--roll-height',height+'px');

@@ -3,7 +3,7 @@
 // the old <details id="rhythm-panel">; nothing else about them changes.
 export async function openRhythmRail(page){
  const rail=page.locator('#rhythm-panel');
- if(await rail.getAttribute('data-expanded')!=='true'){await page.locator('#add-rhythm').click();await page.locator('#more-beat').click();}
+ if(await rail.getAttribute('data-expanded')!=='true'){await page.locator('#studio-add').click();await page.locator('#add-rhythm').click();await page.locator('#more-beat').click();}
  await page.locator('#rhythm-rail-body').waitFor();
 }
 // B.07.7: per-level Show/Snap/Click sit under each lane's chevron, and the

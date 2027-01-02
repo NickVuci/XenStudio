@@ -40,7 +40,7 @@ export async function verifyCommas(browser,url,options,shots=typeof options==='s
  assert.deepEqual(errors,[]);await page.close();
 
  const phone=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});phone.on('pageerror',e=>errors.push(e.message));await phone.goto(url);await phone.locator('#status').filter({hasText:'Ready.'}).waitFor({state:'attached'});
- await phone.tap('#add-tuning');await phone.getByRole('tab',{name:'Tempered'}).tap();const change=phone.getByRole('button',{name:'Change temperament'}),side=phone.locator('#tuning-panel .side'),fits=async what=>assert.ok(await side.evaluate(e=>e.scrollWidth<=e.clientWidth+1),what+' is not cut off at the side');
+ await phone.tap('#studio-add');await phone.tap('#add-tuning');await phone.getByRole('tab',{name:'Tempered'}).tap();const change=phone.getByRole('button',{name:'Change temperament'}),side=phone.locator('#tuning-panel .side'),fits=async what=>assert.ok(await side.evaluate(e=>e.scrollWidth<=e.clientWidth+1),what+' is not cut off at the side');
  if(await change.count())await change.tap();await fits('the list');await side.evaluate(e=>{e.scrollTop=e.scrollHeight;});await shot(phone,'comma-phone-list');
  await phone.getByRole('button',{name:'Miracle',exact:true}).tap();await fits('the temperament');await shot(phone,'comma-phone-miracle');await phone.getByRole('button',{name:'Hear 225/224',exact:true}).tap();await fits('the comma');await side.evaluate(e=>{e.scrollTop=0;});await shot(phone,'comma-phone');
  await phone.getByRole('button',{name:'Play it just',exact:true}).tap();await phone.locator('.pump .on').waitFor();await phone.close();assert.deepEqual(errors,[]);
