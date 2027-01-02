@@ -12,7 +12,9 @@ export function installNoteKeys({roll,lesson,phoneOnly}){
  const act={
   shorter:()=>roll.stretch(-1),longer:()=>roll.stretch(1),
   // With Select, taps add to the chosen notes anyway. Turning that off goes back to Note.
-  several:()=>{if(roll.tool==='select')roll.setTool('hand');else roll.several=!roll.several;},copy:()=>roll.duplicate(),delete:()=>roll.delete(),
+  several:()=>{if(roll.tool==='select')roll.setTool('hand');else roll.several=!roll.several;},duplicate:()=>roll.duplicate(),
+  // Letting go of the notes shows that they are copied: Paste takes the place of the keys.
+  copy:()=>{roll.copy();roll.select([]);},delete:()=>roll.delete(),
   move:()=>{pad.hidden=!pad.hidden;},done:()=>roll.select([]),
   up:()=>roll.nudge({steps:1}),down:()=>roll.nudge({steps:-1}),'octave-up':()=>roll.nudge({octaves:1}),'octave-down':()=>roll.nudge({octaves:-1}),
   earlier:()=>roll.nudge({lines:-1}),later:()=>roll.nudge({lines:1})
