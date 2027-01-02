@@ -1228,6 +1228,7 @@ main:not(.canvas-focus) #status{inset:calc(var(--above-roll,108px) + 30px) auto 
 main[data-hands=true] #canvas{outline:none}
 main #note-keys:not([hidden]){position:fixed;z-index:23;left:0;right:0;bottom:var(--bottom-bar);display:grid;gap:4px;padding:4px 4px 3px;background:var(--panel);border-top:1px solid var(--border)}
 main #note-keys>div:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+main #note-keys>div:last-child:not([hidden]){grid-auto-columns:minmax(min-content,1fr)}
 main #note-keys button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:50px;margin:0;padding:0;border:0;background:color-mix(in srgb,var(--accent) 11%,var(--panel));color:var(--text);font:600 10.5px/1.05 var(--font);text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 main #note-keys button:active{background:color-mix(in srgb,var(--accent) 24%,var(--panel))}
 main #note-keys button:is([aria-pressed=true],[aria-expanded=true]){background:var(--accent);color:var(--on-blue)}
@@ -2681,7 +2682,8 @@ fifth 3/2</textarea></label>
       <button type="button" data-key="shorter" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h7M20 12h-4M19 9l-3 3 3 3M4 8v8"/></svg><span>Shorter</span></button>
       <button type="button" data-key="longer" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M17 9l3 3-3 3M4 8v8"/></svg><span>Longer</span></button>
       <button type="button" data-key="several" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9v7H4zM11 17h9v-7M17 3v6M14 6h6"/></svg><span>Select more</span></button>
-      <button type="button" data-key="copy" title="Copy after the chosen notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h11v11H8zM5 16V5h11"/></svg><span>Copy</span></button>
+      <button type="button" data-key="copy" title="Copy the chosen notes, to paste at the playhead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h11v11H8zM5 16V5h11"/></svg><span>Copy</span></button>
+      <button type="button" data-key="duplicate" title="Repeat the chosen notes right after themselves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7v10H3zM14 7h7v10h-7zM17.5 10v4M15.5 12h4"/></svg><span>Duplicate</span></button>
       <button type="button" data-key="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg><span>Delete</span></button>
       <button type="button" data-key="move" aria-expanded="false" aria-controls="move-keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Move</span></button>
       <button type="button" data-key="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg><span>Done</span></button>
@@ -36079,7 +36081,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "36001716ba5eb7be2e36cd49c1206aed2d3b6b16" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "35ca7d0ff03ef1e800d07913dff4f9603c61cfc1" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39434,7 +39436,12 @@ ${d.actual}`)
         if (roll2.tool === "select") roll2.setTool("hand");
         else roll2.several = !roll2.several;
       },
-      copy: () => roll2.duplicate(),
+      duplicate: () => roll2.duplicate(),
+      // Letting go of the notes shows that they are copied: Paste takes the place of the keys.
+      copy: () => {
+        roll2.copy();
+        roll2.select([]);
+      },
       delete: () => roll2.delete(),
       move: () => {
         pad.hidden = !pad.hidden;
@@ -45106,7 +45113,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("36001716ba5eb7be2e36cd49c1206aed2d3b6b16", () => {
+    watchDeployment("35ca7d0ff03ef1e800d07913dff4f9603c61cfc1", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
