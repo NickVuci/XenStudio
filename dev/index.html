@@ -36081,7 +36081,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "35ca7d0ff03ef1e800d07913dff4f9603c61cfc1" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "b8c176cc933a2f20b59785d2a22f469720194a71" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39425,7 +39425,7 @@ ${d.actual}`)
   // src/note-keys.mjs
   var HOLD3 = 420;
   var REPEAT2 = 130;
-  function installNoteKeys({ roll: roll2, lesson: lesson2, phoneOnly }) {
+  function installNoteKeys({ roll: roll2, lesson: lesson2, phoneOnly, starts, snapTime, onPlacing }) {
     const $22 = (id5) => document.getElementById(id5), main = document.querySelector("main"), keys = $22("note-keys"), pad = $22("move-keys");
     const bare = () => isPhone() && !lesson2;
     const act = {
@@ -39437,10 +39437,10 @@ ${d.actual}`)
         else roll2.several = !roll2.several;
       },
       duplicate: () => roll2.duplicate(),
-      // Letting go of the notes shows that they are copied: Paste takes the place of the keys.
       copy: () => {
+        const ids = [...roll2.selection];
         roll2.copy();
-        roll2.select([]);
+        place4(ids);
       },
       delete: () => roll2.delete(),
       move: () => {
@@ -39454,6 +39454,52 @@ ${d.actual}`)
       earlier: () => roll2.nudge({ lines: -1 }),
       later: () => roll2.nudge({ lines: 1 })
     };
+    let copied = null, from = null, ours = false;
+    function place4(ids) {
+      copied = { ...starts(ids), ids };
+      ours = true;
+      roll2.select([]);
+      roll2.setTool("pan");
+      ours = false;
+      main.dataset.placing = "true";
+      onPlacing();
+    }
+    function leave() {
+      if (!copied) return;
+      copied = null;
+      from = null;
+      main.dataset.placing = "false";
+      if (roll2.tool === "pan") roll2.setTool("hand");
+      onPlacing();
+    }
+    function putAt(time2) {
+      leave();
+      roll2.setPlayhead(time2);
+      roll2.paste();
+    }
+    function pasteHere(time2, track) {
+      if (copied && copied.track === track && Math.abs(time2 - copied.start) < 0.02) time2 = copied.end;
+      putAt(time2);
+    }
+    const canvas2 = $22("canvas");
+    canvas2.addEventListener("pointerdown", (e) => {
+      from = copied && e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    }, true);
+    canvas2.addEventListener("pointermove", (e) => {
+      if (from && e.pointerId === from.id && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) from = null;
+    }, true);
+    canvas2.addEventListener("pointercancel", () => {
+      from = null;
+    }, true);
+    canvas2.addEventListener("pointerup", (e) => {
+      const tap = from;
+      from = null;
+      if (!copied || tap?.id !== e.pointerId) return;
+      const at3 = roll2.locate(e);
+      if (at3.inside) setTimeout(() => {
+        if (copied) putAt(snapTime(Math.max(0, at3.time)));
+      });
+    });
     for (const b of keys.querySelectorAll("[data-key]")) {
       const run = () => {
         act[b.dataset.key]();
@@ -39481,7 +39527,7 @@ ${d.actual}`)
       });
     }
     $22("canvas").addEventListener("touchend", (e) => {
-      if (bare() && ["hand", "select"].includes(roll2.tool) && e.cancelable) e.preventDefault();
+      if (bare() && ["hand", "select"].includes(roll2.tool) && e.cancelable || copied && e.cancelable) e.preventDefault();
     }, { passive: false });
     function reveal() {
       if (keys.hidden) return;
@@ -39506,6 +39552,12 @@ ${d.actual}`)
     });
     function settle2({ tool } = { tool: roll2.tool }) {
       main.dataset.hands = String(bare());
+      if (copied && !ours && (tool !== "pan" || !bare())) {
+        copied = null;
+        from = null;
+        main.dataset.placing = "false";
+        onPlacing();
+      }
       if (bare() && tool === "note") {
         roll2.setTool("hand");
         return;
@@ -39519,6 +39571,9 @@ ${d.actual}`)
     roll2.on("tool", settle2);
     phoneOnly.addEventListener("change", () => settle2());
     settle2();
+    return { pasteHere, leave, get placing() {
+      return !!copied;
+    } };
   }
 
   // src/note-zoom.mjs
@@ -44162,23 +44217,28 @@ ${d.actual}`)
     if (roll.tool !== "hand") roll.setTool("select");
     roll.select(everyTrack ? ids : eventsOf(d.tracks, tracksPanel.active().id, ids));
   }
+  var noteKeys = null;
   function syncClipboard() {
     const n2 = roll.selection.size, canSelect = roll.tool === "select" && project3.events.length > 0;
     const bar = $21("clipboard-tools");
     if (roll.busy) return;
-    const keys = n2 > 0 && document.querySelector("main").dataset.hands === "true";
-    bar.hidden = keys || !n2 && !roll.canPaste && !canSelect;
-    bar.dataset.selected = String(n2 > 0);
-    const count8 = n2 ? n2 + " selected" : canSelect ? touchSelection.matches ? "Tap notes or drag a box" : "Click notes or drag a box" : "";
+    const { hands, placing } = document.querySelector("main").dataset, phone = hands === "true", put = placing === "true", keys = n2 > 0 && phone, canPaste = phone ? put : roll.canPaste;
+    bar.hidden = keys || !n2 && !canPaste && !canSelect;
+    bar.dataset.selected = String(n2 > 0 || put);
+    const count8 = put ? "Tap where it goes" : n2 ? n2 + " selected" : canSelect ? touchSelection.matches ? "Tap notes or drag a box" : "Click notes or drag a box" : "";
     if ($21("quick-count").textContent !== count8) $21("quick-count").textContent = count8;
     $21("quick-count").hidden = !count8;
     $21("quick-select").hidden = !!n2 || !canSelect;
     for (const id5 of ["copy-notes", "duplicate-notes", "quick-delete", "deselect"]) {
       $21(id5).hidden = $21(id5).disabled = !n2;
     }
-    $21("paste-notes").hidden = $21("paste-notes").disabled = !roll.canPaste;
+    if (put) $21("deselect").hidden = $21("deselect").disabled = false;
+    const cancel = put ? "Cancel paste" : "Deselect";
+    $21("deselect").title = put ? cancel : "Deselect \xB7 Escape";
+    $21("deselect").setAttribute("aria-label", cancel);
+    $21("paste-notes").hidden = $21("paste-notes").disabled = !canPaste;
   }
-  for (const [id5, act] of [["copy-notes", roll.copy], ["paste-notes", roll.paste], ["duplicate-notes", roll.duplicate], ["quick-select", () => selectNotes()], ["quick-delete", roll.delete], ["deselect", () => roll.select([])]]) onToolTap($21(id5), act);
+  for (const [id5, act] of [["copy-notes", roll.copy], ["paste-notes", () => noteKeys?.placing ? noteKeys.pasteHere(position, tracksPanel?.active().id) : roll.paste()], ["duplicate-notes", roll.duplicate], ["quick-select", () => selectNotes()], ["quick-delete", roll.delete], ["deselect", () => noteKeys?.placing ? noteKeys.leave() : roll.select([])]]) onToolTap($21(id5), act);
   $21("delete").addEventListener("click", roll.delete);
   $21("select-all").addEventListener("click", () => selectNotes());
   $21("select-all-tracks").addEventListener("click", () => selectNotes({ everyTrack: true }));
@@ -44757,7 +44817,9 @@ ${d.actual}`)
     trackMix,
     selectedIds: () => roll.selection,
     recording: (id5) => mic?.recordingOn(id5),
-    onOpen: () => systems.openTrack(),
+    onOpen: () => {
+      if (!noteKeys?.placing) systems.openTrack();
+    },
     onEdit: (label2) => {
       applyHistory();
       render2();
@@ -45113,7 +45175,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("35ca7d0ff03ef1e800d07913dff4f9603c61cfc1", () => {
+    watchDeployment("b8c176cc933a2f20b59785d2a22f469720194a71", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
@@ -45256,7 +45318,30 @@ ${d.actual}`)
   refreshSystems = systems.refresh;
   installPhone({ roll, host, rhythm: rhythmRail, card: systems.card });
   installSoundWall({ host, tracks: tracksPanel, sound: soundControls, card: systems.card, phoneOnly: narrow, onError: (message) => status(message, true) });
-  installNoteKeys({ roll, lesson: !!lessonId, phoneOnly: narrow });
+  noteKeys = installNoteKeys({
+    roll,
+    lesson: !!lessonId,
+    phoneOnly: narrow,
+    onPlacing() {
+      syncClipboard();
+      if (noteKeys?.placing) status("Copied. Tap where it goes.");
+    },
+    starts(ids) {
+      const all = host.snapshot().realized.events.filter((e) => ids.includes(e.id));
+      return { track: tracksPanel?.active().id, start: Math.min(...all.map((e) => e.start)), end: Math.max(...all.map((e) => e.start + e.duration)) };
+    },
+    // The grid line at or before the tap, as for a new note.
+    snapTime(t) {
+      const { value: { rhythm: rhythm2, project: p }, settings } = host.snapshot();
+      if (!rhythmView().snap || !rhythm2 || !settings.rhythmTargets.length) return t;
+      const line = (direction) => snapCollectionTime(rhythm2, p.tempoMap, t, { selection: settings.rhythmTargets, minSeconds: 0, ...direction });
+      try {
+        return (line({ direction: "previous" }) ?? line())?.seconds ?? t;
+      } catch {
+        return t;
+      }
+    }
+  });
   installNoteZoom({ roll, host });
   if (lessonId) document.querySelector("#draw-choices [data-tool=chord]").hidden = true;
   chordTool = installChordTool({
