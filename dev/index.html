@@ -1026,10 +1026,6 @@ main.canvas-focus .roll-controls{position:relative}
 #guides-menu>div{display:flex;align-items:center;gap:6px;flex:0 0 calc(var(--space)/2);min-width:0;padding:0 2px}
 #guides-menu>div+div{border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
 #guides-menu>div>span:first-child{flex:0 0 66px;color:var(--muted);font-size:12px;font-weight:500}
-#project-button{flex:0 1 auto!important;display:flex;align-items:center;gap:6px;min-width:0;max-width:240px;margin-left:auto;padding:0 10px;border:0;background:none;color:var(--text);font:600 13px "Montserrat",Arial,sans-serif}
-#project-button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#project-button::after{content:"";flex:none;width:6px;height:6px;margin:-3px 2px 0;border:solid var(--accent);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
-#project-button:is(:hover,[data-card]){background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 .card-say{margin:2px 0 4px;color:var(--muted);font-size:13px}
 .command-line #focus-canvas{padding-inline:12px;font-size:12px}
 #menu-tabs{display:flex;flex:none;gap:2px}
@@ -1111,8 +1107,8 @@ body:has(#phone-card[data-card=track]) #status:not([data-error=true]){opacity:0}
 @media(min-width:601px) and (max-height:600px){.canvas-layout{min-height:150px}.mixer-row{--space:64px}#quick-track{height:58px}#guides-menu .guide-card button,#guides-menu .add{min-height:28px!important}}
 @media(min-width:601px) and (max-height:480px){#simple-rhythm:not([hidden]){gap:5px 10px;padding:4px 10px}#simple-rhythm label{gap:2px}#simple-rhythm .lane-title button{min-height:28px}#simple-rhythm .lane-actions button{min-height:30px}}
 /* Three lines at the top: the name, what playback does and the title; the tabs; and the space of the open one. */
-.command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) minmax(0,auto) auto;row-gap:2px}
-.command-line .nv-home{grid-area:1/1}.command-line .app-name{grid-area:1/2}.command-line #project-button{grid-area:1/4}.command-line #focus-canvas{grid-area:1/5}
+.command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;row-gap:2px}
+.command-line .nv-home{grid-area:1/1}.command-line .app-name{grid-area:1/2}.command-line #focus-canvas{grid-area:1/4}
 #menu-tabs{grid-area:2/1/3/-1}
 #menu-tabs button{min-height:32px}
 #play-bar{grid-area:1/3;display:flex;align-items:center;gap:6px;min-width:0;padding-left:4px}
@@ -1120,8 +1116,17 @@ body:has(#phone-card[data-card=track]) #status:not([data-error=true]){opacity:0}
 #play-bar>#play-options{margin:0 0 0 2px}
 #play-bar #mic:not(.listening,.recording){background:none;color:var(--text)}
 .roll-controls #loop[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
-@media(min-width:601px) and (max-width:760px){#play-bar>:is(#practice-toggle,#hex-toggle) span{display:none}}
 @media(min-width:601px) and (max-height:480px){.command-line{row-gap:0;padding-block:1px}.command-line .nv-home,.command-line>button,#play-bar>button,#play-bar #play-options button{min-height:30px}#menu-tabs button{min-height:28px}}
+/* The project: its title, and under or beside it the instrument, tuning and rhythm that tracks go by. */
+#project-button{position:relative;flex:0 1 auto;display:grid;grid-template-columns:repeat(3,minmax(0,auto));justify-content:start;align-content:center;gap:1px 9px;min-width:0;min-height:36px;margin-right:4px;padding:0 24px 0 9px;border:0;border-radius:6px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));color:var(--text);text-align:left;font:500 11.5px/1.25 "Montserrat",Arial,sans-serif}
+#project-button>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#project-button strong{grid-column:1/-1;font-size:13px;font-weight:600}
+#project-button span{color:var(--muted)}
+#project-button::after{content:"";position:absolute;right:10px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--accent);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+#project-button:is(:hover,[data-card]){background:color-mix(in srgb,var(--accent) 15%,var(--panel))}
+@media(min-width:1001px){#project-button{display:flex;align-items:center;gap:14px;max-width:560px;padding-right:28px;font-size:12.5px}#project-button>*{flex:0 1 auto}#project-button strong{flex-shrink:.5}}
+@media(min-width:601px) and (max-width:900px){#play-bar>:is(#practice-toggle,#hex-toggle,#book-toggle) span{display:none}}
+@media(min-width:601px) and (max-height:480px){#project-button{min-height:30px;line-height:1.1}}
 </style>
   <style>/* The Nick Vuci typefaces, inside the page so that the one-file app has them too: Montserrat, IBM Plex Mono and
    Cormorant Garamond, Latin letters only, from Fontsource. SIL Open Font License 1.1, see FONTS-OFL.txt. */
@@ -1263,7 +1268,7 @@ main .app-name{padding-right:2px;font-size:14px;letter-spacing:.06em}
 main:not(.canvas-focus) .command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) 44px;grid-template-rows:40px 44px 44px;height:128px;padding:0;gap:0;position:relative}
 main .command-line .nv-home{margin-left:8px;min-height:40px}
 main .command-line .app-name{align-self:center;padding-left:4px}
-main .command-line #project-button{grid-area:1/3;align-self:center;justify-self:end;max-width:100%;min-height:44px;padding:0 8px;font-size:13px}
+main #project-button{flex:1 1 0;min-height:44px;margin:0 2px 0 4px}
 main .command-line #focus-canvas{grid-area:1/4;min-height:40px}
 main #play-bar{grid-area:2/1/3/-1;gap:0;padding:0 2px;border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
 main #play-bar #phone-tempo{margin-left:auto}
@@ -1483,6 +1488,7 @@ main #chord-change{position:fixed;z-index:21;min-height:42px;margin:0;padding:0 
 @media(max-width:350px){main #chords{grid-template-columns:68px minmax(0,1fr)}main #chords .rail button{padding-left:7px;font-size:12px}main #chords .tile b{font-size:13px}main #chords .tile b.long{font-size:11px}main #chords .build{grid-template-columns:minmax(0,.6fr) minmax(0,1fr);gap:3px;padding:4px}main #chords .intervals button{font-size:12px}}
 @media(max-width:600px) and (max-height:619px){main[data-chords=true]{--chord-line:36px}main #chords .line{min-height:35px}main #chords .rail button{min-height:30px}main #chords .tiles{padding:4px;gap:4px}main #chords .tile{min-height:42px}main #chords .intervals button{min-height:36px}}
 @media(max-width:350px){main #menu-tabs button{padding:0 1px;font-size:11.5px;letter-spacing:-.02em}}
+@media(max-width:600px){main #project-button{gap:1px 7px;padding:0 20px 0 8px;font-size:11px}main #project-button::after{right:8px}}
 </style>
   <style>/* Choosing a tuning (tuning-panel.mjs): the kinds on the left, and one of them beside them, over the notes or, in a wide window, beside them. */
 main #tuning-panel{--mono:"IBM Plex Mono",ui-monospace,monospace;position:fixed;z-index:50;left:0;right:0;display:grid;grid-template-columns:92px minmax(0,1fr);overflow:hidden;background:var(--panel);color:var(--text);border:solid var(--border);border-width:1px 0;box-shadow:0 16px 44px #0004;font:500 14px/1.2 var(--font);user-select:none;-webkit-user-select:none}
@@ -2119,7 +2125,8 @@ main[data-practice] :is(#play-options,#phone-tempo){display:none!important}
         <svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>
       </a>
       <span class="app-name">XenStudio</span>
-      <div id="play-bar" role="group" aria-label="Playback and tools">
+      <div id="play-bar" role="group" aria-label="Project, playback and tools">
+              <button id="project-button" type="button" aria-haspopup="dialog"><strong></strong><span></span><span></span><span></span></button>
               <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
               <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
               <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
@@ -2134,7 +2141,6 @@ main[data-practice] :is(#play-options,#phone-tempo){display:none!important}
       </div>
       <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="tracks-menu-tab" type="button" role="tab" aria-controls="tracks-menu" aria-selected="false">Tracks</button><button id="guides-menu-tab" type="button" role="tab" aria-controls="guides-menu" aria-selected="false">Tuning <span>&amp; rhythm</span></button><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
       <span id="document-state" class="subtle">No changes</span>
-      <button id="project-button" type="button" aria-haspopup="dialog"><span></span></button>
       <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
     </div>
     <div class="mixer-row">
@@ -36076,7 +36082,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "fabc65a0feef64ceb5aa06064e9de8b5bf55b8aa" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "70641566cda8a97f98fe85e0720dc10362d3886f" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39302,10 +39308,16 @@ ${d.actual}`)
         const e = now[kind2].find((e2) => e2.id === (id5 ?? songs(kind2)));
         return e ? shortName(e.label) : null;
       });
-      const { song } = d, title = song?.title ?? "Untitled", button2 = $22("project-button");
-      button2.firstElementChild.textContent = title;
+      const named2 = (kind2) => {
+        const e = now[kind2].find((e2) => e2.id === songs(kind2));
+        return e && shortName(e.label);
+      }, button2 = $22("project-button");
+      const says = [d.song?.title ?? "Untitled", d.sound?.instruments[d.sound.defaultInstrument]?.name ?? "Default", named2("pitch") ?? "Any tuning", named2("beat") ?? "Any rhythm"];
+      says.forEach((text5, i) => {
+        if (button2.children[i].textContent !== text5) button2.children[i].textContent = text5;
+      });
       button2.title = "Title and defaults of the project";
-      button2.setAttribute("aria-label", "Project: " + title);
+      button2.setAttribute("aria-label", "Project: " + says.join(", "));
       card.sync();
     }
     const watch = new MutationObserver(refresh);
@@ -45047,7 +45059,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("fabc65a0feef64ceb5aa06064e9de8b5bf55b8aa", () => {
+    watchDeployment("70641566cda8a97f98fe85e0720dc10362d3886f", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
