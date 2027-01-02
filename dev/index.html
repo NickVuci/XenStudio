@@ -884,26 +884,20 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 
 /* Independent track controls stay reachable while the command bar scrolls. */
 #track-strip{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
-/* A track is a fader: its colour stands as high as its level. */
-.track-channel{--c:var(--voice,var(--accent));position:relative;flex:0 1 auto;width:180px;min-width:128px;height:44px;overflow:hidden;background:var(--well);border-radius:6px;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.track-channel::before{content:"";position:absolute;inset:auto 0 0;height:var(--level);background:color-mix(in srgb,var(--c) 34%,transparent);border-top:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-sizing:border-box}
-.track-channel:has(.track-title[aria-pressed=true])::before{background:color-mix(in srgb,var(--c) 55%,transparent)}
-.track-channel:has(.track-title[aria-pressed=true])::after{content:"";position:absolute;inset:0;border:2px solid var(--c);border-radius:inherit;pointer-events:none}
-.track-channel:has(.track-mute[aria-pressed=true])::before{border-color:var(--muted);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 34%,transparent) 0 3px,transparent 3px 8px)}
-.track-channel button,.track-channel button[aria-pressed=true]{position:absolute;margin:0;border:0;background:none;box-shadow:none;color:var(--text)}
-.track-channel .track-title{inset:0;width:100%;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:6px 50px 6px 9px;text-align:left;font:500 13px/1.2 "Montserrat",Arial,sans-serif;cursor:pointer}
-.track-channel .track-title[aria-pressed=true]{font-weight:700}
-.track-channel .track-title small{font:500 11px/1.2 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
-.track-channel:has(.track-mute[aria-pressed=true]) .track-title span{opacity:.6}
-.track-channel[data-dragging],.track-channel[data-dragging] button{cursor:ns-resize}
-/* 44 by 44 px to press, drawn a little smaller. */
-.track-channel .track-mute,.track-channel .track-mute[aria-pressed=true]{right:0;bottom:0;width:44px;height:44px;min-height:0;padding:0;border:4px solid transparent;border-radius:9px;background:color-mix(in srgb,var(--panel) 62%,transparent) padding-box}
-.track-channel .track-mute:hover{background-color:var(--panel)}
-.track-channel .track-mute[aria-pressed=true]{color:var(--panel);background-color:var(--burgundy)}
-.track-mute svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Track selection and settings above, independent mix controls below. */
+.track-channel{--c:var(--voice,var(--accent));--hit:36px;display:grid;grid-template-columns:var(--hit) minmax(0,1fr) 43px;grid-template-rows:32px var(--hit);align-items:center;flex:0 1 225px;min-width:156px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,var(--border));background:color-mix(in srgb,var(--c) 7%,var(--panel));user-select:none;-webkit-user-select:none}
+.track-channel:has(.track-title[aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel))}
+.track-channel button,.track-channel button[aria-pressed=true]{height:100%;min-width:0;min-height:0;padding:0;border:0;background:none;color:var(--text);box-shadow:none;outline-offset:-3px}
+.track-channel .track-title{grid-column:1/3;text-align:left;padding:0 9px;font-size:13px}
+.track-channel .track-title span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-channel .track-title[aria-pressed=true]{font-weight:700;padding:0 9px}
+.track-channel button:hover{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.track-channel .track-mute[aria-pressed=true]{color:var(--panel);background:var(--burgundy)}
+.track-channel svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.track-level{text-align:center;font:500 11px/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .track-mute[aria-pressed=true] .track-on,.track-mute[aria-pressed=false] .track-off{display:none}
-.track-channel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none;accent-color:var(--c)}
-.track-channel:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.track-channel input[type=range]{min-width:0;width:100%;height:100%;margin:0;padding:0;accent-color:var(--c);touch-action:none;cursor:pointer;outline-offset:-2px}
+@media(min-width:601px) and (max-height:480px){.track-channel{--hit:30px;grid-template-rows:26px var(--hit)}}
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
 #clipboard-tools{flex:none;margin-inline-start:auto;gap:3px}
@@ -1091,7 +1085,7 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 :root{--font:"Montserrat","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 main *,[popover],[popover] *,dialog,dialog *{border-radius:2px!important}
 main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]),#draw-choices .phone-only:not([hidden]){display:flex}
-main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;
+main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:87px;--command-height:calc(var(--mixer-height) - 1px);
  --quiet:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px,100dvh - 396px)}
 main:not(.canvas-focus)[data-sheet=sound]{--sheet:min(58dvh,520px,100dvh - 396px)}
@@ -1101,11 +1095,15 @@ main:not(.canvas-focus) .command-line{flex:none;height:48px;padding:0 2px 0 8px;
 main .command-line .nv-home{width:44px;min-height:44px}
 main .command-line .nv-home .mark{width:40px}
 main .command-line #focus-canvas{width:44px;min-height:44px;padding:0;border:0;background:none;align-items:center;justify-content:center}
-main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:68px;padding:0 2px 0 4px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
+main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:var(--mixer-height);padding:0 2px 0 4px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
 main:not(.canvas-focus) .mixer-row #track-strip{flex:1;max-width:none;gap:4px;scrollbar-width:none}
-main .track-channel{flex:1 0 82px;min-width:0;max-width:200px;height:60px}
-main .track-channel::before{border-top:2px solid var(--c)}
-main .track-channel .track-title{padding:4px 4px 6px 7px;font-size:12px}
+main .track-channel{--hit:44px;flex:1 0 150px;min-width:0;max-width:225px;grid-template-rows:38px var(--hit)}
+main .track-channel .track-title{font-size:12px}
+
+@media(max-height:700px){
+ main:not(.canvas-focus){--mixer-height:76px}
+ main .track-channel{grid-template-rows:30px var(--hit)}
+}
 
 /* The piano roll */
 main:not(.canvas-focus) .workspace{flex:1;min-height:0;display:block}
@@ -1229,14 +1227,14 @@ main #menu-tabs button[aria-selected=true]{color:var(--accent);background:var(--
 #save.dirty::after{top:17px;right:calc(50% - 17px)}
 /* The words beside the name say it here. */
 main .command-line:has(#save.dirty) #file-menu-tab::after{content:none}
-main:not(.canvas-focus) #commands{position:absolute;inset:100% 0 auto;z-index:24;height:67px;margin:0;padding:0 2px;border:0;background:var(--panel);overflow-y:hidden}
+main:not(.canvas-focus) #commands{position:absolute;inset:100% 0 auto;z-index:24;height:var(--command-height);margin:0;padding:0 2px;border:0;background:var(--panel);overflow-y:hidden}
 main #commands[data-open=false]{z-index:auto;visibility:hidden;pointer-events:none}
 main #commands[data-open=false] .sound-picker-body{visibility:visible;pointer-events:auto}
 .menu-pane{gap:0;align-items:stretch}
 .menu-pane>*,.menu-pane>* .menu-set{flex:1 0 auto}
 .menu-pane .wide{display:none}
 .menu-pane .short{display:inline}
-.mc{flex-direction:column;justify-content:center;gap:5px;min-width:40px;min-height:67px;padding:0 2px;font-size:11px}
+.mc{flex-direction:column;justify-content:center;gap:5px;min-width:40px;min-height:var(--command-height);padding:0 2px;font-size:11px}
 .menu-pane .ic{width:22px;height:22px}
 .menu-pane .volume-label{flex:1 1 130px;padding:0 12px}
 .menu-pane .volume-label input{flex:1;width:60px;height:44px}
@@ -1248,7 +1246,7 @@ main #commands[data-open=false] .sound-picker-body{visibility:visible;pointer-ev
 
 /* The Instrument panel is inside its command, which opens and closes the sheet. */
 main #commands #sound-picker[open]>.sound-picker-body{padding:0 12px}
-main #commands #sound-picker[open]>summary{position:relative;width:auto;min-height:67px;padding:0 2px;justify-content:center;border:0;font-weight:inherit;color:var(--accent);background:var(--quiet)}
+main #commands #sound-picker[open]>summary{position:relative;width:auto;min-height:var(--command-height);padding:0 2px;justify-content:center;border:0;font-weight:inherit;color:var(--accent);background:var(--quiet)}
 main[data-sheet=sound] #commands,main[data-sheet=sound] #commands[data-open=false]{z-index:51}
 main #commands #sound-picker[open]>summary::after{content:none}
 
@@ -24914,35 +24912,6 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
     const ref = key7 === RAIL_TUNING2 ? refs.find((r2) => r2.id === RAIL_SCALE2) ?? refs.find((r2) => r2.id === RAIL_TUNING2) : refs.find((r2) => r2.id === key7);
     return ref ? ref.members.map((m) => ({ referenceId: ref.id, memberId: m.id })) : null;
   }
-  function dragLevel(group, read2, write) {
-    let from = null, moved = false;
-    group.addEventListener("pointerdown", (e) => {
-      moved = false;
-      from = e.isPrimary && !e.button ? { y: e.clientY, level: read2() } : null;
-    });
-    group.addEventListener("pointermove", (e) => {
-      if (!from || !e.isPrimary) return;
-      const up = from.y - e.clientY;
-      if (!moved) {
-        if (Math.abs(up) < 6) return;
-        moved = true;
-        group.setPointerCapture(e.pointerId);
-        group.dataset.dragging = "true";
-      }
-      write(Math.max(0, Math.min(100, Math.round(from.level + up))));
-    });
-    for (const end of ["pointerup", "pointercancel"]) group.addEventListener(end, () => {
-      from = null;
-      delete group.dataset.dragging;
-    });
-    group.addEventListener("click", (e) => {
-      if (moved) {
-        moved = false;
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
-  }
   function createTracksPanel({ host: host2, trackMix: trackMix2, selectedIds, onEdit, onActive, recording = () => null, onError = () => {
   } }) {
     let activeId = readTracks(host2.snapshot().value.tracks)[0].id, key7 = null, applied = null;
@@ -25008,8 +24977,11 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
           const group = el("div", null, { class: "track-channel", role: "group", "aria-label": t.name });
           paint(group, voices.get(t.id));
           const title = el("button", null, { type: "button", class: "track-title", popovertarget: "track-settings" });
-          const value2 = el("small");
-          title.append(el("span", t.name), value2);
+          const value2 = el("small", null, { class: "track-level" });
+          const configure = el("button", null, { type: "button", class: "track-configure", popovertarget: "track-settings", "aria-label": "Track settings for " + t.name, title: "Track settings for " + t.name });
+          configure.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>';
+          configure.onclick = () => activate(t.id);
+          title.append(el("span", t.name));
           title.onclick = (e) => {
             if (t.id !== activeId) e.preventDefault();
             activate(t.id);
@@ -25023,8 +24995,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
             mute.title = (state.muted ? "Unmute " : "Mute ") + t.name;
             volume.value = state.volume;
             volume.setAttribute("aria-valuetext", state.volume + "%");
-            group.style.setProperty("--level", state.volume + "%");
-            value2.textContent = state.muted ? "Muted" : state.volume + "%";
+            value2.textContent = state.volume + "%";
           }
           mute.onclick = () => {
             trackMix2.set(t.id, { muted: !trackMix2.read(t.id).muted });
@@ -25034,12 +25005,8 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
             trackMix2.set(t.id, { volume: volume.valueAsNumber });
             refresh();
           };
-          dragLevel(group, () => trackMix2.read(t.id).volume, (level) => {
-            trackMix2.set(t.id, { volume: level });
-            refresh();
-          });
           refresh();
-          group.append(title, mute, volume);
+          group.append(title, configure, mute, volume, value2);
           return group;
         }));
         shown = null;
@@ -25051,7 +25018,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
         const title = group.firstChild, does = (selected ? "Settings for " : "Switch to ") + t.name;
         title.setAttribute("aria-pressed", String(selected));
         title.setAttribute("aria-label", does);
-        title.title = does + " \xB7 Drag up or down for its level";
+        title.title = does;
         if (selected) group.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
     }
@@ -35930,7 +35897,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "6f1e02c483a888642b80e16139a34b739ecb1553" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "c5e976324a9f5e97995d02f0c49bd886e02f5aa5" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -37236,7 +37203,7 @@ ${d.actual}`)
     };
     card.onSheet(show);
     $16("track-strip").addEventListener("click", (e) => {
-      if (!isPhone() || e.defaultPrevented || shown === "track" || !e.target.closest(".track-title")) return;
+      if (!isPhone() || e.defaultPrevented || shown === "track" || !e.target.closest(".track-title,.track-configure")) return;
       e.preventDefault();
       card.toggle("track");
     });
@@ -37990,7 +37957,7 @@ ${d.actual}`)
     }
     host2.subscribe(() => queueMicrotask(paint2));
     document.addEventListener("click", (e) => {
-      if (panel && e.target.closest("#menu-tabs,#focus-canvas,.track-title")) close2();
+      if (panel && e.target.closest("#menu-tabs,#focus-canvas,.track-title,.track-configure")) close2();
       else if (hearing && e.target.closest("#play,#stop")) hear(false);
     }, true);
     document.addEventListener("keydown", (e) => {
@@ -39959,7 +39926,7 @@ ${d.actual}`)
       } else paint2();
     }));
     document.addEventListener("click", (e) => {
-      if (wall2 && e.target.closest("#menu-tabs,#focus-canvas,#quick-track")) close2();
+      if (wall2 && e.target.closest("#menu-tabs,#focus-canvas,#quick-track,.track-configure")) close2();
     }, true);
     document.addEventListener("keydown", (e) => {
       if (wall2 && e.key === "Escape") {
@@ -44785,7 +44752,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("6f1e02c483a888642b80e16139a34b739ecb1553", () => {
+    watchDeployment("c5e976324a9f5e97995d02f0c49bd886e02f5aa5", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
