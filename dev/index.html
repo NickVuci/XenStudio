@@ -620,7 +620,7 @@ figure{margin:0}figcaption{font-size:11px}
 main{padding:5px;gap:4px}
 .tool-modes{background:var(--burgundy-wash);padding:2px;border-radius:7px}
 .tool-modes button{border-color:transparent;background:transparent}
-.tool-modes button[aria-pressed=true],#systems button[aria-expanded=true]{background:var(--accent);color:var(--on-blue);border-color:var(--accent)}
+.tool-modes button[aria-pressed=true],#play-bar button[aria-expanded=true]{background:var(--accent);color:var(--on-blue);border-color:var(--accent)}
 #focus-canvas{color:var(--accent);font-weight:600}
 .new-system{color:var(--text,inherit);background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 40px #092b5024;padding:12px;max-width:calc(100vw - 24px);font-size:13px}
 .new-system{margin:0;inset:auto auto 78px 12px}
@@ -629,15 +629,13 @@ main{padding:5px;gap:4px}
 .new-system div,.new-system form{display:flex;gap:6px}
 .new-system input{width:84px}
 .new-system button{padding:6px 12px}
-#systems{grid-column:1/-1;grid-row:4;display:grid;grid-template-columns:1fr 1fr;min-width:0;background:var(--panel);border-top:1px solid var(--border)}
 .systems-group,.systems-group>div{min-width:0;display:flex;align-items:center;gap:4px}
 .systems-group{padding:5px 7px}
 .systems-group+div{border-left:1px solid var(--border)}
 .systems-group>div{overflow-x:auto;scrollbar-width:thin}
-#systems button{flex:none;white-space:nowrap;font-size:12px;font-weight:600;padding:4px 9px;border-radius:7px;min-height:29px}
-#systems button[popovertarget]{color:var(--accent);font-size:17px;padding:0 9px}
 .system-tag::before{content:"";width:9px;height:9px;background:var(--swatch);border-radius:50%}
 .current-guide{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:6px;padding:7px}
+#systems{grid-column:1/-1;grid-row:4}
 #rhythm-panel{grid-row:1;display:flex;flex-direction:column;border-top:0;border-bottom:1px solid var(--border)}
 .rhythm-rail-resize{order:9;border-bottom:0}
 #rhythm-panel[data-expanded=false]{display:none}
@@ -653,10 +651,8 @@ main.canvas-focus .editor,main.canvas-focus .canvas-layout,main.canvas-focus #pl
 main.canvas-focus .roll-controls{position:static;border-width:1px 0 0;border-radius:0;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
 body:has(.canvas-focus){overflow:hidden}
 @media(max-width:650px){
- #systems{grid-template-columns:1fr}
  .systems-group{padding:3px}
  .systems-group+div{border-left:0;border-top:1px solid var(--border)}
- #systems button{min-height:33px}
  .canvas-layout{min-height:360px}
  .canvas-layout{position:relative}
 }
@@ -666,7 +662,6 @@ body:has(.canvas-focus){overflow:hidden}
 #guides-tonal .guide-controls input[type=range]{flex:1;min-width:48px}
 #guides-tonal .guide-controls select{width:78px}
 #guides-tonal .guide-controls input[type=color]{width:30px}
-#systems .systems-group>div{position:relative}
 #pitch-density{font-size:11px;color:var(--muted)}
 .compact-action{display:none}
 .compact-panel{margin:0;inset:52px auto auto 5px;width:min(420px,96vw);background:var(--panel);color:inherit;padding:10px;border:1px solid var(--border);border-radius:9px;box-shadow:0 12px 34px #092b5020;overflow:visible}
@@ -681,13 +676,9 @@ body:has(.canvas-focus){overflow:hidden}
  .canvas-layout #rhythm-panel[data-expanded=true]{position:absolute;left:0;right:0;top:0;max-height:48dvh;display:flex;flex-direction:column;z-index:40;overflow:auto;background:var(--panel)}
  #rhythm-panel .rhythm-rail-head{flex-wrap:nowrap;overflow:auto}
  #rhythm-panel .rhythm-rail-head>*{flex:none}
- #systems{position:relative;z-index:42}
 
 }
 
-#systems button:hover{border-color:var(--accent)}
-#systems .systems-group>div{padding:1px}
-#systems button:focus-visible{outline-offset:-2px}
 
 main.canvas-focus #canvas{outline:none}
 body:has(main.canvas-focus){padding:0}
@@ -721,9 +712,6 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #guides-menu>div .system-tag::before{content:none}
 #guides-menu>div .guide-card[data-locked=true]{background:color-mix(in srgb,var(--swatch) 15%,var(--panel))}
 #pitch-density{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
-#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
-#systems{display:flex;padding:0;min-width:0}
-#systems .systems-group{width:100%;gap:6px;padding:5px}
 .guide-card{display:flex;align-items:center;flex:none;gap:1px;border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--panel)}
 .guide-card:has(.system-tag[aria-expanded=true]){border-color:var(--swatch);background:color-mix(in srgb,var(--swatch) 7%,var(--panel))}
 #guides-menu>div .guide-card button{display:flex;align-items:center;justify-content:center;min-height:28px;padding:3px 5px;font-size:12px;border:0;background:none;box-shadow:none;gap:5px;border-radius:5px}
@@ -737,7 +725,6 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 }
 @media(max-width:650px){
  .command-line #focus-canvas{font-size:11px;padding-inline:5px}
- #systems{z-index:20}
 }
 
 #commands #sound-picker[open]>.sound-picker-body{position:fixed;inset:44px 0 0 auto;max-height:none;max-width:100vw;white-space:normal}
@@ -751,7 +738,7 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 
 /* Keep both add controls reachable on short landscape screens. */
 @media(max-height:490px){
- main:not(.canvas-focus) .canvas-layout:not([data-rhythm-expanded=true]){min-height:180px}
+ main:not(.canvas-focus) .canvas-layout:not([data-rhythm-expanded=true]){min-height:150px}
  main:not(.canvas-focus) #canvas [data-axis-title=pitch]{display:none}
  .pitch-bound input{min-height:22px}
  .pitch-bound.high{top:max(12px,var(--plot-top))}
@@ -857,7 +844,7 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
   position:relative;grid-template-rows:auto auto minmax(0,1fr) auto auto;height:var(--roll-height);min-height:0
  }
  .canvas-layout #rhythm-panel.simple-lane[data-expanded=true]{
-  position:absolute;grid-area:auto;left:0;right:0;bottom:48px;max-height:calc(100% - 48px);overflow:auto;
+  position:absolute;grid-area:auto;left:0;right:0;bottom:0;max-height:100%;overflow:auto;
   display:flex;flex-direction:column;z-index:40;background:var(--panel);box-shadow:0 -3px 12px #142c451c
  }
 }
@@ -1115,18 +1102,26 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 #play-options :is(button[aria-pressed=true],#mic.listening){background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
 #play-options #mic.recording{background:var(--record);color:var(--panel)}
 .roll-controls #play-options{margin:0}
-#systems #play-options #mic:not(.listening,.recording){background:none;color:var(--text)}
 
 #canvas[data-placed] .binding-link{display:none}
 /* The card says which track it is about, so the message that says so doesn't cover it. */
 body:has(#phone-card[data-card=track]) #status:not([data-error=true]){opacity:0}
 @media(max-width:350px){main #phone-card .card-line>span{flex-basis:66px;font-size:12px}main #phone-card .card-chips{gap:4px}main #phone-card .card-chips button{padding:0 7px;gap:5px;font-size:14px}main #phone-card[data-card=track]{padding-inline:11px}}
 
-@media(min-width:601px) and (max-height:600px){.canvas-layout{min-height:200px}.mixer-row{--space:64px}#quick-track{height:58px}#guides-menu .guide-card button,#guides-menu .add{min-height:28px!important}}
-/* What opens more of the workstation is on the left of the row under the notes, and playback on the right. */
-#systems .systems-group>:is(#practice-toggle,#hex-toggle,#book-toggle){margin-left:0}
-@media(min-width:601px) and (max-width:820px){.command-line #focus-canvas{width:38px;padding:0;font-size:0}.command-line #focus-canvas::after{content:'⛶';font-size:19px}#menu-tabs button{padding:0 7px}}
+@media(min-width:601px) and (max-height:600px){.canvas-layout{min-height:150px}.mixer-row{--space:64px}#quick-track{height:58px}#guides-menu .guide-card button,#guides-menu .add{min-height:28px!important}}
 @media(min-width:601px) and (max-height:480px){#simple-rhythm:not([hidden]){gap:5px 10px;padding:4px 10px}#simple-rhythm label{gap:2px}#simple-rhythm .lane-title button{min-height:28px}#simple-rhythm .lane-actions button{min-height:30px}}
+/* Three lines at the top: the name, what playback does and the title; the tabs; and the space of the open one. */
+.command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) minmax(0,auto) auto;row-gap:2px}
+.command-line .nv-home{grid-area:1/1}.command-line .app-name{grid-area:1/2}.command-line #project-button{grid-area:1/4}.command-line #focus-canvas{grid-area:1/5}
+#menu-tabs{grid-area:2/1/3/-1}
+#menu-tabs button{min-height:32px}
+#play-bar{grid-area:1/3;display:flex;align-items:center;gap:6px;min-width:0;padding-left:4px}
+#play-bar>:is(#practice-toggle,#hex-toggle,#book-toggle){margin:0}
+#play-bar>#play-options{margin:0 0 0 2px}
+#play-bar #mic:not(.listening,.recording){background:none;color:var(--text)}
+.roll-controls #loop[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent);border-color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+@media(min-width:601px) and (max-width:760px){#play-bar>:is(#practice-toggle,#hex-toggle) span{display:none}}
+@media(min-width:601px) and (max-height:480px){.command-line{row-gap:0;padding-block:1px}.command-line .nv-home,.command-line>button,#play-bar>button,#play-bar #play-options button{min-height:30px}#menu-tabs button{min-height:28px}}
 </style>
   <style>/* The Nick Vuci typefaces, inside the page so that the one-file app has them too: Montserrat, IBM Plex Mono and
    Cormorant Garamond, Latin letters only, from Fontsource. SIL Open Font License 1.1, see FONTS-OFL.txt. */
@@ -1178,9 +1173,8 @@ main #guides-menu .guide-card .system-tag{font-size:14px}
 main #guides-menu .guide-card [data-action]{width:40px}
 main #guides-menu .guide-card button[aria-pressed=true]{background:none}
 main #guides-menu .guide-card .system-tag[aria-expanded=true]{background:var(--quiet);box-shadow:none}
-main:not(.canvas-focus) .canvas-layout #systems{grid-area:4/1/5/-1;margin-top:calc(var(--sheet) + var(--chord-line,0px));z-index:auto;height:46px}
-main #systems .systems-group{padding:0 2px;gap:0}
-main #systems #phone-tempo{min-height:44px;padding:0 8px 0 4px;align-items:center;border:0;background:none;color:var(--text);font:500 13px var(--mono)}
+main:not(.canvas-focus) .canvas-layout #systems{grid-area:4/1/5/-1;margin-top:calc(var(--sheet) + var(--chord-line,0px));height:0}
+main #play-bar #phone-tempo{min-height:44px;padding:0 8px 0 4px;align-items:center;border:0;background:none;color:var(--text);font:500 13px var(--mono)}
 #canvas .event{stroke-width:7}
 #canvas .event.selected{stroke-width:10}
 #canvas .handle{fill-opacity:.35;stroke-width:1}
@@ -1191,7 +1185,7 @@ main #systems #phone-tempo{min-height:44px;padding:0 8px 0 4px;align-items:cente
 #canvas.bar-ruler .tick-label[data-axis-tick=time]{display:none}
 #canvas .rhythm-guide:is(.role-pulse,.role-subdivision){stroke-dasharray:none;opacity:.5}
 
-/* With notes selected, what can be done with them takes the place of the rhythm row. */
+/* With notes selected, what can be done with them lies over the lowest notes. */
 main:not(.canvas-focus) #clipboard-tools:not([hidden]){position:fixed;z-index:22;bottom:var(--bottom-bar);right:0;height:46px;margin:0;padding:0 2px;gap:0;background:var(--panel);border-top:1px solid var(--border);flex:none}
 main:not(.canvas-focus) #clipboard-tools[data-selected=true]{left:0}
 main:not(.canvas-focus) #clipboard-tools[data-selected=false] #quick-count{display:none}
@@ -1205,7 +1199,7 @@ main .roll-controls>div{gap:0}
 main .roll-controls>div:not(#clipboard-tools){display:contents}
 main:not(.canvas-focus) .roll-controls{gap:4px;padding:5px 5px calc(8px + env(safe-area-inset-bottom,0px))}
 main .roll-controls :is(.transport-button,.history-buttons button,.tool-modes button){flex:1 1 0;width:auto;min-width:0;min-height:56px;padding:0}
-main .roll-controls :is(#stop,.history-buttons button){border-color:transparent;background:none;color:var(--text)}
+main .roll-controls :is(#stop,#loop:not([aria-pressed=true]),.history-buttons button){border-color:transparent;background:none;color:var(--text)}
 main .roll-controls .history-buttons button:disabled{color:var(--muted)}
 main .roll-controls #undo svg{width:23px;height:23px}
 main .roll-controls :is(#play,#pause){flex:2 1 0}
@@ -1216,21 +1210,20 @@ main .roll-controls #draw-tool[aria-pressed=true]{border-color:var(--accent)}
 main.canvas-focus .roll-controls{gap:2px;padding:4px 4px calc(6px + env(safe-area-inset-bottom,0px))}
 main.canvas-focus .roll-controls :is(button,.transport-button){min-height:48px}
 main.canvas-focus .roll-controls #draw-tool small{font-size:13px}
-main #systems #play-options{gap:0}
-main #systems #play-options button{width:40px;min-height:44px;border-radius:2px}
-main #systems #phone-tempo{letter-spacing:-.04em}
+main #play-bar #play-options{gap:0}
+main #play-bar #play-options button{width:40px;min-height:44px;border-radius:2px}
+main #play-bar #phone-tempo{letter-spacing:-.04em}
 main .roll-controls #draw-tool>svg{display:block;flex:none}
 /* The button names the tool in hand. "Draw" is still in its accessible name. */
 main .roll-controls #draw-tool span{font-size:0}
 main .roll-controls #draw-tool small{font-size:15px;font-weight:600;opacity:1}
 #draw-choices button{min-height:48px;font-size:15px}
 #draw-choices kbd{display:none}
-#mic-panel{bottom:calc(122px + env(safe-area-inset-bottom,0px))}
 
 /* Messages stay off the controls. */
 main:not(.canvas-focus) #status{inset:calc(var(--above-roll,108px) + 30px) auto auto 50%}
 
-/* The keys for the chosen notes are over the rhythm row. */
+/* The keys for the chosen notes lie over the lowest of the notes. */
 main[data-hands=true] #canvas{outline:none}
 main #note-keys:not([hidden]){position:fixed;z-index:23;left:0;right:0;bottom:var(--bottom-bar);display:grid;gap:4px;padding:4px 4px 3px;background:var(--panel);border-top:1px solid var(--border)}
 main #note-keys>div:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
@@ -1266,13 +1259,15 @@ main #track-settings #tracks-list{max-height:none;overflow:visible}
 main .app-name{padding-right:2px;font-size:14px;letter-spacing:.06em}
 
 /* The menu: the name and the tabs in the bar, and the open tab's commands over the row of tracks, which has their height.
-   The notes stay where they are. */
-main:not(.canvas-focus) .command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) 44px;grid-template-rows:40px 44px;height:84px;padding:0;gap:0;position:relative}
+   The notes stay where they are. Between them is the row for playback. */
+main:not(.canvas-focus) .command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) 44px;grid-template-rows:40px 44px 44px;height:128px;padding:0;gap:0;position:relative}
 main .command-line .nv-home{margin-left:8px;min-height:40px}
 main .command-line .app-name{align-self:center;padding-left:4px}
-main #project-button{grid-area:1/3;align-self:center;justify-self:end;max-width:100%;min-height:44px;padding:0 8px;font-size:13px}
+main .command-line #project-button{grid-area:1/3;align-self:center;justify-self:end;max-width:100%;min-height:44px;padding:0 8px;font-size:13px}
 main .command-line #focus-canvas{grid-area:1/4;min-height:40px}
-main #menu-tabs{grid-area:2/1/3/-1;gap:0;background:var(--well)}
+main #play-bar{grid-area:2/1/3/-1;gap:0;padding:0 2px;border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+main #play-bar #phone-tempo{margin-left:auto}
+main #menu-tabs{grid-area:3/1/4/-1;gap:0;background:var(--well)}
 main #menu-tabs button{flex:1 1 auto;min-height:44px;padding:0 2px;color:var(--text);font-weight:500;font-size:12.5px;line-height:1.15}
 main #guides-menu-tab span{display:block}
 main #menu-tabs button[aria-selected=true]{color:var(--accent);background:var(--panel);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
@@ -1325,10 +1320,10 @@ main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hid
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
 }
 @media(max-width:379px){main #note-keys{gap:3px;padding-inline:3px}main #note-keys>div:not([hidden]){gap:3px}main #note-keys button{font-size:10px}}
-@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i{display:none}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
+@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i{display:none}main #play-bar #play-options button{width:33px}main #play-bar #phone-tempo{padding:0 4px 0 0}}
 /* A short phone keeps its room for the notes. */
 @media(max-width:600px) and (max-height:700px){
-main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}
+main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px 44px;height:122px}
 main .command-line :is(.nv-home,#focus-canvas){min-height:34px}
 main:not(.canvas-focus) .roll-controls :is(.transport-button,.history-buttons button,.tool-modes button){min-height:48px}
 }
@@ -2048,7 +2043,7 @@ main.canvas-focus .canvas-layout[data-book]>#hex-board{margin-right:0!important}
 #practice-toggle:not([hidden])~:is(#book-toggle,#hex-toggle){margin-left:4px}
 main[data-practice] .roll-controls{padding:0;display:block}
 main[data-practice] .roll-controls>:not(#practice){display:none!important}
-main[data-practice] #systems{display:none}
+main[data-practice] :is(#play-options,#phone-tempo){display:none!important}
 #practice{display:grid;gap:6px;padding:0 10px 8px}
 #practice button{min-height:32px;padding:3px 12px;font-size:13px;font-weight:500;white-space:nowrap}
 #practice button:disabled{opacity:.45;cursor:default}
@@ -2124,6 +2119,19 @@ main[data-practice] #systems{display:none}
         <svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>
       </a>
       <span class="app-name">XenStudio</span>
+      <div id="play-bar" role="group" aria-label="Playback and tools">
+              <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
+              <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
+              <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
+              <!-- In focus view these are in the bar below (app.mjs). -->
+              <div id="play-options" role="group" aria-label="Playback options">
+                <button id="metronome" type="button" class="transport-button" aria-label="Metronome" aria-pressed="false" title="Metronome"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5ZM12 16l6-11M6.500 15h11"/></svg></button>
+                <button id="mic" type="button" class="transport-button" popovertarget="mic-panel" title="Microphone and recordings" aria-label="Microphone and recordings">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
+          </button>
+              </div>
+              <button id="phone-tempo" type="button" class="phone-only" aria-label="Tempo and rhythm" hidden></button>
+      </div>
       <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="tracks-menu-tab" type="button" role="tab" aria-controls="tracks-menu" aria-selected="false">Tracks</button><button id="guides-menu-tab" type="button" role="tab" aria-controls="guides-menu" aria-selected="false">Tuning <span>&amp; rhythm</span></button><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
       <span id="document-state" class="subtle">No changes</span>
       <button id="project-button" type="button" aria-haspopup="dialog"><span></span></button>
@@ -2484,22 +2492,8 @@ fifth 3/2</textarea></label>
           <section id="hex-board" aria-label="HexBoard" hidden></section>
           <section id="chord-book" aria-label="Chords" hidden></section>
           <span id="time-range" class="sr-only"></span>
-          <div id="systems" aria-label="Playback and tools" role="region">
-            <div class="systems-group">
-              <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
-              <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
-              <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
-              <!-- What playback does with the rhythm. In focus view these are in the bar below (app.mjs). -->
-              <div id="play-options" role="group" aria-label="Playback options">
-                <button id="metronome" type="button" class="transport-button" aria-label="Metronome" aria-pressed="false" title="Metronome"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5ZM12 16l6-11M6.500 15h11"/></svg></button>
-                <button id="loop" type="button" class="transport-button" aria-label="Loop project" aria-pressed="false" title="Loop project · L"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 4 4-4 4M19 7H7a4 4 0 0 0-4 4v2m6 8-4-4 4-4M5 17h12a4 4 0 0 0 4-4v-2"/></svg></button>
-                <button id="mic" type="button" class="transport-button" popovertarget="mic-panel" title="Microphone and recordings" aria-label="Microphone and recordings">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/></svg>
-          </button>
-              </div>
-              <button id="phone-tempo" type="button" class="phone-only" aria-label="Tempo and rhythm" hidden></button>
-            </div>
-          </div>
+          <!-- Under the notes: the room that a sheet or the folded chord menu takes on a phone. -->
+          <div id="systems"></div>
           <section id="rhythm-panel" class="rhythm-rail" aria-label="Rhythm" data-expanded="false">
             <div id="rhythm-rail-resize" class="rhythm-rail-resize" role="separator" aria-orientation="horizontal" aria-label="Resize rhythm panel" aria-controls="rhythm-rail-body" tabindex="0" hidden></div>
             <div class="rhythm-rail-head">
@@ -2660,6 +2654,7 @@ fifth 3/2</textarea></label>
         <button id="undo" type="button" disabled title="Ctrl/Command+Z"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg><span>Undo</span></button><button id="redo" type="button" disabled title="Ctrl/Command+Shift+Z"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v2"/></svg><span>Redo</span></button>
       </div>
       <div class="transport-buttons" role="group" aria-label="Playback controls">
+          <button id="loop" type="button" class="transport-button" aria-label="Loop project" aria-pressed="false" title="Loop project · L"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 3 4 4-4 4M19 7H7a4 4 0 0 0-4 4v2m6 8-4-4 4-4M5 17h12a4 4 0 0 0 4-4v-2"/></svg></button>
           <button id="stop" type="button" class="transport-button" aria-label="Stop" title="Stop and return to beginning · Home"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
           <button id="play" type="button" class="transport-button" aria-label="Play" title="Play · Space toggles play/pause"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><path d="M7 4v16l14-8z"/></svg></button>
           <button id="pause" type="button" disabled class="transport-button" aria-label="Pause" title="Pause · Space toggles play/pause"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
@@ -25611,6 +25606,14 @@ registerProcessor('xen-mic',Capture);`;
   }) {
     const $22 = (id5) => document.getElementById(id5);
     const panel = $22("mic-panel");
+    panel.addEventListener("toggle", (e) => {
+      if (e.newState !== "open") return;
+      const r2 = $22("mic").getBoundingClientRect(), up = r2.top > innerHeight / 2;
+      panel.style.margin = "0";
+      panel.style.inset = "auto";
+      panel.style.left = Math.max(8, Math.min(r2.left, innerWidth - panel.offsetWidth - 8)) + "px";
+      panel.style[up ? "bottom" : "top"] = (up ? innerHeight - r2.top : r2.bottom) + 6 + "px";
+    });
     const curves = roll2.addOverlay(drawCurves, { place: "under" }), marker = roll2.addOverlay(drawMarker, { place: "top", clip: false });
     curves.element.id = "take-curves";
     marker.element.id = "mic-marker";
@@ -36073,7 +36076,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "2a81b10cbb6ec862e859c77ac73711cd32ba388f" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "fabc65a0feef64ceb5aa06064e9de8b5bf55b8aa" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -45044,7 +45047,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("2a81b10cbb6ec862e859c77ac73711cd32ba388f", () => {
+    watchDeployment("fabc65a0feef64ceb5aa06064e9de8b5bf55b8aa", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
