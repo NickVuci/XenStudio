@@ -257,10 +257,18 @@ export async function verifyPhone(browser,url){
    assert.equal((await place())[1],home[1]);
    await pressKey('several');await page.touchscreen.tap(...await middle(1));assert.equal(await page.locator('.event.selected').count(),2);
    const all=await count();await pressKey('duplicate');assert.equal(await count(),all+2);await pressKey('delete');assert.equal(await count(),all);assert.ok(await keys.isHidden());
-   // Copy adds nothing. It lets go of the notes, and Paste puts them at the playhead.
-   await page.touchscreen.tap(...await middle(0));await keys.waitFor();assert.ok(await q('paste-notes').isHidden());await pressKey('copy');
-   assert.equal(await count(),all);assert.ok(await keys.isHidden());assert.ok(await q('paste-notes').isVisible());
-   await q('paste-notes').tap();assert.equal(await count(),all+1);assert.equal(await page.locator('.event.selected').count(),1);await pressKey('delete');assert.equal(await count(),all);
+   // Copy adds nothing. Then a tap says where the copy goes, a drag looks around, and the original is never covered.
+   const starts=()=>bass().evaluateAll(a=>a.map(e=>Math.round(e.getBoundingClientRect().x)).sort((x,y)=>x-y)),copy=async()=>{await page.touchscreen.tap(...await middle(0));await keys.waitFor();await pressKey('copy');};
+   assert.ok(await q('paste-notes').isHidden());const was=await starts();await copy();assert.equal(await bass().count(),was.length);assert.ok(await keys.isHidden());assert.ok(await q('paste-notes').isVisible());
+   {const r=await canvas();await page.touchscreen.tap(r.x+r.width*.75,r.y+r.height*.5);await keys.waitFor();}
+   assert.equal(await bass().count(),was.length+1,'the copy, and no new note');const [spot]=await page.locator('.event.selected').evaluateAll(a=>a.map(e=>e.getBoundingClientRect().x));{const r=await canvas();assert.ok(spot>r.x+r.width*.5&&spot<=r.x+r.width*.75+1,'where the tap was');}
+   assert.ok(await q('paste-notes').isHidden());await pressKey('delete');
+   await copy();await q('paste-notes').tap();await keys.waitFor();assert.equal(await bass().count(),was.length+1);assert.ok(await page.locator('.event.selected').count()===1);await pressKey('delete');
+   // On another track: the tap on it opens no card over the notes.
+   {await copy();const tracks=page.locator('.track-title'),on=await tracks.evaluateAll(a=>a.findIndex(t=>t.getAttribute('aria-pressed')==='true')),other=await tracks.count()-1-on,r=await canvas();
+   await tracks.nth(other).tap();assert.equal(await q('phone-card').count(),0);const had=await bass().count();await page.touchscreen.tap(r.x+r.width*.75,r.y+r.height*.5);await keys.waitFor();assert.equal(await bass().count(),had+1,'on the other track');
+   await pressKey('delete');await tracks.nth(on).tap();if(await q('phone-card').count())await page.locator('#phone-card .card-close').tap();}
+   await copy();await q('deselect').tap();assert.ok(await q('paste-notes').isHidden());assert.equal(await count(),all);
    const empty=async()=>{const r=await canvas();return [r.x+r.width-30,r.y+r.height*.62];};
    await page.touchscreen.tap(...await empty());assert.equal(await count(),all+1);await pressKey('done');assert.ok(await keys.isHidden());
    // The drawing button still has curves, and Select for a box around notes. Erase works as it did.
