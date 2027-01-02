@@ -35897,7 +35897,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "641d67ffa26babb786e4992f107f5e7620e0a4fc" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "7e3b4069f2fd4acb7226aa1e13a272cc5b09924a" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -44752,7 +44752,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("641d67ffa26babb786e4992f107f5e7620e0a4fc", () => {
+    watchDeployment("7e3b4069f2fd4acb7226aa1e13a272cc5b09924a", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
