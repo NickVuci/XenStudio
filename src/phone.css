@@ -197,7 +197,7 @@ main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hid
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
 }
 @media(max-width:379px){main #note-keys{gap:3px;padding-inline:3px}main #note-keys>div:not([hidden]){gap:3px}main #note-keys button{font-size:10px}}
-@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
+@media(max-width:350px){main .track-channel :is(.track-sound,.track-uses){padding:0 1px;font-size:10.5px;letter-spacing:-.02em}main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
 /* A short phone keeps its room for the notes. */
 @media(max-width:600px) and (max-height:700px){
 main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}

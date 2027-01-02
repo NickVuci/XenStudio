@@ -48,11 +48,11 @@ Tap a track name to work on it. The settings icon beside any name selects that t
 
 With more than one track, each has its own colour, on its block and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 
-A track has its own tuning, root, rhythm and instrument. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
+A track has its own tuning, root, rhythm and instrument. Its block says which tuning and rhythm it uses, such as **31edo · 4/4**: tap that to choose others, without leaving the track you are on. **Any** follows whatever is shown and locked. What you show or lock while you are on a track is still so when you come back to it, until you open another project or give it another tuning. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
 
 ## Tuning
 
-The tunings are in a row above the notes. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. **Add → Tuning** adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
+The tunings are in a row above the notes. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. One that notes snap to is tinted, and the name of a hidden one is grey. **Add → Tuning** adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
 
 The kinds are on the left, and the notes of one are drawn beside them:
 

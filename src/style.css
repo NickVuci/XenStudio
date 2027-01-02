@@ -607,12 +607,13 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #studio-add:hover,#add-options button:is(:hover,:focus-visible),#studio-add[data-card],body:has(#add-options:popover-open) #studio-add{background:var(--accent);color:var(--on-blue)}
 #pitch-stack #pitch-list{display:flex;flex:0 1 auto;align-items:center;height:100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
 #pitch-stack .guide-card{border:0;border-radius:0;padding:0;background:none}
-#pitch-stack .guide-card+.guide-card{margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
+#pitch-stack .guide-card+.guide-card{margin-left:4px}
 #pitch-stack .guide-card button{min-height:32px;outline-offset:-2px}
 #pitch-stack .guide-card .system-tag{gap:8px;padding:0 6px 0 8px;font-size:13px;font-weight:600;white-space:nowrap}
 #pitch-stack .guide-card .system-tag[aria-expanded=true]{background:color-mix(in srgb,var(--swatch) 14%,var(--panel))}
 #pitch-stack .guide-card [data-action]{width:34px;padding:0}
-#pitch-stack .system-tag::before{flex:none;width:10px;height:10px;border-radius:2px}
+#pitch-stack .system-tag::before{content:none}
+#pitch-stack .guide-card[data-locked=true]{background:color-mix(in srgb,var(--swatch) 15%,var(--panel))}
 #pitch-density{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
 @media(max-height:600px){#pitch-stack{height:34px}}
 #pitch-stack button[popovertarget],#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
@@ -622,7 +623,6 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 .guide-card{display:flex;align-items:center;flex:none;gap:1px;border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--panel)}
 .guide-card:has(.system-tag[aria-expanded=true]){border-color:var(--swatch);background:color-mix(in srgb,var(--swatch) 7%,var(--panel))}
 #systems .guide-card button,#pitch-stack .guide-card button{display:flex;align-items:center;justify-content:center;min-height:28px;padding:3px 5px;font-size:12px;border:0;background:none;box-shadow:none;gap:5px;border-radius:5px}
-#pitch-stack .system-tag[data-muted=true]::before{background:transparent;outline:1px solid var(--swatch)}
 #pitch-stack .system-tag[data-muted=true]{color:var(--muted)}
 .guide-card [data-action]{color:var(--muted)}
 #systems .guide-card button[aria-pressed=true],#pitch-stack .guide-card button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
@@ -777,7 +777,14 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 .track-channel svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .track-level{text-align:center;font:500 11px/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .track-mute[aria-pressed=true] .track-on,.track-mute[aria-pressed=false] .track-off{display:none}
-.track-channel .track-sound{grid-column:1/-1;grid-row:3;min-width:0;height:31px;margin:1px 5px 5px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px system-ui;color:var(--c);background:var(--panel);border:1px solid var(--border);border-radius:5px}
+.track-channel :is(.track-sound,.track-uses){grid-column:1/-1;grid-row:3;min-width:0;width:calc(50% - 7px);height:31px;margin:1px 5px 5px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px var(--font);color:var(--c);background:var(--panel);border:1px solid var(--border);border-radius:5px}
+.track-channel .track-uses{justify-self:end;color:var(--text)}
+#uses-menu{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 8px));max-height:70dvh;overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-top:3px solid var(--voice,var(--accent));border-radius:10px;box-shadow:0 10px 34px #101d3c30}
+#uses-menu .uses-columns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#uses-menu h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--muted)}
+#uses-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-bottom:3px;padding:0 9px;border:1px solid transparent;background:none;box-shadow:none;color:var(--text);font-size:14px;text-align:left}
+#uses-menu button[aria-pressed=true]{border-color:var(--voice,var(--accent));background:color-mix(in srgb,var(--voice,var(--accent)) 16%,var(--panel));font-weight:700}
+#uses-menu i{flex:none;width:10px;height:10px;border-radius:2px;background:var(--swatch)}
 #quick-sound{position:fixed;inset:auto;margin:0;width:min(350px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 34px #101d3c30}
 #quick-sound header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #quick-sound strong,#quick-sound small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -788,10 +795,11 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #quick-sound .quick-tiles button{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
 .track-channel input[type=range]{min-width:0;width:100%;height:100%;margin:0;padding:0;accent-color:var(--c);touch-action:none;cursor:pointer;outline-offset:-2px}
 @media(min-width:601px) and (max-height:480px){
- .track-channel{--hit:30px;min-width:196px;grid-template-columns:var(--hit) minmax(0,1fr) 82px 36px;grid-template-rows:28px var(--hit)}
- .track-channel .track-sound{grid-area:1/3/2/4;height:24px;margin:3px 0 1px;padding:0 2px}
- .track-channel .track-configure{grid-area:1/4/2/5}
- .track-channel input[type=range]{grid-column:2/4}
+ .track-channel{--hit:30px;min-width:300px;grid-template-columns:var(--hit) minmax(0,1fr) 88px 82px 36px;grid-template-rows:28px var(--hit)}
+ .track-channel :is(.track-sound,.track-uses){grid-area:1/4/2/5;width:auto;height:24px;margin:3px 0 1px;padding:0 2px}
+ .track-channel .track-uses{grid-area:1/3/2/4;justify-self:stretch;margin-right:4px}
+ .track-channel .track-configure{grid-area:1/5/2/6}
+ .track-channel input[type=range]{grid-column:2/5}
 }
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}

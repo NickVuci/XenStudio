@@ -110,7 +110,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
     volume.oninput=()=>{trackMix.set(t.id,{volume:volume.valueAsNumber});refresh();};
     refresh();
     const shortcut=el('button',null,{type:'button',class:'track-sound','aria-haspopup':'dialog','data-track':t.id});
-    group.append(title,configure,mute,volume,value,shortcut);
+    const uses=el('button',null,{type:'button',class:'track-uses','aria-haspopup':'dialog','data-track':t.id});   // track-uses.mjs
+    group.append(title,configure,mute,volume,value,shortcut,uses);
     return group;
    }));
    shown=null;
@@ -209,6 +210,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   change({kind:'move',id:active().id,events:ids},'Move '+ids.length+(ids.length===1?' note':' notes')+' to '+active().name);
  });
  render(true);
- return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,giveInstrument,notes:t=>eventsOf(doc().tracks,t.id,projectEventIds(doc().project)),
+ return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,
+  use:(id,field,value)=>{const t=readTracks(doc().tracks).find(t=>t.id===id);change({kind:'set',id,field,value},'Set '+field+' on '+t.name);},
+  giveInstrument,notes:t=>eventsOf(doc().tracks,t.id,projectEventIds(doc().project)),
   reset:()=>{trackMix.reset();stripKey='';activeId=readTracks(doc().tracks)[0].id;render(true);apply();}});
 }

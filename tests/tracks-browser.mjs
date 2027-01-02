@@ -77,6 +77,24 @@ export async function verifyTracks(browser,url){
   await q('redo').click();await page.locator('.tonal-guide[data-tonal-key=equal-1]').first().waitFor({state:'attached'});
   assert.equal(await page.locator('.tonal-guide[data-tonal-key=tuning]').count(),0,'redo reapplies it');
   await q('undo').click();await page.locator('.tonal-guide[data-tonal-key=tuning]').first().waitFor({state:'attached'});
+  // A track's block says what it uses and changes it, as one edit, without going to that track.
+  const uses=page.locator('.track-uses'),locks=()=>page.locator('#pitch-list .guide-card').evaluateAll(a=>a.map(c=>[c.dataset.id,...[...c.querySelectorAll('[data-action]')].map(b=>b.getAttribute('aria-pressed'))].join(' ')));
+  const inUse=name=>page.locator('#uses-menu').getByRole('group',{name:'Tuning'}).getByRole('button',{name,exact:true});
+  const bassUses=await uses.nth(1).textContent(),[tuned,other]=await page.locator('#pitch-list .system-tag').allTextContents();
+  assert.ok(bassUses.startsWith(other),bassUses);
+  await uses.nth(1).click();assert.equal(await inUse(other).getAttribute('aria-pressed'),'true');
+  await inUse(tuned).click();assert.equal(await inUse(tuned).getAttribute('aria-pressed'),'true');await page.keyboard.press('Escape');
+  assert.equal(await q('tracks-active').textContent(),'Track 1');
+  assert.equal((await save()).tracks.find(t=>t.id==='t2').tuning,'tuning');
+  await q('undo').click();assert.equal(await uses.nth(1).textContent(),bassUses);
+  // What is shown and locked on a track is still so after a visit to another.
+  const first=await locks();
+  await page.locator('#pitch-list [data-id=equal-1] [data-action=snap]').click();await page.locator('#pitch-list [data-id=tuning] [data-action=snap]').click();
+  const chosen=await locks();assert.notDeepEqual(chosen,first);
+  await page.getByLabel('Switch to Bass',{exact:true}).click();assert.notDeepEqual(await locks(),chosen);
+  await page.getByLabel('Switch to Track 1',{exact:true}).click();assert.deepEqual(await locks(),chosen);
+  await page.locator('#pitch-list [data-id=tuning] [data-action=snap]').click();await page.locator('#pitch-list [data-id=equal-1] [data-action=snap]').click();
+  assert.deepEqual(await locks(),first);
   // Clicking or dragging Bass's faded note from Track 1 neither selects nor moves it.
   await page.locator('#draw-tool').click();await page.locator('[data-tool=select]').click();
   const before=(await save()).music.events[0];
