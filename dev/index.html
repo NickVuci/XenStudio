@@ -912,11 +912,6 @@ main #phone-card .card-line>span{flex:0 0 82px;color:var(--muted);font-size:13px
 main #phone-card .card-line select{flex:1;min-width:0;width:auto;min-height:46px}
 main #phone-card .card-browse{flex:none;display:grid;place-items:center;min-height:46px;color:var(--accent)}
 main #phone-card .card-browse svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
-main #phone-card .card-chips{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
-main #phone-card .card-chips button{display:flex;align-items:center;gap:7px;min-height:44px;max-width:100%;padding:0 12px;font-weight:500}
-main #phone-card .card-chips button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-main #phone-card .card-chips button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel));box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
-main #phone-card .card-chips i{flex:none;width:10px;height:10px;border-radius:2px;background:var(--swatch)}
 main #phone-card .card-foot{display:flex;justify-content:space-between;border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
 main #phone-card .card-foot button{width:auto;border:0;font-size:14px}
 main #phone-card .card-remove{color:var(--alert)}
@@ -1101,8 +1096,8 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 
 #canvas[data-placed] .binding-link{display:none}
 /* The card says which track it is about, so the message that says so doesn't cover it. */
-body:has(#phone-card[data-card=track]) #status:not([data-error=true]){opacity:0}
-@media(max-width:350px){main #phone-card .card-line>span{flex-basis:66px;font-size:12px}main #phone-card .card-chips{gap:4px}main #phone-card .card-chips button{padding:0 7px;gap:5px;font-size:14px}main #phone-card[data-card=track]{padding-inline:11px}}
+body:has(#phone-card:is([data-card=track],[data-card=project])) #status:not([data-error=true]){opacity:0}
+@media(max-width:350px){main #phone-card .card-line>span{flex-basis:66px;font-size:12px}main #phone-card[data-card=track]{padding-inline:11px}}
 
 @media(min-width:601px) and (max-height:600px){.canvas-layout{min-height:150px}.mixer-row{--space:64px}#quick-track{height:58px}#guides-menu .guide-card button,#guides-menu .add{min-height:28px!important}}
 @media(min-width:601px) and (max-height:480px){#simple-rhythm:not([hidden]){gap:5px 10px;padding:4px 10px}#simple-rhythm label{gap:2px}#simple-rhythm .lane-title button{min-height:28px}#simple-rhythm .lane-actions button{min-height:30px}}
@@ -10093,7 +10088,7 @@ fifth 3/2</textarea></label>
         return changed;
       });
     }
-    function editSong(transform2, label2 = "Song settings") {
+    function editSong2(transform2, label2 = "Song settings") {
       return guard(() => {
         if (typeof transform2 !== "function" || typeof label2 !== "string" || !label2.trim()) fail7("TYPE", "Invalid song edit.");
         const before = snapshot(), doc = before.value, next = createPitchDocument({ ...doc, song: transform2(doc.song) });
@@ -10158,7 +10153,7 @@ fifth 3/2</textarea></label>
       editGuides,
       editTracks,
       editHexboard,
-      editSong,
+      editSong: editSong2,
       onNewEvents,
       guides,
       snap,
@@ -25167,7 +25162,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
         const title = [...strip.children].find((g) => g.dataset.track === t.id)?.firstChild;
         if (!title) continue;
         const own5 = { instrument: sound?.instruments[t.instrument]?.name, tuning: t.tuning && named2("pitch", t.tuning), rhythm: t.rhythm && named2("beat", t.rhythm) };
-        const shared = { instrument: sound?.instruments[sound.defaultInstrument]?.name ?? "Default sound", tuning: named2("pitch", null) ?? "Any tuning", rhythm: named2("beat", null) ?? "Any rhythm" };
+        const shared = { instrument: sound?.instruments[sound.defaultInstrument]?.name ?? "Default sound", tuning: named2("pitch", null) ?? "No tuning", rhythm: named2("beat", null) ?? "No rhythm" };
         for (const line of title.querySelectorAll("[data-what]")) {
           const what = line.dataset.what;
           line.textContent = own5[what] ?? shared[what];
@@ -25198,8 +25193,8 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       });
       if (applied === null) applied = settings(active());
       const c = d.project.context, ids = projectEventIds(d.project);
-      const tunings2 = [["", "All tunings"], ...tonalStyleKeys(c).map((k) => [k, (describeSystem(c.collection.references.find((r2) => r2.id === k))?.label ?? k) + (k === RAIL_TUNING2 ? " (main)" : "")])];
-      const lanes2 = [["", "All rhythms"], ...(d.rhythm?.grids ?? []).map((g) => [g.id, (readLane(g.grid) ? signatureLabel(readLane(g.grid)) : "Lane") + " \xB7 " + g.id])];
+      const tunings2 = [["", "Project default"], ...tonalStyleKeys(c).map((k) => [k, (describeSystem(c.collection.references.find((r2) => r2.id === k))?.label ?? k) + (k === RAIL_TUNING2 ? " (main)" : "")])];
+      const lanes2 = [["", "Project default"], ...(d.rhythm?.grids ?? []).map((g) => [g.id, (readLane(g.grid) ? signatureLabel(readLane(g.grid)) : "Lane") + " \xB7 " + g.id])];
       const instruments = [["", "Project default"], ...Object.values(d.sound?.instruments ?? {}).map((i2) => [i2.instanceId, i2.name ?? i2.instanceId]), ...presets.map((p, i2) => ["+preset:" + i2, "+ " + p.name])];
       syncStrip(list3);
       $("tracks-active").textContent = active().name;
@@ -36082,7 +36077,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "70641566cda8a97f98fe85e0720dc10362d3886f" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "b2cc6a9b2129ce9688c52aa3f63438d123dc26ed" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -37432,7 +37427,7 @@ ${d.actual}`)
   };
   var HOLD2 = 420;
   var REPEAT = 110;
-  function createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, editSong, guides, songs, onChange }) {
+  function createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, editSong: editSong2, guides, songs, onAdd, onChange }) {
     const doc = () => host2.snapshot().value;
     let box2 = null, open = null, live = [], showSheet = () => {
     }, sounds = null, busy = false;
@@ -37600,31 +37595,27 @@ ${d.actual}`)
       });
       return box3;
     }
-    function choices2(label2, kind2, read2, write, none) {
-      const group = el9("div", "card-chips", null, { role: "group", "aria-label": label2 });
-      let known2;
+    function choices2(label2, kind2, { read: read2, write, none, to }) {
+      const box3 = el9("select", "", null, { "aria-label": label2 }), thing = label2.toLowerCase();
+      let key7;
+      box3.onchange = () => {
+        if (box3.value === "+") {
+          close2();
+          onAdd(kind2, to);
+          return;
+        }
+        act(() => write(box3.value || null));
+        key7 = null;
+        onChange();
+      };
       live.push(() => {
-        const rest = typeof none === "function" ? none() : none, on = read2(), list3 = [...guides()[kind2].map((e) => [e.id, shortName(e.label), e.color]), ...rest ? [[null, rest, null]] : []], next = JSON.stringify([list3, on]);
-        if (next === known2) return;
-        known2 = next;
-        const at3 = group.contains(document.activeElement) ? [...group.children].indexOf(document.activeElement) : -1;
-        group.replaceChildren(...list3.map(([id5, text5, color]) => {
-          const b = el9("button", "", null, { type: "button", "aria-pressed": String(on === id5) });
-          if (color) {
-            const dot = el9("i");
-            dot.style.setProperty("--swatch", color);
-            b.append(dot);
-          }
-          b.append(el9("span", "", text5));
-          b.onclick = () => {
-            act(() => write(id5));
-            sync();
-          };
-          return b;
-        }));
-        group.children[at3]?.focus({ preventScroll: true });
+        const on = read2() ?? "", list3 = [["", none()], ...guides()[kind2].map((e) => [e.id, shortName(e.label)]), ["+", "Add " + thing + "\u2026"]], next = JSON.stringify([on, list3]);
+        if (next === key7) return;
+        key7 = next;
+        box3.replaceChildren(...list3.map(([value2, text5]) => new Option(text5, value2)));
+        box3.value = on;
       });
-      return group;
+      return box3;
     }
     function trackCard() {
       const track = () => tracks().own(), about2 = track().id;
@@ -37658,14 +37649,22 @@ ${d.actual}`)
       foot.append(more("More settings", () => showSheet("track")), remove);
       return { title: () => track().name, name, anchor: () => document.querySelector(".track-channel:has(.track-title[aria-pressed=true])"), alive: () => track().id === about2, parts: [
         line("Instrument", instruments(() => sounds.list(), (c) => sounds.choose(c), () => track().id), browse),
-        ...[["Tuning", "pitch", "tuning"], ["Rhythm", "beat", "rhythm"]].map(([label2, kind2, field3]) => line(label2, choices2(label2, kind2, () => track()[field3] ?? null, (id5) => tracks().use(track().id, field3, id5), () => songs(kind2) ? "Default" : "Any"))),
+        ...[["Tuning", "pitch", "tuning"], ["Rhythm", "beat", "rhythm"]].map(([label2, kind2, field3]) => line(label2, choices2(label2, kind2, {
+          read: () => track()[field3],
+          write: (id5) => tracks().use(track().id, field3, id5),
+          to: about2,
+          none: () => {
+            const e = guides()[kind2].find((e2) => e2.id === songs(kind2));
+            return e ? "Project default \xB7 " + shortName(e.label) : "No " + label2.toLowerCase();
+          }
+        }))),
         foot
       ] };
     }
     function projectCard() {
       const song = () => doc().song ?? {}, name = el9("input", "card-name", null, { type: "text", "aria-label": "Title of the project", placeholder: "Untitled", spellcheck: "false", autocomplete: "off", maxlength: "120" });
       name.onchange = () => {
-        if (name.value.trim() !== (song().title ?? "")) act(() => editSong("title", name.value, "Change the title"));
+        if (name.value.trim() !== (song().title ?? "")) act(() => editSong2("title", name.value, "Change the title"));
         name.value = song().title ?? "";
       };
       name.onkeydown = (e) => {
@@ -37678,8 +37677,10 @@ ${d.actual}`)
       return { title: "Project", name, anchor: () => $17("project-button"), alive: () => true, parts: [
         say,
         line("Instrument", instruments(() => sounds.project.list(), (c) => sounds.project.choose(c), () => "")),
-        line("Tuning", choices2("Tuning", "pitch", () => songs("pitch"), (id5) => editSong("tuning", id5, "Change the default tuning"), () => guides().pitch.length === 1 ? "" : "Any")),
-        line("Rhythm", choices2("Rhythm", "beat", () => songs("beat"), (id5) => editSong("rhythm", id5, "Change the default rhythm"), () => guides().beat.length === 1 ? "" : "Any"))
+        ...[["Tuning", "pitch", "tuning"], ["Rhythm", "beat", "rhythm"]].map(([label2, kind2, field3]) => {
+          const thing = label2.toLowerCase();
+          return line(label2, choices2(label2, kind2, { read: () => songs(kind2), write: (id5) => editSong2(field3, id5, "Change the default " + thing), to: null, none: () => "No " + thing }));
+        })
       ] };
     }
     const makers = { tempo: tempoCard, track: trackCard, project: projectCard };
@@ -39124,15 +39125,17 @@ ${d.actual}`)
     const [name, scale2] = label2.split(" \xB7 ");
     return (/^\d+$/.test(scale2) ? name + "[" + scale2 + "]" : scale2) + (tuned.divisions ? " \xB7 " + tuned.divisions + "edo" : tuned.id === "own" ? "" : tuned.group === "pure" ? " \xB7 pure " + tuned.label : " \xB7 " + tuned.label);
   };
-  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned, tracks, editSong }) {
+  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned, tracks, editSong: editSong2, followed, adopt }) {
     const $22 = (id5) => document.getElementById(id5);
     let activeBeat = null, now = { pitch: [], beat: [] };
     const songs = (kind2) => {
-      const id5 = host2.snapshot().value.song?.[kind2 === "pitch" ? "tuning" : "rhythm"], list4 = now[kind2];
-      return list4.some((e) => e.id === id5) ? id5 : list4.length === 1 ? list4[0].id : null;
+      const { value: d } = host2.snapshot(), id5 = d.song?.[kind2 === "pitch" ? "tuning" : "rhythm"], list4 = now[kind2];
+      if (list4.some((e) => e.id === id5)) return id5;
+      const shown = kind2 === "pitch" ? new Set(followed().pitchVisible.map((p) => tonalStyleKey(p.referenceId, d.project.context))) : new Set($22("rhythm-show").checked ? laneSelections(d).rhythmVisible.map((p) => p.gridId) : []);
+      return list4.find((e) => shown.has(e.id) && !e.off)?.id ?? null;
     };
     const quick = simpleRhythm(host2, rhythm2, (id5) => openBeat(id5, true));
-    const beside = createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, editSong, guides: () => now, songs, onChange: () => refresh() });
+    const beside = createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, editSong: editSong2, guides: () => now, songs, onAdd, onChange: () => refresh() });
     let showSheet = () => {
     };
     const board = createRhythmBoard({ host: host2, rhythm: rhythm2, sound, openAll: (id5) => openBeat(id5, true), closeSheet: () => showSheet(""), status: status2, onChange: () => refresh() });
@@ -39153,7 +39156,10 @@ ${d.actual}`)
         else if (rhythm2.expanded()) rhythm2.toggle();
       },
       onClose: () => queueMicrotask(() => {
-        if (!tunings2.isOpen()) onTuned();
+        if (!tunings2.isOpen()) {
+          adopt(null);
+          onTuned();
+        }
       })
     });
     const card = Object.freeze({
@@ -39164,6 +39170,7 @@ ${d.actual}`)
         tunings2.close();
       },
       toggle(kind2, id5) {
+        adopt(null);
         if (kind2 !== "beat") board.close();
         if (kind2 === "beat") {
           beside.close();
@@ -39196,6 +39203,15 @@ ${d.actual}`)
         beside.onSheet(show2);
       }
     });
+    function onAdd(kind2, to) {
+      const tab = $22("guides-menu-tab");
+      if (tab.getAttribute("aria-selected") !== "true") tab.click();
+      adopt({ kind: kind2, to });
+      $22(kind2 === "pitch" ? "add-tuning" : "add-rhythm").click();
+    }
+    for (const id5 of ["add-tuning", "add-rhythm"]) $22(id5).addEventListener("click", (e) => {
+      if (e.isTrusted) adopt(null);
+    }, true);
     $22("add-rhythm").addEventListener("click", (e) => {
       if (!isPhone()) return;
       e.preventDefault();
@@ -39285,6 +39301,7 @@ ${d.actual}`)
           label: tuned ? tunedName(now2.label, tuned) : now2?.label ?? id5,
           color: guideColor(style, i, "tonal"),
           locked: settings2.snapSource === "tonal" && settings2.pitchTargets.some(belongs),
+          off: !!style?.hidden,
           hidden: !!style?.hidden || !settings2.pitchVisible.some(belongs)
         };
       });
@@ -39292,7 +39309,7 @@ ${d.actual}`)
       const beats = (d.rhythm?.grids ?? []).map(({ id: id5, grid }, i) => {
         const lane = readLane(grid), style = g.rhythm[id5];
         const visible = settings2.rhythmVisible.some((p) => p.gridId === id5);
-        return { id: id5, locked: $22("rhythm-snap").checked && settings2.rhythmTargets.some((p) => p.gridId === id5), label: lane ? signatureLabel(lane) : id5, color: guideColor(style, i, "rhythm"), hidden: !$22("rhythm-show").checked || !visible || !!style?.hidden };
+        return { id: id5, locked: $22("rhythm-snap").checked && settings2.rhythmTargets.some((p) => p.gridId === id5), label: lane ? signatureLabel(lane) : id5, color: guideColor(style, i, "rhythm"), off: !!style?.hidden, hidden: !$22("rhythm-show").checked || !visible || !!style?.hidden };
       });
       if (!rhythm2.expanded() || !beats.some((b) => b.id === activeBeat)) activeBeat = null;
       const about2 = tunings2.subject();
@@ -39312,7 +39329,7 @@ ${d.actual}`)
         const e = now[kind2].find((e2) => e2.id === songs(kind2));
         return e && shortName(e.label);
       }, button2 = $22("project-button");
-      const says = [d.song?.title ?? "Untitled", d.sound?.instruments[d.sound.defaultInstrument]?.name ?? "Default", named2("pitch") ?? "Any tuning", named2("beat") ?? "Any rhythm"];
+      const says = [d.song?.title ?? "Untitled", d.sound?.instruments[d.sound.defaultInstrument]?.name ?? "Default", named2("pitch") ?? "No tuning", named2("beat") ?? "No rhythm"];
       says.forEach((text5, i) => {
         if (button2.children[i].textContent !== text5) button2.children[i].textContent = text5;
       });
@@ -44768,7 +44785,35 @@ ${d.actual}`)
     },
     onError: (message) => status(message, true)
   });
+  function editSong(field3, value2, label2) {
+    if (field3 === "tuning" && value2 === null) {
+      const none = { pitchVisible: [], pitchTargets: [], snapSource: "off" };
+      if (sharedPitch) sharedPitch = none;
+      else configureTonal(none);
+    }
+    if (host.editSong((song) => withSongChange(song, field3, value2), label2)) {
+      applyHistory();
+      render2();
+      editNotice(label2 + ".");
+    }
+    if (field3 === "rhythm") {
+      for (const id5 of value2 === null ? ["rhythm-show", "rhythm-snap"] : ["rhythm-show"]) if ($21(id5).checked === (value2 === null) && !$21(id5).disabled) $21(id5).click();
+    }
+    if (value2 === null) refreshSystems?.();
+  }
+  var adopting = null;
+  function takeUp(before, next) {
+    const { kind: kind2, to } = adopting, ids = (d) => kind2 === "pitch" ? tonalStyleKeys(d.project.context) : (d.rhythm?.grids ?? []).map((g) => g.id), had = new Set(ids(before)), id5 = ids(next).find((id6) => !had.has(id6));
+    if (!id5) return null;
+    if (kind2 === "beat") adopting = null;
+    const field3 = kind2 === "pitch" ? "tuning" : "rhythm";
+    return createPitchDocument(to ? { ...next, tracks: withTrackChange(next.tracks, { kind: "set", id: to, field: field3, value: id5 }) } : { ...next, song: withSongChange(next.song, field3, id5) });
+  }
   host.onNewEvents((before, next) => {
+    if (adopting) {
+      const taken = takeUp(before, next);
+      if (taken) return taken;
+    }
     const track = tracksPanel?.active();
     if (!track) return null;
     const old = new Set(projectEventIds(before.project)), added = projectEventIds(next.project).filter((id5) => !old.has(id5));
@@ -45059,7 +45104,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("70641566cda8a97f98fe85e0720dc10362d3886f", () => {
+    watchDeployment("b2cc6a9b2129ce9688c52aa3f63438d123dc26ed", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
@@ -45169,12 +45214,10 @@ ${d.actual}`)
   var systems = installSystems({
     host,
     tracks: () => tracksPanel,
-    editSong: (field3, value2, label2) => {
-      if (host.editSong((song) => withSongChange(song, field3, value2), label2)) {
-        applyHistory();
-        render2();
-        editNotice(label2 + ".");
-      }
+    editSong,
+    followed: () => tracksPanel?.active().tuning && sharedPitch || host.snapshot().settings,
+    adopt: (what) => {
+      adopting = what;
     },
     progression: addProgression,
     commit: commitGuide,
