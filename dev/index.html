@@ -620,11 +620,10 @@ figure{margin:0}figcaption{font-size:11px}
 main{padding:5px;gap:4px}
 .tool-modes{background:var(--burgundy-wash);padding:2px;border-radius:7px}
 .tool-modes button{border-color:transparent;background:transparent}
-.tool-modes button[aria-pressed=true],#systems button[aria-expanded=true]:not(.system-tag){background:var(--accent);color:var(--on-blue);border-color:var(--accent)}
+.tool-modes button[aria-pressed=true],#systems button[aria-expanded=true]{background:var(--accent);color:var(--on-blue);border-color:var(--accent)}
 #focus-canvas{color:var(--accent);font-weight:600}
 .new-system{color:var(--text,inherit);background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 40px #092b5024;padding:12px;max-width:calc(100vw - 24px);font-size:13px}
 .new-system{margin:0;inset:auto auto 78px 12px}
-#new-beat{left:min(50vw,calc(100vw - 265px))}
 .new-system:popover-open{display:grid;gap:10px}
 .new-system>strong,#mic-track{color:var(--title)}
 .new-system div,.new-system form{display:flex;gap:6px}
@@ -637,12 +636,10 @@ main{padding:5px;gap:4px}
 .systems-group>div{overflow-x:auto;scrollbar-width:thin}
 #systems button{flex:none;white-space:nowrap;font-size:12px;font-weight:600;padding:4px 9px;border-radius:7px;min-height:29px}
 #systems button[popovertarget]{color:var(--accent);font-size:17px;padding:0 9px}
-#systems .system-tag{display:flex;gap:7px;align-items:center;background:color-mix(in srgb,var(--swatch) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--swatch) 32%,var(--panel))}
 .system-tag::before{content:"";width:9px;height:9px;background:var(--swatch);border-radius:50%}
-#systems .system-tag[aria-expanded=true]{border-color:var(--swatch);box-shadow:inset 0 -2px var(--swatch)}
-#systems .system-tag[data-muted=true]::before{background:transparent;outline:1px solid var(--swatch)}
 .current-guide{background:color-mix(in srgb,var(--accent) 8%,var(--panel));border-radius:6px;padding:7px}
-#rhythm-panel{grid-row:5}
+#rhythm-panel{grid-row:1;display:flex;flex-direction:column;border-top:0;border-bottom:1px solid var(--border)}
+.rhythm-rail-resize{order:9;border-bottom:0}
 #rhythm-panel[data-expanded=false]{display:none}
 .canvas-layout{grid-template-rows:auto auto minmax(0,1fr) auto auto;height:var(--roll-height,calc(100dvh - 139px));min-height:390px}
 .canvas-layout .plot-shell{min-height:0}
@@ -660,7 +657,6 @@ body:has(.canvas-focus){overflow:hidden}
  .systems-group{padding:3px}
  .systems-group+div{border-left:0;border-top:1px solid var(--border)}
  #systems button{min-height:33px}
- #new-beat{left:8px}
  .canvas-layout{min-height:360px}
  .canvas-layout{position:relative}
 }
@@ -682,7 +678,7 @@ body:has(.canvas-focus){overflow:hidden}
 
 }
 @media(max-width:650px){
- .canvas-layout #rhythm-panel[data-expanded=true]{position:absolute;left:0;right:0;bottom:80px;max-height:48dvh;display:flex;flex-direction:column;z-index:40;overflow:auto;background:var(--panel)}
+ .canvas-layout #rhythm-panel[data-expanded=true]{position:absolute;left:0;right:0;top:0;max-height:48dvh;display:flex;flex-direction:column;z-index:40;overflow:auto;background:var(--panel)}
  #rhythm-panel .rhythm-rail-head{flex-wrap:nowrap;overflow:auto}
  #rhythm-panel .rhythm-rail-head>*{flex:none}
  #systems{position:relative;z-index:42}
@@ -690,8 +686,6 @@ body:has(.canvas-focus){overflow:hidden}
 }
 
 #systems button:hover{border-color:var(--accent)}
-#systems .system-tag::after{content:'⌃';font-size:10px;color:var(--muted)}
-#systems .system-tag[aria-expanded=true]::after{transform:rotate(180deg)}
 #systems .systems-group>div{padding:1px}
 #systems button:focus-visible{outline-offset:-2px}
 
@@ -717,42 +711,31 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #axis-minus{top:calc(100% - max(27px,var(--plot-bottom)) + 3px)}
 #axis-plus,#axis-minus{min-width:0;padding:0;min-height:24px;font-size:14px}
 /* The tunings: a row above the notes, so their names read across. */
-#pitch-stack{grid-area:1/1/2/-1;display:flex;align-items:center;gap:4px;height:38px;min-width:0;padding:0 4px;border-bottom:1px solid var(--border);background:var(--panel)}
-#studio-add,#add-options button{font-size:13px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--panel));border-radius:6px}
-#studio-add{height:32px;min-height:0;padding:0 9px;flex:none;white-space:nowrap}
-#add-options{position:fixed;inset:auto;margin:0;width:162px;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 26px #18234530}
-#add-options:popover-open{display:grid;gap:3px}
-#add-options button{min-height:45px;text-align:left;padding:0 12px}
-#studio-add:hover,#add-options button:is(:hover,:focus-visible),#studio-add[data-card],body:has(#add-options:popover-open) #studio-add{background:var(--accent);color:var(--on-blue)}
-#pitch-stack #pitch-list{display:flex;flex:0 1 auto;align-items:center;height:100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
-#pitch-stack .guide-card{border:0;border-radius:0;padding:0;background:none}
-#pitch-stack .guide-card+.guide-card{margin-left:4px}
-#pitch-stack .guide-card button{min-height:32px;outline-offset:-2px}
-#pitch-stack .guide-card .system-tag{gap:8px;padding:0 6px 0 8px;font-size:13px;font-weight:600;white-space:nowrap}
-#pitch-stack .guide-card .system-tag[aria-expanded=true]{background:color-mix(in srgb,var(--swatch) 14%,var(--panel))}
-#pitch-stack .guide-card [data-action]{width:34px;padding:0}
-#pitch-stack .system-tag::before{content:none}
-#pitch-stack .guide-card[data-locked=true]{background:color-mix(in srgb,var(--swatch) 15%,var(--panel))}
+#guides-menu>div :is(#pitch-list,#beat-list){display:flex;flex:0 1 auto;align-items:center;height:100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
+#guides-menu>div .guide-card{border:0;border-radius:0;padding:0;background:none}
+#guides-menu>div .guide-card+.guide-card{margin-left:4px}
+#guides-menu>div .guide-card button{min-height:32px;outline-offset:-2px}
+#guides-menu>div .guide-card .system-tag{gap:8px;padding:0 6px 0 8px;font-size:13px;font-weight:600;white-space:nowrap}
+#guides-menu>div .guide-card .system-tag[aria-expanded=true]{background:color-mix(in srgb,var(--swatch) 14%,var(--panel))}
+#guides-menu>div .guide-card [data-action]{width:34px;padding:0}
+#guides-menu>div .system-tag::before{content:none}
+#guides-menu>div .guide-card[data-locked=true]{background:color-mix(in srgb,var(--swatch) 15%,var(--panel))}
 #pitch-density{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
-@media(max-height:600px){#pitch-stack{height:34px}}
-#pitch-stack button[popovertarget],#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
 #systems{display:flex;padding:0;min-width:0}
 #systems .systems-group{width:100%;gap:6px;padding:5px}
-#beat-list{flex:1;overscroll-behavior-x:contain}
 .guide-card{display:flex;align-items:center;flex:none;gap:1px;border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--panel)}
 .guide-card:has(.system-tag[aria-expanded=true]){border-color:var(--swatch);background:color-mix(in srgb,var(--swatch) 7%,var(--panel))}
-#systems .guide-card button,#pitch-stack .guide-card button{display:flex;align-items:center;justify-content:center;min-height:28px;padding:3px 5px;font-size:12px;border:0;background:none;box-shadow:none;gap:5px;border-radius:5px}
-#pitch-stack .system-tag[data-muted=true]{color:var(--muted)}
+#guides-menu>div .guide-card button{display:flex;align-items:center;justify-content:center;min-height:28px;padding:3px 5px;font-size:12px;border:0;background:none;box-shadow:none;gap:5px;border-radius:5px}
+#guides-menu>div .system-tag[data-muted=true]{color:var(--muted)}
 .guide-card [data-action]{color:var(--muted)}
-#systems .guide-card button[aria-pressed=true],#pitch-stack .guide-card button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
-#systems .guide-card button:hover,#pitch-stack .guide-card button:hover{background:var(--bg);outline:1px solid var(--border)}
-#new-beat{left:10px;bottom:96px;max-height:calc(100dvh - 108px)}
+#guides-menu>div .guide-card button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
+#guides-menu>div .guide-card button:hover{background:var(--bg);outline:1px solid var(--border)}
 @media(max-width:950px){
  .canvas-layout{position:relative}
 
 }
 @media(max-width:650px){
- .canvas-layout #rhythm-panel[data-expanded=true]{bottom:48px}
  .command-line #focus-canvas{font-size:11px;padding-inline:5px}
  #systems{z-index:20}
 }
@@ -768,7 +751,7 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 
 /* Keep both add controls reachable on short landscape screens. */
 @media(max-height:490px){
- main:not(.canvas-focus) .canvas-layout:not([data-rhythm-expanded=true]){min-height:210px}
+ main:not(.canvas-focus) .canvas-layout:not([data-rhythm-expanded=true]){min-height:180px}
  main:not(.canvas-focus) #canvas [data-axis-title=pitch]{display:none}
  .pitch-bound input{min-height:22px}
  .pitch-bound.high{top:max(12px,var(--plot-top))}
@@ -907,15 +890,7 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #level-zoom{position:fixed;z-index:1200;top:max(8px,env(safe-area-inset-top,0px));right:12px;display:grid;justify-items:center;gap:3px;min-width:132px;padding:9px 14px 10px;pointer-events:none;background:var(--panel);color:var(--text);border:2px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px #0a163055}
 #level-zoom b{font-size:42px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
 #level-zoom small{max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:var(--muted)}
-#quick-sound{position:fixed;inset:auto;margin:0;width:min(350px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 34px #101d3c30}
-#quick-sound header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#quick-sound strong,#quick-sound small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#quick-sound header button{min-width:42px;font-size:20px}
-#quick-sound .quick-tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0}
-#quick-sound button,#quick-sound select{min-height:44px}
-#quick-sound select{width:100%;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:0 7px}
-#quick-sound .quick-tiles button{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
-@media(min-width:601px) and (max-height:480px){
+@media(min-width:601px) and (max-height:600px){
  .track-channel{--hit:28px;height:58px}
  .track-fader{--edge:5px}
  .track-title>*{font-size:10.5px;line-height:1.1}.track-title{gap:1px!important}.track-title strong{font-size:12px}
@@ -968,8 +943,6 @@ main #phone-card .card-remove{color:var(--alert)}
 main.canvas-focus .roll-controls{position:relative}
 .canvas-focus #clipboard-tools{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 8px);justify-content:center;background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:0 2px 8px #15244220;padding:3px}
 @media(max-width:760px){
- .mixer-row:has(#clipboard-tools:not([hidden])){flex-wrap:wrap}
- #clipboard-tools{flex:1 0 100%;justify-content:center}
  #clipboard-tools button{flex:1;max-width:110px;min-height:34px;font-size:12px;padding:0 5px}
  #clipboard-tools #deselect{max-width:40px}
  #deselect svg{display:block;margin:auto}
@@ -997,10 +970,6 @@ main.canvas-focus .roll-controls{position:relative}
  #clipboard-tools #deselect{width:34px}
  #deselect svg{display:block;margin:auto}
  #deselect span{display:none}
-}
-/* Two full channels alongside the add button on a phone. */
-@media(max-width:540px){
- .mixer-row #track-strip{max-width:calc(100% - 38px)}
 }
 
 /* Draw and Erase stay beside the transport in both normal and focus views. */
@@ -1054,7 +1023,27 @@ main.canvas-focus .roll-controls{position:relative}
 .pitch-bound[data-short]::after{content:attr(data-short) " Hz";position:absolute;inset:0 4px 0 0;display:flex;align-items:center;justify-content:flex-end;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
 .pitch-bound:focus-within::after{content:none}
 
-/* The menu in the top bar (menu.mjs): five tabs, then the commands of the open one. */
+/* The menu in the top bar (menu.mjs). Under it is one space that the open tab fills, always as high, so that nothing below it
+   moves. Pressing the open tab gives that space to the notes. */
+.mixer-row{--space:92px;position:relative;height:var(--space);padding:0 2px}
+.mixer-row[data-open=false]{height:0;margin-bottom:-4px}
+.mixer-row[data-open=false] #commands>:not(#sound-menu:has(#sound-picker[open])){display:none}
+.mixer-row[data-open=false] #clipboard-tools{position:absolute;z-index:20;top:4px;right:8px;padding:3px;background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:0 2px 8px #15244220}
+#tracks-menu{width:100%;gap:4px}
+#tracks-menu #track-strip{flex:0 1 auto}
+.add{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:0 10px;border:1px dashed color-mix(in srgb,var(--accent) 45%,var(--panel));border-radius:6px;background:none;color:var(--accent);font-size:12px;font-weight:600}
+.add:hover,.add[data-card]{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.add b{font-size:17px;line-height:1;font-weight:500}
+#quick-track{flex-direction:column;gap:3px;width:58px;height:88px;padding:0}
+#guides-menu{flex-direction:column;align-items:stretch;justify-content:center;gap:0;width:100%}
+#guides-menu>div{display:flex;align-items:center;gap:6px;flex:0 0 calc(var(--space)/2);min-width:0;padding:0 2px}
+#guides-menu>div+div{border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+#guides-menu>div>span:first-child{flex:0 0 66px;color:var(--muted);font-size:12px;font-weight:500}
+#project-button{flex:0 1 auto!important;display:flex;align-items:center;gap:6px;min-width:0;max-width:240px;margin-left:auto;padding:0 10px;border:0;background:none;color:var(--text);font:600 13px "Montserrat",Arial,sans-serif}
+#project-button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#project-button::after{content:"";flex:none;width:6px;height:6px;margin:-3px 2px 0;border:solid var(--accent);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+#project-button:is(:hover,[data-card]){background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.card-say{margin:2px 0 4px;color:var(--muted);font-size:13px}
 .command-line #focus-canvas{padding-inline:12px;font-size:12px}
 #menu-tabs{display:flex;flex:none;gap:2px}
 #menu-tabs button{position:relative;min-height:36px;padding:0 13px;border:0;background:none;color:var(--muted);font:600 13px "Montserrat",Arial,sans-serif;white-space:nowrap}
@@ -1062,8 +1051,8 @@ main.canvas-focus .roll-controls{position:relative}
 #menu-tabs button[aria-selected=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
 /* Marks sit in the padding, so a tab keeps its width. */
 #recovery-indicator{position:absolute;margin-left:2px;color:var(--alert)}
-#save.dirty::after,.command-line:has(#save.dirty) #file-menu-tab::after{content:"";position:absolute;top:50%;right:3px;width:5px;height:5px;margin-top:-3px;border-radius:50%!important;background:var(--accent)}
-#commands{flex:1;min-width:0;margin-left:6px;padding-left:6px;border-left:1px solid var(--border);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+#save.dirty::after,.command-line:has(~.mixer-row #save.dirty) #file-menu-tab::after{content:"";position:absolute;top:50%;right:3px;width:5px;height:5px;margin-top:-3px;border-radius:50%!important;background:var(--accent)}
+#commands{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
 .menu-pane{display:flex;align-items:center;gap:1px;width:max-content;min-width:100%}
 .menu-pane>*{flex:none}
 .menu-pane .short{display:none}
@@ -1077,8 +1066,7 @@ summary.mc::-webkit-details-marker{display:none}
 .mc:has(>input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
 .mc>input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-@media(min-width:601px) and (max-width:1500px){#view-menu .ic{display:none}}
-@media(min-width:601px) and (max-width:1240px){.menu-pane .ic{display:none}}
+@media(min-width:601px) and (max-width:900px){.menu-pane .mc .ic{display:none}}
 @media(min-width:601px) and (max-width:1000px){.app-name{display:none}#menu-tabs button{padding:0 9px}}
 .menu-pane .volume-label,.menu-pane .position-field{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 9px;font:500 12px "Montserrat",Arial,sans-serif;white-space:nowrap}
 .menu-pane .volume-label output{min-width:4ch;font:500 12px "IBM Plex Mono",monospace;text-align:right}
@@ -1133,6 +1121,12 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 /* The card says which track it is about, so the message that says so doesn't cover it. */
 body:has(#phone-card[data-card=track]) #status:not([data-error=true]){opacity:0}
 @media(max-width:350px){main #phone-card .card-line>span{flex-basis:66px;font-size:12px}main #phone-card .card-chips{gap:4px}main #phone-card .card-chips button{padding:0 7px;gap:5px;font-size:14px}main #phone-card[data-card=track]{padding-inline:11px}}
+
+@media(min-width:601px) and (max-height:600px){.canvas-layout{min-height:200px}.mixer-row{--space:64px}#quick-track{height:58px}#guides-menu .guide-card button,#guides-menu .add{min-height:28px!important}}
+/* What opens more of the workstation is on the left of the row under the notes, and playback on the right. */
+#systems .systems-group>:is(#practice-toggle,#hex-toggle,#book-toggle){margin-left:0}
+@media(min-width:601px) and (max-width:820px){.command-line #focus-canvas{width:38px;padding:0;font-size:0}.command-line #focus-canvas::after{content:'⛶';font-size:19px}#menu-tabs button{padding:0 7px}}
+@media(min-width:601px) and (max-height:480px){#simple-rhythm:not([hidden]){gap:5px 10px;padding:4px 10px}#simple-rhythm label{gap:2px}#simple-rhythm .lane-title button{min-height:28px}#simple-rhythm .lane-actions button{min-height:30px}}
 </style>
   <style>/* The Nick Vuci typefaces, inside the page so that the one-file app has them too: Montserrat, IBM Plex Mono and
    Cormorant Garamond, Latin letters only, from Fontsource. SIL Open Font License 1.1, see FONTS-OFL.txt. */
@@ -1179,19 +1173,13 @@ main:not(.canvas-focus):not([data-bars=true]) :is(.time-axis-controls,.pitch-axi
 main:not(.canvas-focus)[data-bars=true] .canvas-layout{grid-template-columns:28px minmax(0,1fr)}
 main:not(.canvas-focus)[data-bars=true] .canvas-layout .pitch-axis-controls{grid-area:3/1}
 main:not(.canvas-focus)[data-bars=true] .canvas-layout :is(.plot-shell,.time-axis-controls){grid-column:2}
-main #studio-add{height:44px;padding:0 7px;margin-right:3px}
-main #pitch-stack{height:44px;padding:0 2px;gap:0}
-main #systems .guide-card{border:0;padding:0;background:none}
-main #pitch-stack .guide-card button{min-height:44px;font-family:"Secor Signs",var(--mono)}
-main #pitch-stack .guide-card .system-tag{font-size:14px}
-main #pitch-stack .guide-card [data-action]{width:40px}
-main #systems .guide-card button{min-height:44px;min-width:32px;padding:0 4px;font-weight:500}
-main #systems .guide-card .system-tag{font-family:"Secor Signs",var(--mono);padding:0 8px;background:none;border:0}
-main :is(#pitch-stack,#systems) .guide-card button[aria-pressed=true]{background:none}
-main :is(#pitch-stack,#systems) .guide-card .system-tag[aria-expanded=true]{background:var(--quiet);box-shadow:none}
+main #guides-menu .guide-card button{min-height:44px;font-family:"Secor Signs",var(--mono)}
+main #guides-menu .guide-card .system-tag{font-size:14px}
+main #guides-menu .guide-card [data-action]{width:40px}
+main #guides-menu .guide-card button[aria-pressed=true]{background:none}
+main #guides-menu .guide-card .system-tag[aria-expanded=true]{background:var(--quiet);box-shadow:none}
 main:not(.canvas-focus) .canvas-layout #systems{grid-area:4/1/5/-1;margin-top:calc(var(--sheet) + var(--chord-line,0px));z-index:auto;height:46px}
 main #systems .systems-group{padding:0 2px;gap:0}
-main #systems #beat-list{order:-1;flex:0 1 auto;scrollbar-width:none}
 main #systems #phone-tempo{min-height:44px;padding:0 8px 0 4px;align-items:center;border:0;background:none;color:var(--text);font:500 13px var(--mono)}
 #canvas .event{stroke-width:7}
 #canvas .event.selected{stroke-width:10}
@@ -1282,19 +1270,21 @@ main .app-name{padding-right:2px;font-size:14px;letter-spacing:.06em}
 main:not(.canvas-focus) .command-line{display:grid;grid-template-columns:auto auto minmax(0,1fr) 44px;grid-template-rows:40px 44px;height:84px;padding:0;gap:0;position:relative}
 main .command-line .nv-home{margin-left:8px;min-height:40px}
 main .command-line .app-name{align-self:center;padding-left:4px}
-main .command-line #document-state{grid-area:1/3;position:static;width:auto;height:auto;clip-path:none;align-self:center;justify-self:end;padding-right:10px;font-size:12px;font-weight:500}
+main #project-button{grid-area:1/3;align-self:center;justify-self:end;max-width:100%;min-height:44px;padding:0 8px;font-size:13px}
 main .command-line #focus-canvas{grid-area:1/4;min-height:40px}
 main #menu-tabs{grid-area:2/1/3/-1;gap:0;background:var(--well)}
-main #menu-tabs button{flex:1;min-height:44px;padding:0;color:var(--text);font-weight:500}
+main #menu-tabs button{flex:1 1 auto;min-height:44px;padding:0 2px;color:var(--text);font-weight:500;font-size:12.5px;line-height:1.15}
+main #guides-menu-tab span{display:block}
 main #menu-tabs button[aria-selected=true]{color:var(--accent);background:var(--panel);font-weight:600;box-shadow:inset 0 2px 0 var(--accent)}
 #save.dirty::after{top:17px;right:calc(50% - 17px)}
 /* The words beside the name say it here. */
-main .command-line:has(#save.dirty) #file-menu-tab::after{content:none}
-main:not(.canvas-focus) #commands{position:absolute;inset:100% 0 auto;z-index:24;height:var(--command-height);margin:0;padding:0 2px;border:0;background:var(--panel);overflow-y:hidden}
-main #commands[data-open=false]{z-index:auto;visibility:hidden;pointer-events:none}
-main #commands[data-open=false] .sound-picker-body{visibility:visible;pointer-events:auto}
+main .command-line:has(~.mixer-row #save.dirty) #file-menu-tab::after{top:9px;right:2px}
+main:not(.canvas-focus) .mixer-row[data-open=false]:not(#x){height:0;margin:0;border:0}
+main #commands{align-self:stretch;height:var(--command-height)}
 .menu-pane{gap:0;align-items:stretch}
-.menu-pane>*,.menu-pane>* .menu-set{flex:1 0 auto}
+.menu-pane:not(#tracks-menu,#guides-menu)>*,.menu-pane>* .menu-set{flex:1 0 auto}
+#tracks-menu{align-items:center;gap:4px}main #tracks-menu #track-strip{flex:0 1 auto}#quick-track{width:52px;height:calc(var(--mixer-height) - 5px)}
+.mixer-row{--space:var(--command-height)!important}#guides-menu>div{gap:4px;padding:0 4px}#guides-menu>div>span:first-child{flex-basis:56px;font-size:11px}#guides-menu .add{width:40px;min-height:min(44px,var(--space)/2);padding:0}#guides-menu .add span{display:none}
 .menu-pane .wide{display:none}
 .menu-pane .short{display:inline}
 .mc{flex-direction:column;justify-content:center;gap:5px;min-width:40px;min-height:var(--command-height);padding:0 2px;font-size:11px}
@@ -1310,7 +1300,7 @@ main #commands[data-open=false] .sound-picker-body{visibility:visible;pointer-ev
 /* The Instrument panel is inside its command, which opens and closes the sheet. */
 main #commands #sound-picker[open]>.sound-picker-body{padding:0 12px}
 main #commands #sound-picker[open]>summary{position:relative;width:auto;min-height:var(--command-height);padding:0 2px;justify-content:center;border:0;font-weight:inherit;color:var(--accent);background:var(--quiet)}
-main[data-sheet=sound] #commands,main[data-sheet=sound] #commands[data-open=false]{z-index:51}
+main[data-sheet=sound] #commands{position:relative;z-index:51}
 main #commands #sound-picker[open]>summary::after{content:none}
 
 /* Sound: the tabs and the row that applies stay, everything else scrolls. */
@@ -1335,7 +1325,7 @@ main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hid
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
 }
 @media(max-width:379px){main #note-keys{gap:3px;padding-inline:3px}main #note-keys>div:not([hidden]){gap:3px}main #note-keys button{font-size:10px}}
-@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
+@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i{display:none}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
 /* A short phone keeps its room for the notes. */
 @media(max-width:600px) and (max-height:700px){
 main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}
@@ -1497,6 +1487,7 @@ main #chord-change{position:fixed;z-index:21;min-height:42px;margin:0;padding:0 
 }
 @media(max-width:350px){main #chords{grid-template-columns:68px minmax(0,1fr)}main #chords .rail button{padding-left:7px;font-size:12px}main #chords .tile b{font-size:13px}main #chords .tile b.long{font-size:11px}main #chords .build{grid-template-columns:minmax(0,.6fr) minmax(0,1fr);gap:3px;padding:4px}main #chords .intervals button{font-size:12px}}
 @media(max-width:600px) and (max-height:619px){main[data-chords=true]{--chord-line:36px}main #chords .line{min-height:35px}main #chords .rail button{min-height:30px}main #chords .tiles{padding:4px;gap:4px}main #chords .tile{min-height:42px}main #chords .intervals button{min-height:36px}}
+@media(max-width:350px){main #menu-tabs button{padding:0 1px;font-size:11.5px;letter-spacing:-.02em}}
 </style>
   <style>/* Choosing a tuning (tuning-panel.mjs): the kinds on the left, and one of them beside them, over the notes or, in a wide window, beside them. */
 main #tuning-panel{--mono:"IBM Plex Mono",ui-monospace,monospace;position:fixed;z-index:50;left:0;right:0;display:grid;grid-template-columns:92px minmax(0,1fr);overflow:hidden;background:var(--panel);color:var(--text);border:solid var(--border);border-width:1px 0;box-shadow:0 16px 44px #0004;font:500 14px/1.2 var(--font);user-select:none;-webkit-user-select:none}
@@ -2133,9 +2124,22 @@ main[data-practice] #systems{display:none}
         <svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>
       </a>
       <span class="app-name">XenStudio</span>
-      <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
-      <!-- What is open is always one tab's commands, side by side. menu.mjs shows them; each .menu-set opens its settings below. -->
+      <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="tracks-menu-tab" type="button" role="tab" aria-controls="tracks-menu" aria-selected="false">Tracks</button><button id="guides-menu-tab" type="button" role="tab" aria-controls="guides-menu" aria-selected="false">Tuning <span>&amp; rhythm</span></button><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
+      <span id="document-state" class="subtle">No changes</span>
+      <button id="project-button" type="button" aria-haspopup="dialog"><span></span></button>
+      <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
+    </div>
+    <div class="mixer-row">
+      <!-- One space for every tab: the tracks, the tunings and rhythms, or a row of commands. menu.mjs shows them; each .menu-set opens its settings below. -->
       <div id="commands" role="region" aria-label="Workstation menu">
+        <div id="tracks-menu" class="menu-pane" role="tabpanel" aria-label="Tracks" hidden>
+          <div id="track-strip" role="group" aria-label="Track mixer"></div>
+          <button type="button" id="quick-track" class="add" title="Add a track with the project defaults" aria-label="Add track"><b aria-hidden="true">+</b><span>Track</span></button>
+        </div>
+        <div id="guides-menu" class="menu-pane" role="tabpanel" aria-label="Tuning and rhythm" hidden>
+          <div id="pitch-stack" role="group" aria-labelledby="pitch-stack-name"><span id="pitch-stack-name">Tunings</span><div id="pitch-list"></div><button type="button" id="add-tuning" class="add" aria-haspopup="dialog" aria-label="Add tuning" aria-describedby="tuning-rail-summary"><b aria-hidden="true">+</b><span>Add</span></button><small id="pitch-density" hidden>Zoom in for guides</small><span id="tuning-rail-summary" hidden></span></div>
+          <div id="rhythm-stack" role="group" aria-labelledby="rhythm-stack-name"><span id="rhythm-stack-name">Rhythms</span><div id="beat-list"></div><button type="button" id="add-rhythm" class="add" popovertarget="new-beat" aria-label="Add rhythm" aria-describedby="rhythm-rail-summary"><b aria-hidden="true">+</b><span>Add</span></button><span id="rhythm-rail-summary" hidden></span></div>
+        </div>
         <div id="sound-menu" class="menu-pane" role="tabpanel" aria-label="Sound" hidden>
           <details id="sound-picker" class="sound-picker">
         <summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>Instrument</span></summary>
@@ -2174,7 +2178,6 @@ main[data-practice] #systems{display:none}
           </div>
         </div>
       </details>
-          <button type="button" class="mc" id="project-sound" aria-label="Project default instrument" aria-haspopup="dialog"><span aria-hidden="true">♫</span><span class="wide">Project default</span><span class="short">Default</span></button>
           <label class="volume-label">Master <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
           <label class="mc check"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="wide">Hear notes while drawing</span><span class="short">Hear notes</span><input id="audition" type="checkbox" checked aria-label="Hear notes while drawing"></label>
         </div>
@@ -2275,11 +2278,6 @@ main[data-practice] #systems{display:none}
         <span id="edit-action" class="subtle sr-only" aria-live="polite">No editing actions</span>
         <p id="hint" hidden></p>
       </div>
-      <span id="document-state" class="subtle">No changes</span>
-      <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
-    </div>
-    <div class="mixer-row">
-      <div id="track-strip" role="group" aria-label="Track mixer"></div>
       <div id="clipboard-tools" role="group" aria-label="Quick editing" hidden>
         <span id="quick-count" aria-live="polite"></span>
         <button id="quick-select" type="button">Select all</button>
@@ -2378,15 +2376,6 @@ main[data-practice] #systems{display:none}
           <div class="pitch-axis-controls" aria-label="Pitch viewport"><button type="button" aria-label="Zoom pitch in" id="axis-plus">+</button>
             <div id="pitch-navigator" role="group" aria-label="Pitch viewport navigator" data-axis="pitch"></div>
           <button type="button" aria-label="Zoom pitch out" id="axis-minus">−</button></div>
-          <div class="systems-group" id="pitch-stack">
-              <button type="button" id="studio-add" popovertarget="add-options" aria-label="Add"><span aria-hidden="true">＋</span> Add <span aria-hidden="true">▾</span></button>
-              <div id="pitch-list"></div>
-              <small id="pitch-density" hidden>Zoom in for guides</small>
-              <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
-              <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
-              <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
-              <span id="tuning-rail-summary" hidden></span>
-            </div>
           <!-- What a tuning has besides its notes. The tuning panel (tuning-panel.mjs) shows this under More. -->
           <div id="tuning-store" hidden>
             <div id="tuning-more">
@@ -2495,10 +2484,11 @@ fifth 3/2</textarea></label>
           <section id="hex-board" aria-label="HexBoard" hidden></section>
           <section id="chord-book" aria-label="Chords" hidden></section>
           <span id="time-range" class="sr-only"></span>
-          <div id="systems" aria-label="Rhythm guides" role="region">
-
+          <div id="systems" aria-label="Playback and tools" role="region">
             <div class="systems-group">
-              <div id="beat-list"></div>
+              <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
+              <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
+              <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
               <!-- What playback does with the rhythm. In focus view these are in the bar below (app.mjs). -->
               <div id="play-options" role="group" aria-label="Playback options">
                 <button id="metronome" type="button" class="transport-button" aria-label="Metronome" aria-pressed="false" title="Metronome"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5ZM12 16l6-11M6.500 15h11"/></svg></button>
@@ -2508,7 +2498,6 @@ fifth 3/2</textarea></label>
           </button>
               </div>
               <button id="phone-tempo" type="button" class="phone-only" aria-label="Tempo and rhythm" hidden></button>
-              <span id="rhythm-rail-summary" hidden></span>
             </div>
           </div>
           <section id="rhythm-panel" class="rhythm-rail" aria-label="Rhythm" data-expanded="false">
@@ -2653,11 +2642,6 @@ fifth 3/2</textarea></label>
         </div>
       </section>
     </div>
-    <div popover id="add-options" role="group" aria-label="Add to project">
-      <button type="button" id="quick-track" title="Add track with current defaults">Track</button>
-      <button type="button" id="add-tuning" aria-haspopup="dialog" aria-describedby="tuning-rail-summary">Tuning</button>
-      <button type="button" id="add-rhythm" popovertarget="new-beat" aria-describedby="rhythm-rail-summary">Rhythm</button>
-    </div>
     <div popover id="new-beat" class="new-system">
       <strong>Add rhythm</strong>
       <div><button data-beats="3">3/4</button><button data-beats="4">4/4</button><button data-beats="5">5/4</button><button data-beats="7">7/4</button></div>
@@ -2726,7 +2710,7 @@ fifth 3/2</textarea></label>
       <div class="mic-row"><select id="mic-choose" aria-label="Recorded take"></select><button id="mic-mute" type="button">Mute</button></div>
     </div>
     <label class="mic-row">Pitch lock <select id="mic-target"><option value="">Off · original</option></select></label>
-    <small id="mic-hint" hidden>Add a tuning with Add → Tuning to enable pitch lock.</small>
+    <small id="mic-hint" hidden>Add a tuning under Tuning &amp; rhythm to enable pitch lock.</small>
     <label class="mic-row" id="mic-blend" hidden>Correction <input id="mic-strength" type="range" min="0" max="100" value="100" step="1"><output id="mic-percent">100%</output></label>
     <div id="mic-files" class="mic-row" hidden>
       <button id="mic-raw" type="button">Original WAV</button><button id="mic-wet" type="button">Tuned WAV</button><button id="mic-remove" type="button">Delete</button>
@@ -8170,7 +8154,7 @@ fifth 3/2</textarea></label>
     return Object.freeze(identities);
   }
   function withParsedPitchWorkstationEnvelope(raw, operation) {
-    record5(raw, ["format", "pitchContext", "music", "rhythm"], ["sound", "guides", "tracks", "hexboard"], "$");
+    record5(raw, ["format", "pitchContext", "music", "rhythm"], ["sound", "guides", "tracks", "hexboard", "song"], "$");
     if (raw.format !== PITCH_WORKSTATION_FORMAT) reject("VERSION", "$.format", "unsupported project file format.");
     return withDecodedPitchContextWire(raw.pitchContext, (context3, read2) => withRationalDocumentBudget(() => {
       const identities = checkMusic(raw.music, context3, read2);
@@ -8514,10 +8498,39 @@ fifth 3/2</textarea></label>
     return [...new Set((context3?.collection.references ?? []).map((r2) => tonalStyleKey(r2.id, context3)))];
   }
 
+  // node_modules/xencore/packages/xen-project/song-document.mjs
+  var SONG_LIMITS = Object.freeze({ title: 120 });
+  var KEYS = ["title", "tuning", "rhythm"];
+  var CONTROL = /[\u0000-\u001f]/;
+  function validateSong(raw) {
+    if (raw === null || raw === void 0) return null;
+    record5(raw, [], KEYS, "$.song");
+    const song = {};
+    for (const key7 of KEYS) {
+      const value2 = raw[key7];
+      if (!Object.hasOwn(raw, key7) || value2 === null) continue;
+      const title = key7 === "title";
+      if (typeof value2 !== "string" || !value2.trim() || value2.length > (title ? SONG_LIMITS.title : 128) || CONTROL.test(value2))
+        reject(title ? "STRING" : "ID", "$.song." + key7, title ? "expected a title of 1\u2013" + SONG_LIMITS.title + " characters." : "invalid id.");
+      song[key7] = value2;
+    }
+    return Object.keys(song).length ? Object.freeze(song) : null;
+  }
+  function withSongChange(song, field3, value2) {
+    if (!KEYS.includes(field3)) throw RangeError("Unknown song setting.");
+    const text5 = value2 === null || value2 === void 0 ? "" : String(value2).trim();
+    return validateSong({ ...song, [field3]: text5 ? field3 === "title" ? text5.slice(0, SONG_LIMITS.title).trim() : text5 : null });
+  }
+  function trackSettings(doc, track) {
+    const has = { tuning: (id5) => !!doc.project.context?.collection.references.some((r2) => r2.id === id5), rhythm: (id5) => !!doc.rhythm?.grids.some((g) => g.id === id5) };
+    const pick = (key7) => [track[key7], doc.song?.[key7]].find((id5) => id5 && has[key7](id5)) ?? null;
+    return Object.freeze({ tuning: pick("tuning"), rhythm: pick("rhythm") });
+  }
+
   // node_modules/xencore/packages/xen-project/tracks-document.mjs
   var TRACK_LIMITS = Object.freeze({ tracks: 64, name: 80, id: 64 });
   var ID2 = /^[A-Za-z0-9_-]+$/;
-  var KEYS = ["id", "name", "rootHz", "tuning", "rhythm", "instrument", "events"];
+  var KEYS2 = ["id", "name", "rootHz", "tuning", "rhythm", "instrument", "events"];
   var DEFAULTS = ["rootHz", "tuning", "rhythm", "instrument"];
   var freeze7 = Object.freeze;
   var validated2 = /* @__PURE__ */ new WeakSet();
@@ -8540,7 +8553,7 @@ fifth 3/2</textarea></label>
     const ids = /* @__PURE__ */ new Set(), claimed = /* @__PURE__ */ new Set(), out = [];
     raw.forEach((t, i) => {
       const path = "$.tracks[" + i + "]";
-      record5(t, ["id", "name"], KEYS.slice(2), path);
+      record5(t, ["id", "name"], KEYS2.slice(2), path);
       const id5 = checkId(t.id, path + ".id", "track");
       if (ids.has(id5)) reject("ID", path + ".id", "duplicate track id.");
       ids.add(id5);
@@ -8583,8 +8596,8 @@ fifth 3/2</textarea></label>
     return eventIds.filter((id5) => trackOf(tracks, id5).id === trackId);
   }
   function trackRootHz(doc, trackId) {
-    const list3 = readTracks(doc.tracks), track = list3.find((t) => t.id === trackId) ?? list3[0], context3 = doc.project.context;
-    return track.rootHz ?? context3?.collection.references.find((r2) => r2.id === track.tuning)?.rootHz ?? context3?.roots[0]?.hz ?? null;
+    const list3 = readTracks(doc.tracks), track = list3.find((t) => t.id === trackId) ?? list3[0], context3 = doc.project.context, { tuning } = trackSettings(doc, track);
+    return track.rootHz ?? context3?.collection.references.find((r2) => r2.id === tuning)?.rootHz ?? context3?.roots[0]?.hz ?? null;
   }
   function freshId(list3) {
     let n2 = list3.length + 1;
@@ -8745,11 +8758,11 @@ fifth 3/2</textarea></label>
     }
     return isEmptySound(sound) ? null : sound;
   }
-  function createPitchDocument({ project: project4, rhythm: rhythm2 = null, sound = null, guides = null, tracks = null, hexboard = null } = {}) {
+  function createPitchDocument({ project: project4, rhythm: rhythm2 = null, sound = null, guides = null, tracks = null, hexboard = null, song = null } = {}) {
     at2("$.music", () => validatePitchDependencyProject(project4));
     const r2 = at2("$.rhythm", () => validateDocumentRhythm(rhythm2));
     if (r2 !== null && project4.tempoMap === null) reject("DEPENDENCY", "$.rhythm", "rhythm requires tempo map.");
-    const result = freeze9({ project: project4, rhythm: r2, sound: checkDocumentSound(sound, project4), guides: validateGuides(guides), tracks: at2("$.tracks", () => validateTracks(tracks, projectEventIds(project4))), hexboard: validateHexboard(hexboard) });
+    const result = freeze9({ project: project4, rhythm: r2, sound: checkDocumentSound(sound, project4), guides: validateGuides(guides), tracks: at2("$.tracks", () => validateTracks(tracks, projectEventIds(project4))), hexboard: validateHexboard(hexboard), song: validateSong(song) });
     docs.add(result);
     return result;
   }
@@ -8779,7 +8792,7 @@ fifth 3/2</textarea></label>
     return withParsedPitchWorkstationEnvelope(strictParseJSON(input2), (wire, context3, identities) => {
       const events = wire.music.events.map((w, i) => nativeEvent(w, identities[i], context3, "$.music.events[" + i + "]"));
       const project4 = at2("$.music", () => createPitchContourProject({ context: context3, tempoMap: wire.music.tempoMap, events }));
-      return createPitchDocument({ project: project4, rhythm: wire.rhythm, sound: Object.hasOwn(wire, "sound") ? wire.sound : null, guides: Object.hasOwn(wire, "guides") ? wire.guides : null, tracks: Object.hasOwn(wire, "tracks") ? wire.tracks : null, hexboard: Object.hasOwn(wire, "hexboard") ? wire.hexboard : null });
+      return createPitchDocument({ project: project4, rhythm: wire.rhythm, sound: Object.hasOwn(wire, "sound") ? wire.sound : null, guides: Object.hasOwn(wire, "guides") ? wire.guides : null, tracks: Object.hasOwn(wire, "tracks") ? wire.tracks : null, hexboard: Object.hasOwn(wire, "hexboard") ? wire.hexboard : null, song: Object.hasOwn(wire, "song") ? wire.song : null });
     });
   }
   function encodePitchDocument(doc) {
@@ -8789,6 +8802,7 @@ fifth 3/2</textarea></label>
     if (d.guides !== null) wire.guides = d.guides;
     if (d.tracks !== null) wire.tracks = d.tracks;
     if (d.hexboard !== null) wire.hexboard = d.hexboard;
+    if (d.song !== null) wire.song = d.song;
     const text5 = checkedJSON(wire);
     decodePitchDocument(text5);
     return text5;
@@ -9369,7 +9383,7 @@ fifth 3/2</textarea></label>
     const original = new Set(p.events);
     for (const e of events) if (!original.has(e)) checkNativeTimes(e);
     const project4 = events.length === p.events.length && events.every((e, i) => e === p.events[i]) && tempoMap === p.tempoMap ? p : createPitchContourProject({ context: p.context, tempoMap, events });
-    return createPitchDocument({ project: project4, rhythm: rhythmGrid, sound: carrySound(doc.sound, projectEventIds(project4), { resized }), guides: doc.guides, tracks: doc.tracks, hexboard: doc.hexboard });
+    return createPitchDocument({ project: project4, rhythm: rhythmGrid, sound: carrySound(doc.sound, projectEventIds(project4), { resized }), guides: doc.guides, tracks: doc.tracks, hexboard: doc.hexboard, song: doc.song });
   }
   function selectedTransform(doc, ids, fn, options3) {
     const { set: set2 } = select(doc.project, ids);
@@ -10078,6 +10092,16 @@ fifth 3/2</textarea></label>
         return changed;
       });
     }
+    function editSong(transform2, label2 = "Song settings") {
+      return guard(() => {
+        if (typeof transform2 !== "function" || typeof label2 !== "string" || !label2.trim()) fail7("TYPE", "Invalid song edit.");
+        const before = snapshot(), doc = before.value, next = createPitchDocument({ ...doc, song: transform2(doc.song) });
+        if (JSON.stringify(next.song) === JSON.stringify(doc.song)) return false;
+        const changed = session.edit(() => next, label2);
+        if (changed) notify("edit", before);
+        return changed;
+      });
+    }
     function onNewEvents(hook) {
       if (hook !== null && typeof hook !== "function") fail7("TYPE", "Expected a function.");
       newEventHook = hook;
@@ -10133,6 +10157,7 @@ fifth 3/2</textarea></label>
       editGuides,
       editTracks,
       editHexboard,
+      editSong,
       onNewEvents,
       guides,
       snap,
@@ -14551,7 +14576,7 @@ fifth 3/2</textarea></label>
   // node_modules/xencore/packages/xen-project/hex-fingering.mjs
   var freeze28 = Object.freeze;
   var HOME = HEX_KEYS.find((k) => !k.right && !k.up);
-  var KEYS2 = new Map(HEX_KEYS.map((k) => [k.index, k]));
+  var KEYS3 = new Map(HEX_KEYS.map((k) => [k.index, k]));
   var BEND = 1.5;
   var NEXT = 0.5;
   var REACH = 2;
@@ -14626,7 +14651,7 @@ fifth 3/2</textarea></label>
       if (!find.has(n2.voice)) find.set(n2.voice, /* @__PURE__ */ new Map());
       const mine = find.get(n2.voice);
       if (!mine.has(n2.step)) {
-        const s = { id: slots.length, step: n2.step, voice: n2.voice, options: n2.keys.map((i) => KEYS2.get(i)), uses: 0, parts: [] };
+        const s = { id: slots.length, step: n2.step, voice: n2.voice, options: n2.keys.map((i) => KEYS3.get(i)), uses: 0, parts: [] };
         slots.push(s);
         mine.set(n2.step, s);
       }
@@ -17569,7 +17594,7 @@ fifth 3/2</textarea></label>
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/hybrid/kernel.mjs
   function createHybridKernel() {
     const TWO_PI3 = 2 * Math.PI;
-    const CONTROL = 16;
+    const CONTROL2 = 16;
     const SINE_N = 4096;
     const SINE = new Float64Array(SINE_N + 1);
     for (let i = 0; i <= SINE_N; i++) SINE[i] = Math.sin(TWO_PI3 * i / SINE_N);
@@ -18019,7 +18044,7 @@ fifth 3/2</textarea></label>
       }
       // ---- Control-rate update at the end of the coming control block ----------------------------------
       control(initial) {
-        const cfg = this.cfg, sr = this.sr, dt = CONTROL / sr;
+        const cfg = this.cfg, sr = this.sr, dt = CONTROL2 / sr;
         const t = initial ? this.age : this.age + dt;
         const src = this.src, acc = this.acc;
         src[4] = envValue(this.amp, t, this.rel);
@@ -18202,8 +18227,8 @@ fifth 3/2</textarea></label>
         const table = s.table, data3 = table.data, levels = table.levels, frames = table.frames, stride = table.frameStride;
         const L0 = levels[s.lvl], L1 = levels[s.lvl + 1 < levels.length ? s.lvl + 1 : s.lvl];
         const w = s.w, ok = s.ok, inv = this.inv, out = this.slotL, outR = this.slotR, stereo = this.stereo;
-        const posStep = (s.posNow - s.posPrev) / CONTROL, oeStep = (s.oeNow - s.oePrev) / CONTROL;
-        const multStep = (s.multNow - s.multPrev) / CONTROL, sub0 = this.sub;
+        const posStep = (s.posNow - s.posPrev) / CONTROL2, oeStep = (s.oeNow - s.oePrev) / CONTROL2;
+        const multStep = (s.multNow - s.multPrev) / CONTROL2, sub0 = this.sub;
         for (let m = 0; m < s.unison; m++) {
           let p = s.phase[m];
           const mm = s.mMult[m], gl = s.mL[m] * ok, gr = s.mR[m] * ok;
@@ -18232,9 +18257,9 @@ fifth 3/2</textarea></label>
         }
       }
       renderAdditive(s, i, n2, fb) {
-        const inv = this.inv, out = this.slotL, multStep = (s.multNow - s.multPrev) / CONTROL, sub0 = this.sub;
+        const inv = this.inv, out = this.slotL, multStep = (s.multNow - s.multPrev) / CONTROL2, sub0 = this.sub;
         for (let k = 0; k < s.n; k++) {
-          const a0 = s.ampPrev[k], aStep = (s.ampNow[k] - a0) / CONTROL, r2 = s.ratioNow[k], dk = s.decayK[k];
+          const a0 = s.ampPrev[k], aStep = (s.ampNow[k] - a0) / CONTROL2, r2 = s.ratioNow[k], dk = s.decayK[k];
           let p = s.phase[k], lv = s.lv[k];
           if (a0 === 0 && aStep === 0) {
             for (let j = 0; j < n2; j++) {
@@ -18280,9 +18305,9 @@ fifth 3/2</textarea></label>
         return y;
       }
       renderPm(s, i, n2, fb) {
-        const out = this.slotL, multStep = (s.multNow - s.multPrev) / CONTROL, sub0 = this.sub, idxParam = this.indexParam;
+        const out = this.slotL, multStep = (s.multNow - s.multPrev) / CONTROL2, sub0 = this.sub, idxParam = this.indexParam;
         for (let j = 0; j < n2; j++) {
-          const c = (sub0 + j) / CONTROL, f = fb[i + j] * (s.multPrev + multStep * (sub0 + j));
+          const c = (sub0 + j) / CONTROL2, f = fb[i + j] * (s.multPrev + multStep * (sub0 + j));
           const scale2 = (s.idxPrev + (s.idxNow - s.idxPrev) * c) * idxParam;
           if (s.over === 2) {
             s.dec.push(this.pmTick(s, f, scale2, c, 2 * this.sr));
@@ -18293,7 +18318,7 @@ fifth 3/2</textarea></label>
       }
       // Sample source: cubic Hermite (Catmull–Rom) interpolation, optional sustain loop [ls, le).
       renderSample(s, i, n2, fb) {
-        const out = this.slotL, data3 = s.data, len = data3.length, multStep = (s.multNow - s.multPrev) / CONTROL, sub0 = this.sub;
+        const out = this.slotL, data3 = s.data, len = data3.length, multStep = (s.multNow - s.multPrev) / CONTROL2, sub0 = this.sub;
         const loop = s.loop, ls = s.ls, le = s.le, span = le - ls, g = s.gain;
         const at3 = (k) => {
           if (loop && k >= le) k = ls + (k - le) % span;
@@ -18316,7 +18341,7 @@ fifth 3/2</textarea></label>
       renderSub(i, n2, fb) {
         const s = this.subOsc, t = s.table, L0 = t.levels[s.lvl], L1 = t.levels[s.lvl + 1 < t.levels.length ? s.lvl + 1 : s.lvl];
         const off = s.frame * t.frameStride, data3 = t.data, inv = this.inv / s.div, out = this.slotL, sub0 = this.sub;
-        const step = (s.now - s.prev) / CONTROL;
+        const step = (s.now - s.prev) / CONTROL2;
         let p = s.phase;
         for (let j = 0; j < n2; j++) {
           const lv = (s.prev + step * (sub0 + j)) * s.ok;
@@ -18329,7 +18354,7 @@ fifth 3/2</textarea></label>
         s.phase = p;
       }
       renderNoise(i, n2) {
-        const z = this.noise, out = this.slotL, step = (z.lv1 - z.lv0) / CONTROL, sub0 = this.sub;
+        const z = this.noise, out = this.slotL, step = (z.lv1 - z.lv0) / CONTROL2, sub0 = this.sub;
         let x = z.x;
         for (let j = 0; j < n2; j++) {
           x ^= x << 13;
@@ -18387,7 +18412,7 @@ fifth 3/2</textarea></label>
         }
         const L = this.busL, R2 = this.busR, SL = this.slotL, SR2 = this.slotR, stereo = this.stereo;
         while (i < n2) {
-          let m = CONTROL - this.sub;
+          let m = CONTROL2 - this.sub;
           if (m > n2 - i) m = n2 - i;
           if (relAt >= i && relAt < i + m && this.rel < 0) {
             if (relAt > i) m = relAt - i;
@@ -18429,7 +18454,7 @@ fifth 3/2</textarea></label>
               s.tR = tr;
             }
             const c0 = this.sub;
-            const stepL = (s.gL1 - s.gL0) / CONTROL, stepR = (s.gR1 - s.gR0) / CONTROL;
+            const stepL = (s.gL1 - s.gL0) / CONTROL2, stepR = (s.gR1 - s.gR0) / CONTROL2;
             const own5 = s.mode === 1 && stereo;
             for (let j = 0; j < m; j++) {
               const c = c0 + j, gl = s.gL0 + stepL * c, gr = s.gR0 + stepR * c;
@@ -18452,7 +18477,7 @@ fifth 3/2</textarea></label>
           this.post(i, m, outL, outR);
           this.sub += m;
           this.age += m / sr;
-          if (this.sub >= CONTROL) {
+          if (this.sub >= CONTROL2) {
             this.sub = 0;
             this.control(false);
           }
@@ -18513,7 +18538,7 @@ fifth 3/2</textarea></label>
         }
         const Dr = this.drive;
         if (Dr.prev > 0 || Dr.now > 0 || Dr.over && Dr.active) {
-          const step = (Dr.now - Dr.prev) / CONTROL;
+          const step = (Dr.now - Dr.prev) / CONTROL2;
           for (let ch = 0; ch < (stereo ? 2 : 1); ch++) {
             const B = ch ? R2 : L, os = ch ? Dr.osR : Dr.osL;
             for (let j = 0; j < m; j++) {
@@ -18526,7 +18551,7 @@ fifth 3/2</textarea></label>
             }
           }
         }
-        const g0 = this.gainPrev, gs = (this.gainNow - g0) / CONTROL;
+        const g0 = this.gainPrev, gs = (this.gainNow - g0) / CONTROL2;
         let dc = this.declick;
         for (let j = 0; j < m; j++) {
           let g = g0 + gs * (c0 + j);
@@ -18541,7 +18566,7 @@ fifth 3/2</textarea></label>
         this.declick = dc;
       }
     }
-    return { Voice, CONTROL, SOURCES, BIPOLAR_SOURCES, DESTINATIONS, LFO_SHAPES: LFO_SHAPES2, envValue, hash32, hashUnit, HB, Halfband, Oversampler, mipChoice };
+    return { Voice, CONTROL: CONTROL2, SOURCES, BIPOLAR_SOURCES, DESTINATIONS, LFO_SHAPES: LFO_SHAPES2, envValue, hash32, hashUnit, HB, Halfband, Oversampler, mipChoice };
   }
 
   // node_modules/@nickvuci/xensound/packages/xen-audio/xensound/hybrid/tables.mjs
@@ -25046,9 +25071,13 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       const list3 = readTracks(doc().tracks);
       return list3.find((t) => t.id === activeId) ?? list3[0];
     }
-    const settings = (t) => JSON.stringify([t.tuning, t.rhythm, t.rootHz]);
+    const going = (t) => ({ ...t, ...trackSettings(doc(), t) });
+    const settings = (t) => {
+      const g = going(t);
+      return JSON.stringify([g.tuning, g.rhythm, g.rootHz]);
+    };
     function apply3() {
-      const t = active();
+      const t = going(active());
       applied = settings(t);
       onActive(t);
     }
@@ -25136,8 +25165,8 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       for (const t of readTracks(doc().tracks)) {
         const title = [...strip.children].find((g) => g.dataset.track === t.id)?.firstChild;
         if (!title) continue;
-        const own5 = { instrument: sound?.instruments[t.instrument]?.name, tuning: named2("pitch", t.tuning), rhythm: named2("beat", t.rhythm) };
-        const shared = { instrument: sound?.instruments[sound.defaultInstrument]?.name ?? "Default sound", tuning: "Any tuning", rhythm: "Any rhythm" };
+        const own5 = { instrument: sound?.instruments[t.instrument]?.name, tuning: t.tuning && named2("pitch", t.tuning), rhythm: t.rhythm && named2("beat", t.rhythm) };
+        const shared = { instrument: sound?.instruments[sound.defaultInstrument]?.name ?? "Default sound", tuning: named2("pitch", null) ?? "Any tuning", rhythm: named2("beat", null) ?? "Any rhythm" };
         for (const line of title.querySelectorAll("[data-what]")) {
           const what = line.dataset.what;
           line.textContent = own5[what] ?? shared[what];
@@ -25157,7 +25186,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
     }
     function render3(force = false) {
       moveButton();
-      const d = doc(), list3 = readTracks(d.tracks), next = [d.tracks, d.project, d.project.context, d.rhythm, d.sound, activeId];
+      const d = doc(), list3 = readTracks(d.tracks), next = [d.tracks, d.song, d.project, d.project.context, d.rhythm, d.sound, activeId];
       if (!force && key7 && next.every((v, i2) => v === key7[i2])) return;
       key7 = next;
       if (!list3.some((t2) => t2.id === activeId)) {
@@ -25257,7 +25286,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       if (added) activate(added.id);
       return added;
     }
-    $("quick-track").onclick = () => add4(active().id);
+    $("quick-track").onclick = () => add4();
     $("tracks-copy").onclick = () => change({ kind: "copy", id: active().id }, "Copy track defaults to all tracks");
     $("tracks-move").addEventListener("click", () => {
       const ids = [...selectedIds()];
@@ -25268,9 +25297,10 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
     return Object.freeze({
       sync: () => render3(),
       render: () => render3(true),
-      active,
+      active: () => going(active()),
+      own: active,
       add: add4,
-      /** `name(kind,id)` is what a tuning ('pitch') or a rhythm ('beat') of the project is called. */
+      /** `name(kind,id)` is what a tuning ('pitch') or a rhythm ('beat') of the project is called, or with null what the song's own is. */
       describe: (name) => {
         named2 = name;
         describe();
@@ -33092,7 +33122,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }, onToggle = () => {
   }, onSection = () => {
   } }) {
-    const rail = $7("rhythm-panel"), body = $7("rhythm-rail-body"), addButton = $7("studio-add"), handle = $7("rhythm-rail-resize"), layout = rail.closest(".canvas-layout");
+    const rail = $7("rhythm-panel"), body = $7("rhythm-rail-body"), addButton = $7("add-rhythm"), handle = $7("rhythm-rail-resize"), layout = rail.closest(".canvas-layout");
     const bpm = $7("rhythm-bpm"), metre2 = $7("rhythm-metre"), sub3 = $7("rhythm-subdivision");
     let view = { ...DEFAULT_VIEW }, section = "references", height = RAIL_HEIGHT.initial, pending = null, lastDoc = null;
     metre2.replaceChildren(...METRES.map((m) => el5("option", m.label, { value: m.id })), el5("option", "Custom", { value: "custom", disabled: "" }));
@@ -33124,7 +33154,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       if (open2) applyHeight();
       if (!open2) cancelPending();
       onToggle(open2);
-      if (focus) (open2 ? rail.querySelector('[data-rhythm-section="' + section + '"]') : addButton).focus({ preventScroll: true });
+      if (focus) (open2 ? rail.querySelector('[data-rhythm-section="' + section + '"]') : addButton.offsetParent ? addButton : $7("guides-menu-tab")).focus({ preventScroll: true });
     }
     function showSection(name, { focus = false } = {}) {
       section = name;
@@ -33160,14 +33190,14 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     });
     handle.addEventListener("pointermove", (e) => {
       if (drag?.id !== e.pointerId) return;
-      height = drag.start - (e.clientY - drag.y);
+      height = drag.start + e.clientY - drag.y;
       applyHeight();
     });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) handle.addEventListener(type, (e) => {
       if (drag?.id === e.pointerId) drag = null;
     });
     handle.addEventListener("keydown", (e) => {
-      const step = RAIL_HEIGHT.step, map2 = { ArrowUp: step, ArrowDown: -step, PageUp: step * 4, PageDown: -step * 4 };
+      const step = RAIL_HEIGHT.step, map2 = { ArrowUp: -step, ArrowDown: step, PageUp: -step * 4, PageDown: step * 4 };
       if (e.key in map2) height += map2[e.key];
       else if (e.key === "Home") height = RAIL_HEIGHT.min;
       else if (e.key === "End") height = Infinity;
@@ -36043,7 +36073,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "c85240f68e23f0b4f0569cdff2b11f135dacfd6a" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "2a81b10cbb6ec862e859c77ac73711cd32ba388f" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -37198,7 +37228,7 @@ ${d.actual}`)
   // src/menu.mjs
   var $15 = (id5) => document.getElementById(id5);
   function installMenu({ isPhone: isPhone2 }) {
-    const line = document.querySelector(".command-line"), bar = $15("commands"), tabs = [...$15("menu-tabs").children];
+    const bar = $15("commands"), space = bar.parentElement, tabs = [...$15("menu-tabs").children];
     const sets2 = [...bar.querySelectorAll(".menu-set")], pane = (tab) => $15(tab.getAttribute("aria-controls"));
     let shown = null;
     const previewing = (set2) => !!set2.querySelector("#transform-preview:not([hidden]),#identity-preview:not([hidden])");
@@ -37213,11 +37243,11 @@ ${d.actual}`)
         t.tabIndex = t === (tab ?? tabs[0]) ? 0 : -1;
         pane(t).hidden = t !== tab;
       }
-      bar.dataset.open = String(!!tab);
+      bar.dataset.open = space.dataset.open = String(!!tab);
       bar.scrollLeft = 0;
     }
     function place4(set2) {
-      const body = set2.lastElementChild, phone = isPhone2(), top = (phone ? bar : line).getBoundingClientRect().bottom + (phone ? 0 : 4);
+      const body = set2.lastElementChild, phone = isPhone2(), top = space.getBoundingClientRect().bottom + (phone ? 0 : 4);
       body.style.top = top + "px";
       body.style.maxHeight = (phone ? innerHeight * 0.62 : innerHeight - top - 16) + "px";
       body.style.left = phone ? "0" : Math.max(8, Math.min(set2.firstElementChild.getBoundingClientRect().left, innerWidth - body.offsetWidth - 8)) + "px";
@@ -37227,7 +37257,7 @@ ${d.actual}`)
       for (const other of sets2) if (other !== set2) other.open = false;
       place4(set2);
     });
-    for (const tab of tabs) tab.onclick = () => show2(isPhone2() && tab === shown ? null : tab);
+    for (const tab of tabs) tab.onclick = () => show2(tab === shown ? null : tab);
     $15("menu-tabs").addEventListener("keydown", (e) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!step) return;
@@ -37253,21 +37283,13 @@ ${d.actual}`)
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || e.defaultPrevented || e.target.closest("input,select,textarea") || document.querySelector("dialog[open],[popover]:popover-open")) return;
       const set2 = sets2.find((s) => s.open);
-      if (!set2 && !(isPhone2() && shown)) return;
+      if (!set2) return;
       e.preventDefault();
       e.stopPropagation();
-      if (set2) {
-        set2.open = false;
-        set2.firstElementChild.focus();
-      } else {
-        const tab = shown;
-        show2(null);
-        tab.focus();
-      }
+      set2.open = false;
+      set2.firstElementChild.focus();
     }, true);
-    const home = () => show2(isPhone2() ? null : shown ?? $15("file-menu-tab"));
-    matchMedia("(max-width:600px)").addEventListener("change", home);
-    home();
+    show2($15("tracks-menu-tab"));
     return { resize() {
       for (const set2 of sets2) if (set2.open) place4(set2);
     } };
@@ -37401,7 +37423,7 @@ ${d.actual}`)
   };
   var HOLD2 = 420;
   var REPEAT = 110;
-  function createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, guides, onChange }) {
+  function createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, editSong, guides, songs, onChange }) {
     const doc = () => host2.snapshot().value;
     let box2 = null, open = null, live = [], showSheet = () => {
     }, sounds = null, busy = false;
@@ -37533,8 +37555,70 @@ ${d.actual}`)
         })
       ] };
     }
+    const line = (label2, ...controls2) => {
+      const r2 = el9("div", "card-line");
+      r2.append(el9("span", "", label2), ...controls2);
+      return r2;
+    };
+    function instruments(list3, choose, about2) {
+      const box3 = el9("select", "", null, { "aria-label": "Instrument" });
+      let key7;
+      box3.onchange = () => {
+        const pick = list3()[Number(box3.value)];
+        act(() => choose(pick));
+        key7 = null;
+        onChange();
+      };
+      live.push(() => {
+        const all = list3(), next = JSON.stringify([about2(), all.map((c) => [c.name, c.group, c.on])]);
+        if (next === key7) return;
+        key7 = next;
+        const groups3 = /* @__PURE__ */ new Map();
+        box3.replaceChildren();
+        all.forEach((c, i) => {
+          const o = new Option(c.name, String(i), false, c.on);
+          if (!c.group) {
+            box3.append(o);
+            return;
+          }
+          if (!groups3.has(c.group)) {
+            const g = el9("optgroup", "", null, { label: c.group });
+            groups3.set(c.group, g);
+            box3.append(g);
+          }
+          groups3.get(c.group).append(o);
+        });
+      });
+      return box3;
+    }
+    function choices2(label2, kind2, read2, write, none) {
+      const group = el9("div", "card-chips", null, { role: "group", "aria-label": label2 });
+      let known2;
+      live.push(() => {
+        const rest = typeof none === "function" ? none() : none, on = read2(), list3 = [...guides()[kind2].map((e) => [e.id, shortName(e.label), e.color]), ...rest ? [[null, rest, null]] : []], next = JSON.stringify([list3, on]);
+        if (next === known2) return;
+        known2 = next;
+        const at3 = group.contains(document.activeElement) ? [...group.children].indexOf(document.activeElement) : -1;
+        group.replaceChildren(...list3.map(([id5, text5, color]) => {
+          const b = el9("button", "", null, { type: "button", "aria-pressed": String(on === id5) });
+          if (color) {
+            const dot = el9("i");
+            dot.style.setProperty("--swatch", color);
+            b.append(dot);
+          }
+          b.append(el9("span", "", text5));
+          b.onclick = () => {
+            act(() => write(id5));
+            sync();
+          };
+          return b;
+        }));
+        group.children[at3]?.focus({ preventScroll: true });
+      });
+      return group;
+    }
     function trackCard() {
-      const track = () => tracks().active(), about2 = track().id;
+      const track = () => tracks().own(), about2 = track().id;
       sounds.begin();
       const name = el9("input", "card-name", null, { type: "text", "aria-label": "Name of the track", spellcheck: "false", autocomplete: "off", maxlength: "40" });
       name.onchange = () => {
@@ -37547,71 +37631,12 @@ ${d.actual}`)
       live.push(() => {
         if (document.activeElement !== name) name.value = track().name;
       });
-      const line = (label2, ...controls2) => {
-        const r2 = el9("div", "card-line");
-        r2.append(el9("span", "", label2), ...controls2);
-        return r2;
-      };
-      const instrument = el9("select", "", null, { "aria-label": "Instrument" });
-      let key7;
-      instrument.onchange = () => {
-        const pick = sounds.list()[Number(instrument.value)];
-        act(() => sounds.choose(pick));
-        key7 = null;
-        onChange();
-      };
-      live.push(() => {
-        const list3 = sounds.list(), next = JSON.stringify([track().id, list3.map((c) => [c.name, c.group, c.on])]);
-        if (next === key7) return;
-        key7 = next;
-        const groups3 = /* @__PURE__ */ new Map();
-        instrument.replaceChildren();
-        list3.forEach((c, i) => {
-          const o = new Option(c.name, String(i), false, c.on);
-          if (!c.group) {
-            instrument.append(o);
-            return;
-          }
-          if (!groups3.has(c.group)) {
-            const g = el9("optgroup", "", null, { label: c.group });
-            groups3.set(c.group, g);
-            instrument.append(g);
-          }
-          groups3.get(c.group).append(o);
-        });
-      });
       const browse = el9("button", "card-browse", null, { type: "button", "aria-label": "Browse and hear instruments", title: "Browse and hear instruments" });
       browse.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
       browse.onclick = () => {
         close2();
         sounds.open();
       };
-      function choices2(label2, kind2, field3) {
-        const group = el9("div", "card-chips", null, { role: "group", "aria-label": label2 });
-        let known2;
-        live.push(() => {
-          const list3 = [...guides()[kind2].map((e) => [e.id, shortName(e.label), e.color]), [null, "Any", null]], next = JSON.stringify([list3, track()[field3] ?? null]);
-          if (next === known2) return;
-          known2 = next;
-          const at3 = group.contains(document.activeElement) ? [...group.children].indexOf(document.activeElement) : -1;
-          group.replaceChildren(...list3.map(([id5, text5, color]) => {
-            const b = el9("button", "", null, { type: "button", "aria-pressed": String((track()[field3] ?? null) === id5) });
-            if (color) {
-              const dot = el9("i");
-              dot.style.setProperty("--swatch", color);
-              b.append(dot);
-            }
-            b.append(el9("span", "", text5));
-            b.onclick = () => {
-              act(() => tracks().use(track().id, field3, id5));
-              sync();
-            };
-            return b;
-          }));
-          group.children[at3]?.focus({ preventScroll: true });
-        });
-        return group;
-      }
       const foot = el9("div", "card-foot"), remove = el9("button", "card-remove", "Remove track", { type: "button" });
       remove.onclick = () => {
         const t = track();
@@ -37623,13 +37648,32 @@ ${d.actual}`)
       });
       foot.append(more("More settings", () => showSheet("track")), remove);
       return { title: () => track().name, name, anchor: () => document.querySelector(".track-channel:has(.track-title[aria-pressed=true])"), alive: () => track().id === about2, parts: [
-        line("Instrument", instrument, browse),
-        line("Tuning", choices2("Tuning", "pitch", "tuning")),
-        line("Rhythm", choices2("Rhythm", "beat", "rhythm")),
+        line("Instrument", instruments(() => sounds.list(), (c) => sounds.choose(c), () => track().id), browse),
+        ...[["Tuning", "pitch", "tuning"], ["Rhythm", "beat", "rhythm"]].map(([label2, kind2, field3]) => line(label2, choices2(label2, kind2, () => track()[field3] ?? null, (id5) => tracks().use(track().id, field3, id5), () => songs(kind2) ? "Default" : "Any"))),
         foot
       ] };
     }
-    const makers = { tempo: tempoCard, track: trackCard };
+    function projectCard() {
+      const song = () => doc().song ?? {}, name = el9("input", "card-name", null, { type: "text", "aria-label": "Title of the project", placeholder: "Untitled", spellcheck: "false", autocomplete: "off", maxlength: "120" });
+      name.onchange = () => {
+        if (name.value.trim() !== (song().title ?? "")) act(() => editSong("title", name.value, "Change the title"));
+        name.value = song().title ?? "";
+      };
+      name.onkeydown = (e) => {
+        if (e.key === "Enter") name.blur();
+      };
+      live.push(() => {
+        if (document.activeElement !== name) name.value = song().title ?? "";
+      });
+      const say = el9("p", "card-say", "Defaults for every track that has none of its own.");
+      return { title: "Project", name, anchor: () => $17("project-button"), alive: () => true, parts: [
+        say,
+        line("Instrument", instruments(() => sounds.project.list(), (c) => sounds.project.choose(c), () => "")),
+        line("Tuning", choices2("Tuning", "pitch", () => songs("pitch"), (id5) => editSong("tuning", id5, "Change the default tuning"), () => guides().pitch.length === 1 ? "" : "Any")),
+        line("Rhythm", choices2("Rhythm", "beat", () => songs("beat"), (id5) => editSong("rhythm", id5, "Change the default rhythm"), () => guides().beat.length === 1 ? "" : "Any"))
+      ] };
+    }
+    const makers = { tempo: tempoCard, track: trackCard, project: projectCard };
     function close2(focus = false) {
       if (!box2) return;
       const was = open;
@@ -38141,7 +38185,7 @@ ${d.actual}`)
       chosen = on?.id ?? null;
       panel.replaceChildren(header(), ...on ? [view === "wheel" ? around(all) : rows2(all)] : [], asking ? numbers(all) : settings(on));
       const { top, bottom } = space();
-      panel.style.bottom = innerHeight - bottom + "px";
+      panel.style.top = top + "px";
       panel.style.maxHeight = bottom - top + "px";
       panel.scrollTop = scroll;
       if (key7) [...panel.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent) === key7)?.focus({ preventScroll: true });
@@ -38371,7 +38415,7 @@ ${d.actual}`)
         adding = false;
         added = null;
         panel.setAttribute("aria-label", "Tuning");
-        $19("studio-add").removeAttribute("data-card");
+        $19("add-tuning").removeAttribute("data-card");
       }
     }
     function own5() {
@@ -38943,7 +38987,7 @@ ${d.actual}`)
       panel.toggleAttribute("data-docked", docked());
       panel.style.top = panel.style.height = "";
       if (docked()) return;
-      const top = $19("pitch-list").getBoundingClientRect().bottom + 2, room = document.querySelector(".roll-controls").getBoundingClientRect().top - top - 6;
+      const top = document.querySelector(".mixer-row").getBoundingClientRect().bottom, room = document.querySelector(".roll-controls").getBoundingClientRect().top - top - 6;
       panel.style.top = top + "px";
       panel.style.height = (room > 540 ? 468 : room) + "px";
     }
@@ -38966,7 +39010,7 @@ ${d.actual}`)
         more = !adjustable(id5);
       }
       panel = el11("section", null, null, { id: "tuning-panel", role: "dialog", "aria-label": id5 ? "Tuning" : "Add tuning" });
-      $19("studio-add").toggleAttribute("data-card", adding);
+      $19("add-tuning").toggleAttribute("data-card", adding);
       place4();
       paint2();
       onChange();
@@ -38985,7 +39029,7 @@ ${d.actual}`)
       added = null;
       target = null;
       adding = false;
-      for (const n2 of [$19("studio-add"), ...$19("pitch-list").children]) n2.removeAttribute("data-card");
+      for (const n2 of [$19("add-tuning"), ...$19("pitch-list").children]) n2.removeAttribute("data-card");
       onChange();
       onClose();
       if (focused) $19("canvas").focus({ preventScroll: true });
@@ -39000,7 +39044,7 @@ ${d.actual}`)
         swallow(e);
         return;
       }
-      if (!panel || docked() || panel.contains(e.target) || e.target.closest(".roll-controls,#play-options,#pitch-list,#studio-add,#add-options")) return;
+      if (!panel || docked() || panel.contains(e.target) || e.target.closest(".roll-controls,#play-options,#pitch-stack")) return;
       if (e.target.closest("#canvas")) {
         spent.add(e.pointerId);
         swallow(e);
@@ -39071,11 +39115,15 @@ ${d.actual}`)
     const [name, scale2] = label2.split(" \xB7 ");
     return (/^\d+$/.test(scale2) ? name + "[" + scale2 + "]" : scale2) + (tuned.divisions ? " \xB7 " + tuned.divisions + "edo" : tuned.id === "own" ? "" : tuned.group === "pure" ? " \xB7 pure " + tuned.label : " \xB7 " + tuned.label);
   };
-  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned, tracks }) {
+  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned, tracks, editSong }) {
     const $22 = (id5) => document.getElementById(id5);
     let activeBeat = null, now = { pitch: [], beat: [] };
+    const songs = (kind2) => {
+      const id5 = host2.snapshot().value.song?.[kind2 === "pitch" ? "tuning" : "rhythm"], list4 = now[kind2];
+      return list4.some((e) => e.id === id5) ? id5 : list4.length === 1 ? list4[0].id : null;
+    };
     const quick = simpleRhythm(host2, rhythm2, (id5) => openBeat(id5, true));
-    const beside = createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, guides: () => now, onChange: () => refresh() });
+    const beside = createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, editSong, guides: () => now, songs, onChange: () => refresh() });
     let showSheet = () => {
     };
     const board = createRhythmBoard({ host: host2, rhythm: rhythm2, sound, openAll: (id5) => openBeat(id5, true), closeSheet: () => showSheet(""), status: status2, onChange: () => refresh() });
@@ -39138,31 +39186,6 @@ ${d.actual}`)
         showSheet = show2;
         beside.onSheet(show2);
       }
-    });
-    const add4 = $22("studio-add"), options3 = $22("add-options");
-    function placeAdd() {
-      if (!options3.matches(":popover-open")) return;
-      const r2 = add4.getBoundingClientRect();
-      options3.style.left = Math.max(4, Math.min(r2.left, innerWidth - options3.offsetWidth - 4)) + "px";
-      options3.style.top = Math.max(4, Math.min(r2.bottom + 3, innerHeight - options3.offsetHeight - 4)) + "px";
-    }
-    options3.addEventListener("toggle", placeAdd);
-    options3.addEventListener("click", (e) => {
-      if (e.target.closest("button")) options3.hidePopover();
-    }, true);
-    options3.addEventListener("keydown", (e) => {
-      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const items = [...options3.children], i = items.indexOf(e.target), n2 = items.length;
-      items[e.key === "Home" ? 0 : e.key === "End" ? n2 - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + n2) % n2].focus();
-    });
-    add4.addEventListener("keydown", (e) => {
-      if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (!options3.matches(":popover-open")) options3.showPopover({ source: add4 });
-      (e.key === "ArrowDown" ? options3.firstElementChild : options3.lastElementChild).focus();
     });
     $22("add-rhythm").addEventListener("click", (e) => {
       if (!isPhone()) return;
@@ -39273,9 +39296,13 @@ ${d.actual}`)
       });
       now = { pitch: tones2, beat: beats };
       tracks()?.describe((kind2, id5) => {
-        const e = now[kind2].find((e2) => e2.id === id5);
+        const e = now[kind2].find((e2) => e2.id === (id5 ?? songs(kind2)));
         return e ? shortName(e.label) : null;
       });
+      const { song } = d, title = song?.title ?? "Untitled", button2 = $22("project-button");
+      button2.firstElementChild.textContent = title;
+      button2.title = "Title and defaults of the project";
+      button2.setAttribute("aria-label", "Project: " + title);
       card.sync();
     }
     const watch = new MutationObserver(refresh);
@@ -39309,11 +39336,17 @@ ${d.actual}`)
       $22("new-beat").hidePopover();
       openBeat(null);
     };
+    $22("new-beat").addEventListener("toggle", (e) => {
+      if (e.newState !== "open") return;
+      const r2 = $22("add-rhythm").getBoundingClientRect(), box2 = $22("new-beat");
+      box2.style.inset = "auto";
+      box2.style.left = Math.max(8, Math.min(r2.left, innerWidth - box2.offsetWidth - 8)) + "px";
+      box2.style.top = r2.bottom + 4 + "px";
+    });
     const menu2 = installMenu({ isPhone });
     const layout = document.querySelector(".canvas-layout"), footer = document.querySelector(".roll-controls");
     function fit() {
       menu2.resize();
-      placeAdd();
       if (document.querySelector("main").classList.contains("canvas-focus")) return;
       const height = window.innerHeight - layout.getBoundingClientRect().top - window.scrollY - footer.offsetHeight - 12;
       layout.style.setProperty("--roll-height", height + "px");
@@ -39345,6 +39378,7 @@ ${d.actual}`)
       } else tap = now2;
     }, true);
     refresh();
+    $22("project-button").onclick = () => card.toggle("project");
     const openTrack = () => {
       if ($22("sound-wall") || $22("sound-picker").open || $22("track-settings").matches(":popover-open")) return;
       card.toggle("track");
@@ -40127,80 +40161,24 @@ ${d.actual}`)
       for (const b of wall2.querySelectorAll(".kinds button")) b.setAttribute("aria-selected", String(query === null && b.dataset.kind === kind2));
       for (const b of wall2.querySelectorAll(".sounds button")) b.setAttribute("aria-pressed", String(b.isOn()));
     }
-    const quick = el13("section", null, null, { id: "quick-sound", popover: "auto", role: "dialog", "aria-labelledby": "quick-sound-name" });
-    document.body.append(quick);
-    function showQuick(button2) {
-      close2();
-      card.close();
-      const title = "Project default", name = el13("strong", null, title, { id: "quick-sound-name" });
-      const done = el13("button", null, "\xD7", { type: "button", "aria-label": "Close sounds" });
-      const head = el13("header"), tiles = el13("div", "quick-tiles"), list4 = catalogue2();
-      const select3 = el13("select", null, null, { "aria-label": "All instruments for " + title });
-      const current = doc().sound?.defaultInstrument;
-      const choices2 = [
-        { name: "Built-in oscillator", id: null },
-        ...Object.values(project4()).map((i) => ({ name: i.name ?? i.instanceId, id: i.instanceId, family: "This song" })),
-        ...list4.map((e) => ({ name: e.preset.name, preset: e.preset, family: e.family }))
-      ];
-      function pick(choice) {
-        const existing = choice.preset && Object.values(project4()).find((i) => untouched(i, choice.preset));
-        const value2 = existing ? { id: existing.instanceId } : choice;
-        quick.hidePopover();
-        try {
-          sound.setProjectSound(value2);
-        } catch (error) {
-          onError(error.message);
-        }
+    const inSong = (on) => Object.values(project4()).map((i) => ({ name: i.name ?? i.instanceId, value: { id: i.instanceId }, group: SONG, on: i.instanceId === on }));
+    const bank = () => catalogue2().map((e) => ({ name: e.preset.name, preset: e.preset, group: e.family, on: false }));
+    const standard = () => doc().sound?.defaultInstrument ?? null;
+    const list3 = () => [{ name: "Project default" + (project4()[standard()] ? " \xB7 " + project4()[standard()].name : ""), value: { id: null }, on: !now() }, ...inSong(tracks.active().instrument), ...bank()];
+    const forProject = {
+      list: () => [{ name: "Default sound", value: { id: null }, on: !project4()[standard()] }, ...inSong(standard()), ...bank()],
+      choose(c) {
+        const there = c.preset && Object.values(project4()).find((i) => untouched(i, c.preset));
+        sound.setProjectSound(there ? { id: there.instanceId } : c.preset ? { preset: c.preset } : c.value);
+        play2(project4()[standard()] ?? null);
       }
-      head.append(name, done);
-      done.onclick = () => quick.hidePopover();
-      for (const choice of [choices2[0], ...["Marimba", "Celesta", "Clarinet"].map((n2) => choices2.find((c) => c.preset && c.name === n2)).filter(Boolean)]) {
-        const b = el13("button", null, choice.name, { type: "button" });
-        b.onclick = () => pick(choice);
-        tiles.append(b);
-      }
-      select3.append(new Option("All instruments\u2026", ""));
-      const groups3 = /* @__PURE__ */ new Map();
-      choices2.forEach((c, i) => {
-        if (!c.family) {
-          select3.append(new Option(c.name, String(i)));
-          return;
-        }
-        if (!groups3.has(c.family)) {
-          const g = el13("optgroup", null, null, { label: c.family });
-          groups3.set(c.family, g);
-          select3.append(g);
-        }
-        groups3.get(c.family).append(new Option(c.name, String(i)));
-      });
-      select3.onchange = () => {
-        if (select3.value !== "") pick(choices2[Number(select3.value)]);
-      };
-      quick.replaceChildren(head, el13("small", null, "Current: " + (project4()[current]?.name ?? choices2[0].name)), tiles, select3);
-      quick.showPopover({ source: button2 });
-      const r2 = button2.getBoundingClientRect();
-      quick.style.left = Math.max(4, Math.min(r2.left, innerWidth - quick.offsetWidth - 4)) + "px";
-      quick.style.top = Math.max(4, Math.min(r2.bottom + 3, innerHeight - quick.offsetHeight - 4)) + "px";
-      tiles.firstElementChild.focus({ preventScroll: true });
-    }
-    $20("project-sound").onclick = (e) => showQuick(e.currentTarget);
-    window.addEventListener("resize", () => {
-      if (quick.matches(":popover-open")) quick.hidePopover();
-    });
-    const list3 = () => {
-      const here = now(), mine = tracks.active().instrument;
-      return [
-        { name: "Project default" + (project4()[doc().sound?.defaultInstrument] ? " \xB7 " + project4()[doc().sound.defaultInstrument].name : ""), value: { id: null }, on: !here },
-        ...Object.values(project4()).map((i) => ({ name: i.name ?? i.instanceId, value: { id: i.instanceId }, group: SONG, on: i.instanceId === mine })),
-        ...catalogue2().map((e) => ({ name: e.preset.name, preset: e.preset, group: e.family, on: false }))
-      ];
     };
     card.onSounds({ open: () => {
       if (phoneOnly.matches) open();
       else $20("sound-picker").open = true;
     }, begin: () => {
       tried = null;
-    }, list: list3, choose: (c) => c.preset ? choose(c.preset) : give(c.value) });
+    }, list: list3, choose: (c) => c.preset ? choose(c.preset) : give(c.value), project: forProject });
     $20("track-strip").addEventListener("click", (e) => {
       const title = wall2 && e.target.closest(".track-title");
       if (!title) return;
@@ -43146,7 +43124,7 @@ ${d.actual}`)
       bar.replaceChildren(...on ? [track, top, bottom] : []);
       if (on) {
         const menu2 = document.getElementById("more-menu-tab");
-        if (isPhone() && menu2?.getAttribute("aria-selected") === "true") menu2.click();
+        if (menu2?.getAttribute("aria-selected") === "true") menu2.click();
         bar.removeAttribute("data-open");
         fold2.setAttribute("aria-expanded", "false");
         quiet();
@@ -44462,7 +44440,8 @@ ${d.actual}`)
     let token;
     try {
       token = host.beginSave();
-      downloadText(token.text, "xen-workstation.json");
+      const { title } = host.snapshot().value.song ?? {};
+      downloadText(token.text, (title?.replace(/[\\/:*?"<>|]+/g, " ").trim() || "xen-workstation") + ".json");
       if (!host.completeSave(token, { success: true })) throw Error("Export requested, but working document changed; baseline unchanged.");
       updateDocumentUI();
       queueRecovery();
@@ -45065,7 +45044,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("c85240f68e23f0b4f0569cdff2b11f135dacfd6a", () => {
+    watchDeployment("2a81b10cbb6ec862e859c77ac73711cd32ba388f", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
@@ -45175,6 +45154,13 @@ ${d.actual}`)
   var systems = installSystems({
     host,
     tracks: () => tracksPanel,
+    editSong: (field3, value2, label2) => {
+      if (host.editSong((song) => withSongChange(song, field3, value2), label2)) {
+        applyHistory();
+        render2();
+        editNotice(label2 + ".");
+      }
+    },
     progression: addProgression,
     commit: commitGuide,
     edit: (plan2, label2, options3) => {

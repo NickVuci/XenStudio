@@ -3255,7 +3255,7 @@
     return Object.freeze(identities);
   }
   function withParsedPitchWorkstationEnvelope(raw, operation) {
-    record4(raw, ["format", "pitchContext", "music", "rhythm"], ["sound", "guides", "tracks", "hexboard"], "$");
+    record4(raw, ["format", "pitchContext", "music", "rhythm"], ["sound", "guides", "tracks", "hexboard", "song"], "$");
     if (raw.format !== PITCH_WORKSTATION_FORMAT) reject("VERSION", "$.format", "unsupported project file format.");
     return withDecodedPitchContextWire(raw.pitchContext, (context2, read2) => withRationalDocumentBudget(() => {
       const identities = checkMusic(raw.music, context2, read2);
@@ -3476,10 +3476,29 @@
   }
   var EMPTY_GUIDES = freeze5({});
 
+  // node_modules/xencore/packages/xen-project/song-document.mjs
+  var SONG_LIMITS = Object.freeze({ title: 120 });
+  var KEYS = ["title", "tuning", "rhythm"];
+  var CONTROL = /[\u0000-\u001f]/;
+  function validateSong(raw) {
+    if (raw === null || raw === void 0) return null;
+    record4(raw, [], KEYS, "$.song");
+    const song = {};
+    for (const key3 of KEYS) {
+      const value = raw[key3];
+      if (!Object.hasOwn(raw, key3) || value === null) continue;
+      const title = key3 === "title";
+      if (typeof value !== "string" || !value.trim() || value.length > (title ? SONG_LIMITS.title : 128) || CONTROL.test(value))
+        reject(title ? "STRING" : "ID", "$.song." + key3, title ? "expected a title of 1\u2013" + SONG_LIMITS.title + " characters." : "invalid id.");
+      song[key3] = value;
+    }
+    return Object.keys(song).length ? Object.freeze(song) : null;
+  }
+
   // node_modules/xencore/packages/xen-project/tracks-document.mjs
   var TRACK_LIMITS = Object.freeze({ tracks: 64, name: 80, id: 64 });
   var ID2 = /^[A-Za-z0-9_-]+$/;
-  var KEYS = ["id", "name", "rootHz", "tuning", "rhythm", "instrument", "events"];
+  var KEYS2 = ["id", "name", "rootHz", "tuning", "rhythm", "instrument", "events"];
   var DEFAULTS = ["rootHz", "tuning", "rhythm", "instrument"];
   var freeze6 = Object.freeze;
   var validated2 = /* @__PURE__ */ new WeakSet();
@@ -3502,7 +3521,7 @@
     const ids = /* @__PURE__ */ new Set(), claimed = /* @__PURE__ */ new Set(), out = [];
     raw.forEach((t, i) => {
       const path = "$.tracks[" + i + "]";
-      record4(t, ["id", "name"], KEYS.slice(2), path);
+      record4(t, ["id", "name"], KEYS2.slice(2), path);
       const id = checkId(t.id, path + ".id", "track");
       if (ids.has(id)) reject("ID", path + ".id", "duplicate track id.");
       ids.add(id);
@@ -3594,11 +3613,11 @@
     }
     return isEmptySound(sound) ? null : sound;
   }
-  function createPitchDocument({ project: project3, rhythm = null, sound = null, guides = null, tracks = null, hexboard = null } = {}) {
+  function createPitchDocument({ project: project3, rhythm = null, sound = null, guides = null, tracks = null, hexboard = null, song = null } = {}) {
     at("$.music", () => validatePitchDependencyProject(project3));
     const r = at("$.rhythm", () => validateDocumentRhythm(rhythm));
     if (r !== null && project3.tempoMap === null) reject("DEPENDENCY", "$.rhythm", "rhythm requires tempo map.");
-    const result = freeze8({ project: project3, rhythm: r, sound: checkDocumentSound(sound, project3), guides: validateGuides(guides), tracks: at("$.tracks", () => validateTracks(tracks, projectEventIds(project3))), hexboard: validateHexboard(hexboard) });
+    const result = freeze8({ project: project3, rhythm: r, sound: checkDocumentSound(sound, project3), guides: validateGuides(guides), tracks: at("$.tracks", () => validateTracks(tracks, projectEventIds(project3))), hexboard: validateHexboard(hexboard), song: validateSong(song) });
     docs.add(result);
     return result;
   }
@@ -3612,7 +3631,7 @@
     return withParsedPitchWorkstationEnvelope(strictParseJSON(input), (wire, context2, identities) => {
       const events = wire.music.events.map((w, i) => nativeEvent(w, identities[i], context2, "$.music.events[" + i + "]"));
       const project3 = at("$.music", () => createPitchContourProject({ context: context2, tempoMap: wire.music.tempoMap, events }));
-      return createPitchDocument({ project: project3, rhythm: wire.rhythm, sound: Object.hasOwn(wire, "sound") ? wire.sound : null, guides: Object.hasOwn(wire, "guides") ? wire.guides : null, tracks: Object.hasOwn(wire, "tracks") ? wire.tracks : null, hexboard: Object.hasOwn(wire, "hexboard") ? wire.hexboard : null });
+      return createPitchDocument({ project: project3, rhythm: wire.rhythm, sound: Object.hasOwn(wire, "sound") ? wire.sound : null, guides: Object.hasOwn(wire, "guides") ? wire.guides : null, tracks: Object.hasOwn(wire, "tracks") ? wire.tracks : null, hexboard: Object.hasOwn(wire, "hexboard") ? wire.hexboard : null, song: Object.hasOwn(wire, "song") ? wire.song : null });
     });
   }
 
@@ -3848,7 +3867,7 @@
 
   // node_modules/xencore/packages/xen-project/hex-fingering.mjs
   var HOME = HEX_KEYS.find((k) => !k.right && !k.up);
-  var KEYS2 = new Map(HEX_KEYS.map((k) => [k.index, k]));
+  var KEYS3 = new Map(HEX_KEYS.map((k) => [k.index, k]));
 
   // node_modules/xencore/packages/xen-project/practice-model.mjs
   var freeze17 = Object.freeze;
