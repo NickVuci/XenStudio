@@ -859,7 +859,9 @@ guidesPanel=createGuidesPanel({host,
  turnRhythmOn:()=>{if(!$('rhythm-show').checked)$('rhythm-show').click();},
  openLanes:()=>{rhythmRail.open('references');$('rhythm-section-references').focus({preventScroll:false});},
  onError:message=>status(message,true)});
-let sharedPitch=null;
+let sharedPitch=null,trialOn=()=>false,viewOf=null;
+// What is shown and locked on each track with its own tuning, for as long as it keeps that tuning.
+const trackView=new Map();
 tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,recording:id=>mic?.recordingOn(id),
  onEdit:label=>{applyHistory();render();editNotice(label+'.');},
  onActive:track=>{
@@ -867,9 +869,16 @@ tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,reco
   const pairs=track.tuning?tuningPairs(host.snapshot().value.project.context,track.tuning):null;
   const {settings:s,value:d}=host.snapshot();
   let patch={trackRootHz:track.rootHz??null};
+  if(viewOf&&viewOf.id!==track.id&&viewOf.tuning)trackView.set(viewOf.id,{tuning:viewOf.tuning,pitchVisible:s.pitchVisible,pitchTargets:s.pitchTargets,snapSource:s.snapSource});
+  const kept=trialOn()&&viewOf&&viewOf.id!==track.id?trackView.get(track.id):null;
+  viewOf={id:track.id,tuning:track.tuning};
   if(pairs){
    sharedPitch??={pitchVisible:s.pitchVisible,pitchTargets:s.pitchTargets,snapSource:s.snapSource};
    Object.assign(patch,{pitchVisible:pairs,pitchTargets:pairs,snapSource:'tonal'});
+   if(kept?.tuning===track.tuning){
+    const has=p=>d.project.context.collection.references.some(r=>r.id===p.referenceId&&r.members.some(m=>m.id===p.memberId));
+    Object.assign(patch,{pitchVisible:kept.pitchVisible.filter(has),pitchTargets:kept.pitchTargets.filter(has),snapSource:kept.snapSource});
+   }
   }else if(sharedPitch){
    const refs=d.project.context?.collection.references??[];
    const valid=p=>refs.some(r=>r.id===p.referenceId&&r.members.some(m=>m.id===p.memberId));
@@ -1138,6 +1147,7 @@ function commitGuide(proposal,id,editing){
 }
 
 import {installSystems} from './systems.mjs';
+import {createAssignTrial} from './assign-trial.mjs';
 import {installPhone,narrow} from './phone.mjs';
 import {installNoteKeys} from './note-keys.mjs';
 import {installNoteZoom} from './note-zoom.mjs';
@@ -1151,7 +1161,10 @@ import {installPeriodLines} from './period-lines.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
-const systems=installSystems({host,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+const trial=createAssignTrial({host,tracks:()=>tracksPanel,choose:guideChoice,status});
+window.assignTrial={...trial,load(bytes){const token=host.beginLoad();host.commitLoad(host.prepareLoad(token,bytes),{discardDirty:true});trackView.clear();afterReplacement();restoreGuideDisplay();}};
+trialOn=()=>trial.mode()!=='today';
+const systems=installSystems({onState:trial.paint,host,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
 installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;

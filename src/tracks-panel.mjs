@@ -209,6 +209,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   change({kind:'move',id:active().id,events:ids},'Move '+ids.length+(ids.length===1?' note':' notes')+' to '+active().name);
  });
  render(true);
- return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,giveInstrument,notes:t=>eventsOf(doc().tracks,t.id,projectEventIds(doc().project)),
+ return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,activate,
+  assign:(id,field,value)=>{const t=readTracks(doc().tracks).find(t=>t.id===id);change({kind:'set',id,field,value},'Set '+field+' on '+t.name);},
+  giveInstrument,notes:t=>eventsOf(doc().tracks,t.id,projectEventIds(doc().project)),
   reset:()=>{trackMix.reset();stripKey='';activeId=readTracks(doc().tracks)[0].id;render(true);apply();}});
 }

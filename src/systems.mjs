@@ -12,7 +12,7 @@ import {describeSystem} from './guide-editor.mjs';
 // A scale and its tuning, as short as they can be said: Blackjack · 31edo, Orwell[22] · CWE.
 const tunedName=(label,tuned)=>{const [name,scale]=label.split(' · ');return (/^\d+$/.test(scale)?name+'['+scale+']':scale)+(tuned.divisions?' · '+tuned.divisions+'edo':tuned.id==='own'?'':tuned.group==='pure'?' · pure '+tuned.label:' · '+tuned.label);};
 
-export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned}) {
+export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned,onState=()=>{}}) {
  const $=id=>document.getElementById(id);
  let activeBeat=null;
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
@@ -131,7 +131,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   const about=tunings.subject();for(const row of $('guides-tonal').children)row.classList.toggle('current-guide',row.dataset.guideId===about);
   list('pitch',tones,card.shows('pitch'),id=>card.toggle('pitch',id));
   list('beat',beats,rhythm.expanded()?activeBeat:card.shows('beat'),(id,open)=>{if(isPhone()&&!rhythm.expanded())card.toggle('beat',id);else if(open)rhythm.toggle();else openBeat(id);});
-  card.sync();
+  card.sync();onState({pitch:tones,beat:beats});
  }
  const watch=new MutationObserver(refresh);
  watch.observe($('rhythm-panel'),{attributes:true,attributeFilter:['data-expanded']});
