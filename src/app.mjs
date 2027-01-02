@@ -582,24 +582,27 @@ function selectNotes({everyTrack=false}={}){
  if(roll.tool!=='hand')roll.setTool('select');
  roll.select(everyTrack?ids:eventsOf(d.tracks,tracksPanel.active().id,ids));
 }
+let noteKeys=null;
 function syncClipboard(){
  const n=roll.selection.size,canSelect=roll.tool==='select'&&project.events.length>0;
  const bar=$('clipboard-tools');
  // Keep the canvas geometry fixed until release, even on a wrapping phone layout.
  if(roll.busy)return;
  // On a phone the chosen notes have keys of their own (note-keys.mjs).
- const keys=n>0&&document.querySelector('main').dataset.hands==='true';
- bar.hidden=keys||!n&&!roll.canPaste&&!canSelect;bar.dataset.selected=String(n>0);
- const count=n?n+' selected':canSelect?(touchSelection.matches?'Tap notes or drag a box':'Click notes or drag a box'):'';
+ const {hands,placing}=document.querySelector('main').dataset,phone=hands==='true',put=placing==='true',keys=n>0&&phone,canPaste=phone?put:roll.canPaste;
+ bar.hidden=keys||!n&&!canPaste&&!canSelect;bar.dataset.selected=String(n>0||put);
+ const count=put?'Tap where it goes':n?n+' selected':canSelect?(touchSelection.matches?'Tap notes or drag a box':'Click notes or drag a box'):'';
  if($('quick-count').textContent!==count)$('quick-count').textContent=count;
  $('quick-count').hidden=!count;
  $('quick-select').hidden=!!n||!canSelect;
  for(const id of ['copy-notes','duplicate-notes','quick-delete','deselect']){
   $(id).hidden=$(id).disabled=!n;
  }
- $('paste-notes').hidden=$('paste-notes').disabled=!roll.canPaste;
+ if(put)$('deselect').hidden=$('deselect').disabled=false;
+ const cancel=put?'Cancel paste':'Deselect';$('deselect').title=put?cancel:'Deselect · Escape';$('deselect').setAttribute('aria-label',cancel);
+ $('paste-notes').hidden=$('paste-notes').disabled=!canPaste;
 }
-for(const [id,act] of [['copy-notes',roll.copy],['paste-notes',roll.paste],['duplicate-notes',roll.duplicate],['quick-select',()=>selectNotes()],['quick-delete',roll.delete],['deselect',()=>roll.select([])]])onToolTap($(id),act);
+for(const [id,act] of [['copy-notes',roll.copy],['paste-notes',()=>noteKeys?.placing?noteKeys.pasteHere(position,tracksPanel?.active().id):roll.paste()],['duplicate-notes',roll.duplicate],['quick-select',()=>selectNotes()],['quick-delete',roll.delete],['deselect',()=>noteKeys?.placing?noteKeys.leave():roll.select([])]])onToolTap($(id),act);
 $('delete').addEventListener('click',roll.delete);
 $('select-all').addEventListener('click',()=>selectNotes());
 $('select-all-tracks').addEventListener('click',()=>selectNotes({everyTrack:true}));
@@ -862,7 +865,7 @@ guidesPanel=createGuidesPanel({host,
 let sharedPitch=null,viewOf=null;
 // What is shown and locked on a track, for as long as it keeps its tuning. It lasts until another project opens.
 const trackView=new Map();
-tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,recording:id=>mic?.recordingOn(id),onOpen:()=>systems.openTrack(),
+tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,recording:id=>mic?.recordingOn(id),onOpen:()=>{if(!noteKeys?.placing)systems.openTrack();},
  onEdit:label=>{applyHistory();render();editNotice(label+'.');},
  onActive:track=>{
   // A track's tuning is what is drawn and snapped to while it is active.
@@ -1190,7 +1193,14 @@ installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;
 installPhone({roll,host,rhythm:rhythmRail,card:systems.card});
 installSoundWall({host,tracks:tracksPanel,sound:soundControls,card:systems.card,phoneOnly:narrow,onError:message=>status(message,true)});
-installNoteKeys({roll,lesson:!!lessonId,phoneOnly:narrow});
+noteKeys=installNoteKeys({roll,lesson:!!lessonId,phoneOnly:narrow,onPlacing(){syncClipboard();if(noteKeys?.placing)status('Copied. Tap where it goes.');},
+ starts(ids){const all=host.snapshot().realized.events.filter(e=>ids.includes(e.id));return {track:tracksPanel?.active().id,start:Math.min(...all.map(e=>e.start)),end:Math.max(...all.map(e=>e.start+e.duration))};},
+ // The grid line at or before the tap, as for a new note.
+ snapTime(t){
+  const {value:{rhythm,project:p},settings}=host.snapshot();if(!rhythmView().snap||!rhythm||!settings.rhythmTargets.length)return t;
+  const line=direction=>snapCollectionTime(rhythm,p.tempoMap,t,{selection:settings.rhythmTargets,minSeconds:0,...direction});
+  try{return (line({direction:'previous'})??line())?.seconds??t;}catch{return t;}
+ }});
 installNoteZoom({roll,host});
 if(lessonId)document.querySelector('#draw-choices [data-tool=chord]').hidden=true;
 chordTool=installChordTool({roll,host,track:tracksPanel.active,status,wake:async()=>{if($('audition').checked&&soundLocked())await turnOnSound();},
