@@ -884,26 +884,29 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 
 /* Independent track controls stay reachable while the command bar scrolls. */
 #track-strip{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
-/* Track selection and settings above, independent mix controls below. */
-.track-channel{--c:var(--voice,var(--accent));--hit:36px;display:grid;grid-template-columns:var(--hit) minmax(0,1fr) 43px;grid-template-rows:32px var(--hit);align-items:center;flex:0 1 225px;min-width:156px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,var(--border));background:color-mix(in srgb,var(--c) 7%,var(--panel));user-select:none;-webkit-user-select:none}
+/* A track: its name and what it plays with, which open its card, and beside them mute over the level (track-fader.mjs). */
+.track-channel{--c:var(--voice,var(--accent));--hit:34px;display:grid;grid-template:var(--hit) minmax(0,1fr)/minmax(0,1fr) var(--hit);flex:0 1 190px;min-width:140px;height:88px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,var(--border));background:color-mix(in srgb,var(--c) 7%,var(--panel));user-select:none;-webkit-user-select:none}
 .track-channel:has(.track-title[aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel))}
-.track-channel button,.track-channel button[aria-pressed=true]{height:100%;min-width:0;min-height:0;padding:0;border:0;background:none;color:var(--text);box-shadow:none;outline-offset:-3px}
-.track-channel .track-title{grid-column:1/3;text-align:left;padding:0 9px;font-size:13px}
-.track-channel .track-title span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.track-channel .track-title[aria-pressed=true]{font-weight:700;padding:0 9px}
+.track-channel button,.track-channel button[aria-pressed=true]{min-width:0;min-height:0;padding:0;border:0;background:none;color:var(--text);box-shadow:none;outline-offset:-3px}
 .track-channel button:hover{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.track-channel .track-title,.track-channel .track-title[aria-pressed=true]{grid-area:1/1/3/2;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 2px 0 10px;text-align:left;font-weight:500}
+.track-title>*{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;line-height:1.25}
+.track-title strong{font-size:14px;font-weight:600}
+.track-title[aria-pressed=true] strong{font-weight:700}
+.track-title [data-shared]{color:var(--muted)}
 .track-channel .track-mute[aria-pressed=true]{color:var(--panel);background:var(--burgundy)}
 .track-channel svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.track-level{text-align:center;font:500 11px/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .track-mute[aria-pressed=true] .track-on,.track-mute[aria-pressed=false] .track-off{display:none}
-.track-channel :is(.track-sound,.track-uses){grid-column:1/-1;grid-row:3;min-width:0;width:calc(50% - 7px);height:31px;margin:1px 5px 5px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px var(--font);color:var(--c);background:var(--panel);border:1px solid var(--border);border-radius:5px}
-.track-channel .track-uses{justify-self:end;color:var(--text)}
-#uses-menu{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 8px));max-height:70dvh;overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-top:3px solid var(--voice,var(--accent));border-radius:10px;box-shadow:0 10px 34px #101d3c30}
-#uses-menu .uses-columns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-#uses-menu h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--muted)}
-#uses-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-bottom:3px;padding:0 9px;border:1px solid transparent;background:none;box-shadow:none;color:var(--text);font-size:14px;text-align:left}
-#uses-menu button[aria-pressed=true]{border-color:var(--voice,var(--accent));background:color-mix(in srgb,var(--voice,var(--accent)) 16%,var(--panel));font-weight:700}
-#uses-menu i{flex:none;width:10px;height:10px;border-radius:2px;background:var(--swatch)}
+.track-channel:has(.track-mute[aria-pressed=true]) .track-fader{opacity:.45}
+.track-fader{--edge:7px;position:relative;touch-action:none;cursor:ns-resize}
+.track-fader::before,.track-fader::after{content:"";position:absolute;left:50%;transform:translateX(-50%);pointer-events:none}
+.track-fader::before{top:var(--edge);bottom:var(--edge);width:6px;border-radius:3px;background:linear-gradient(to top,var(--c) calc(var(--level)*100%),color-mix(in srgb,var(--c) 26%,var(--panel)) 0)}
+.track-fader::after{bottom:calc(var(--edge) + var(--level)*(100% - 2*var(--edge)) - 4px);width:20px;height:8px;border-radius:3px;background:var(--c);box-shadow:0 0 0 1.5px var(--panel)}
+.track-fader input{accent-color:var(--c);position:absolute;inset:0;width:100%;height:100%;min-width:0;margin:0;opacity:0;pointer-events:none}
+.track-fader:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+#level-zoom{position:fixed;z-index:1200;top:max(8px,env(safe-area-inset-top,0px));right:12px;display:grid;justify-items:center;gap:3px;min-width:132px;padding:9px 14px 10px;pointer-events:none;background:var(--panel);color:var(--text);border:2px solid var(--accent);border-radius:10px;box-shadow:0 10px 30px #0a163055}
+#level-zoom b{font-size:42px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#level-zoom small{max-width:150px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;color:var(--muted)}
 #quick-sound{position:fixed;inset:auto;margin:0;width:min(350px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 34px #101d3c30}
 #quick-sound header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #quick-sound strong,#quick-sound small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -912,14 +915,49 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #quick-sound button,#quick-sound select{min-height:44px}
 #quick-sound select{width:100%;font-size:16px;color:var(--text);background:var(--panel);border:1px solid var(--border);padding:0 7px}
 #quick-sound .quick-tiles button{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
-.track-channel input[type=range]{min-width:0;width:100%;height:100%;margin:0;padding:0;accent-color:var(--c);touch-action:none;cursor:pointer;outline-offset:-2px}
 @media(min-width:601px) and (max-height:480px){
- .track-channel{--hit:30px;min-width:300px;grid-template-columns:var(--hit) minmax(0,1fr) 88px 82px 36px;grid-template-rows:28px var(--hit)}
- .track-channel :is(.track-sound,.track-uses){grid-area:1/4/2/5;width:auto;height:24px;margin:3px 0 1px;padding:0 2px}
- .track-channel .track-uses{grid-area:1/3/2/4;justify-self:stretch;margin-right:4px}
- .track-channel .track-configure{grid-area:1/5/2/6}
- .track-channel input[type=range]{grid-column:2/5}
+ .track-channel{--hit:28px;height:58px}
+ .track-fader{--edge:5px}
+ .track-title>*{font-size:10.5px;line-height:1.1}.track-title{gap:1px!important}.track-title strong{font-size:12px}
 }
+/* The card beside what was tapped (phone-card.mjs). The notes keep their place behind it. */
+main #phone-card{position:fixed;z-index:50;width:min(372px,calc(100vw - 16px));padding:4px 16px 6px;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text);border:1px solid var(--border);box-shadow:0 16px 44px #0a163045;font:500 15px/1.3 var(--font)}
+main .track-channel[data-card],main #phone-tempo[data-card]{outline:2px solid var(--accent);outline-offset:-2px}
+main #phone-card header{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-right:-10px}
+main #phone-card h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--title);font:600 25px/1.15 "Cormorant Garamond",Georgia,serif}
+main #phone-card button{min-width:48px;min-height:48px;margin:0;padding:0 4px;border:1px solid var(--border);background:none;color:var(--text);font:600 15px/1.1 var(--font);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+main #phone-card button:active{background:var(--quiet)}
+main #phone-card .card-close{flex:none;border:0;font-size:24px}
+main #phone-card .card-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;min-height:56px;padding:4px 0}
+main #phone-card .card-row+.card-row{border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+main #phone-card .card-row.under{grid-template-columns:minmax(0,1fr);gap:8px;padding:9px 0 10px}
+main #phone-card .card-row small{display:block;color:var(--muted);font:12px var(--mono)}
+main #phone-card .card-step{display:flex;align-items:center;gap:4px}
+main #phone-card .card-step button{font-size:22px;font-weight:500;padding:0}
+main #phone-card .card-step .far{font-size:14px;font-weight:600;color:var(--muted)}
+main #phone-card output{min-width:58px;text-align:center;font:500 22px/1 "Secor Signs",var(--mono);font-variant-numeric:tabular-nums}
+main #phone-card .card-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:0;border:0;background:none;font-weight:500;text-align:left}
+main #phone-card .card-switch::after{content:"";flex:none;width:52px;height:31px;border-radius:16px;background:radial-gradient(circle at 15.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--muted)}
+main #phone-card .card-switch[aria-checked=true]::after{background:radial-gradient(circle at 36.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--accent)}
+main #phone-card select{width:100%;min-height:50px;padding:0 10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:600 16px var(--font)}
+main #phone-card .card-more{display:block;width:100%;padding:0;border:0;color:var(--accent);font-size:14px;text-align:left}
+main #phone-card[data-card=track]{width:min(390px,calc(100vw - 16px));padding-bottom:4px}
+main #phone-card .card-name{flex:1;min-width:0;height:42px;margin:3px 6px 3px 0;padding:0 2px;border:0;border-bottom:1px dashed color-mix(in srgb,var(--muted) 60%,transparent);border-radius:0!important;background:none;color:var(--title);font:600 25px/1.15 "Cormorant Garamond",Georgia,serif}
+main #phone-card .card-name:focus{outline:0;border-bottom:2px solid var(--accent)}
+main #phone-card .card-line{display:flex;align-items:center;gap:6px;min-height:58px;padding:6px 0}
+main #phone-card .card-line+.card-line{border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+main #phone-card .card-line>span{flex:0 0 82px;color:var(--muted);font-size:13px}
+main #phone-card .card-line select{flex:1;min-width:0;width:auto;min-height:46px}
+main #phone-card .card-browse{flex:none;display:grid;place-items:center;min-height:46px;color:var(--accent)}
+main #phone-card .card-browse svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round}
+main #phone-card .card-chips{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+main #phone-card .card-chips button{display:flex;align-items:center;gap:7px;min-height:44px;max-width:100%;padding:0 12px;font-weight:500}
+main #phone-card .card-chips button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+main #phone-card .card-chips button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel));box-shadow:inset 0 0 0 1px var(--accent);font-weight:700}
+main #phone-card .card-chips i{flex:none;width:10px;height:10px;border-radius:2px;background:var(--swatch)}
+main #phone-card .card-foot{display:flex;justify-content:space-between;border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
+main #phone-card .card-foot button{width:auto;border:0;font-size:14px}
+main #phone-card .card-remove{color:var(--alert)}
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
 #clipboard-tools{flex:none;margin-inline-start:auto;gap:3px}
@@ -1092,6 +1130,9 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 #systems #play-options #mic:not(.listening,.recording){background:none;color:var(--text)}
 
 #canvas[data-placed] .binding-link{display:none}
+/* The card says which track it is about, so the message that says so doesn't cover it. */
+body:has(#phone-card[data-card=track]) #status:not([data-error=true]){opacity:0}
+@media(max-width:350px){main #phone-card .card-line>span{flex-basis:66px;font-size:12px}main #phone-card .card-chips{gap:4px}main #phone-card .card-chips button{padding:0 7px;gap:5px;font-size:14px}main #phone-card[data-card=track]{padding-inline:11px}}
 </style>
   <style>/* The Nick Vuci typefaces, inside the page so that the one-file app has them too: Montserrat, IBM Plex Mono and
    Cormorant Garamond, Latin letters only, from Fontsource. SIL Open Font License 1.1, see FONTS-OFL.txt. */
@@ -1107,7 +1148,7 @@ main:has(.viewport-apply:not([hidden])) #view-menu-tab{outline:2px solid var(--a
 :root{--font:"Montserrat","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 main *,[popover],[popover] *,dialog,dialog *{border-radius:2px!important}
 main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]),#draw-choices .phone-only:not([hidden]){display:flex}
-main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:119px;--command-height:calc(var(--mixer-height) - 1px);
+main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:97px;--command-height:calc(var(--mixer-height) - 1px);
  --quiet:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px,100dvh - 328px - var(--mixer-height))}
 main:not(.canvas-focus)[data-sheet=sound]{--sheet:min(58dvh,520px,100dvh - 328px - var(--mixer-height))}
@@ -1119,13 +1160,9 @@ main .command-line .nv-home .mark{width:40px}
 main .command-line #focus-canvas{width:44px;min-height:44px;padding:0;border:0;background:none;align-items:center;justify-content:center}
 main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:var(--mixer-height);padding:0 2px 0 4px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
 main:not(.canvas-focus) .mixer-row #track-strip{flex:1;max-width:none;gap:4px;scrollbar-width:none}
-main .track-channel{--hit:44px;flex:1 0 150px;min-width:0;max-width:225px;grid-template-rows:36px var(--hit)}
-main .track-channel .track-title{font-size:12px}
-
-@media(max-height:700px){
- main:not(.canvas-focus){--mixer-height:113px}
- main .track-channel{grid-template-rows:30px var(--hit)}
-}
+main .track-channel{--hit:44px;flex:1 0 126px;min-width:0;max-width:200px;height:calc(var(--mixer-height) - 5px)}
+@media(max-height:740px){main:not(.canvas-focus){--mixer-height:91px}}
+@media(max-height:619px){main:not(.canvas-focus){--mixer-height:71px}main .track-channel{--hit:36px}main .track-fader{--edge:5px}main .track-title{gap:0!important}main .track-title>*{font-size:11px;line-height:1.2}main .track-title strong{font-size:12.5px}}
 
 main #sound-menu .volume-label{flex-direction:column;justify-content:center;gap:1px;flex:1 0 82px;padding:0 3px}
 main #sound-menu .volume-label input{width:100%;max-width:130px;flex:none}
@@ -1298,7 +1335,7 @@ main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hid
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
 }
 @media(max-width:379px){main #note-keys{gap:3px;padding-inline:3px}main #note-keys>div:not([hidden]){gap:3px}main #note-keys button{font-size:10px}}
-@media(max-width:350px){main .track-channel :is(.track-sound,.track-uses){padding:0 1px;font-size:10.5px;letter-spacing:-.02em}main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
+@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
 /* A short phone keeps its room for the notes. */
 @media(max-width:600px) and (max-height:700px){
 main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}
@@ -1326,30 +1363,6 @@ main #sound-wall .sounds{display:grid;grid-template-columns:1fr 1fr;grid-auto-ro
 main #sound-wall .sounds button{overflow:hidden;background:color-mix(in srgb,var(--accent) 11%,var(--panel))}
 main #sound-wall .sounds button[aria-pressed=true]{background:var(--accent);color:var(--on-blue)}
 main #sound-wall .sounds p{grid-column:1/-1;margin:10px 6px;color:var(--muted)}
-}
-
-/* The card beside what was tapped (phone-card.mjs). The notes keep their place behind it. */
-@media(max-width:600px){
-main #phone-card{position:fixed;z-index:50;width:min(372px,calc(100vw - 16px));padding:4px 16px 6px;overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--text);border:1px solid var(--border);box-shadow:0 16px 44px #0a163045;font:500 15px/1.3 var(--font)}
-main [data-card]{outline:2px solid var(--accent);outline-offset:-2px}
-main #phone-card header{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-right:-10px}
-main #phone-card h2{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--title);font:600 25px/1.15 "Cormorant Garamond",Georgia,serif}
-main #phone-card button{min-width:48px;min-height:48px;margin:0;padding:0 4px;border:1px solid var(--border);background:none;color:var(--text);font:600 15px/1.1 var(--font);touch-action:manipulation;user-select:none;-webkit-user-select:none}
-main #phone-card button:active{background:var(--quiet)}
-main #phone-card .card-close{flex:none;border:0;font-size:24px}
-main #phone-card .card-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;min-height:56px;padding:4px 0}
-main #phone-card .card-row+.card-row{border-top:1px solid color-mix(in srgb,var(--border) 60%,transparent)}
-main #phone-card .card-row.under{grid-template-columns:minmax(0,1fr);gap:8px;padding:9px 0 10px}
-main #phone-card .card-row small{display:block;color:var(--muted);font:12px var(--mono)}
-main #phone-card .card-step{display:flex;align-items:center;gap:4px}
-main #phone-card .card-step button{font-size:22px;font-weight:500;padding:0}
-main #phone-card .card-step .far{font-size:14px;font-weight:600;color:var(--muted)}
-main #phone-card output{min-width:58px;text-align:center;font:500 22px/1 "Secor Signs",var(--mono);font-variant-numeric:tabular-nums}
-main #phone-card .card-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:0;border:0;background:none;font-weight:500;text-align:left}
-main #phone-card .card-switch::after{content:"";flex:none;width:52px;height:31px;border-radius:16px;background:radial-gradient(circle at 15.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--muted)}
-main #phone-card .card-switch[aria-checked=true]::after{background:radial-gradient(circle at 36.5px 15.5px,var(--panel) 12px,transparent 12.6px) var(--accent)}
-main #phone-card select{width:100%;min-height:50px;padding:0 10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:600 16px var(--font)}
-main #phone-card .card-more{display:block;width:100%;padding:0;border:0;color:var(--accent);font-size:14px;text-align:left}
 }
 
 /* Every rhythm at once, as rows or on a wheel (rhythm-board.mjs). It stands on the rhythm row, over the notes. */
@@ -14836,7 +14849,7 @@ fifth 3/2</textarea></label>
       else steps.push({ at: n2.start, notes: [n2], result: null, slips: 0 });
     }
     const holds = /* @__PURE__ */ new Map(), ids = (list3) => freeze29(list3.map((n2) => n2.id)), said = (kind2, list3, more = {}) => freeze29({ kind: kind2, notes: ids(list3), ...more });
-    let due = 0, wrong = 0, short2 = 0, passed = 0, streak = 0, longest = 0, finished = !notes.length, before = /* @__PURE__ */ new Set();
+    let due = 0, wrong = 0, short = 0, passed = 0, streak = 0, longest = 0, finished = !notes.length, before = /* @__PURE__ */ new Set();
     const missing = () => {
       const down = new Set([...holds.values()].filter((h2) => h2.step === due).map((h2) => h2.key));
       return steps[due] ? steps[due].notes.filter((n2) => !down.has(n2.key)) : [];
@@ -14916,7 +14929,7 @@ fifth 3/2</textarea></label>
       holds.delete(hold);
       if (mode === "steps") return settle2();
       const early = held2.notes.filter((n2) => at3 - offset < n2.start + n2.duration * KEPT);
-      short2 += early.length;
+      short += early.length;
       return early.length ? said("short", early) : null;
     }
     function advance(at3) {
@@ -14973,7 +14986,7 @@ fifth 3/2</textarea></label>
         grade: practiceGrade(accuracy),
         counts: freeze29(counts),
         wrong,
-        short: short2,
+        short,
         longest,
         timing: freeze29({ count: offsets.length, mean, spread: offsets.length > 1 ? Math.sqrt(offsets.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (offsets.length - 1)) : 0 }),
         voices: by("voice"),
@@ -19639,12 +19652,12 @@ registerProcessor('xs-silence', Silence);
   async function processorsSettled(resources, timeoutMs = 2e3) {
     const set2 = unannounced.get(resources.raw);
     if (!set2 || !set2.size) return true;
-    let timer2;
+    let timer3;
     const timeout = new Promise((r2) => {
-      timer2 = setTimeout(() => r2(false), timeoutMs);
+      timer3 = setTimeout(() => r2(false), timeoutMs);
     });
     const settled = await Promise.race([Promise.all([...set2]).then(() => true), timeout]);
-    clearTimeout(timer2);
+    clearTimeout(timer3);
     if (!settled) {
       unheard.add(resources.raw);
       set2.clear();
@@ -19674,10 +19687,10 @@ registerProcessor('xs-silence', Silence);
       await loadWorklets(resources);
       const node3 = resources.cache("xs-store-node", () => new AudioWorkletNode(resources.raw, "xs-store", { numberOfInputs: 0, numberOfOutputs: 1 }));
       return new Promise((resolve, reject2) => {
-        const timer2 = setTimeout(() => reject2(new Error("XenSound sample store did not answer for " + id5 + ".")), 1e4);
+        const timer3 = setTimeout(() => reject2(new Error("XenSound sample store did not answer for " + id5 + ".")), 1e4);
         const listener = (e) => {
           if (e.data?.stored !== id5) return;
-          clearTimeout(timer2);
+          clearTimeout(timer3);
           node3.port.removeEventListener("message", listener);
           resolve(e.data.length);
         };
@@ -20955,9 +20968,9 @@ registerProcessor('xs-silence', Silence);
         gate.gain.cancelScheduledValues(now);
         gate.gain.setValueCurveAtTime(fadeOut, now, RELEASE);
       }
-      const timer2 = context3.createConstantSource(), silent = context3.createGain();
+      const timer3 = context3.createConstantSource(), silent = context3.createGain();
       silent.gain.value = 0;
-      timer2.connect(silent);
+      timer3.connect(silent);
       silent.connect(mixInput);
       let done = false, unhook = () => {
       };
@@ -20966,13 +20979,13 @@ registerProcessor('xs-silence', Silence);
         done = true;
         unhook();
         destroy(old);
-        timer2.disconnect();
+        timer3.disconnect();
         silent.disconnect();
       };
-      timer2.onended = finish3;
+      timer3.onended = finish3;
       if (context3.whenFinished) unhook = context3.whenFinished(finish3);
-      timer2.start(now);
-      timer2.stop(now + RELEASE + 0.05);
+      timer3.start(now);
+      timer3.stop(now + RELEASE + 0.05);
     }
     const removeStop = engine.addStopListener(() => {
       if (context3.state !== "running") return;
@@ -24904,6 +24917,86 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
     return { plan: proposeTonalContext(context3, { kind: "create", spec: tuningSpec(values, parsePeriod(values.period), { rootId, newRoot: false }, id5) }), id: id5 };
   }
 
+  // src/track-fader.mjs
+  var STILL = 3;
+  var LINGER = 700;
+  var box = null;
+  var timer = 0;
+  function show(name, level, muted) {
+    clearTimeout(timer);
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "level-zoom";
+      box.setAttribute("aria-hidden", "true");
+      box.append(document.createElement("b"), document.createElement("small"));
+      document.querySelector("main").append(box);
+    }
+    box.firstChild.textContent = level + "%";
+    box.lastChild.textContent = name + (muted ? " \xB7 muted" : "");
+  }
+  function hide(after = 0) {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      box?.remove();
+      box = null;
+    }, after);
+  }
+  function createFader({ name, read: read2, write }) {
+    const fader = document.createElement("div"), input2 = document.createElement("input");
+    let held2 = null;
+    fader.className = "track-fader";
+    for (const [k, v] of Object.entries({ type: "range", min: 0, max: 100, "aria-label": "Volume of " + name, "aria-orientation": "vertical" })) input2.setAttribute(k, v);
+    fader.append(input2);
+    function paint2() {
+      const { volume } = read2();
+      input2.value = volume;
+      input2.setAttribute("aria-valuetext", volume + "%");
+      fader.style.setProperty("--level", volume / 100);
+    }
+    function set2(volume) {
+      const to = Math.round(Math.max(0, Math.min(100, volume)));
+      if (to !== read2().volume) {
+        write(to);
+        paint2();
+      }
+      show(name, to, read2().muted);
+    }
+    const inside = () => {
+      const r2 = fader.getBoundingClientRect(), edge = parseFloat(getComputedStyle(fader).getPropertyValue("--edge")) || 0;
+      return { bottom: r2.bottom - edge, height: r2.height - 2 * edge };
+    };
+    fader.addEventListener("pointerdown", (e) => {
+      if (e.button || !e.isPrimary) return;
+      e.preventDefault();
+      fader.setPointerCapture(e.pointerId);
+      held2 = { id: e.pointerId, y: e.clientY, from: read2().volume, moved: false };
+      show(name, held2.from, read2().muted);
+    });
+    fader.addEventListener("pointermove", (e) => {
+      if (held2?.id !== e.pointerId) return;
+      if (!held2.moved && Math.abs(e.clientY - held2.y) <= STILL) return;
+      held2.moved = true;
+      set2(held2.from + (held2.y - e.clientY) / inside().height * 100);
+    });
+    const end = (e) => {
+      if (held2?.id !== e.pointerId) return;
+      const tap = e.type === "pointerup" && !held2.moved;
+      held2 = null;
+      if (tap) {
+        const { bottom, height } = inside();
+        set2((bottom - e.clientY) / height * 100);
+      }
+      hide(tap ? LINGER : 0);
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) fader.addEventListener(type, end);
+    input2.addEventListener("input", () => {
+      set2(input2.valueAsNumber);
+      hide(LINGER);
+    });
+    paint2();
+    return { fader, paint: paint2 };
+  }
+
   // src/tracks-panel.mjs
   var presets = [...BUILTIN_PRESETS, ...HYBRID_BANK.filter((e) => ["Classic", "Spectral"].includes(e.family) && e.preset.values["a.mode"] !== "sample").map((e) => e.preset)];
   var $ = (id5) => document.getElementById(id5);
@@ -24939,7 +25032,8 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
     const ref = key7 === RAIL_TUNING2 ? refs.find((r2) => r2.id === RAIL_SCALE2) ?? refs.find((r2) => r2.id === RAIL_TUNING2) : refs.find((r2) => r2.id === key7);
     return ref ? ref.members.map((m) => ({ referenceId: ref.id, memberId: m.id })) : null;
   }
-  function createTracksPanel({ host: host2, trackMix: trackMix2, selectedIds, onEdit, onActive, recording = () => null, onError = () => {
+  function createTracksPanel({ host: host2, trackMix: trackMix2, selectedIds, onEdit, onActive, recording = () => null, onOpen = () => {
+  }, onError = () => {
   } }) {
     let activeId = readTracks(host2.snapshot().value.tracks)[0].id, key7 = null, applied = null;
     const doc = () => host2.snapshot().value;
@@ -25001,64 +25095,58 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
         trackMix2.retain(new Set(list3.map((t) => t.id)));
         const voices = trackVoices(list3);
         strip.replaceChildren(...list3.map((t) => {
-          const group = el("div", null, { class: "track-channel", role: "group", "aria-label": t.name });
+          const group = el("div", null, { class: "track-channel", role: "group", "aria-label": t.name, "data-track": t.id });
           paint(group, voices.get(t.id));
-          const title = el("button", null, { type: "button", class: "track-title", popovertarget: "track-settings" });
-          const value2 = el("small", null, { class: "track-level" });
-          const configure = el("button", null, { type: "button", class: "track-configure", popovertarget: "track-settings", "aria-label": "Track settings for " + t.name, title: "Track settings for " + t.name });
-          configure.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="12" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>';
-          configure.onclick = () => activate(t.id);
-          title.append(el("span", t.name));
-          title.onclick = (e) => {
-            if (t.id !== activeId) e.preventDefault();
+          const title = el("button", null, { type: "button", class: "track-title" });
+          title.append(el("strong", t.name), ...["instrument", "tuning", "rhythm"].map((what) => el("span", null, { "data-what": what })));
+          title.onclick = () => {
             activate(t.id);
+            onOpen(t.id);
           };
           const mute = el("button", null, { type: "button", class: "track-mute", "aria-label": "Mute " + t.name });
           mute.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4Z"/><path class="track-on" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/><path class="track-off" d="m16 9 5 6m0-6-5 6"/></svg>';
-          const volume = el("input", null, { type: "range", min: 0, max: 100, "aria-label": "Volume of " + t.name });
-          function refresh() {
-            const state = trackMix2.read(t.id);
-            mute.setAttribute("aria-pressed", String(state.muted));
-            mute.title = (state.muted ? "Unmute " : "Mute ") + t.name;
-            volume.value = state.volume;
-            volume.setAttribute("aria-valuetext", state.volume + "%");
-            value2.textContent = state.volume + "%";
+          const level = createFader({ name: t.name, read: () => trackMix2.read(t.id), write: (volume) => trackMix2.set(t.id, { volume }) });
+          function muted() {
+            const on = trackMix2.read(t.id).muted;
+            mute.setAttribute("aria-pressed", String(on));
+            mute.title = (on ? "Unmute " : "Mute ") + t.name;
           }
           mute.onclick = () => {
             trackMix2.set(t.id, { muted: !trackMix2.read(t.id).muted });
-            refresh();
+            muted();
           };
-          volume.oninput = () => {
-            trackMix2.set(t.id, { volume: volume.valueAsNumber });
-            refresh();
-          };
-          refresh();
-          const shortcut = el("button", null, { type: "button", class: "track-sound", "aria-haspopup": "dialog", "data-track": t.id });
-          const uses = el("button", null, { type: "button", class: "track-uses", "aria-haspopup": "dialog", "data-track": t.id });
-          group.append(title, configure, mute, volume, value2, shortcut, uses);
+          muted();
+          group.append(title, mute, level.fader);
           return group;
         }));
         shown = null;
       }
-      const sound = doc().sound;
-      list3.forEach((t, i) => {
-        const b = strip.children[i].querySelector(".track-sound"), name = sound?.instruments[t.instrument]?.name ?? "Default";
-        const label2 = "Instrument for " + t.name + ": " + name;
-        if (b.title === label2) return;
-        b.title = label2;
-        b.setAttribute("aria-label", label2);
-        b.textContent = "\u266B " + name + " \u25BE";
-      });
+      describe();
       if (shown === activeId) return;
       shown = activeId;
       list3.forEach((t, i) => {
         const group = strip.children[i], selected = t.id === activeId;
-        const title = group.firstChild, does = (selected ? "Settings for " : "Switch to ") + t.name;
-        title.setAttribute("aria-pressed", String(selected));
-        title.setAttribute("aria-label", does);
-        title.title = does;
+        group.firstChild.setAttribute("aria-pressed", String(selected));
         if (selected) group.scrollIntoView({ block: "nearest", inline: "nearest" });
       });
+    }
+    let named2 = () => null;
+    function describe() {
+      const sound = doc().sound;
+      for (const t of readTracks(doc().tracks)) {
+        const title = [...strip.children].find((g) => g.dataset.track === t.id)?.firstChild;
+        if (!title) continue;
+        const own5 = { instrument: sound?.instruments[t.instrument]?.name, tuning: named2("pitch", t.tuning), rhythm: named2("beat", t.rhythm) };
+        const shared = { instrument: sound?.instruments[sound.defaultInstrument]?.name ?? "Default sound", tuning: "Any tuning", rhythm: "Any rhythm" };
+        for (const line of title.querySelectorAll("[data-what]")) {
+          const what = line.dataset.what;
+          line.textContent = own5[what] ?? shared[what];
+          line.toggleAttribute("data-shared", !own5[what]);
+        }
+        const says = "Edit " + t.name;
+        title.setAttribute("aria-label", says);
+        title.title = [...title.children].map((x) => x.textContent).join(" \xB7 ");
+      }
     }
     function select3(label2, value2, options3, onPick) {
       const s = el("select", null, { "aria-label": label2 });
@@ -25139,7 +25227,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
         const remove = el("button", "Remove", { type: "button", "aria-label": "Remove " + t.name, title: "Its notes move to the first track" });
         remove.disabled = list3.length === 1;
         remove.addEventListener("click", () => {
-          change({ kind: "remove", id: t.id }, "Remove track " + t.name);
+          drop(t);
           if (!readTracks(doc().tracks).some((x) => x.id === t.id)) $("track-settings").hidePopover();
         });
         if (take) {
@@ -25157,6 +25245,7 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       })());
       moveButton();
     }
+    const drop = (t) => change({ kind: "remove", id: t.id }, "Remove track " + t.name);
     function moveButton() {
       $("tracks-move").hidden = $("tracks-move").disabled = !selectedIds().size;
       $("tracks-move").textContent = "Move selected notes to " + active().name;
@@ -25181,6 +25270,13 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       render: () => render3(true),
       active,
       add: add4,
+      /** `name(kind,id)` is what a tuning ('pitch') or a rhythm ('beat') of the project is called. */
+      describe: (name) => {
+        named2 = name;
+        describe();
+      },
+      rename: (t, name) => change({ kind: "rename", id: t.id, name }, "Rename track " + t.name),
+      remove: drop,
       use: (id5, field3, value2) => {
         const t = readTracks(doc().tracks).find((t2) => t2.id === id5);
         change({ kind: "set", id: id5, field: field3, value: value2 }, "Set " + field3 + " on " + t.name);
@@ -26317,7 +26413,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     finite7(leadSeconds, "Invalid scheduling lead");
     if (pumpMilliseconds / 1e3 >= lookaheadSeconds || leadSeconds >= lookaheadSeconds || !Number.isSafeInteger(maxBatch) || maxBatch < 1 || maxBatch > 4096)
       throw new RangeError("Invalid scheduling configuration.");
-    let state = "idle", position2 = 0, anchor = 0, from = 0, end = 0, revision = 0, timer2 = null;
+    let state = "idle", position2 = 0, anchor = 0, from = 0, end = 0, revision = 0, timer3 = null;
     let events = [], next = 0, groupRevision = 0, clockRevision = 0, disposed = false;
     let run = null, looping2 = false, repeat = [], cycle = 0, elapsed = 0, media = false;
     const playingMedia = [];
@@ -26348,9 +26444,9 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       onChange({ ...snapshot(), reason, error });
     }
     function clear() {
-      if (timer2 !== null) {
-        clearTimer(timer2);
-        timer2 = null;
+      if (timer3 !== null) {
+        clearTimer(timer3);
+        timer3 = null;
       }
     }
     function releaseRun(fade) {
@@ -26377,7 +26473,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       notify(reason, error);
     }
     function pump(request) {
-      timer2 = null;
+      timer3 = null;
       if (request !== revision || state !== "playing") return;
       try {
         const info = audio2.getStatus();
@@ -26441,7 +26537,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           notify("finished");
           return;
         }
-        timer2 = setTimer(() => pump(request), pumpMilliseconds);
+        timer3 = setTimer(() => pump(request), pumpMilliseconds);
       } catch (error) {
         halt("error", error);
       }
@@ -28483,8 +28579,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     const { camera, layers } = core, all = [];
     function place4(lane) {
       const { plot } = camera, { top, bottom } = lane.at;
-      for (const [rect, box] of [[lane.surface, { x: 0, width: plot.right }], [lane.cut, { x: plot.left, width: plot.width }]]) {
-        for (const [name, value2] of Object.entries({ ...box, y: top, height: Math.max(0, bottom - top) })) rect.setAttribute(name, value2);
+      for (const [rect, box2] of [[lane.surface, { x: 0, width: plot.right }], [lane.cut, { x: plot.left, width: plot.width }]]) {
+        for (const [name, value2] of Object.entries({ ...box2, y: top, height: Math.max(0, bottom - top) })) rect.setAttribute(name, value2);
       }
       const geometry = core.geometry(), { pixel } = geometry;
       lane.name.replaceChildren(...lane.label ? [geometry.text(plot.left - 7 * pixel.x, (top + bottom) / 2 + 4 * pixel.y, lane.label, { "text-anchor": "end", class: "tick-label" })] : []);
@@ -28560,20 +28656,20 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   function build4(track, axis) {
     track.classList.add("xenroll-navigator", axis === "time" ? "horizontal" : "vertical");
     const span = (parent, className) => {
-      const el18 = document.createElement("span");
-      el18.className = className;
-      parent.append(el18);
-      return el18;
+      const el17 = document.createElement("span");
+      el17.className = className;
+      parent.append(el17);
+      return el17;
     };
     const window2 = document.createElement("div");
     window2.className = "navigator-window";
     track.replaceChildren(window2);
     PARTS2[axis].forEach(([part, label2], i) => {
-      const el18 = span(window2, i ? "navigator-grip " + (i === 1 ? "start" : "end") : "navigator-body");
-      el18.dataset.navPart = part;
-      el18.tabIndex = 0;
-      el18.setAttribute("role", "slider");
-      el18.setAttribute("aria-label", label2);
+      const el17 = span(window2, i ? "navigator-grip " + (i === 1 ? "start" : "end") : "navigator-body");
+      el17.dataset.navPart = part;
+      el17.tabIndex = 0;
+      el17.setAttribute("role", "slider");
+      el17.setAttribute("aria-label", label2);
     });
     const marker = span(track, "navigator-marker");
     marker.setAttribute("aria-hidden", "true");
@@ -28623,8 +28719,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       }
       time2.marker.style.left = clamp2(core.playhead / max, 0, 1) * 100 + "%";
     }
-    const along2 = (e, axis, box) => axis === "time" ? (e.clientX - box.left) / box.width : (box.bottom - e.clientY) / box.height;
-    const show = (from, axis, interval) => core.setView(intervalView(from, axis, interval), { keep: true, explicit: true });
+    const along2 = (e, axis, box2) => axis === "time" ? (e.clientX - box2.left) / box2.width : (box2.bottom - e.clientY) / box2.height;
+    const show2 = (from, axis, interval) => core.setView(intervalView(from, axis, interval), { keep: true, explicit: true });
     function stop({ revert = false } = {}) {
       if (!drag) return;
       const g = drag;
@@ -28635,19 +28731,19 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     }
     for (const { axis, track } of bars) {
       const listen = (type, handler) => track.addEventListener(type, handler, { signal: core.signal });
-      const move2 = (g, e) => show(g.view, axis, dragInterval(g.interval, g.domain, g.part, (along2(e, axis, g.box) - g.at) * (g.domain.max - g.domain.min)));
+      const move2 = (g, e) => show2(g.view, axis, dragInterval(g.interval, g.domain, g.part, (along2(e, axis, g.box) - g.at) * (g.domain.max - g.domain.min)));
       listen("pointerdown", (e) => {
         if (e.button !== 0 || drag) return;
         e.preventDefault();
         core.cancel();
         const control = e.target.closest("[data-nav-part]");
         control?.focus({ preventScroll: true });
-        const box = track.getBoundingClientRect(), whole2 = domain(axis), interval = navigatorInterval(camera.view, axis), at3 = along2(e, axis, box);
-        drag = { axis, track, part: control?.dataset.navPart ?? "body", domain: whole2, interval, view: { ...camera.view }, box, at: at3, pointer: e.pointerId };
+        const box2 = track.getBoundingClientRect(), whole2 = domain(axis), interval = navigatorInterval(camera.view, axis), at3 = along2(e, axis, box2);
+        drag = { axis, track, part: control?.dataset.navPart ?? "body", domain: whole2, interval, view: { ...camera.view }, box: box2, at: at3, pointer: e.pointerId };
         track.setPointerCapture(e.pointerId);
         if (!control) {
           drag.interval = dragInterval(interval, whole2, "body", whole2.min + at3 * (whole2.max - whole2.min) - (interval.low + interval.high) / 2);
-          show(camera.view, axis, drag.interval);
+          show2(camera.view, axis, drag.interval);
         }
       });
       listen("pointermove", (e) => {
@@ -28994,17 +29090,17 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     return { x: Math.max(margin, Math.min(maxX, x)), y: Math.max(margin, Math.min(maxY, y)) };
   }
   function createTip(core) {
-    const { element: element2, session, camera } = core, box = document.createElement("div");
-    box.className = "xenroll-tip";
-    box.setAttribute("aria-hidden", "true");
-    box.hidden = true;
+    const { element: element2, session, camera } = core, box2 = document.createElement("div");
+    box2.className = "xenroll-tip";
+    box2.setAttribute("aria-hidden", "true");
+    box2.hidden = true;
     const [time2, pitch, effective, tuning] = ["time", "pitch", "effective", "tuning"].map((name) => {
       const line = document.createElement("span");
       line.className = "tip-" + name;
-      box.append(line);
+      box2.append(line);
       return line;
     });
-    document.body.append(box);
+    document.body.append(box2);
     let pointer = null;
     const draws2 = () => core.tool === "note" || core.tool === "curve";
     function effectivePitch(raw) {
@@ -29020,18 +29116,18 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     }
     function words3() {
       const text5 = core.gesture?.words;
-      box.hidden = !text5;
+      box2.hidden = !text5;
       if (!text5) return;
-      box.classList.add("says");
+      box2.classList.add("says");
       for (const line of [pitch, effective, tuning]) line.hidden = true;
       time2.hidden = false;
       time2.textContent = text5;
-      box.style.left = Math.max(8, Math.min(innerWidth - box.offsetWidth - 8, pointer.clientX - box.offsetWidth / 2)) + "px";
-      box.style.top = Math.max(8, pointer.clientY - box.offsetHeight - (pointer.pointerType === "touch" ? 54 : 18)) + "px";
+      box2.style.left = Math.max(8, Math.min(innerWidth - box2.offsetWidth - 8, pointer.clientX - box2.offsetWidth / 2)) + "px";
+      box2.style.top = Math.max(8, pointer.clientY - box2.offsetHeight - (pointer.pointerType === "touch" ? 54 : 18)) + "px";
     }
-    function hide() {
+    function hide2() {
       pointer = null;
-      box.hidden = true;
+      box2.hidden = true;
     }
     function refresh() {
       if (!pointer) return;
@@ -29039,11 +29135,11 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         words3();
         return;
       }
-      box.classList.remove("says");
+      box2.classList.remove("says");
       for (const line of [time2, pitch]) line.hidden = false;
       const p = camera.point(pointer);
       if (!camera.inside(p) || !element2.contains(document.elementFromPoint(pointer.clientX, pointer.clientY))) {
-        hide();
+        hide2();
         return;
       }
       const raw = camera.pitchAt(p.y), used = effectivePitch(raw), g = core.gesture;
@@ -29064,13 +29160,13 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       }
       tuning.hidden = !step;
       tuning.textContent = step;
-      box.hidden = false;
-      const at3 = tooltipPosition({ x: pointer.clientX, y: pointer.clientY }, { width: box.offsetWidth, height: box.offsetHeight }, { width: innerWidth, height: innerHeight }, { gap: pointer.pointerType === "touch" ? 24 : 14 });
-      box.style.left = at3.x + "px";
-      box.style.top = at3.y + "px";
+      box2.hidden = false;
+      const at3 = tooltipPosition({ x: pointer.clientX, y: pointer.clientY }, { width: box2.offsetWidth, height: box2.offsetHeight }, { width: innerWidth, height: innerHeight }, { gap: pointer.pointerType === "touch" ? 24 : 14 });
+      box2.style.left = at3.x + "px";
+      box2.style.top = at3.y + "px";
     }
     return {
-      hide,
+      hide: hide2,
       refresh,
       effectivePitch,
       follow(e) {
@@ -29078,7 +29174,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         refresh();
       },
       remove() {
-        box.remove();
+        box2.remove();
       }
     };
   }
@@ -29791,9 +29887,9 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     return JSON.stringify(before) === JSON.stringify(after);
   }
   function chart(caption, points2, { stems = false } = {}) {
-    const box = element("figure"), canvas2 = Object.assign(element("canvas"), { width: 560, height: 140, className: "sound-chart" });
+    const box2 = element("figure"), canvas2 = Object.assign(element("canvas"), { width: 560, height: 140, className: "sound-chart" });
     canvas2.setAttribute("aria-label", caption);
-    box.append(canvas2, element("figcaption", caption));
+    box2.append(canvas2, element("figcaption", caption));
     const ctx = canvas2.getContext("2d");
     const xMax = Math.max(1, ...points2.map((point2) => point2.x)), yMax = Math.max(1e-12, ...points2.map((point2) => point2.y));
     ctx.strokeStyle = getComputedStyle(document.body).color;
@@ -29804,7 +29900,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       ctx.lineTo(px, py);
     });
     ctx.stroke();
-    return box;
+    return box2;
   }
   function createSoundEditor({ audio: audio2, document: getDocument, selection: selection3, commit, notice, uniqueId: uniqueId2 }) {
     const root = $2("sound-editor"), mixRoot = $2("sound-mixer"), expressionRoot = $2("sound-expression-editor");
@@ -29843,7 +29939,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       }
     }
     function spectrumEditor(instance2, spectrum, references, key7 = "spectrum") {
-      const box = element("section"), table = element("table"), head = element("tr");
+      const box2 = element("section"), table = element("table"), head = element("tr");
       for (const heading of ["Ratio", "Amplitude", "Phase (rad)", "Decay (s)", "Source"]) head.append(element("th", heading));
       table.append(head);
       const read2 = spectrum.partials.map((partial, i) => {
@@ -29869,7 +29965,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       const scroll = element("div");
       scroll.className = "sound-table";
       scroll.append(table);
-      box.append(form("Apply partial edits", () => edit(instance2, { [key7]: { ...spectrum, partials: read2.map((readRow) => readRow()) } }), scroll));
+      box2.append(form("Apply partial edits", () => edit(instance2, { [key7]: { ...spectrum, partials: read2.map((readRow) => readRow()) } }), scroll));
       const sources2 = [
         ["harmonic", "S1 Harmonic series"],
         ["odd", "S2 Odd harmonics"],
@@ -29943,7 +30039,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       };
       source.addEventListener("change", showSource);
       showSource();
-      box.append(form(
+      box2.append(form(
         "Construct spectrum",
         () => {
           const next = derived(), amplitudes = next.partials.map((partial) => partial.amplitude);
@@ -29967,7 +30063,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           };
           reference.addEventListener("change", describe);
           describe();
-          box.append(state, button("Re-derive from selected reference", action(() => edit(instance2, { [key7]: rederive(spectrum, tuning()) }))));
+          box2.append(state, button("Re-derive from selected reference", action(() => edit(instance2, { [key7]: rederive(spectrum, tuning()) }))));
         } else {
           source.value = "tempered";
           showSource();
@@ -29981,17 +30077,17 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           };
           temperament.addEventListener("change", describe);
           describe();
-          box.append(state, button("Re-derive from entered temperament", action(() => edit(instance2, { [key7]: rederive(spectrum, JSON.parse(temperament.value)) }))));
+          box2.append(state, button("Re-derive from entered temperament", action(() => edit(instance2, { [key7]: rederive(spectrum, JSON.parse(temperament.value)) }))));
         }
       }
-      box.append(chart("Theory \xB7 partials (Hz at 220 Hz nominal)", spectrum.partials.map((p) => ({ x: 220 * p.ratio, y: p.amplitude })), { stems: true }));
+      box2.append(chart("Theory \xB7 partials (Hz at 220 Hz nominal)", spectrum.partials.map((p) => ({ x: 220 * p.ratio, y: p.amplitude })), { stems: true }));
       const models = select2([["sethares1993-product", "Sethares 1993"], ["sethares-min", "Sethares (minimum)"]]);
       const graph = element("div");
-      box.append(label("Dissonance model", models), button("Plot dissonance", action(() => {
+      box2.append(label("Dissonance model", models), button("Plot dissonance", action(() => {
         const curve = dissonanceCurve(spectrum, spectrum, { f0: 220, model: models.value, toCents: 1250, stepCents: 5 });
         graph.replaceChildren(chart("Model: " + curve.label, curve.points.map((point2) => ({ x: point2.cents, y: point2.value }))));
       })), graph);
-      return details("Spectrum and partials", box);
+      return details("Spectrum and partials", box2);
     }
     function instrumentEditor(doc, selected) {
       const sound = doc.sound, instances = Object.values(sound?.instruments ?? {});
@@ -30076,11 +30172,11 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       mixRoot.replaceChildren();
       const busId = input("text", "bus" + ((mix?.buses.length ?? 0) + 1), { required: true, maxLength: 64 });
       const applyMix = (next, message) => commit((value2) => setMix(value2, next), message);
-      const box = details("Mixer", form("Add bus", () => applyMix({
+      const box2 = details("Mixer", form("Add bus", () => applyMix({
         buses: [...mix?.buses ?? [], { busId: busId.value, inserts: [] }],
         returns: mix?.returns ?? []
       }, "Add mixer bus"), label("New bus ID", busId)));
-      mixRoot.append(box);
+      mixRoot.append(box2);
       if (!mix) return;
       const update = (bus, message) => applyMix({ ...mix, buses: mix.buses.map((entry5) => entry5.busId === bus.busId ? bus : entry5) }, message);
       for (const bus of mix.buses) {
@@ -30094,7 +30190,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           item.append(button("Remove", action(() => update({ ...bus, inserts: bus.inserts.filter((_, index) => index !== i) }, "Remove " + effect.type))));
           inserts.append(item);
         });
-        box.append(details(
+        box2.append(details(
           bus.busId,
           form("Apply bus controls", () => update({
             ...bus,
@@ -30112,9 +30208,9 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         ));
       }
       const labels = mixReport(mix).pitchAltering;
-      if (labels.length) box.append(element("p", "Pitch-altering: " + labels.join(", ")));
+      if (labels.length) box2.append(element("p", "Pitch-altering: " + labels.join(", ")));
       const config = multiline(JSON.stringify(mix, null, 2));
-      box.append(details("Effect parameters, sends and returns", form("Apply mixer configuration", () => applyMix(JSON.parse(config.value), "Edit mixer configuration"), label("Mixer configuration (JSON)", config))));
+      box2.append(details("Effect parameters, sends and returns", form("Apply mixer configuration", () => applyMix(JSON.parse(config.value), "Edit mixer configuration"), label("Mixer configuration (JSON)", config))));
     }
     function expressionEditor(doc, selected) {
       const panel = $2("sound-expression");
@@ -30516,7 +30612,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     svg6.setAttribute("role", "img");
     const text5 = chains2.map((c) => c.map((s) => s.map((n2) => "operator " + n2).join(" and ")).join(" modulates ")).join("; ");
     svg6.setAttribute("aria-label", "Phase-modulation algorithm " + algorithm2 + ": " + text5 + "; the last operator of each chain is heard.");
-    const el18 = (tag, attrs, content) => {
+    const el17 = (tag, attrs, content) => {
       const n2 = globalThis.document.createElementNS(NS, tag);
       for (const [k, v] of Object.entries(attrs)) n2.setAttribute(k, v);
       if (content) n2.textContent = content;
@@ -30532,17 +30628,17 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       }));
       chain.forEach((stage2, row) => {
         if (row) for (const a of chain[row - 1]) for (const b of stage2)
-          el18("line", { x1: pos[a].x + 28, y1: pos[a].y + 32, x2: pos[b].x + 28, y2: pos[b].y, class: "ip-pm-edge" });
+          el17("line", { x1: pos[a].x + 28, y1: pos[a].y + 32, x2: pos[b].x + 28, y2: pos[b].y, class: "ip-pm-edge" });
       });
-      for (const op of chain.at(-1)) el18("line", { x1: pos[op].x + 28, y1: pos[op].y + 32, x2: pos[op].x + 28, y2: Hh - 6, class: "ip-pm-edge" });
+      for (const op of chain.at(-1)) el17("line", { x1: pos[op].x + 28, y1: pos[op].y + 32, x2: pos[op].x + 28, y2: Hh - 6, class: "ip-pm-edge" });
       x0 += width;
     }
     for (const [op, p] of Object.entries(pos)) {
-      el18("rect", { x: p.x, y: p.y, width: 56, height: 32, rx: 5, class: "ip-pm-op" });
-      el18("text", { x: p.x + 28, y: p.y + 20, "text-anchor": "middle", class: "ip-pm-label" }, "Op " + op);
-      if (values[prefix + ".pm.op" + op + ".feedback"] > 0) el18("path", { d: "M" + (p.x + 56) + " " + (p.y + 10) + " q 12 6 0 12", class: "ip-pm-edge ip-pm-fb" });
+      el17("rect", { x: p.x, y: p.y, width: 56, height: 32, rx: 5, class: "ip-pm-op" });
+      el17("text", { x: p.x + 28, y: p.y + 20, "text-anchor": "middle", class: "ip-pm-label" }, "Op " + op);
+      if (values[prefix + ".pm.op" + op + ".feedback"] > 0) el17("path", { d: "M" + (p.x + 56) + " " + (p.y + 10) + " q 12 6 0 12", class: "ip-pm-edge ip-pm-fb" });
     }
-    el18("text", { x: W / 2, y: Hh - 1, "text-anchor": "middle", class: "ip-pm-label" }, "output");
+    el17("text", { x: W / 2, y: Hh - 1, "text-anchor": "middle", class: "ip-pm-label" }, "output");
     return svg6;
   }
   function parsePartialRatio(text5) {
@@ -31257,7 +31353,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     }
     function cycleEditor(X0) {
       const v = working.values, cycle = v[X0 + ".cycle"];
-      const box = h("details", { class: "ip-cycle", open: v[X0 + ".table"] === "custom" }, h("summary", { text: "Cycle editor and WAV import" }));
+      const box2 = h("details", { class: "ip-cycle", open: v[X0 + ".table"] === "custom" }, h("summary", { text: "Cycle editor and WAV import" }));
       const draw2 = canvas("Custom cycle: drag to draw. Arrow keys move the cursor; Up and Down change the sample.", 512, 140);
       draw2.tabIndex = 0;
       let frame3 = 0, samples = cycle ? [...cycle.frames[0]] : null, cursor = 0;
@@ -31338,7 +31434,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         } },
         cycle.frames.map((_, i) => new Option("Frame " + (i + 1), i))
       ) : null;
-      box.append(
+      box2.append(
         samples ? h("div", {}, frameChoice, draw2, h("p", { class: "subtle", text: samples.length + " samples per frame; the engine band-limits every mip level." })) : h("p", { class: "subtle", text: "Start from the current table or import a single-cycle WAV." }),
         h(
           "div",
@@ -31351,7 +31447,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         )
       );
       queueMicrotask(paint2);
-      return box;
+      return box2;
     }
     function additiveEditor(X0) {
       const v = working.values, spectrum = v[X0 + ".spectrum"];
@@ -31947,18 +32043,18 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     function startDraw(hz4, eventId2, trackInstrument, level2 = 1) {
       const sound = current(), instrument = drawnWith(sound, eventId2, trackInstrument);
       const groupId = "draw", revision = audio2.groupRevision(groupId);
-      let voice, target = hz4, finishedAt = null, cancelled = false, started, timer2;
+      let voice, target = hz4, finishedAt = null, cancelled = false, started, timer3;
       const isCurrent = () => !cancelled && audio2.groupRevision(groupId) === revision;
       function release() {
         cancelled = true;
-        clearTimeout(timer2);
+        clearTimeout(timer3);
         voice?.release();
       }
       function finish3() {
         finishedAt ??= performance.now();
         if (!voice || !isCurrent()) return;
         const remaining = 35 - (performance.now() - started);
-        if (remaining > 0) timer2 = setTimeout(release, remaining);
+        if (remaining > 0) timer3 = setTimeout(release, remaining);
         else release();
       }
       function begin2() {
@@ -32260,16 +32356,16 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           d.choices.set(row.eventId, { eventId: row.eventId, kind: kind2, mode, target: picker.value() });
           updateCount();
         };
-        const box = el3("div", void 0, { class: "dependency-row", "data-dependency-event": row.eventId });
-        box.append(el3("strong", row.eventId), el3("p", row.description + " \xB7 " + row.reason));
+        const box2 = el3("div", void 0, { class: "dependency-row", "data-dependency-event": row.eventId });
+        box2.append(el3("strong", row.eventId), el3("p", row.description + " \xB7 " + row.reason));
         const existing = d.choices.get(row.eventId);
         const opts = [["", "Choose explicit action"], ...row.canRetain ? [["retain-follow", "Retain ID / follow anchor"], ["retain-preserve", "Retain ID / preserve sound"]] : [], ["detach", "Detach to absolute"], ["reassign-follow", "Reassign / follow anchor"], ["reassign-preserve", "Reassign / preserve sound"]];
         const choice = selectField("Action", opts, { value: existing?.kind === "detach" ? "detach" : existing ? existing.kind + "-" + existing.mode : "" });
         choice.input.dataset.dependencyAction = row.eventId;
         const targetBox = el3("div");
         choice.input.addEventListener("change", update);
-        box.append(choice.label, targetBox);
-        list3.append(box);
+        box2.append(choice.label, targetBox);
+        list3.append(box2);
         if (existing?.kind === "reassign") update();
       }
       function updateCount() {
@@ -32324,7 +32420,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       const container = $5("tonal-references"), focus = document.activeElement;
       const focusData = container.contains(focus) && focus.matches("input[data-tonal-field]") ? { ref: focus.dataset.tonalReference, field: focus.dataset.tonalField, member: focus.dataset.tonalMember } : null;
       container.replaceChildren();
-      const show = new Set(s.pitchVisible.map(key6)), target = new Set(s.pitchTargets.map(key6));
+      const show2 = new Set(s.pitchVisible.map(key6)), target = new Set(s.pitchTargets.map(key6));
       for (const ref of c?.collection.references ?? []) {
         let fill = function() {
           if (list3.childElementCount) return;
@@ -32337,16 +32433,16 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
             const r2 = el3("div", void 0, { class: "tonal-pair-row" });
             const aliases = aliasCounts.get(intervalValueKey(member.interval));
             const label2 = el3("span", member.id + (member.label ? " \xB7 " + member.label : "") + " \xB7 " + exactIntervalLabel(member.interval) + (aliases > 1 ? " \xB7 " + aliases + " aliases" : ""));
-            r2.append(label2, checkbox(ref, member, "pitchVisible", "Show", show), checkbox(ref, member, "pitchTargets", "Target", target));
+            r2.append(label2, checkbox(ref, member, "pitchVisible", "Show", show2), checkbox(ref, member, "pitchTargets", "Target", target));
             list3.append(r2);
           }
         };
         const root = c.roots.find((x) => x.id === c.bindings.find((b) => b.referenceId === ref.id).rootId), description = describeTonalReference(ref);
-        const box = el3("div", void 0, { class: "tonal-ref-row", "data-tonal-ref": ref.id });
-        box.append(el3("strong", ref.id), el3("p", description.kind + " \xB7 " + root.id + " " + root.hz + " Hz \xB7 " + description.members + " nominal / " + description.acousticDegrees + " distinct degrees \xB7 " + (ref.period ? exactIntervalLabel(ref.period) : "finite")));
+        const box2 = el3("div", void 0, { class: "tonal-ref-row", "data-tonal-ref": ref.id });
+        box2.append(el3("strong", ref.id), el3("p", description.kind + " \xB7 " + root.id + " " + root.hz + " Hz \xB7 " + description.members + " nominal / " + description.acousticDegrees + " distinct degrees \xB7 " + (ref.period ? exactIntervalLabel(ref.period) : "finite")));
         const row = el3("div", void 0, { class: "tonal-pair-row" });
-        row.append(el3("span", "All members"), checkbox(ref, null, "pitchVisible", "Show", show), checkbox(ref, null, "pitchTargets", "Target", target));
-        box.append(row);
+        row.append(el3("span", "All members"), checkbox(ref, null, "pitchVisible", "Show", show2), checkbox(ref, null, "pitchTargets", "Target", target));
+        box2.append(row);
         const detail = el3("details"), list3 = el3("div", void 0, { class: "tonal-members" });
         detail.append(el3("summary", "Members and aliases"), list3);
         detail.open = openMembers.has(ref.id);
@@ -32357,8 +32453,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
             fill();
           } else openMembers.delete(ref.id);
         });
-        box.append(detail, button2("Remove reference", () => prepare({ kind: "remove-reference", referenceId: ref.id }), { "data-tonal-remove": ref.id }));
-        container.append(box);
+        box2.append(detail, button2("Remove reference", () => prepare({ kind: "remove-reference", referenceId: ref.id }), { "data-tonal-remove": ref.id }));
+        container.append(box2);
       }
       if (focusData) {
         const next = [...container.querySelectorAll("input[data-tonal-field]")].find((x) => x.dataset.tonalReference === focusData.ref && x.dataset.tonalField === focusData.field && x.dataset.tonalMember === focusData.member);
@@ -32848,16 +32944,16 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       apply3("Mode " + scaleLabel(draft.scale));
     });
     function degreeChips(r2) {
-      const box = $6("rail-degrees"), t = r2.tuning;
+      const box2 = $6("rail-degrees"), t = r2.tuning;
       if (!t) {
-        box.replaceChildren();
+        box2.replaceChildren();
         return;
       }
       const selected = new Set(r2.scaleIndices ?? Array.from({ length: t.size }, (_, i) => i));
       const members2 = r2.tuningRef.members;
       const long = Math.max(...members2.map((x) => [...memberName(x) ?? ""].length));
-      box.style.setProperty("--rail-columns", String(t.size <= 12 || long > 3 && t.family !== "just" || long > 4 ? 6 : t.size <= 24 || long > 2 ? 8 : 10));
-      box.replaceChildren(...members2.slice(0, MAX_RAIL_NOTES).map((member, i) => {
+      box2.style.setProperty("--rail-columns", String(t.size <= 12 || long > 3 && t.family !== "just" || long > 4 ? 6 : t.size <= 24 || long > 2 ? 8 : 10));
+      box2.replaceChildren(...members2.slice(0, MAX_RAIL_NOTES).map((member, i) => {
         const cents4 = centsOf(member.interval), on = selected.has(i);
         const label2 = memberLabel(member), name = label2 ?? String(i);
         const b = el4("button", name, { type: "button", "aria-pressed": String(on), "data-degree": String(i), title: "Degree " + i + " \xB7 " + cents4.toFixed(1) + "\xA2" + (label2 ? " \xB7 " + label2 : "") + (i === 0 ? " \xB7 root" : "") });
@@ -33511,8 +33607,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       run(plan2, after);
     }
     function popFocusTarget() {
-      const active = document.activeElement, box = active?.closest(".rhythm-lane-pop");
-      if (!box) return null;
+      const active = document.activeElement, box2 = active?.closest(".rhythm-lane-pop");
+      if (!box2) return null;
       const sub3 = active.getAttribute("data-sub");
       if (sub3 !== null) return () => [...document.querySelectorAll(".rhythm-lane-pop [data-sub]")].find((n2) => n2.getAttribute("data-sub") === sub3);
       const field3 = active.getAttribute("data-guide-field");
@@ -33525,7 +33621,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         return () => [...document.querySelectorAll('.rhythm-lane-pop [role="radiogroup"]')].find((n2) => n2.getAttribute("aria-label") === groupLabel)?.querySelectorAll('[role="radio"]')[index2];
       }
       if (active.classList.contains("rhythm-lane-done")) return () => document.querySelector(".rhythm-lane-pop .rhythm-lane-done");
-      const controls2 = [...box.querySelectorAll("button,input,select,textarea")], index = controls2.indexOf(active);
+      const controls2 = [...box2.querySelectorAll("button,input,select,textarea")], index = controls2.indexOf(active);
       return index < 0 ? null : () => document.querySelectorAll(".rhythm-lane-pop button,.rhythm-lane-pop input,.rhythm-lane-pop select,.rhythm-lane-pop textarea")[index];
     }
     function restorePopFocus(target) {
@@ -33642,17 +33738,17 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           const standard = ["cycle", "pulse", "group", "subdivision"].includes(l.id), name = standard ? LEVEL_NAMES[l.role] ?? l.id : l.id;
           row.append(el7("span", name, { style: "--depth:" + l.depth, title: "Level " + l.id + " \xB7 " + l.count + (l.count === 1 ? " step" : " steps") + " per bar" }));
           for (const [kind2, label2] of TOGGLES) {
-            const wrap = el7("label"), box = el7("input", null, { type: "checkbox" });
-            box.checked = laneChoice(d, e.id, l.id, kind2);
-            box.dataset.gridId = e.id;
-            box.dataset.levelId = l.id;
-            box.dataset.rhythmTarget = kind2 === "show" ? "show" : kind2;
-            box.setAttribute("aria-label", e.id + " " + l.id + " " + (kind2 === "show" ? "View" : label2));
-            wrap.append(box, document.createTextNode(label2));
+            const wrap = el7("label"), box2 = el7("input", null, { type: "checkbox" });
+            box2.checked = laneChoice(d, e.id, l.id, kind2);
+            box2.dataset.gridId = e.id;
+            box2.dataset.levelId = l.id;
+            box2.dataset.rhythmTarget = kind2 === "show" ? "show" : kind2;
+            box2.setAttribute("aria-label", e.id + " " + l.id + " " + (kind2 === "show" ? "View" : label2));
+            wrap.append(box2, document.createTextNode(label2));
             row.append(wrap);
-            box.addEventListener("change", () => {
+            box2.addEventListener("change", () => {
               message("");
-              choose(laneChoiceChange(doc(), e.id, kind2, box.checked, [l.id]), laneChoiceLabel(e.id, kind2, box.checked, name));
+              choose(laneChoiceChange(doc(), e.id, kind2, box2.checked, [l.id]), laneChoiceLabel(e.id, kind2, box2.checked, name));
             });
           }
           levels.append(row);
@@ -33676,7 +33772,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       });
     }
     function renderPop(d, e, lane, index) {
-      const box = el7("div", null, { class: "rhythm-lane-pop", "data-pop": pop.kind, role: "group", "aria-label": (pop.kind === "style" ? "Name and style" : pop.kind === "signature" ? "Time signature" : "Subdivision") + " of lane " + e.id });
+      const box2 = el7("div", null, { class: "rhythm-lane-pop", "data-pop": pop.kind, role: "group", "aria-label": (pop.kind === "style" ? "Name and style" : pop.kind === "signature" ? "Time signature" : "Subdivision") + " of lane " + e.id });
       const close2 = el7("button", "Done", { type: "button", class: "rhythm-lane-done" });
       close2.addEventListener("click", () => {
         const id5 = pop.id, kind2 = pop.kind;
@@ -33685,7 +33781,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         renderList();
         document.querySelector('.rhythm-lane[data-grid="' + CSS.escape(id5) + '"] [data-lane-chip="' + kind2 + '"]')?.focus();
       });
-      box.addEventListener("keydown", (ev) => {
+      box2.addEventListener("keydown", (ev) => {
         if (ev.key === "Escape" && !ev.isComposing) {
           ev.preventDefault();
           ev.stopPropagation();
@@ -33719,8 +33815,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         nameRow.append(name);
         const style = el7("div", null, { class: "guide-row rhythm-pop-row", "data-guide-kind": "rhythm", "data-guide-id": e.id });
         style.append(el7("span", "Look"), styleControls({ kind: "rhythm", id: e.id, style: readGuides(d.guides).rhythm[e.id] ?? null, index, change: chooseFromPop }));
-        box.append(nameRow, style, close2);
-        return box;
+        box2.append(nameRow, style, close2);
+        return box2;
       }
       if (pop.kind === "subdivision") {
         const row = el7("div", null, { class: "rhythm-pop-row rhythm-chip-row", role: "radiogroup", "aria-label": "Subdivision" });
@@ -33746,8 +33842,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           }
         });
         custom.append(w);
-        box.append(row, custom, close2);
-        return box;
+        box2.append(row, custom, close2);
+        return box2;
       }
       const mode = el7("div", null, { class: "rhythm-pop-row rhythm-chip-row", role: "radiogroup", "aria-label": "Lane kind" });
       for (const [m, label2] of [["signature", "Time signature"], ["span", "Pulses in a span"]]) {
@@ -33757,7 +33853,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
         });
         mode.append(b);
       }
-      box.append(mode);
+      box2.append(mode);
       if (lane.mode === "signature") {
         const top = el7("div", null, { class: "rhythm-pop-row" });
         top.append(el7("span", "Top"));
@@ -33782,7 +33878,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           });
           bottom.append(x);
         }
-        box.append(top, bottom);
+        box2.append(top, bottom);
         const choices2 = groupingChoices(lane.top), current = lane.groups ? lane.groups.join("+") : "none";
         const grouping = el7("div", null, { class: "rhythm-pop-row rhythm-chip-row", role: "radiogroup", "aria-label": "Grouping of the beats" });
         grouping.append(el7("span", "Grouping"));
@@ -33802,9 +33898,9 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           }
         });
         grouping.append(own5);
-        box.append(grouping);
+        box2.append(grouping);
         const felt = lane.bottom !== 4 ? el7("p", lane.top + "/" + lane.bottom + ": one bar is " + formatExact(canonicalBeat(String(lane.top * 4) + "/" + lane.bottom)) + " \u2669 beats.", { class: "subtle" }) : null;
-        if (felt) box.append(felt);
+        if (felt) box2.append(felt);
       } else {
         const row = el7("div", null, { class: "rhythm-pop-row" });
         row.append(el7("span", "Pulses"));
@@ -33834,8 +33930,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
           b.addEventListener("click", () => apply3((x) => planLane(x, e.id, { period: o.grid.period }, "Fit lane " + e.id + " to " + o.id)));
           against.append(b);
         }
-        box.append(row);
-        if (against.children.length > 1) box.append(against);
+        box2.append(row);
+        if (against.children.length > 1) box2.append(against);
       }
       const start = el7("label", null, { class: "rhythm-pop-row" });
       start.append(el7("span", "Starts at"));
@@ -33852,8 +33948,8 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       });
       origin.addEventListener("change", setOrigin);
       start.append(origin, el7("span", "\u2669 beats \xB7 or drag the strip", { class: "subtle" }));
-      box.append(start, close2);
-      return box;
+      box2.append(start, close2);
+      return box2;
     }
     function stripGeometry(svg6) {
       const g = geometry();
@@ -35129,18 +35225,18 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     pan: "Drag to pan the canvas; use two fingers to pinch zoom on touch devices \xB7 H"
   };
   function installControlHelp(overlay, { delay: delay2 = 400 } = {}) {
-    const set2 = (el18, description) => {
-      if (!el18) return;
-      el18.dataset.help = description;
-      el18.removeAttribute("title");
+    const set2 = (el17, description) => {
+      if (!el17) return;
+      el17.dataset.help = description;
+      el17.removeAttribute("title");
     };
     for (const [id5, description] of Object.entries(help)) {
-      const el18 = document.getElementById(id5);
-      if (!el18) continue;
-      set2(el18, el18.dataset.help ?? description);
-      if (el18.matches("input,select")) set2(el18.closest("label"), description);
+      const el17 = document.getElementById(id5);
+      if (!el17) continue;
+      set2(el17, el17.dataset.help ?? description);
+      if (el17.matches("input,select")) set2(el17.closest("label"), description);
     }
-    for (const el18 of document.querySelectorAll("[data-tool]")) set2(el18, tools[el18.dataset.tool]);
+    for (const el17 of document.querySelectorAll("[data-tool]")) set2(el17, tools[el17.dataset.tool]);
     for (const [selector, description] of [
       ["#recovery-menu summary", "Inspect local recovery status, or restore/discard a previous working copy."],
       ["#audio-sync summary", "Inspect reported audio buffering and calibrate additional device delay."],
@@ -35155,10 +35251,10 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       ["#pitch-navigator [data-nav-part=low]", "Drag to change the lowest visible frequency \xB7 Arrow keys or Page Up/Down"],
       ["#pitch-navigator [data-nav-part=high]", "Drag to change the highest visible frequency \xB7 Arrow keys or Page Up/Down"]
     ]) set2(document.querySelector(selector), description);
-    let active = null, timer2 = null, shown = false;
-    function hide() {
-      clearTimeout(timer2);
-      timer2 = null;
+    let active = null, timer3 = null, shown = false;
+    function hide2() {
+      clearTimeout(timer3);
+      timer3 = null;
       if (active) {
         const ids = (active.getAttribute("aria-describedby") ?? "").split(/\s+/).filter((id5) => id5 && id5 !== overlay.id);
         if (ids.length) active.setAttribute("aria-describedby", ids.join(" "));
@@ -35168,42 +35264,42 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       shown = false;
       overlay.hidden = true;
     }
-    function place4(el18) {
-      const rect = el18.getBoundingClientRect();
+    function place4(el17) {
+      const rect = el17.getBoundingClientRect();
       const p = tooltipPosition(rect, { width: overlay.offsetWidth, height: overlay.offsetHeight }, { width: innerWidth, height: innerHeight }, { gap: 7 });
       overlay.style.left = p.x + "px";
       overlay.style.top = p.y + "px";
     }
-    function show(el18) {
-      if (active !== el18 || !el18.isConnected || !el18.getClientRects().length) return;
-      overlay.textContent = el18.dataset.help;
+    function show2(el17) {
+      if (active !== el17 || !el17.isConnected || !el17.getClientRects().length) return;
+      overlay.textContent = el17.dataset.help;
       overlay.hidden = false;
       shown = true;
-      const ids = new Set((el18.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean));
+      const ids = new Set((el17.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean));
       ids.add(overlay.id);
-      el18.setAttribute("aria-describedby", [...ids].join(" "));
-      place4(el18);
+      el17.setAttribute("aria-describedby", [...ids].join(" "));
+      place4(el17);
     }
-    function target(el18) {
-      return el18?.closest?.("[data-help]") ?? null;
+    function target(el17) {
+      return el17?.closest?.("[data-help]") ?? null;
     }
-    function activate(el18, immediate = false) {
-      if (el18 === active) {
+    function activate(el17, immediate = false) {
+      if (el17 === active) {
         if (shown) {
-          overlay.textContent = el18.dataset.help;
-          place4(el18);
+          overlay.textContent = el17.dataset.help;
+          place4(el17);
         }
         return;
       }
-      hide();
-      if (!el18) return;
-      active = el18;
-      if (immediate) show(el18);
-      else timer2 = setTimeout(() => show(el18), delay2);
+      hide2();
+      if (!el17) return;
+      active = el17;
+      if (immediate) show2(el17);
+      else timer3 = setTimeout(() => show2(el17), delay2);
     }
     document.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch" || e.buttons) {
-        hide();
+        hide2();
         return;
       }
       activate(target(document.elementFromPoint(e.clientX, e.clientY)));
@@ -35214,17 +35310,17 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     document.addEventListener("focusin", (e) => {
       if (e.target.matches?.(":focus-visible")) activate(target(e.target), true);
     });
-    document.addEventListener("focusout", hide);
-    document.addEventListener("pointerdown", hide, true);
+    document.addEventListener("focusout", hide2);
+    document.addEventListener("pointerdown", hide2, true);
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") hide();
+      if (e.key === "Escape") hide2();
     }, true);
-    document.addEventListener("pointerleave", hide);
-    document.addEventListener("visibilitychange", hide);
-    window.addEventListener("blur", hide);
-    window.addEventListener("resize", hide);
-    window.addEventListener("scroll", hide, true);
-    return { hide };
+    document.addEventListener("pointerleave", hide2);
+    document.addEventListener("visibilitychange", hide2);
+    window.addEventListener("blur", hide2);
+    window.addEventListener("resize", hide2);
+    window.addEventListener("scroll", hide2, true);
+    return { hide: hide2 };
   }
 
   // src/evaluation/catalogue.mjs
@@ -35947,7 +36043,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "0d601697bda6ee2acdebec4c0c99d6ff77513fca" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "c85240f68e23f0b4f0569cdff2b11f135dacfd6a" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -37023,10 +37119,10 @@ ${d.actual}`)
       form.hidden = false;
       panel.classList.add("simple-lane");
       function make2(tag, text5, parent = form) {
-        const el18 = document.createElement(tag);
-        el18.textContent = text5;
-        parent.append(el18);
-        return el18;
+        const el17 = document.createElement(tag);
+        el17.textContent = text5;
+        parent.append(el17);
+        return el17;
       }
       const header = make2("div", "");
       header.className = "lane-title";
@@ -37109,7 +37205,7 @@ ${d.actual}`)
     const closeSets = () => {
       for (const set2 of sets2) if (!previewing(set2)) set2.open = false;
     };
-    function show(tab) {
+    function show2(tab) {
       if (tab !== shown) closeSets();
       shown = tab;
       for (const t of tabs) {
@@ -37131,13 +37227,13 @@ ${d.actual}`)
       for (const other of sets2) if (other !== set2) other.open = false;
       place4(set2);
     });
-    for (const tab of tabs) tab.onclick = () => show(isPhone2() && tab === shown ? null : tab);
+    for (const tab of tabs) tab.onclick = () => show2(isPhone2() && tab === shown ? null : tab);
     $15("menu-tabs").addEventListener("keydown", (e) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!step) return;
       const next = tabs[(tabs.indexOf(e.target.closest("[role=tab]")) + step + tabs.length) % tabs.length];
       e.preventDefault();
-      show(next);
+      show2(next);
       next.focus();
     });
     for (const id5 of ["transform-panel", "identity-panel"]) {
@@ -37165,11 +37261,11 @@ ${d.actual}`)
         set2.firstElementChild.focus();
       } else {
         const tab = shown;
-        show(null);
+        show2(null);
         tab.focus();
       }
     }, true);
-    const home = () => show(isPhone2() ? null : shown ?? $15("file-menu-tab"));
+    const home = () => show2(isPhone2() ? null : shown ?? $15("file-menu-tab"));
     matchMedia("(max-width:600px)").addEventListener("change", home);
     home();
     return { resize() {
@@ -37213,7 +37309,7 @@ ${d.actual}`)
       for (const b of $16("sheet-tabs").querySelectorAll("[data-sheet-tab]")) b.setAttribute("aria-pressed", String(b.dataset.sheetTab === next));
       measure();
     }
-    function show(name) {
+    function show2(name) {
       if (name && panels[name].open()) return;
       if (!name) {
         for (const p of Object.values(panels)) if (p.open()) p.set(false);
@@ -37238,24 +37334,22 @@ ${d.actual}`)
     }
     narrow.addEventListener("change", arrange);
     for (const b of $16("sheet-tabs").querySelectorAll("[data-sheet-tab]")) b.onclick = () => {
-      if (b.dataset.sheetTab !== "tuning") show(b.dataset.sheetTab);
+      if (b.dataset.sheetTab !== "tuning") show2(b.dataset.sheetTab);
       else {
-        show("");
+        show2("");
         card.toggleTuning();
       }
     };
     $16("sheet-close").onclick = () => {
-      show("");
+      show2("");
       $16("canvas").focus({ preventScroll: true });
     };
     $16("phone-tempo").onclick = () => {
-      if (rhythm2.expanded() || !card.toggle("tempo")) show(rhythm2.expanded() ? "" : "rhythm");
+      if (rhythm2.expanded() || !card.toggle("tempo")) show2(rhythm2.expanded() ? "" : "rhythm");
     };
-    card.onSheet(show);
-    $16("track-strip").addEventListener("click", (e) => {
-      if (!isPhone() || e.defaultPrevented || shown === "track" || !e.target.closest(".track-title,.track-configure")) return;
-      e.preventDefault();
-      card.toggle("track");
+    card.onSheet((name) => {
+      if (isPhone()) show2(name);
+      else if (name === "track") tracks.showPopover();
     });
     const bars = $16("phone-bars");
     try {
@@ -37307,11 +37401,10 @@ ${d.actual}`)
   };
   var HOLD2 = 420;
   var REPEAT = 110;
-  function createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, onChange }) {
+  function createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, guides, onChange }) {
     const doc = () => host2.snapshot().value;
-    let box = null, open = null, live = [], showSheet = () => {
-    }, showSounds = () => {
-    }, busy = false;
+    let box2 = null, open = null, live = [], showSheet = () => {
+    }, sounds = null, busy = false;
     function act(edit) {
       busy = true;
       try {
@@ -37335,11 +37428,11 @@ ${d.actual}`)
       r2.append(name, control);
       return r2;
     }
-    function stepper(label2, { read: read2, write, show = String, min = -Infinity, max = Infinity, far = 0 }) {
+    function stepper(label2, { read: read2, write, show: show2 = String, min = -Infinity, max = Infinity, far = 0 }) {
       const group = el9("div", "card-step", null, { role: "group", "aria-label": label2 }), out = el9("output");
       let draft = null;
       const paint2 = () => {
-        out.textContent = show(draft ?? read2());
+        out.textContent = show2(draft ?? read2());
       };
       const set2 = (n2) => {
         const to = Math.max(min, Math.min(max, n2));
@@ -37347,11 +37440,11 @@ ${d.actual}`)
       };
       function button2(text5, by) {
         const b = el9("button", Math.abs(by) > 1 ? "far" : "", text5, { type: "button", "aria-label": label2 + (by < 0 ? " down" : " up") + (Math.abs(by) > 1 ? " by " + Math.abs(by) : "") });
-        let timer2 = 0, held2 = false;
+        let timer3 = 0, held2 = false;
         const stop = () => {
-          clearInterval(timer2);
-          clearTimeout(timer2);
-          timer2 = 0;
+          clearInterval(timer3);
+          clearTimeout(timer3);
+          timer3 = 0;
           if (draft !== null) {
             const to = draft;
             draft = null;
@@ -37368,10 +37461,10 @@ ${d.actual}`)
         b.onpointerdown = (e) => {
           held2 = false;
           if (e.button) return;
-          timer2 = setTimeout(() => {
+          timer3 = setTimeout(() => {
             held2 = true;
             draft = read2();
-            timer2 = setInterval(() => {
+            timer3 = setInterval(() => {
               draft = Math.max(min, Math.min(max, draft + by));
               paint2();
             }, REPEAT);
@@ -37441,35 +37534,107 @@ ${d.actual}`)
       ] };
     }
     function trackCard() {
-      const source = (label2) => $17("tracks-list").querySelector('select[aria-label^="' + label2 + ' of"],select[aria-label^="' + label2 + ' lane of"]');
-      const sound = el9("button", "card-open", null, { type: "button" });
-      sound.onclick = () => {
-        close2();
-        showSounds();
+      const track = () => tracks().active(), about2 = track().id;
+      sounds.begin();
+      const name = el9("input", "card-name", null, { type: "text", "aria-label": "Name of the track", spellcheck: "false", autocomplete: "off", maxlength: "40" });
+      name.onchange = () => {
+        if (name.value.trim() !== track().name) act(() => tracks().rename(track(), name.value));
+        name.value = track().name;
+      };
+      name.onkeydown = (e) => {
+        if (e.key === "Enter") name.blur();
       };
       live.push(() => {
-        sound.textContent = source("Instrument").selectedOptions[0]?.text ?? "";
-        sound.setAttribute("aria-label", "Sound: " + sound.textContent);
+        if (document.activeElement !== name) name.value = track().name;
       });
-      const list3 = (label2) => row(label2, select3(label2, () => [...source(label2).options].map((o) => [o.value, o.text]), () => source(label2).value, (value2) => {
-        const from = source(label2);
-        from.value = value2;
-        from.dispatchEvent(new Event("change"));
-      }), { under: true });
-      return { title: () => $17("tracks-active").textContent, anchor: () => document.querySelector(".track-channel:has(.track-title[aria-pressed=true])"), alive: () => true, parts: [
-        row("Sound", sound, { under: true }),
-        list3("Tuning"),
-        list3("Rhythm"),
-        more("Instrument browser and sound editor", () => showSheet("sound")),
-        more("Rename, move or remove this track", () => showSheet("track"))
+      const line = (label2, ...controls2) => {
+        const r2 = el9("div", "card-line");
+        r2.append(el9("span", "", label2), ...controls2);
+        return r2;
+      };
+      const instrument = el9("select", "", null, { "aria-label": "Instrument" });
+      let key7;
+      instrument.onchange = () => {
+        const pick = sounds.list()[Number(instrument.value)];
+        act(() => sounds.choose(pick));
+        key7 = null;
+        onChange();
+      };
+      live.push(() => {
+        const list3 = sounds.list(), next = JSON.stringify([track().id, list3.map((c) => [c.name, c.group, c.on])]);
+        if (next === key7) return;
+        key7 = next;
+        const groups3 = /* @__PURE__ */ new Map();
+        instrument.replaceChildren();
+        list3.forEach((c, i) => {
+          const o = new Option(c.name, String(i), false, c.on);
+          if (!c.group) {
+            instrument.append(o);
+            return;
+          }
+          if (!groups3.has(c.group)) {
+            const g = el9("optgroup", "", null, { label: c.group });
+            groups3.set(c.group, g);
+            instrument.append(g);
+          }
+          groups3.get(c.group).append(o);
+        });
+      });
+      const browse = el9("button", "card-browse", null, { type: "button", "aria-label": "Browse and hear instruments", title: "Browse and hear instruments" });
+      browse.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
+      browse.onclick = () => {
+        close2();
+        sounds.open();
+      };
+      function choices2(label2, kind2, field3) {
+        const group = el9("div", "card-chips", null, { role: "group", "aria-label": label2 });
+        let known2;
+        live.push(() => {
+          const list3 = [...guides()[kind2].map((e) => [e.id, shortName(e.label), e.color]), [null, "Any", null]], next = JSON.stringify([list3, track()[field3] ?? null]);
+          if (next === known2) return;
+          known2 = next;
+          const at3 = group.contains(document.activeElement) ? [...group.children].indexOf(document.activeElement) : -1;
+          group.replaceChildren(...list3.map(([id5, text5, color]) => {
+            const b = el9("button", "", null, { type: "button", "aria-pressed": String((track()[field3] ?? null) === id5) });
+            if (color) {
+              const dot = el9("i");
+              dot.style.setProperty("--swatch", color);
+              b.append(dot);
+            }
+            b.append(el9("span", "", text5));
+            b.onclick = () => {
+              act(() => tracks().use(track().id, field3, id5));
+              sync();
+            };
+            return b;
+          }));
+          group.children[at3]?.focus({ preventScroll: true });
+        });
+        return group;
+      }
+      const foot = el9("div", "card-foot"), remove = el9("button", "card-remove", "Remove track", { type: "button" });
+      remove.onclick = () => {
+        const t = track();
+        close2();
+        tracks().remove(t);
+      };
+      live.push(() => {
+        remove.hidden = doc().tracks === void 0 || document.querySelectorAll(".track-channel").length < 2;
+      });
+      foot.append(more("More settings", () => showSheet("track")), remove);
+      return { title: () => track().name, name, anchor: () => document.querySelector(".track-channel:has(.track-title[aria-pressed=true])"), alive: () => track().id === about2, parts: [
+        line("Instrument", instrument, browse),
+        line("Tuning", choices2("Tuning", "pitch", "tuning")),
+        line("Rhythm", choices2("Rhythm", "beat", "rhythm")),
+        foot
       ] };
     }
     const makers = { tempo: tempoCard, track: trackCard };
     function close2(focus = false) {
-      if (!box) return;
+      if (!box2) return;
       const was = open;
-      box.remove();
-      box = null;
+      box2.remove();
+      box2 = null;
       open = null;
       live = [];
       was.mark?.removeAttribute("data-card");
@@ -37483,10 +37648,10 @@ ${d.actual}`)
       const at3 = open.anchor()?.getBoundingClientRect();
       if (!at3) return;
       const up = at3.top > innerHeight / 2, bar = document.querySelector(".roll-controls").getBoundingClientRect().top;
-      box.style.left = Math.max(8, Math.min(at3.left, innerWidth - box.offsetWidth - 8)) + "px";
-      box.style.top = up ? "auto" : at3.bottom + 4 + "px";
-      box.style.bottom = up ? innerHeight - at3.top + 4 + "px" : "auto";
-      box.style.maxHeight = (up ? at3.top - 12 : bar - at3.bottom - 12) + "px";
+      box2.style.left = Math.max(8, Math.min(at3.left, innerWidth - box2.offsetWidth - 8)) + "px";
+      box2.style.top = up ? "auto" : at3.bottom + 4 + "px";
+      box2.style.bottom = up ? innerHeight - at3.top + 4 + "px" : "auto";
+      box2.style.maxHeight = (up ? at3.top - 12 : (innerWidth > 600 ? innerHeight : bar) - at3.bottom - 12) + "px";
     }
     function build6(kind2, id5) {
       live = [];
@@ -37496,13 +37661,14 @@ ${d.actual}`)
       const head = el9("header"), title = el9("h2"), x = el9("button", "card-close", "\xD7", { type: "button", "aria-label": "Close" });
       live.push(() => {
         title.textContent = typeof made3.title === "function" ? made3.title() : made3.title;
-        box.setAttribute("aria-label", title.textContent);
+        box2.setAttribute("aria-label", title.textContent);
       });
+      box2.dataset.card = kind2;
       x.onclick = () => close2(true);
-      head.append(title, x);
-      box.replaceChildren(head, ...made3.parts);
-      if (box.isConnected) queueMicrotask(() => {
-        if (box) place4();
+      head.append(made3.name ?? title, x);
+      box2.replaceChildren(head, ...made3.parts);
+      if (box2.isConnected) queueMicrotask(() => {
+        if (box2) place4();
       });
       return true;
     }
@@ -37510,19 +37676,19 @@ ${d.actual}`)
       const same8 = open?.kind === kind2 && open.id === id5;
       close2();
       if (same8) return true;
-      box = el9("section", null, null, { id: "phone-card", role: "dialog" });
+      box2 = el9("section", null, null, { id: "phone-card", role: "dialog" });
       if (!build6(kind2, id5)) {
-        box = null;
+        box2 = null;
         live = [];
         return false;
       }
-      document.querySelector("main").append(box);
+      document.querySelector("main").append(box2);
       onChange();
       place4();
       return true;
     }
     function sync() {
-      if (!box || busy) return;
+      if (!box2 || busy) return;
       if (!open.alive()) {
         close2();
         return;
@@ -37550,7 +37716,7 @@ ${d.actual}`)
         swallow(e);
         return;
       }
-      if (!box || box.contains(e.target) || open.anchor()?.contains(e.target) || e.target.closest(".roll-controls,#play-options")) return;
+      if (!box2 || box2.contains(e.target) || open.anchor()?.contains(e.target) || e.target.closest(".roll-controls,#play-options")) return;
       if (e.target.closest("#canvas")) {
         spent.add(e.pointerId);
         swallow(e);
@@ -37563,18 +37729,18 @@ ${d.actual}`)
       if (type !== "pointermove") spent.delete(e.pointerId);
     }, true);
     document.addEventListener("keydown", (e) => {
-      if (box && e.key === "Escape") {
+      if (box2 && e.key === "Escape") {
         swallow(e);
         close2(true);
       }
     }, true);
     addEventListener("resize", () => {
-      if (box) place4();
+      if (box2) place4();
     });
-    return Object.freeze({ toggle, close: () => close2(), sync, shows: (kind2) => open?.kind === kind2 ? open.id : null, onSheet: (show) => {
-      showSheet = show;
-    }, onSounds: (show) => {
-      showSounds = show;
+    return Object.freeze({ toggle, close: () => close2(), sync, shows: (kind2) => open?.kind === kind2 ? open.id : null, onSheet: (show2) => {
+      showSheet = show2;
+    }, onSounds: (all) => {
+      sounds = all;
     } });
   }
 
@@ -37671,12 +37837,12 @@ ${d.actual}`)
       chosen = l.id;
       run(planLaneHits(doc(), l.id, l.hits.map((h2, i) => i === k ? (h2 + 1) % 3 : h2)));
     }
-    let hearing = false, began = 0, upTo = 0, timer2 = 0, frame3 = 0;
+    let hearing = false, began = 0, upTo = 0, timer3 = 0, frame3 = 0;
     const beat3 = () => 60 / number6(doc().project.tempoMap?.points[0].bpm ?? 120);
     function hear(on) {
       if (on === hearing) return;
       hearing = on;
-      clearInterval(timer2);
+      clearInterval(timer3);
       cancelAnimationFrame(frame3);
       sound.audio.cancelGroup(GROUP);
       if (on) void start();
@@ -37694,7 +37860,7 @@ ${d.actual}`)
       sound.stopPlayback();
       began = sound.audio.currentTime() + 0.08;
       upTo = 0;
-      timer2 = setInterval(schedule, 60);
+      timer3 = setInterval(schedule, 60);
       schedule();
       follow();
     }
@@ -37737,7 +37903,7 @@ ${d.actual}`)
     }
     const spanOf = (all) => Math.max(...all.map((l) => l.period));
     function rows2(all) {
-      const box = el10("div", "rows"), span = spanOf(all), on = current(all);
+      const box2 = el10("div", "rows"), span = spanOf(all), on = current(all);
       for (const l of all) {
         const row = el10("div", "lane");
         row.style.setProperty("--lane", l.color);
@@ -37761,9 +37927,9 @@ ${d.actual}`)
         }
         else cells.append(el10("p", "", l.n + " steps"));
         row.append(name, cells);
-        box.append(row);
+        box2.append(row);
       }
-      return box;
+      return box2;
     }
     const stepName = (l, k) => "Step " + (k + 1) + " of " + l.n + ", " + ["silent", "played", "accented"][l.hits[k]];
     function wheel(all, size3) {
@@ -37845,7 +38011,7 @@ ${d.actual}`)
       return s;
     }
     function around(all) {
-      const box = el10("div", "around"), names2 = el10("div", "names", null, { role: "group", "aria-label": "Rhythms" }), on = current(all);
+      const box2 = el10("div", "around"), names2 = el10("div", "names", null, { role: "group", "aria-label": "Rhythms" }), on = current(all);
       for (const l of all) {
         const b = el10("button", "", l.label, { type: "button", "aria-label": "Rhythm " + l.label, "aria-pressed": String(!asking && l === on) });
         b.style.setProperty("--lane", l.color);
@@ -37857,26 +38023,26 @@ ${d.actual}`)
         names2.append(b);
       }
       const { top, bottom } = space();
-      box.append(names2, wheel(all, Math.max(190, Math.min(330, innerWidth - 78, bottom - top - 250))));
-      return box;
+      box2.append(names2, wheel(all, Math.max(190, Math.min(330, innerWidth - 78, bottom - top - 250))));
+      return box2;
     }
     function numbers(all) {
-      const box = el10("div", "how"), grid = el10("div");
-      box.append(el10("p", "", all.length ? "How many, evenly, against the bar of " + all[0].label + "?" : "How many beats in the bar?"));
+      const box2 = el10("div", "how"), grid = el10("div");
+      box2.append(el10("p", "", all.length ? "How many, evenly, against the bar of " + all[0].label + "?" : "How many beats in the bar?"));
       for (const n2 of COUNTS) {
         const b = el10("button", "", n2, { type: "button", "aria-label": "Add " + n2 });
         b.onclick = act(() => add4(n2));
         grid.append(b);
       }
-      box.append(grid);
-      return box;
+      box2.append(grid);
+      return box2;
     }
     function settings(l) {
-      const box = el10("div", "set");
+      const box2 = el10("div", "set");
       const field3 = (label2, control, wide2) => {
         const f = el10("div", wide2 ? "wide" : "");
         f.append(el10("span", "", label2), control);
-        box.append(f);
+        box2.append(f);
       };
       const button2 = (text5, go, { label: label2, pressed, name = "" } = {}) => {
         const b = el10("button", name, text5, { type: "button" });
@@ -37918,8 +38084,8 @@ ${d.actual}`)
         paint2();
         if (more) panel.scrollTop = panel.scrollHeight;
       };
-      box.append(fold2);
-      if (!more) return box;
+      box2.append(fold2);
+      if (!more) return box2;
       if (!l.first && !l.fits && l.spec?.mode === "signature") choices2("One step is", units, true);
       if (l.spec) {
         const now = subdivisionChoiceId(l.spec.sub), list3 = SUBDIVISION_CHOICES.filter((c) => !["5", "6"].includes(c.id) || c.id === now);
@@ -37934,8 +38100,8 @@ ${d.actual}`)
         close2();
         openAll(l.id);
       };
-      box.append(all);
-      return box;
+      box2.append(all);
+      return box2;
     }
     function space() {
       return { top: document.querySelector(".mixer-row").getBoundingClientRect().bottom, bottom: $18("systems").getBoundingClientRect().top };
@@ -38007,7 +38173,7 @@ ${d.actual}`)
     }
     host2.subscribe(() => queueMicrotask(paint2));
     document.addEventListener("click", (e) => {
-      if (panel && e.target.closest("#menu-tabs,#focus-canvas,.track-title,.track-configure")) close2();
+      if (panel && e.target.closest("#menu-tabs,#focus-canvas,.track-title")) close2();
       else if (hearing && e.target.closest("#play,#stop")) hear(false);
     }, true);
     document.addEventListener("keydown", (e) => {
@@ -38427,22 +38593,22 @@ ${d.actual}`)
           turn2.more = null;
         }
       };
-      const box = field3(turn2.text, "Your own commas or equal divisions", attempt, { placeholder: "81/80 126/125 or 12 & 19" });
-      box.className = "yours";
+      const box2 = field3(turn2.text, "Your own commas or equal divisions", attempt, { placeholder: "81/80 126/125 or 12 & 19" });
+      box2.className = "yours";
       const limits = el11("div", "tunings", null, { role: "group", "aria-label": "Prime limit for two equal divisions" });
       limits.append(el11("span", "", "EDO limit"), ...[5, 7, 11, 13].map((p) => {
         const b = button2(String(p), p + "-limit", () => {
           turn2.prime = p;
-          const text5 = box.value.trim();
-          box.onchange = null;
-          box.blur();
+          const text5 = box2.value.trim();
+          box2.onchange = null;
+          box2.blur();
           if (text5.includes("&")) attempt(text5);
           paint2();
         }, turn2.prime === p);
         b.onpointerdown = (e) => e.preventDefault();
         return b;
       }));
-      const out = [el11("p", "head", "Your own, from commas or two equal divisions"), box, limits];
+      const out = [el11("p", "head", "Your own, from commas or two equal divisions"), box2, limits];
       if (turn2.say) out.push(el11("p", "head say", turn2.say, { role: "status" }));
       if (turn2.more?.length) {
         const row = el11("div", "tunings");
@@ -38517,7 +38683,7 @@ ${d.actual}`)
         s.append(name);
       }
       s.addEventListener("click", (e) => {
-        const box = s.getBoundingClientRect(), z = Math.max(W / box.width, H / box.height), x = (e.clientX - box.left - (box.width - W / z) / 2) * z, y = (e.clientY - box.top - (box.height - H / z) / 2) * z;
+        const box2 = s.getBoundingClientRect(), z = Math.max(W / box2.width, H / box2.height), x = (e.clientX - box2.left - (box2.width - W / z) / 2) * z, y = (e.clientY - box2.top - (box2.height - H / z) / 2) * z;
         const near2 = all2.map((n2) => ({ n: n2, d: Math.hypot(n2.x - x, n2.y - y) })).sort((a, b) => a.d - b.d)[0];
         if (near2.d < 24) press(near2.n);
       });
@@ -38566,12 +38732,12 @@ ${d.actual}`)
       s.count = horogram(s.generator, s.period).reduce((a, b) => Math.abs(b.count - s.count) < Math.abs(a.count - s.count) ? b : a).count;
     }
     function periods(of) {
-      const box = el11("div", "period"), other = PERIODS.includes(of.period) ? "" : of.period, go = (period2) => {
+      const box2 = el11("div", "period"), other = PERIODS.includes(of.period) ? "" : of.period, go = (period2) => {
         of.period = period2;
         if (of === set2.mos) aim(size2(of.generator));
         take();
       };
-      box.append(el11("span", "", "Period"), ...PERIODS.map((p) => button2(p, "Period " + p, () => go(p), of.period === p)));
+      box2.append(el11("span", "", "Period"), ...PERIODS.map((p) => button2(p, "Period " + p, () => go(p), of.period === p)));
       const own6 = field3(other.includes("^") ? tenth(size2(other)) + "\xA2" : other, "Other period", (text5) => {
         const t = text5.replace(/\s*(¢|cents?)$/, "");
         if (!t) return;
@@ -38580,8 +38746,8 @@ ${d.actual}`)
         go(p);
       }, { placeholder: "Other" });
       own6.classList.toggle("on", !!other);
-      box.append(own6);
-      return box;
+      box2.append(own6);
+      return box2;
     }
     const SIDES2 = {
       equal() {
@@ -38727,9 +38893,9 @@ ${d.actual}`)
     };
     const KINDS3 = [["equal", "Equal"], ["just", "Just"], ["mos", "MOS"], ["temperament", "Tempered"]];
     function paint2() {
-      const typing = document.activeElement, box = $19("tuning-more");
-      if (!panel || panel.contains(typing) && !box.contains(typing) && typing.type === "text") return;
-      const shown = more ? "more" : kind2, label2 = (n2) => n2.getAttribute("aria-label") ?? n2.textContent, key7 = panel.contains(typing) && !box.contains(typing) ? label2(typing) : null, old = panel.querySelector(".side"), scroll = old?.dataset.kind === shown ? old.scrollTop : 0;
+      const typing = document.activeElement, box2 = $19("tuning-more");
+      if (!panel || panel.contains(typing) && !box2.contains(typing) && typing.type === "text") return;
+      const shown = more ? "more" : kind2, label2 = (n2) => n2.getAttribute("aria-label") ?? n2.textContent, key7 = panel.contains(typing) && !box2.contains(typing) ? label2(typing) : null, old = panel.querySelector(".side"), scroll = old?.dataset.kind === shown ? old.scrollTop : 0;
       const rail = el11("div", "rail"), tabs = el11("div", "kinds", null, { role: "tablist", "aria-label": "Kinds of tuning" }), side = el11("div", "side", null, { "data-kind": shown });
       for (const [id5, text5] of KINDS3) {
         const b = el11("button", "", text5, { type: "button", role: "tab", "aria-selected": String(!more && id5 === kind2) });
@@ -38750,15 +38916,15 @@ ${d.actual}`)
       rail.append(tabs, rest, done);
       if (more) {
         const id5 = subject();
-        box.dataset.main = String(id5 === RAIL_TUNING2);
-        box.dataset.any = String(!!id5);
+        box2.dataset.main = String(id5 === RAIL_TUNING2);
+        box2.dataset.any = String(!!id5);
         if (old?.dataset.kind === "more") {
           old.querySelector(".own").replaceChildren(...own5());
           panel.querySelector(".rail").replaceWith(rail);
         } else {
           const mine = el11("div", "own");
           mine.append(...own5());
-          side.append(mine, box);
+          side.append(mine, box2);
           panel.replaceChildren(rail, side);
         }
       } else {
@@ -38900,16 +39066,16 @@ ${d.actual}`)
   }
 
   // src/systems.mjs
+  var shortName = (label2) => label2.replace(/^(\d+)-EDO$/, "$1edo");
   var tunedName = (label2, tuned) => {
     const [name, scale2] = label2.split(" \xB7 ");
     return (/^\d+$/.test(scale2) ? name + "[" + scale2 + "]" : scale2) + (tuned.divisions ? " \xB7 " + tuned.divisions + "edo" : tuned.id === "own" ? "" : tuned.group === "pure" ? " \xB7 pure " + tuned.label : " \xB7 " + tuned.label);
   };
-  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned, onState = () => {
-  } }) {
+  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned, tracks }) {
     const $22 = (id5) => document.getElementById(id5);
-    let activeBeat = null;
+    let activeBeat = null, now = { pitch: [], beat: [] };
     const quick = simpleRhythm(host2, rhythm2, (id5) => openBeat(id5, true));
-    const beside = createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, onChange: () => refresh() });
+    const beside = createPhoneCard({ host: host2, rhythm: rhythm2, status: status2, tracks, guides: () => now, onChange: () => refresh() });
     let showSheet = () => {
     };
     const board = createRhythmBoard({ host: host2, rhythm: rhythm2, sound, openAll: (id5) => openBeat(id5, true), closeSheet: () => showSheet(""), status: status2, onChange: () => refresh() });
@@ -38949,7 +39115,7 @@ ${d.actual}`)
           return true;
         }
         if (kind2 !== "pitch") {
-          tunings2.close();
+          if (!tunings2.docked()) tunings2.close();
           return beside.toggle(kind2, id5);
         }
         beside.close();
@@ -38968,9 +39134,9 @@ ${d.actual}`)
         beside.sync();
         tunings2.sync();
       },
-      onSheet(show) {
-        showSheet = show;
-        beside.onSheet(show);
+      onSheet(show2) {
+        showSheet = show2;
+        beside.onSheet(show2);
       }
     });
     const add4 = $22("studio-add"), options3 = $22("add-options");
@@ -39046,18 +39212,18 @@ ${d.actual}`)
       return b;
     }
     function list3(kind2, entries2, active, open) {
-      const box = $22(kind2 + "-list"), key7 = JSON.stringify([entries2, active]);
-      if (box.dataset.key === key7) return;
-      const prior = box.contains(document.activeElement) ? document.activeElement.closest(".guide-card")?.dataset.id : null;
+      const box2 = $22(kind2 + "-list"), key7 = JSON.stringify([entries2, active]);
+      if (box2.dataset.key === key7) return;
+      const prior = box2.contains(document.activeElement) ? document.activeElement.closest(".guide-card")?.dataset.id : null;
       const action = document.activeElement?.dataset.action;
-      box.dataset.key = key7;
-      box.replaceChildren();
+      box2.dataset.key = key7;
+      box2.replaceChildren();
       for (const [index, { id: id5, label: label2, color, hidden, locked }] of entries2.entries()) {
         const b = document.createElement("button");
         b.type = "button";
         b.dataset.id = id5;
         b.className = "system-tag";
-        b.textContent = label2.replace(/^(\d+)-EDO$/, "$1edo") + (entries2.some((v, i) => i < index && v.label === label2) ? " \xB7 " + id5 : "");
+        b.textContent = shortName(label2) + (entries2.some((v, i) => i < index && v.label === label2) ? " \xB7 " + id5 : "");
         b.title = label2 + " \xB7 " + id5 + (hidden ? " \xB7 hidden" : "");
         b.style.setProperty("--swatch", color);
         b.setAttribute("aria-expanded", String(id5 === active));
@@ -39070,9 +39236,9 @@ ${d.actual}`)
         chip.style.setProperty("--swatch", color);
         chip.dataset.locked = String(locked);
         chip.append(b, control(kind2, id5, label2, "show", !hidden), control(kind2, id5, label2, "snap", locked));
-        box.append(chip);
+        box2.append(chip);
         if (prior === id5) (action ? chip.querySelector("[data-action=" + action + "]") : b).focus({ preventScroll: true });
-        if (id5 === active || !active && index === entries2.length - 1 && !prior) box.scrollLeft = chip.offsetLeft;
+        if (id5 === active || !active && index === entries2.length - 1 && !prior) box2.scrollLeft = chip.offsetLeft;
       }
     }
     function refresh() {
@@ -39081,10 +39247,10 @@ ${d.actual}`)
       const tones2 = tonalStyleKeys(c).map((id5, i) => {
         const ref = c.collection.references.find((r2) => r2.id === id5), style = g.tonal[id5];
         const belongs = (p) => tonalStyleKey(p.referenceId, c) === id5;
-        const now = describeSystem(ref), tuned = now?.mappingKey ? identifyTuning(now.mappingKey, now.period, now.generator) : null;
+        const now2 = describeSystem(ref), tuned = now2?.mappingKey ? identifyTuning(now2.mappingKey, now2.period, now2.generator) : null;
         return {
           id: id5,
-          label: tuned ? tunedName(now.label, tuned) : now?.label ?? id5,
+          label: tuned ? tunedName(now2.label, tuned) : now2?.label ?? id5,
           color: guideColor(style, i, "tonal"),
           locked: settings2.snapSource === "tonal" && settings2.pitchTargets.some(belongs),
           hidden: !!style?.hidden || !settings2.pitchVisible.some(belongs)
@@ -39105,8 +39271,12 @@ ${d.actual}`)
         else if (open) rhythm2.toggle();
         else openBeat(id5);
       });
+      now = { pitch: tones2, beat: beats };
+      tracks()?.describe((kind2, id5) => {
+        const e = now[kind2].find((e2) => e2.id === id5);
+        return e ? shortName(e.label) : null;
+      });
       card.sync();
-      onState({ pitch: tones2, beat: beats });
     }
     const watch = new MutationObserver(refresh);
     watch.observe($22("rhythm-panel"), { attributes: true, attributeFilter: ["data-expanded"] });
@@ -39166,97 +39336,20 @@ ${d.actual}`)
         return;
       }
       if (!focused() || e.clientY > 34) return;
-      const now = performance.now();
-      if (tap && now - tap < 400) {
+      const now2 = performance.now();
+      if (tap && now2 - tap < 400) {
         e.stopImmediatePropagation();
         e.preventDefault();
         focus();
         tap = 0;
-      } else tap = now;
+      } else tap = now2;
     }, true);
     refresh();
-    return { refresh, card };
-  }
-
-  // src/track-uses.mjs
-  var el12 = (tag, name, text5, attrs = {}) => {
-    const n2 = document.createElement(tag);
-    if (name) n2.className = name;
-    if (text5 != null) n2.textContent = text5;
-    for (const [k, v] of Object.entries(attrs)) n2.setAttribute(k, v);
-    return n2;
-  };
-  var short = (label2) => label2.replace(/^(\d+)-EDO$/, "$1edo");
-  function createTrackUses({ host: host2, tracks }) {
-    const menu2 = el12("div", "", null, { popover: "auto", id: "uses-menu", role: "dialog" });
-    document.body.append(menu2);
-    menu2.addEventListener("toggle", (e) => {
-      if (e.newState === "closed") {
-        about2 = null;
-        menu2.replaceChildren();
-        delete menu2.dataset.voice;
-      }
-    });
-    let all = { pitch: [], beat: [] }, about2 = null;
-    const list3 = () => readTracks(host2.snapshot().value.tracks);
-    const button2 = (id5) => document.querySelector(`#track-strip .track-uses[data-track="${CSS.escape(id5)}"]`);
-    const nameOf3 = (kind2, id5) => {
-      const e = all[kind2].find((e2) => e2.id === id5);
-      return e ? short(e.label) : null;
+    const openTrack = () => {
+      if ($22("sound-wall") || $22("sound-picker").open || $22("track-settings").matches(":popover-open")) return;
+      card.toggle("track");
     };
-    function group(track, kind2, field3, title) {
-      const box = el12("div", "", null, { role: "group", "aria-label": title });
-      box.append(el12("h3", "", title));
-      for (const e of [...all[kind2], null]) {
-        const id5 = e?.id ?? null, b = el12("button", "", null, { type: "button", "data-use": field3 + ":" + (id5 ?? ""), "aria-pressed": String((track[field3] ?? null) === id5) });
-        if (e) {
-          const s = el12("i");
-          s.style.setProperty("--swatch", e.color);
-          b.append(s);
-        }
-        b.append(el12("span", "", e ? short(e.label) : "Any"));
-        b.onclick = () => tracks().use(track.id, field3, id5);
-        box.append(b);
-      }
-      return box;
-    }
-    function fill() {
-      const t = list3().find((t2) => t2.id === about2);
-      if (!t) {
-        menu2.hidePopover();
-        return;
-      }
-      const at3 = menu2.contains(document.activeElement) ? document.activeElement.dataset.use : null, voice = button2(t.id)?.closest(".track-channel").dataset.voice;
-      if (voice) menu2.dataset.voice = voice;
-      else delete menu2.dataset.voice;
-      const columns = el12("div", "uses-columns");
-      columns.append(group(t, "pitch", "tuning", "Tuning"), group(t, "beat", "rhythm", "Rhythm"));
-      menu2.setAttribute("aria-label", t.name + " uses");
-      menu2.replaceChildren(el12("strong", "", t.name + " uses"), columns);
-      if (at3 !== null) menu2.querySelector(`[data-use="${CSS.escape(at3)}"]`)?.focus({ preventScroll: true });
-    }
-    function open(id5) {
-      about2 = id5;
-      fill();
-      menu2.showPopover({ source: button2(id5) });
-      const r2 = button2(id5).getBoundingClientRect();
-      menu2.style.left = Math.max(4, Math.min(r2.left, innerWidth - menu2.offsetWidth - 4)) + "px";
-      menu2.style.top = Math.max(4, Math.min(r2.bottom + 3, innerHeight - menu2.offsetHeight - 4)) + "px";
-    }
-    return (next) => {
-      all = next;
-      if (!tracks()) return;
-      for (const t of list3()) {
-        const b = button2(t.id);
-        if (!b) continue;
-        const tuning = nameOf3("pitch", t.tuning), rhythm2 = nameOf3("beat", t.rhythm);
-        b.textContent = [tuning ?? "Any tuning", rhythm2].filter(Boolean).join(" \xB7 ") + " \u25BE";
-        b.title = `${t.name} uses ${tuning ?? "any tuning"} and ${rhythm2 ?? "any rhythm"}`;
-        b.setAttribute("aria-label", b.title);
-        b.onclick = () => open(t.id);
-      }
-      if (menu2.matches(":popover-open")) fill();
-    };
+    return { refresh, card, openTrack };
   }
 
   // src/note-keys.mjs
@@ -39292,17 +39385,17 @@ ${d.actual}`)
         sync();
         reveal();
       };
-      let timer2 = 0, held2 = false;
+      let timer3 = 0, held2 = false;
       const stop = () => {
-        clearTimeout(timer2);
-        clearInterval(timer2);
+        clearTimeout(timer3);
+        clearInterval(timer3);
       };
       if (b.hasAttribute("data-repeat")) b.onpointerdown = (e) => {
         stop();
         held2 = false;
-        if (!e.button) timer2 = setTimeout(() => {
+        if (!e.button) timer3 = setTimeout(() => {
           held2 = true;
-          timer2 = setInterval(run, REPEAT2);
+          timer3 = setInterval(run, REPEAT2);
         }, HOLD3);
       };
       for (const end of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(end, stop);
@@ -39317,11 +39410,11 @@ ${d.actual}`)
     }, { passive: false });
     function reveal() {
       if (keys.hidden) return;
-      const g = roll2.geometry(), chosen = roll2.selection, box = $22("canvas").getBoundingClientRect(), { view, plot, pixel } = g;
+      const g = roll2.geometry(), chosen = roll2.selection, box2 = $22("canvas").getBoundingClientRect(), { view, plot, pixel } = g;
       const line = [...$22("canvas").querySelectorAll(".event.selected")].map((p) => p.getBoundingClientRect());
       if (!chosen.size || !line.length) return;
       const top = Math.min(...line.map((r2) => r2.top)), bottom = Math.max(...line.map((r2) => r2.bottom)), left = Math.min(...line.map((r2) => r2.left)), right = Math.max(...line.map((r2) => r2.right));
-      const inside = { top: box.top + plot.top / pixel.y + 12, bottom: Math.min(box.top + plot.bottom / pixel.y, keys.getBoundingClientRect().top) - 24, left: box.left + plot.left / pixel.x, right: box.left + plot.right / pixel.x };
+      const inside = { top: box2.top + plot.top / pixel.y + 12, bottom: Math.min(box2.top + plot.bottom / pixel.y, keys.getBoundingClientRect().top) - 24, left: box2.left + plot.left / pixel.x, right: box2.left + plot.right / pixel.x };
       const down = bottom > inside.bottom ? bottom - inside.bottom : top < inside.top ? top - inside.top : 0, along2 = left > inside.right - 30 ? left - inside.right + 90 : right < inside.left + 10 ? right - inside.left - 90 : 0;
       if (down || along2) roll2.setView({ ...view, low: view.low - down * pixel.y / plot.height * view.range, start: Math.max(0, view.start + along2 * pixel.x / plot.width * view.span) }, { explicit: true });
     }
@@ -39369,7 +39462,7 @@ ${d.actual}`)
   var clamp3 = (v, a, b) => Math.max(a, Math.min(b, v));
   function installNoteZoom({ roll: roll2, host: host2 }) {
     const main = document.querySelector("main"), canvas2 = roll2.element;
-    let box = null, now = null;
+    let box2 = null, now = null;
     const tuned = () => host2.snapshot().settings.snapSource === "tonal";
     function beside(pitch, way) {
       if (!tuned()) {
@@ -39466,7 +39559,7 @@ ${d.actual}`)
       }
       for (const edge of [here - ROW2 / 2, here + ROW2 / 2]) line("edge", 0, edge, w, edge);
       line("under", 0, RULER2, w, RULER2);
-      box.replaceChildren(picture);
+      box2.replaceChildren(picture);
     }
     function colour(id5) {
       if (!now.colours.has(id5)) {
@@ -39478,10 +39571,10 @@ ${d.actual}`)
     const side = (left) => left ? 8 : innerWidth - now.w - 12;
     function stand(left) {
       now.left = left;
-      box.style.left = side(left) + "px";
+      box2.style.left = side(left) + "px";
     }
     function giveWay({ note: note2, clientX, clientY }) {
-      const g = roll2.geometry(), r2 = canvas2.getBoundingClientRect(), px = (t) => r2.left + g.x(t) / g.pixel.x, y = r2.top + g.y(note2.pitchCurve[0].pitch) / g.pixel.y, bottom = box.getBoundingClientRect().bottom, wide2 = now.w + 4;
+      const g = roll2.geometry(), r2 = canvas2.getBoundingClientRect(), px = (t) => r2.left + g.x(t) / g.pixel.x, y = r2.top + g.y(note2.pitchCurve[0].pitch) / g.pixel.y, bottom = box2.getBoundingClientRect().bottom, wide2 = now.w + 4;
       const finger = (left, more = 0) => clientY < bottom + CLEAR + more && clientX > side(left) - CLEAR - more && clientX < side(left) + wide2 + CLEAR + more;
       const covers = (left, more = 0) => y < bottom + 6 + more && px(note2.start) < side(left) + wide2 && px(note2.start + note2.duration) > side(left) - more;
       if (!now.left) {
@@ -39490,10 +39583,10 @@ ${d.actual}`)
     }
     function open(carry) {
       close2();
-      box = document.createElement("div");
-      box.id = "note-zoom";
-      box.setAttribute("aria-hidden", "true");
-      main.append(box);
+      box2 = document.createElement("div");
+      box2.id = "note-zoom";
+      box2.setAttribute("aria-hidden", "true");
+      main.append(box2);
       canvas2.dataset.carry = "";
       const w = Math.floor(Math.min(WIDEST2, innerWidth / 2 - 24)), moving = roll2.selection;
       now = { w, h: RULER2 + 5 * ROW2, steps: /* @__PURE__ */ new Map([[0, carry.note.pitchCurve[0].pitch]]), row: 0, colours: /* @__PURE__ */ new Map(), others: host2.snapshot().realized.events.filter((e) => e.id !== carry.note.id && !moving.has(e.id)) };
@@ -39503,10 +39596,10 @@ ${d.actual}`)
       navigator.vibrate?.(8);
     }
     function close2() {
-      if (!box) return;
+      if (!box2) return;
       cancelAnimationFrame(now.frame);
-      box.remove();
-      box = now = null;
+      box2.remove();
+      box2 = now = null;
       delete canvas2.dataset.carry;
     }
     roll2.on("carry", (carry) => {
@@ -39514,7 +39607,7 @@ ${d.actual}`)
         open(carry);
         return;
       }
-      if (!box) return;
+      if (!box2) return;
       if (carry.phase !== "move") {
         close2();
         return;
@@ -39529,7 +39622,7 @@ ${d.actual}`)
   }
 
   // src/chord-tool.mjs
-  var el13 = (tag, cls, text5, attributes = {}) => {
+  var el12 = (tag, cls, text5, attributes = {}) => {
     const n2 = document.createElement(tag);
     if (cls) n2.className = cls;
     if (text5 != null) n2.textContent = text5;
@@ -39684,9 +39777,9 @@ ${d.actual}`)
       void tapped();
     }
     function menu2() {
-      const rail = el13("div", "rail", null, { role: "tablist", "aria-label": "Kinds of chord" }), shown = CHORD_KINDS.find((k) => k.id === kind2);
+      const rail = el12("div", "rail", null, { role: "tablist", "aria-label": "Kinds of chord" }), shown = CHORD_KINDS.find((k) => k.id === kind2);
       for (const k of [...CHORD_KINDS, { id: BUILD2, label: "Build" }]) {
-        const b = el13("button", "", k.label, { type: "button", role: "tab", "aria-selected": String(k.id === kind2) });
+        const b = el12("button", "", k.label, { type: "button", role: "tab", "aria-selected": String(k.id === kind2) });
         b.onclick = () => {
           kind2 = k.id;
           paint2();
@@ -39694,10 +39787,10 @@ ${d.actual}`)
         rail.append(b);
       }
       if (!shown) return [rail, build6()];
-      const tiles = el13("div", "tiles");
+      const tiles = el12("div", "tiles");
       for (const chord3 of shown.chords) {
-        const b = el13("button", "tile", null, { type: "button", "aria-pressed": String(chord3.name === name), "aria-label": chord3.name + " " + chord3.label });
-        b.append(el13("b", chord3.name.length > 11 ? "long" : "", chord3.name), el13("small", "", chord3.label));
+        const b = el12("button", "tile", null, { type: "button", "aria-pressed": String(chord3.name === name), "aria-label": chord3.name + " " + chord3.label });
+        b.append(el12("b", chord3.name.length > 11 ? "long" : "", chord3.name), el12("small", "", chord3.label));
         b.onclick = () => {
           name = chord3.name;
           shape2 = chordCents(name);
@@ -39715,7 +39808,7 @@ ${d.actual}`)
       paint2();
     }
     function build6() {
-      const box = el13("div", "build"), { settings, value: value2 } = state(), refs = value2.project.context?.collection.references ?? [], ref = snapping(settings) ? refs.find((r2) => settings.pitchTargets.some((t) => t.referenceId === r2.id)) : null;
+      const box2 = el12("div", "build"), { settings, value: value2 } = state(), refs = value2.project.context?.collection.references ?? [], ref = snapping(settings) ? refs.find((r2) => settings.pitchTargets.some((t) => t.referenceId === r2.id)) : null;
       const period2 = ref?.period ? centsOf(ref.period) : 1200, from = tonic(), steps = stepsOver(from, period2, snap), intervals2 = chordIntervals(from, shape2, snap);
       const at3 = (c) => {
         const a = 2 * Math.PI * c / period2 - Math.PI / 2;
@@ -39763,28 +39856,28 @@ ${d.actual}`)
         held2 = null;
         paint2();
       };
-      const circle = el13("div", "circle"), grid = el13("div", "intervals", null, { role: "group", "aria-label": "Intervals over the root" });
+      const circle = el12("div", "circle"), grid = el12("div", "intervals", null, { role: "group", "aria-label": "Intervals over the root" });
       circle.append(picture);
       for (const i of intervals2) {
-        const b = el13("button", "", i.ratio, { type: "button", "aria-pressed": String(i.on) });
+        const b = el12("button", "", i.ratio, { type: "button", "aria-pressed": String(i.on) });
         b.onclick = () => toggle(i.cents);
         grid.append(b);
       }
-      box.append(circle, grid);
-      return box;
+      box2.append(circle, grid);
+      return box2;
     }
     const snapping = (settings) => settings.snapSource === "tonal";
     function line() {
-      const on = opened(), b = el13("button", "line", null, { type: "button", "aria-expanded": String(!folded) });
+      const on = opened(), b = el12("button", "line", null, { type: "button", "aria-expanded": String(!folded) });
       b.dataset.on = String(on);
-      b.append(el13("span", "", !on ? "Tap the notes to add" : current.length > 1 ? "Change this chord" : "Make this note"), el13("b", "", name ?? "your chord"));
+      b.append(el12("span", "", !on ? "Tap the notes to add" : current.length > 1 ? "Change this chord" : "Make this note"), el12("b", "", name ?? "your chord"));
       const arrow = svg3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
       arrow.append(svg3("path", { d: folded ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }));
       b.append(arrow);
       b.onclick = () => fold2(!folded);
       return b;
     }
-    const change = el13("button", "", "Change", { type: "button", id: "chord-change" });
+    const change = el12("button", "", "Change", { type: "button", id: "chord-change" });
     change.onclick = () => {
       current = placed.filter((id5) => events().some((e) => e.id === id5));
       placed = [];
@@ -39799,8 +39892,8 @@ ${d.actual}`)
         change.remove();
         return;
       }
-      const { x, y, plot, pixel } = roll2.geometry(), box = canvas2.getBoundingClientRect(), px = notes.map((e) => y(pitchOf(e)) / pixel.y + box.top), left = x(notes[0].start) / pixel.x + box.left, top = box.top + plot.top / pixel.y, floor = panel.getBoundingClientRect().top;
-      if (left < box.left || left > innerWidth - 30 || Math.max(...px) < top || Math.min(...px) > floor) {
+      const { x, y, plot, pixel } = roll2.geometry(), box2 = canvas2.getBoundingClientRect(), px = notes.map((e) => y(pitchOf(e)) / pixel.y + box2.top), left = x(notes[0].start) / pixel.x + box2.left, top = box2.top + plot.top / pixel.y, floor = panel.getBoundingClientRect().top;
+      if (left < box2.left || left > innerWidth - 30 || Math.max(...px) < top || Math.min(...px) > floor) {
         change.remove();
         return;
       }
@@ -39874,7 +39967,7 @@ ${d.actual}`)
         current = [];
         placed = [];
         lifted = 0;
-        panel = el13("section", "", null, { id: "chords", role: "group", "aria-label": "Chords" });
+        panel = el12("section", "", null, { id: "chords", role: "group", "aria-label": "Chords" });
         main.append(panel);
         main.dataset.chords = "true";
         roll2.select([]);
@@ -39898,7 +39991,7 @@ ${d.actual}`)
 
   // src/sound-wall.mjs
   var $20 = (id5) => document.getElementById(id5);
-  var el14 = (tag, name, text5, attrs = {}) => {
+  var el13 = (tag, name, text5, attrs = {}) => {
     const n2 = document.createElement(tag);
     if (name) n2.className = name;
     if (text5 != null) n2.textContent = text5;
@@ -39964,9 +40057,9 @@ ${d.actual}`)
       close2();
       card.close();
       kind2 = kindOf2(now());
-      wall2 = el14("section", null, null, { id: "sound-wall", role: "dialog" });
-      const head = el14("header"), title = el14("h2"), done = el14("button", "done", "Done", { type: "button" }), find = el14("button", "find", null, { type: "button", "aria-label": "Find a sound", "aria-expanded": "false" });
-      const words3 = el14("input", null, null, { type: "search", "aria-label": "Name of the sound", placeholder: "Name of the sound", autocomplete: "off" });
+      wall2 = el13("section", null, null, { id: "sound-wall", role: "dialog" });
+      const head = el13("header"), title = el13("h2"), done = el13("button", "done", "Done", { type: "button" }), find = el13("button", "find", null, { type: "button", "aria-label": "Find a sound", "aria-expanded": "false" });
+      const words3 = el13("input", null, null, { type: "search", "aria-label": "Name of the sound", placeholder: "Name of the sound", autocomplete: "off" });
       words3.hidden = true;
       find.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
       find.onclick = () => {
@@ -39987,7 +40080,7 @@ ${d.actual}`)
       };
       done.onclick = close2;
       head.append(title, words3, find, done);
-      wall2.append(head, el14("div", "kinds", null, { role: "tablist", "aria-label": "Kinds of sound" }), el14("div", "sounds", null, { role: "group", "aria-label": "Sounds" }));
+      wall2.append(head, el13("div", "kinds", null, { role: "tablist", "aria-label": "Kinds of sound" }), el13("div", "sounds", null, { role: "group", "aria-label": "Sounds" }));
       document.querySelector("main").append(wall2);
       place4();
       fill();
@@ -39997,9 +40090,9 @@ ${d.actual}`)
       wall2.style.bottom = innerHeight - document.querySelector(".roll-controls").getBoundingClientRect().top + "px";
     }
     function fill() {
-      const list3 = catalogue2(), kinds = [[SONG], ...KINDS2.filter(([id5]) => list3.some((e) => e.family === id5))];
+      const list4 = catalogue2(), kinds = [[SONG], ...KINDS2.filter(([id5]) => list4.some((e) => e.family === id5))];
       wall2.querySelector(".kinds").replaceChildren(...kinds.map(([id5, name = id5]) => {
-        const b = el14("button", "", name, { type: "button", role: "tab", "data-kind": id5 });
+        const b = el13("button", "", name, { type: "button", role: "tab", "data-kind": id5 });
         b.onclick = () => {
           kind2 = id5;
           if (query !== null) wall2.querySelector(".find").click();
@@ -40007,7 +40100,7 @@ ${d.actual}`)
         };
         return b;
       }));
-      const wanted = query?.trim().toLowerCase(), found = wanted ? list3.filter((e) => [e.preset.name, ...e.preset.tags ?? []].some((w) => w.toLowerCase().includes(wanted))) : kind2 === SONG || query !== null ? [] : list3.filter((e) => e.family === kind2);
+      const wanted = query?.trim().toLowerCase(), found = wanted ? list4.filter((e) => [e.preset.name, ...e.preset.tags ?? []].some((w) => w.toLowerCase().includes(wanted))) : kind2 === SONG || query !== null ? [] : list4.filter((e) => e.family === kind2);
       const tiles = found.map(({ preset: preset2 }) => tile(preset2.name, () => choose(preset2), () => untouched(now(), preset2)));
       if (query === null && kind2 === SONG) {
         tiles.push(
@@ -40015,13 +40108,13 @@ ${d.actual}`)
           ...Object.values(project4()).map((i) => tile(i.name ?? i.instanceId, () => give({ id: i.instanceId }), () => tracks.active().instrument === i.instanceId))
         );
       }
-      if (!tiles.length) tiles.push(el14("p", "", wanted ? "No sound has \u201C" + query.trim() + "\u201D in its name." : "Type part of a name, like \u201Cbell\u201D."));
+      if (!tiles.length) tiles.push(el13("p", "", wanted ? "No sound has \u201C" + query.trim() + "\u201D in its name." : "Type part of a name, like \u201Cbell\u201D."));
       wall2.querySelector(".sounds").replaceChildren(...tiles);
       wall2.querySelector(".sounds").scrollTop = 0;
       paint2();
     }
     function tile(name, go, on) {
-      const b = el14("button", "", name, { type: "button" });
+      const b = el13("button", "", name, { type: "button" });
       b.onclick = go;
       b.isOn = on;
       return b;
@@ -40034,36 +40127,27 @@ ${d.actual}`)
       for (const b of wall2.querySelectorAll(".kinds button")) b.setAttribute("aria-selected", String(query === null && b.dataset.kind === kind2));
       for (const b of wall2.querySelectorAll(".sounds button")) b.setAttribute("aria-pressed", String(b.isOn()));
     }
-    const quick = el14("section", null, null, { id: "quick-sound", popover: "auto", role: "dialog", "aria-labelledby": "quick-sound-name" });
+    const quick = el13("section", null, null, { id: "quick-sound", popover: "auto", role: "dialog", "aria-labelledby": "quick-sound-name" });
     document.body.append(quick);
     function showQuick(button2) {
       close2();
       card.close();
-      const id5 = button2.dataset.track, track = () => readTracks(doc().tracks).find((t) => t.id === id5);
-      const title = id5 ? track()?.name : "Project default";
-      if (!title) return;
-      const name = el14("strong", null, id5 ? "Sound \xB7 " + title : title, { id: "quick-sound-name" });
-      const done = el14("button", null, "\xD7", { type: "button", "aria-label": "Close sounds" });
-      const head = el14("header"), tiles = el14("div", "quick-tiles"), list3 = catalogue2();
-      const select3 = el14("select", null, null, { "aria-label": "All instruments for " + title });
-      const current = id5 ? track().instrument : doc().sound?.defaultInstrument;
+      const title = "Project default", name = el13("strong", null, title, { id: "quick-sound-name" });
+      const done = el13("button", null, "\xD7", { type: "button", "aria-label": "Close sounds" });
+      const head = el13("header"), tiles = el13("div", "quick-tiles"), list4 = catalogue2();
+      const select3 = el13("select", null, null, { "aria-label": "All instruments for " + title });
+      const current = doc().sound?.defaultInstrument;
       const choices2 = [
-        { name: id5 ? "Project default" : "Built-in oscillator", id: null },
+        { name: "Built-in oscillator", id: null },
         ...Object.values(project4()).map((i) => ({ name: i.name ?? i.instanceId, id: i.instanceId, family: "This song" })),
-        ...list3.map((e) => ({ name: e.preset.name, preset: e.preset, family: e.family }))
+        ...list4.map((e) => ({ name: e.preset.name, preset: e.preset, family: e.family }))
       ];
       function pick(choice) {
-        const t = track();
-        if (id5 && !t) {
-          quick.hidePopover();
-          return;
-        }
         const existing = choice.preset && Object.values(project4()).find((i) => untouched(i, choice.preset));
         const value2 = existing ? { id: existing.instanceId } : choice;
         quick.hidePopover();
         try {
-          if (id5) tracks.giveInstrument(t, value2);
-          else sound.setProjectSound(value2);
+          sound.setProjectSound(value2);
         } catch (error) {
           onError(error.message);
         }
@@ -40071,7 +40155,7 @@ ${d.actual}`)
       head.append(name, done);
       done.onclick = () => quick.hidePopover();
       for (const choice of [choices2[0], ...["Marimba", "Celesta", "Clarinet"].map((n2) => choices2.find((c) => c.preset && c.name === n2)).filter(Boolean)]) {
-        const b = el14("button", null, choice.name, { type: "button" });
+        const b = el13("button", null, choice.name, { type: "button" });
         b.onclick = () => pick(choice);
         tiles.append(b);
       }
@@ -40083,7 +40167,7 @@ ${d.actual}`)
           return;
         }
         if (!groups3.has(c.family)) {
-          const g = el14("optgroup", null, null, { label: c.family });
+          const g = el13("optgroup", null, null, { label: c.family });
           groups3.set(c.family, g);
           select3.append(g);
         }
@@ -40092,22 +40176,31 @@ ${d.actual}`)
       select3.onchange = () => {
         if (select3.value !== "") pick(choices2[Number(select3.value)]);
       };
-      quick.replaceChildren(head, el14("small", null, "Current: " + (project4()[current]?.name ?? choices2[0].name)), tiles, select3);
+      quick.replaceChildren(head, el13("small", null, "Current: " + (project4()[current]?.name ?? choices2[0].name)), tiles, select3);
       quick.showPopover({ source: button2 });
       const r2 = button2.getBoundingClientRect();
       quick.style.left = Math.max(4, Math.min(r2.left, innerWidth - quick.offsetWidth - 4)) + "px";
       quick.style.top = Math.max(4, Math.min(r2.bottom + 3, innerHeight - quick.offsetHeight - 4)) + "px";
       tiles.firstElementChild.focus({ preventScroll: true });
     }
-    $20("track-strip").addEventListener("click", (e) => {
-      const b = e.target.closest(".track-sound");
-      if (b) showQuick(b);
-    });
     $20("project-sound").onclick = (e) => showQuick(e.currentTarget);
     window.addEventListener("resize", () => {
       if (quick.matches(":popover-open")) quick.hidePopover();
     });
-    card.onSounds(open);
+    const list3 = () => {
+      const here = now(), mine = tracks.active().instrument;
+      return [
+        { name: "Project default" + (project4()[doc().sound?.defaultInstrument] ? " \xB7 " + project4()[doc().sound.defaultInstrument].name : ""), value: { id: null }, on: !here },
+        ...Object.values(project4()).map((i) => ({ name: i.name ?? i.instanceId, value: { id: i.instanceId }, group: SONG, on: i.instanceId === mine })),
+        ...catalogue2().map((e) => ({ name: e.preset.name, preset: e.preset, group: e.family, on: false }))
+      ];
+    };
+    card.onSounds({ open: () => {
+      if (phoneOnly.matches) open();
+      else $20("sound-picker").open = true;
+    }, begin: () => {
+      tried = null;
+    }, list: list3, choose: (c) => c.preset ? choose(c.preset) : give(c.value) });
     $20("track-strip").addEventListener("click", (e) => {
       const title = wall2 && e.target.closest(".track-title");
       if (!title) return;
@@ -40133,7 +40226,7 @@ ${d.actual}`)
       } else paint2();
     }));
     document.addEventListener("click", (e) => {
-      if (wall2 && e.target.closest("#menu-tabs,#focus-canvas,#quick-track,.track-configure")) close2();
+      if (wall2 && e.target.closest("#menu-tabs,#focus-canvas,#quick-track")) close2();
     }, true);
     document.addEventListener("keydown", (e) => {
       if (wall2 && e.key === "Escape") {
@@ -40279,7 +40372,7 @@ ${d.actual}`)
       say("connected", { name: input2.name });
       return true;
     }
-    function show(lights, { force = false } = {}) {
+    function show2(lights, { force = false } = {}) {
       if (state !== "connected") return 0;
       const changed = [...lights].filter(([key7, { h: h2, s, v }]) => {
         const now2 = h2 + "," + s + "," + v;
@@ -40308,7 +40401,7 @@ ${d.actual}`)
       forget();
       if (state !== "disconnected") say("disconnected", { reason: "user" });
     }
-    return Object.freeze({ connect, disconnect, show, get state() {
+    return Object.freeze({ connect, disconnect, show: show2, get state() {
       return state;
     }, get connected() {
       return state === "connected";
@@ -40326,7 +40419,7 @@ ${d.actual}`)
     n2.append(...inside);
     return n2;
   };
-  var el15 = (tag, attributes = {}, ...inside) => make(null, tag, attributes, ...inside);
+  var el14 = (tag, attributes = {}, ...inside) => make(null, tag, attributes, ...inside);
   var svg4 = (tag, attributes = {}, ...inside) => make(SVG4, tag, attributes, ...inside);
   var ARROW = [[0.5, 6 * TALL2 + 0.84], [0.5 - 0.24, 6 * TALL2 + 0.48], [0.5 + 0.24, 6 * TALL2 + 0.48]];
   var EDGE = { left: -5.4, right: 5.4, top: 6 * TALL2 + 0.95, bottom: -7 * TALL2 - 0.95 };
@@ -40505,7 +40598,7 @@ ${d.actual}`)
   var rotations = (n2) => series(n2, (i) => [i, i * 360 / n2 + "\xB0"]);
   function installHexEditor({ download, voice, wake, apply: apply3 }) {
     const dialog = document.getElementById("hex-editor"), get = (id5) => document.getElementById("hx-" + id5);
-    const controls2 = Object.fromEntries([...dialog.querySelectorAll("[name]")].map((el18) => [el18.name, el18]));
+    const controls2 = Object.fromEntries([...dialog.querySelectorAll("[name]")].map((el17) => [el17.name, el17]));
     const use = get("apply"), save = get("export"), notice = get("warning"), preview2 = get("picture");
     let source, options3, cfg, board, playing = null;
     const family = () => cfg.style === "current" ? source.quick.label : names[cfg.style];
@@ -40514,7 +40607,7 @@ ${d.actual}`)
       select3.replaceChildren(...list3.map(([id5, text5]) => new Option(text5, id5)));
       select3.value = value2;
     };
-    const show = (field3, visible) => {
+    const show2 = (field3, visible) => {
       controls2[field3].closest("label").hidden = !visible;
     };
     const generated2 = () => cfg.style !== "current";
@@ -40563,19 +40656,19 @@ ${d.actual}`)
       for (const option2 of controls2.style.options) if (["compressed", "bosanquet"].includes(option2.value)) option2.disabled = !subset.length;
     }
     function sync() {
-      for (const field3 of ["filter", "target", "mode", "base", "offset"]) show(field3, generated2());
+      for (const field3 of ["filter", "target", "mode", "base", "offset"]) show2(field3, generated2());
       get("family").classList.toggle("hx-full", !generated2());
       get("axes").hidden = cfg.style !== "manual";
       get("anchor").textContent = generated2() ? "Tonic button" : "Anchor button";
       get("scale-info").textContent = generated2() ? "Generator " + cents3(options3.generator) + " \xB7 Period " + cents3(source.tuning.period) : options3 ? "Choose a generated layout family to set the scale and period mapping." : "This tuning uses its own pitch steps. Generated scales need a generator chain.";
       get("periods").hidden = !generated2();
       get("placement").hidden = !wrapped();
-      for (const field3 of ["column", "row", "registerAlignment", "copyPeriodStep"]) show(field3, wrapped());
-      show("outside", !wrapped());
-      for (const [name, el18] of Object.entries(controls2)) {
+      for (const field3 of ["column", "row", "registerAlignment", "copyPeriodStep"]) show2(field3, wrapped());
+      show2("outside", !wrapped());
+      for (const [name, el17] of Object.entries(controls2)) {
         if (!(name in cfg) || name === "copyPeriodStep") continue;
-        if (el18.type === "checkbox") el18.checked = cfg[name];
-        else el18.value = name === "periodWrapping" ? cfg.periodWrapping ? "on" : "off" : cfg[name];
+        if (el17.type === "checkbox") el17.checked = cfg[name];
+        else el17.value = name === "periodWrapping" ? cfg.periodWrapping ? "on" : "off" : cfg[name];
       }
       get("current").textContent = family();
       scaleFields();
@@ -40631,8 +40724,8 @@ ${d.actual}`)
       cfg.registerAlignment = "scale";
       cfg.copyPeriodStep = 1;
     }
-    function change(el18) {
-      const { name } = el18;
+    function change(el17) {
+      const { name } = el17;
       const wasGenerated = generated2();
       if (name === "filter") {
         scaleFields();
@@ -40643,12 +40736,12 @@ ${d.actual}`)
         draw2();
         return;
       }
-      if (name === "deviceRotation" && (cfg.deviceRotation - Number(el18.value)) % 2)
+      if (name === "deviceRotation" && (cfg.deviceRotation - Number(el17.value)) % 2)
         [cfg.flipHorizontal, cfg.flipVertical] = [cfg.flipVertical, cfg.flipHorizontal];
-      if (el18.type === "checkbox") cfg[name] = el18.checked;
-      else if (name === "periodWrapping") cfg[name] = el18.value === "on";
-      else if (name === "style" || name === "registerAlignment") cfg[name] = el18.value;
-      else cfg[name] = el18.type === "number" ? el18.valueAsNumber : Number(el18.value);
+      if (el17.type === "checkbox") cfg[name] = el17.checked;
+      else if (name === "periodWrapping") cfg[name] = el17.value === "on";
+      else if (name === "style" || name === "registerAlignment") cfg[name] = el17.value;
+      else cfg[name] = el17.type === "number" ? el17.valueAsNumber : Number(el17.value);
       if (name === "style") {
         cfg.rotation = ["compressed", "bosanquet"].includes(cfg.style) ? 2 : 0;
         if (!generated2()) {
@@ -40672,10 +40765,10 @@ ${d.actual}`)
         if (!cfg.periodPlacement) cfg.copyPeriodStep = 1;
       }
       if (name === "registerAlignment" && !inOrder2() && Math.abs(board?.wrapping?.step) <= 8) cfg.copyPeriodStep = board.wrapping.step;
-      if (el18.type === "number") draw2();
+      if (el17.type === "number") draw2();
       else sync();
     }
-    for (const el18 of Object.values(controls2)) el18.addEventListener(el18.type === "number" ? "input" : "change", () => change(el18));
+    for (const el17 of Object.values(controls2)) el17.addEventListener(el17.type === "number" ? "input" : "change", () => change(el17));
     get("auto").onclick = () => {
       resetPlacement();
       sync();
@@ -40711,12 +40804,12 @@ ${d.actual}`)
       }
     };
     preview2.onpointerdown = (e) => {
-      const el18 = e.target.closest(".hex-key");
-      if (e.button || !el18 || !board) return;
+      const el17 = e.target.closest(".hex-key");
+      if (e.button || !el17 || !board) return;
       e.preventDefault();
       stop();
       preview2.setPointerCapture(e.pointerId);
-      const key7 = board.keys.find((k) => k.index === Number(el18.dataset.key)), hz4 = pitchToHz(key7.pitch);
+      const key7 = board.keys.find((k) => k.index === Number(el17.dataset.key)), hz4 = pitchToHz(key7.pitch);
       get("note").textContent = "Key " + key7.index + " \xB7 " + signed2(key7.periodIndex) + "P \xB7 " + hz4.toFixed(2) + " Hz";
       playing = voice(hz4);
       if (!playing) void wake().then(() => {
@@ -40784,15 +40877,15 @@ ${d.actual}`)
       }
     };
     const button2 = (text5, label2, press2, extra = {}) => {
-      const b = el15("button", { type: "button", ...label2 ? { "aria-label": label2, "data-help": label2 } : {}, ...extra }, ...[text5].flat());
+      const b = el14("button", { type: "button", ...label2 ? { "aria-label": label2, "data-help": label2 } : {}, ...extra }, ...[text5].flat());
       b.onclick = press2;
       return b;
     };
-    const layouts = el15("div", { class: "hex-layouts", role: "group", "aria-label": "Layout" }), pick = el15("select", { class: "hex-pick", "aria-label": "Layout" });
+    const layouts = el14("div", { class: "hex-layouts", role: "group", "aria-label": "Layout" }), pick = el14("select", { class: "hex-pick", "aria-label": "Layout" });
     function stepper(name, label2) {
-      const arrow = svg4("svg", { viewBox: "0 0 24 24", class: "ic", "aria-hidden": "true" }, svg4("path", { d: "M4 12h15M13 6l6 6-6 6" })), out = el15("output");
+      const arrow = svg4("svg", { viewBox: "0 0 24 24", class: "ic", "aria-hidden": "true" }, svg4("path", { d: "M4 12h15M13 6l6 6-6 6" })), out = el14("output");
       const by = (n2) => () => change({ ...now.layout, [name]: now.layout[name] + n2 });
-      const group = el15("div", { class: "hex-step", role: "group", "aria-label": label2 }, arrow, button2("\u2212", "One step less", by(-1)), out, button2("+", "One step more", by(1)));
+      const group = el14("div", { class: "hex-step", role: "group", "aria-label": label2 }, arrow, button2("\u2212", "One step less", by(-1)), out, button2("+", "One step more", by(1)));
       return { group, show(angle) {
         arrow.style.transform = "rotate(" + (angle * 180 / Math.PI - (name === "right" ? 0 : 60)) + "deg)";
         const n2 = now.layout[name];
@@ -40800,12 +40893,12 @@ ${d.actual}`)
       } };
     }
     const steps = [stepper("right", "Steps to the next key in the row"), stepper("upRight", "Steps to the next key in the row beside it")];
-    const along2 = el15("div", { class: "hex-along" });
+    const along2 = el14("div", { class: "hex-along" });
     function showAlong(angle) {
       if (now.advanced) {
         for (const s of steps) s.group.hidden = true;
         along2.hidden = false;
-        along2.replaceChildren(el15("small", {}, "Edited layout \xB7 This session"));
+        along2.replaceChildren(el14("small", {}, "Edited layout \xB7 This session"));
         return;
       }
       const { right, upRight, chain } = now.layout;
@@ -40815,10 +40908,10 @@ ${d.actual}`)
       along2.replaceChildren(...[[right, 0], [upRight, 60], [upRight - right, 120]].map(([n2, at3]) => n2 < 0 ? [-n2, at3 + 180] : [n2, at3]).sort((a, b) => a[0] - b[0]).map(([n2, at3]) => {
         const arrow = svg4("svg", { viewBox: "0 0 24 24", class: "ic", "aria-hidden": "true" }, svg4("path", { d: "M4 12h15M13 6l6 6-6 6" }));
         arrow.style.transform = "rotate(" + (angle * 180 / Math.PI - at3) + "deg)";
-        return el15("span", {}, arrow, "+" + n2);
-      }), el15("small", {}, "along the chain"));
+        return el14("span", {}, arrow, "+" + n2);
+      }), el14("small", {}, "along the chain"));
     }
-    const word = (text5) => el15("span", {}, text5);
+    const word = (text5) => el14("span", {}, text5);
     const flipHorizontal = button2(
       [icon("M12 3v18M9 6 3 12l6 6ZM15 6l6 6-6 6Z"), word("Flip H")],
       "Flip horizontally",
@@ -40843,11 +40936,11 @@ ${d.actual}`)
     const dock = button2([icon("M3 5h18v14H3Z"), word("")], "Move the board", () => stand(beside ? "below" : "beside"));
     const plug = button2([icon("M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4"), word("Connect")], "Connect a HexBoard that is plugged in with a USB cable", () => void connect());
     plug.hidden = !navigator.requestMIDIAccess && matchMedia("(pointer:coarse)").matches;
-    const bright = el15("input", { type: "range", min: "5", max: "100", "aria-label": "Brightness of the HexBoard\u2019s lights" }), lamp = el15("label", { class: "hex-lamp" }, "Lights", bright);
+    const bright = el14("input", { type: "range", min: "5", max: "100", "aria-label": "Brightness of the HexBoard\u2019s lights" }), lamp = el14("label", { class: "hex-lamp" }, "Lights", bright);
     lamp.hidden = true;
     const back = button2([icon("M15 6l-6 6 6 6"), word("Previous")], "Go back to the notes before, and show their keys", () => walk(-1)), ahead = button2([word("Next"), icon("M9 6l6 6-6 6")], "Go to the next notes, and show their keys", () => walk(1));
-    const count8 = el15("span", { class: "hex-count" }), missing = el15("span", { class: "hex-missing" }), said = el15("p", { class: "hex-said" }), sum = el15("p", { class: "hex-sum", role: "status" }, missing, count8);
-    const view = el15("div", { class: "hex-view" }), grip = el15("div", { class: "hex-grip", role: "separator", "aria-orientation": "horizontal", "aria-label": "Resize the board", tabindex: "0" });
+    const count8 = el14("span", { class: "hex-count" }), missing = el14("span", { class: "hex-missing" }), said = el14("p", { class: "hex-said" }), sum = el14("p", { class: "hex-sum", role: "status" }, missing, count8);
+    const view = el14("div", { class: "hex-view" }), grip = el14("div", { class: "hex-grip", role: "separator", "aria-orientation": "horizontal", "aria-label": "Resize the board", tabindex: "0" });
     const editor = installHexEditor({ download, voice, wake, apply: useLayout });
     function editLayout() {
       const { tuning, quick, quickBoard, hz: hz4, root, shift, advanced, quickOutside } = now;
@@ -40874,10 +40967,10 @@ ${d.actual}`)
     );
     panel.append(
       grip,
-      el15("div", { class: "hex-choose" }, layouts, pick, edit),
+      el14("div", { class: "hex-choose" }, layouts, pick, edit),
       view,
-      el15("div", { class: "hex-controls" }, el15("div", { class: "hex-steps" }, ...steps.map((s) => s.group), along2, lamp), el15("div", { class: "hex-buttons" }, flipHorizontal, flipVertical, fit, levels, dock, plug)),
-      el15("div", { class: "hex-read" }, el15("div", { class: "hex-walk", role: "group", "aria-label": "Notes" }, back, ahead), el15("div", { class: "hex-tell" }, sum, said))
+      el14("div", { class: "hex-controls" }, el14("div", { class: "hex-steps" }, ...steps.map((s) => s.group), along2, lamp), el14("div", { class: "hex-buttons" }, flipHorizontal, flipVertical, fit, levels, dock, plug)),
+      el14("div", { class: "hex-read" }, el14("div", { class: "hex-walk", role: "group", "aria-label": "Notes" }, back, ahead), el14("div", { class: "hex-tell" }, sum, said))
     );
     pick.onchange = () => {
       const l = now.layouts.find((x) => x.id === pick.value);
@@ -41125,7 +41218,7 @@ ${d.actual}`)
       tell();
       shown = "";
       if (!now?.board) {
-        view.append(el15("p", { class: "hex-problem" }, now?.problem ?? ""));
+        view.append(el14("p", { class: "hex-problem" }, now?.problem ?? ""));
         return;
       }
       const angle = angleNow(), labels = labelsFor(now.board);
@@ -41327,8 +41420,8 @@ ${d.actual}`)
       const same8 = JSON.stringify(list3.map(({ l, text: text5 }) => [l.id, l.label, l.right, l.upRight, text5]));
       if (layouts.dataset.shown !== same8) {
         layouts.dataset.shown = same8;
-        layouts.replaceChildren(...list3.map(({ l, text: text5 }) => button2([el15("span", {}, l.label), el15("small", {}, text5)], "", () => change(l), { "data-layout": l.id })));
-        pick.replaceChildren(...now.layouts.map((l) => el15("option", { value: l.id }, l.label)));
+        layouts.replaceChildren(...list3.map(({ l, text: text5 }) => button2([el14("span", {}, l.label), el14("small", {}, text5)], "", () => change(l), { "data-layout": l.id })));
+        pick.replaceChildren(...now.layouts.map((l) => el14("option", { value: l.id }, l.label)));
       }
       for (const b of layouts.children) b.setAttribute("aria-pressed", String(b.dataset.layout === now.layout.id));
       pick.value = now.layout.id;
@@ -41460,7 +41553,7 @@ ${d.actual}`)
       const most = Math.min(4800, LINES * now.tuning.period / now.tuning.size), range2 = Math.max(100, Math.min(last - first, Math.max(most, all.length ? high - low + 400 : 0))), centre = clamp4(all.length ? (low + high) / 2 : now.root, first + range2 / 2, last - range2 / 2);
       look(centre - range2 * 0.53, range2 * 1.06);
     }
-    function show(next) {
+    function show2(next) {
       if (next === on) return;
       on = next;
       remember();
@@ -41494,8 +41587,8 @@ ${d.actual}`)
         arrange(true);
       }
     }
-    toggle.onclick = () => show(!on);
-    check4.onchange = () => show(check4.checked);
+    toggle.onclick = () => show2(!on);
+    check4.onchange = () => show2(check4.checked);
     let from = null;
     grip.onpointerdown = (e) => {
       if (e.button) return;
@@ -41551,7 +41644,7 @@ ${d.actual}`)
         if (pitch !== null && noteAt2(pitch)?.step === step) return trackOf2(id5);
       }
     }
-    function settle2(shiftKey = shifted, show2 = paint2, time3 = performance.now()) {
+    function settle2(shiftKey = shifted, show3 = paint2, time3 = performance.now()) {
       for (const [index, h2] of held2) {
         h2.stays = shiftKey && (h2.stays || [...pointers.values()].includes(index));
         if (!h2.stays && ![...pointers.values()].includes(index)) {
@@ -41560,7 +41653,7 @@ ${d.actual}`)
           if (cue) onPlayed({ key: index, step: now?.keys?.get(index)?.step, down: false, time: time3 });
         }
       }
-      show2();
+      show3();
     }
     function release() {
       for (const id5 of [...pointers.keys()]) if (typeof id5 === "number") pointers.delete(id5);
@@ -41757,7 +41850,7 @@ ${d.actual}`)
       if (on) arrange();
     });
     for (const part2 of [area, shell, view]) sizes.observe(part2);
-    if (open) show(true);
+    if (open) show2(true);
     return Object.freeze({
       get on() {
         return on;
@@ -41765,7 +41858,7 @@ ${d.actual}`)
       get connected() {
         return device.connected;
       },
-      toggle: () => show(!on),
+      toggle: () => show2(!on),
       /**
        * The board as it is, `{ref,scale,tuning,board,layout,root,quarters}`, or null without a tuning to lay out. `scale` is the
        * one that is chosen in the tuning, or null, and `quarters` is how it lies.
@@ -41828,7 +41921,7 @@ ${d.actual}`)
   var NOTES = ["", "note", "pair", "triad", "tetrad", "pentad", "hexad", "heptad", "octad", "nonad"];
   var WORDS = { A: "easy", B: "fair", C: "a stretch", D: "awkward" };
   var HANDS = { L: "Left", R: "Right", B: "Both" };
-  var el16 = (tag, cls, text5, attributes = {}) => {
+  var el15 = (tag, cls, text5, attributes = {}) => {
     const n2 = document.createElement(tag);
     if (cls) n2.className = cls;
     if (text5 != null) n2.textContent = text5;
@@ -41959,7 +42052,7 @@ ${d.actual}`)
       });
       return { fingers, hands };
     }
-    const badge = (grade, title2) => el16("b", "grade", grade ?? "\u2013", { "data-grade": grade ?? "", title: title2 + (grade ? ": " + grade + ", " + WORDS[grade] : ": more keys than it has fingers") });
+    const badge = (grade, title2) => el15("b", "grade", grade ?? "\u2013", { "data-grade": grade ?? "", title: title2 + (grade ? ": " + grade + ", " + WORDS[grade] : ": more keys than it has fingers") });
     const list3 = () => {
       const c = chord3();
       return at3.root === null ? [] : easiest(shapesOf(c, at3.root), handFor(c));
@@ -41996,18 +42089,18 @@ ${d.actual}`)
       at3.place = s ? Math.max(0, placesOf(s).findIndex((p) => p.join() === s.keys.join())) : 0;
     }
     const button2 = (text5, label2, go, attributes = {}) => {
-      const b = el16("button", "", text5, { type: "button", ...label2 ? { title: label2 } : {}, ...label2 && (text5.length < 2 || label2.startsWith(text5)) ? { "aria-label": label2 } : {}, ...attributes });
+      const b = el15("button", "", text5, { type: "button", ...label2 ? { title: label2 } : {}, ...label2 && (text5.length < 2 || label2.startsWith(text5)) ? { "aria-label": label2 } : {}, ...attributes });
       b.onclick = go;
       return b;
     };
     function segments(label2, options3, value2, go, cls = "") {
-      const g = el16("div", "seg " + cls, null, { role: "group", "aria-label": label2 });
+      const g = el15("div", "seg " + cls, null, { role: "group", "aria-label": label2 });
       for (const [v, text5, title2] of options3) g.append(button2(text5, title2, () => go(v), { "aria-pressed": String(v === value2) }));
       return g;
     }
     function stepper(label2, text5, less, more2, [canLess, canMore]) {
-      const g = el16("div", "book-step", null, { role: "group", "aria-label": label2 });
-      g.append(el16("span", "", label2), button2("\u2212", label2 + ": the one before", less, canLess ? {} : { disabled: "" }), el16("output", "", text5), button2("+", label2 + ": the next one", more2, canMore ? {} : { disabled: "" }));
+      const g = el15("div", "book-step", null, { role: "group", "aria-label": label2 });
+      g.append(el15("span", "", label2), button2("\u2212", label2 + ": the one before", less, canLess ? {} : { disabled: "" }), el15("output", "", text5), button2("+", label2 + ": the next one", more2, canMore ? {} : { disabled: "" }));
       return g;
     }
     function reading(c) {
@@ -42016,23 +42109,23 @@ ${d.actual}`)
       const all = [...c.commas];
       return "Needs " + (all.length > 1 ? all.slice(0, -1).join(", ") + " and " : "") + all.at(-1) + " tempered out";
     }
-    const stage2 = el16("div", "book-chord"), stageBody = el16("div", "book-body");
+    const stage2 = el15("div", "book-chord"), stageBody = el15("div", "book-body");
     let cards = CARDS;
     function paintChord() {
       if (!shown || !book) return;
       stage2.hidden = idle;
       if (idle) return;
       const c = chord3(), hand = handFor(c), roots = chordRoots(book, c), all = list3(), now = current(), scroll = stageBody.querySelector(".book-shapes")?.scrollLeft ?? 0;
-      const head2 = el16("div", "book-word");
-      const word = el16("b", c.name.length > 24 ? "long" : c.name.length > 15 ? "some" : "");
+      const head2 = el15("div", "book-word");
+      const word = el15("b", c.name.length > 24 ? "long" : c.name.length > 15 ? "some" : "");
       c.name.split(":").forEach((t, i2) => {
         if (i2) word.append(":");
-        word.append(c.inCore[i2] ? el16("u", "", t) : t);
+        word.append(c.inCore[i2] ? el15("u", "", t) : t);
       });
-      head2.append(word, el16("span", "", cap(c.kind) + " " + NOTES[c.size] + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")), el16("small", "", reading(c)));
+      head2.append(word, el15("span", "", cap(c.kind) + " " + NOTES[c.size] + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")), el15("small", "", reading(c)));
       stageBody.replaceChildren(head2);
       if (!roots.length) {
-        stageBody.append(el16("p", "book-none", "It needs " + (c.span + 1) + " notes of " + (book.periods > 1 ? "each" : "the") + " chain, and " + book.scale + " has " + book.size + (book.periods > 1 ? " in each of its " + book.periods : "") + "."));
+        stageBody.append(el15("p", "book-none", "It needs " + (c.span + 1) + " notes of " + (book.periods > 1 ? "each" : "the") + " chain, and " + book.scale + " has " + book.size + (book.periods > 1 ? " in each of its " + book.periods : "") + "."));
         return;
       }
       const i = roots.indexOf(at3.root), go = (n2) => {
@@ -42043,7 +42136,7 @@ ${d.actual}`)
         light();
         void hear();
       };
-      const line = el16("div", "book-line"), places = now ? placesOf(now) : [];
+      const line = el15("div", "book-line"), places = now ? placesOf(now) : [];
       line.append(
         stepper("Root", noteName(at3.root), () => go(-1), () => go(1), [i > 0, i < roots.length - 1]),
         stepper("Place", places.length ? at3.place + 1 + " of " + places.length : "\u2013", () => {
@@ -42060,10 +42153,10 @@ ${d.actual}`)
       );
       stageBody.append(line);
       if (!all.length && !now) {
-        stageBody.append(el16("p", "book-none", "The board, as it lies now, has no key for one of these notes. Move it, or try another layout or root."));
+        stageBody.append(el15("p", "book-none", "The board, as it lies now, has no key for one of these notes. Move it, or try another layout or root."));
         return;
       }
-      const row = el16("div", "book-shapes", null, { role: "group", "aria-label": "Shapes on the board" });
+      const row = el15("div", "book-shapes", null, { role: "group", "aria-label": "Shapes on the board" });
       for (const s of [...at3.own ? [at3.own] : [], ...all.slice(0, cards)]) {
         const g = s.grades, f2 = fingersOf(s, hand), names2 = S2.numbers === "fingers" ? f2?.fingers ?? [] : c.ratios, on = s === now, b = button2("", null, () => {
           at3 = { ...at3, shape: s.id, own: s === at3.own ? s : null, place: 0 };
@@ -42073,10 +42166,10 @@ ${d.actual}`)
           void hear();
         }, { class: "book-card", "aria-pressed": String(on) });
         b.setAttribute("aria-label", (s === at3.own ? "Your keys" : s.low ? c.ratios[s.low] + " lowest" : "Root lowest") + ", " + HANDS[hand].toLowerCase() + (g[hand] ? " " + g[hand].grade : " not possible"));
-        const marks = el16("span", "book-grades");
+        const marks = el15("span", "book-grades");
         if (c.size < 6) marks.append("L", badge(g.L?.grade, "Left hand"), "R", badge(g.R?.grade, "Right hand"));
         marks.append("L+R", badge(g.B?.grade, "Both hands"));
-        b.append(picture(s === now ? keysNow() : s.keys, { names: names2, hands: f2?.hands }), el16("small", "", s === at3.own ? "Your keys" : s.low ? c.ratios[s.low] + " lowest" : "Root lowest"), marks);
+        b.append(picture(s === now ? keysNow() : s.keys, { names: names2, hands: f2?.hands }), el15("small", "", s === at3.own ? "Your keys" : s.low ? c.ratios[s.low] + " lowest" : "Root lowest"), marks);
         row.append(b);
       }
       if (all.length > cards) row.append(button2("+" + (all.length - cards), "More shapes", () => {
@@ -42084,7 +42177,7 @@ ${d.actual}`)
         paintChord();
       }, { class: "book-more" }));
       stageBody.append(row);
-      const f = now && fingersOf(now, hand), said = el16("p", "book-said");
+      const f = now && fingersOf(now, hand), said = el15("p", "book-said");
       if (f) {
         const g = now.grades[hand], turn2 = (r2) => {
           const t = Math.round(r2.turn);
@@ -42092,9 +42185,9 @@ ${d.actual}`)
         }, line2 = (side, keys, r2) => HANDS[side] + " " + keys.map((k, i2) => r2.fingers[i2] + " on " + c.ratios[k]).join(", ") + turn2(r2);
         said.append(badge(g.grade, HANDS[hand]), " " + (hand === "B" ? line2("L", g.left.keys, g.left.rating) + ". " + line2("R", g.right.keys, g.right.rating) : line2(hand, c.ratios.map((_, i2) => i2), g)) + ".");
       } else said.textContent = "One hand can\u2019t reach these keys. Try both.";
-      const foot = el16("div", "book-line");
+      const foot = el15("div", "book-line");
       foot.append(
-        c.size > 5 ? el16("span", "book-two", "Two hands") : segments("Hand", [["L", "Left"], ["R", "Right"], ["B", "Both"]], hand, (v) => {
+        c.size > 5 ? el15("span", "book-two", "Two hands") : segments("Hand", [["L", "Left"], ["R", "Right"], ["B", "Both"]], hand, (v) => {
           S2.hand = v;
           save();
           at3.shape = null;
@@ -42111,7 +42204,7 @@ ${d.actual}`)
           paintChord();
         })
       );
-      const act = el16("div", "book-act");
+      const act = el15("div", "book-act");
       act.append(
         button2("Hear", "Play the chord", () => void hear()),
         button2("Add at playhead", "Put the chord in the piece at the playhead", () => {
@@ -42266,22 +42359,22 @@ ${d.actual}`)
         paintList();
       }
     });
-    const filters = el16("div", "book-filters"), strip = el16("div", "book-strip", null, { role: "group", "aria-label": "Intervals that the chord must have" }), tell = el16("p", "book-count", null, { role: "status" }), groups3 = el16("div", "book-groups"), scroller = el16("div", "book-list");
-    const more = el16("details", "book-more-filters"), rest = el16("div", "book-filters");
-    more.append(el16("summary", "", "More filters"), rest, strip);
+    const filters = el15("div", "book-filters"), strip = el15("div", "book-strip", null, { role: "group", "aria-label": "Intervals that the chord must have" }), tell = el15("p", "book-count", null, { role: "status" }), groups3 = el15("div", "book-groups"), scroller = el15("div", "book-list");
+    const more = el15("details", "book-more-filters"), rest = el15("div", "book-filters");
+    more.append(el15("summary", "", "More filters"), rest, strip);
     more.open = S2.more;
     more.addEventListener("toggle", () => {
       S2.more = more.open;
       save();
     });
-    const columns = el16("div", "book-row book-columns");
-    columns.append(...[["Chord", "The chord, and what kind it is"], ["Shape", "Its easiest shape on the board"], ["L", "Grade for the left hand"], ["R", "Grade for the right hand"], ["L+R", "Grade for both hands"], ["Roots", "How many roots it has in the scale"]].map(([text5, title2]) => el16("span", "", text5, { title: title2 })));
+    const columns = el15("div", "book-row book-columns");
+    columns.append(...[["Chord", "The chord, and what kind it is"], ["Shape", "Its easiest shape on the board"], ["L", "Grade for the left hand"], ["R", "Grade for the right hand"], ["L+R", "Grade for both hands"], ["Roots", "How many roots it has in the scale"]].map(([text5, title2]) => el15("span", "", text5, { title: title2 })));
     scroller.append(filters, more, tell, columns, groups3);
     let reveal = false;
     const inSet = (c, set2 = S2.set) => set2 === "all" || c.just === (set2 === "just"), fits = (c) => c.span < book.size;
-    let waiting = /* @__PURE__ */ new Set(), timer2 = 0, watch = null;
+    let waiting = /* @__PURE__ */ new Set(), timer3 = 0, watch = null;
     function work() {
-      timer2 = 0;
+      timer3 = 0;
       if (!shown || !book) return;
       const until = performance.now() + SLICE;
       while (performance.now() < until) {
@@ -42300,11 +42393,11 @@ ${d.actual}`)
         late = true;
       }
       if (S2.ease && late && performance.now() - painted > 700) paintList();
-      else timer2 = setTimeout(work);
+      else timer3 = setTimeout(work);
     }
     let late = false, painted = 0, pool = null;
     const start = () => {
-      timer2 ||= setTimeout(work);
+      timer3 ||= setTimeout(work);
     };
     const candidates = () => pool ??= base2 && pickedChords().filter((c) => inSet(c) && (!S2.size || c.size === S2.size) && fits(c) && need.every((i) => c.has[i]));
     const pickedChords = () => picked.length ? chordsWith(book, picked.map(placeOf2)).map((x) => x.chord) : book.chords;
@@ -42316,9 +42409,9 @@ ${d.actual}`)
       both.replaceChildren(badge(g.B, "Both hands"));
     }
     function rowOf(c) {
-      const b = el16("button", "book-row", null, { type: "button", "data-id": c.id, "aria-pressed": String(c.id === S2.chord) }), name = el16("span", "book-name"), n2 = Math.max(0, book.size - c.span) * book.periods;
-      name.append(el16("b", "", c.name), el16("small", "", cap(c.kind) + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")));
-      b.append(name, el16("span", "cell mini"), el16("span", "cell"), el16("span", "cell"), el16("span", "cell"), el16("i", "", n2 || "\u2013", { title: n2 ? count6(n2, "root") + " in " + book.scale : "Not in " + book.scale }));
+      const b = el15("button", "book-row", null, { type: "button", "data-id": c.id, "aria-pressed": String(c.id === S2.chord) }), name = el15("span", "book-name"), n2 = Math.max(0, book.size - c.span) * book.periods;
+      name.append(el15("b", "", c.name), el15("small", "", cap(c.kind) + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")));
+      b.append(name, el15("span", "cell mini"), el15("span", "cell"), el15("span", "cell"), el15("span", "cell"), el15("i", "", n2 || "\u2013", { title: n2 ? count6(n2, "root") + " in " + book.scale : "Not in " + book.scale }));
       b.dataset.out = String(!n2);
       if (n2) {
         if (grades.has(c.id)) fill(b);
@@ -42339,7 +42432,7 @@ ${d.actual}`)
       stage2.dataset.inline = String(!!own5);
     }
     function look() {
-      const inline = stage2.dataset.inline === "true", top = inline ? stage2.previousSibling : stage2, box = scroller.getBoundingClientRect(), a = top.getBoundingClientRect().top - box.top - (inline ? columns.offsetHeight : 0), b = stage2.getBoundingClientRect().bottom - box.bottom;
+      const inline = stage2.dataset.inline === "true", top = inline ? stage2.previousSibling : stage2, box2 = scroller.getBoundingClientRect(), a = top.getBoundingClientRect().top - box2.top - (inline ? columns.offsetHeight : 0), b = stage2.getBoundingClientRect().bottom - box2.bottom;
       if (stage2.hidden) return;
       if (a < 0 || b > 0) scroller.scrollTop += a < 0 || b > a ? a - 2 : b + 4;
     }
@@ -42362,8 +42455,8 @@ ${d.actual}`)
       }, left = S2.ease ? within.filter((c) => fits(c) && !grades.has(c.id)).length : 0, found2 = S2.ease ? within.filter(easy) : within;
       const by = S2.by[S2.set], sizes = [3, 4, 5, 6, 7, 8, 9].filter((n2) => base0.some((c) => inSet(c) && c.size === n2));
       const labelled = (text5, node3) => {
-        const l = el16("div", "book-set");
-        l.append(el16("span", "", text5), node3);
+        const l = el15("div", "book-set");
+        l.append(el15("span", "", text5), node3);
         return l;
       };
       filters.replaceChildren(
@@ -42387,7 +42480,7 @@ ${d.actual}`)
           start();
         }))
       );
-      strip.replaceChildren(el16("span", "", "Must have"), ...book.intervals.map((v) => {
+      strip.replaceChildren(el15("span", "", "Must have"), ...book.intervals.map((v) => {
         const n2 = found2.filter((c) => c.has[v.index]).length, on = need.includes(v.index);
         return button2(v.ratio, v.ratio + (v.also ? " or " + v.also : "") + ", in " + count6(n2, "chord"), () => {
           need = on ? need.filter((x) => x !== v.index) : [...need, v.index];
@@ -42397,9 +42490,9 @@ ${d.actual}`)
       const words3 = [count6(found2.length, "chord")];
       if (picked.length) words3.push("with " + [...new Set(picked.map(placeOf2))].map((p) => placeRatio(book, p) ?? "step " + stepOf(p)).join(" ") + " from the board");
       if (S2.ease) words3.push("for " + (!S2.hand ? "one hand" : S2.hand === "B" ? "both hands" : "the " + HANDS[S2.hand].toLowerCase() + " hand") + (S2.hand !== "B" && found2.some((c) => c.size > 5) ? ", two from six notes up" : "") + (left ? ", " + left + " still to grade" : ""));
-      tell.replaceChildren(el16("span", "", words3.join(" ")));
+      tell.replaceChildren(el15("span", "", words3.join(" ")));
       if (picked.length) tell.append(button2("Clear keys", "Let go of the keys from the board", clearPicks));
-      else if (!need.length && !S2.size && !S2.ease) tell.append(el16("small", "", "Press keys on the board to find theirs"));
+      else if (!need.length && !S2.size && !S2.ease) tell.append(el15("small", "", "Press keys on the board to find theirs"));
       else tell.append(button2("Clear", "Show all of them again", () => {
         need = [];
         set2({ size: 0, ease: "" });
@@ -42422,12 +42515,12 @@ ${d.actual}`)
       reveal = false;
       stage2.remove();
       groups3.replaceChildren(...made3.flatMap((g, i) => {
-        const { label: label2, note: note2 } = named2(g), d = el16("details", "", null, { "data-group": g.id }), s = el16("summary"), out = [];
+        const { label: label2, note: note2 } = named2(g), d = el15("details", "", null, { "data-group": g.id }), s = el15("summary"), out = [];
         if (g.family && g.family !== family) {
           family = g.family;
-          out.push(el16("h3", "", family + " family"));
+          out.push(el15("h3", "", family + " family"));
         }
-        s.append(el16("b", g.core ? "ratio" : "", label2), el16("span", "", note2), el16("i", "", g.chords.length));
+        s.append(el15("b", g.core ? "ratio" : "", label2), el15("span", "", note2), el15("i", "", g.chords.length));
         d.append(s);
         const rows2 = () => {
           if (d.children.length < 2) d.append(...g.chords.map(rowOf));
@@ -42445,7 +42538,7 @@ ${d.actual}`)
         }
         return [...out, d];
       }));
-      if (!found2.length) groups3.append(el16("p", "book-none", left ? "Grading the chords\u2026" : picked.length ? "No chord of the catalog has all of these notes in " + book.scale + "." : "No chord has all of these. Take one away."));
+      if (!found2.length) groups3.append(el15("p", "book-none", left ? "Grading the chords\u2026" : picked.length ? "No chord of the catalog has all of these notes in " + book.scale + "." : "No chord has all of these. Take one away."));
       mark();
       if (seen) look();
       if (S2.ease && left) start();
@@ -42458,8 +42551,8 @@ ${d.actual}`)
         look();
       }
     });
-    const title = el16("strong"), head = el16("div", "book-head");
-    head.append(title, button2("\xD7", "Close the chords", () => show(false)));
+    const title = el15("strong"), head = el15("div", "book-head");
+    head.append(title, button2("\xD7", "Close the chords", () => show2(false)));
     stage2.append(stageBody);
     panel.append(head, scroller);
     function paint2() {
@@ -42467,7 +42560,7 @@ ${d.actual}`)
       paintChord();
       paintList();
     }
-    function show(on, { remember = true, quiet: quiet2 = false } = {}) {
+    function show2(on, { remember = true, quiet: quiet2 = false } = {}) {
       if (remember && S2.open !== on) {
         S2.open = on;
         save();
@@ -42495,19 +42588,19 @@ ${d.actual}`)
         fresh = true;
         idle = false;
         watch?.disconnect();
-        clearTimeout(timer2);
-        timer2 = 0;
+        clearTimeout(timer3);
+        timer3 = 0;
         hexBoard2.want(false);
       }
     }
-    toggle.onclick = () => show(!shown);
+    toggle.onclick = () => show2(!shown);
     let first = true, toOpen = false;
     function chosen() {
       if (!toOpen || choosing()) return;
       toOpen = false;
       if (!book || shown || isPhone()) return;
       if (!hexBoard2.on) hexBoard2.toggle();
-      show(true);
+      show2(true);
     }
     function follow(kind2) {
       const quiet2 = kind2 === "load" && host2.snapshot().realized.events.length > 0, had = book, was = base2?.board;
@@ -42520,7 +42613,7 @@ ${d.actual}`)
       toggle.hidden = !book;
       if (!book) {
         toOpen = false;
-        if (shown) show(false, { remember: false });
+        if (shown) show2(false, { remember: false });
         first = false;
         return;
       }
@@ -42528,7 +42621,7 @@ ${d.actual}`)
         if (book.id === "miracle" && (kind2 === "edit" || choosing()) && !first && !isPhone()) {
           toOpen = true;
           chosen();
-        } else if (S2.open && !isPhone()) show(true, { remember: false, quiet: quiet2 });
+        } else if (S2.open && !isPhone()) show2(true, { remember: false, quiet: quiet2 });
       } else if (shown && was !== base2.board) {
         picked = [];
         fresh = true;
@@ -42549,15 +42642,15 @@ ${d.actual}`)
     function aside(yes) {
       if (yes) {
         resting = shown;
-        if (shown) show(false, { remember: false });
+        if (shown) show2(false, { remember: false });
       } else if (resting) {
         resting = false;
-        show(true, { remember: false, quiet: true });
+        show2(true, { remember: false, quiet: true });
       }
     }
     return Object.freeze({ ...listeners, aside, chosen, start: () => follow("load"), get on() {
       return shown;
-    }, toggle: () => show(!shown) });
+    }, toggle: () => show2(!shown) });
   }
 
   // src/practice.mjs
@@ -42568,7 +42661,7 @@ ${d.actual}`)
   var S = { mode: "steps", speed: 70, click: true, hear: false, repeat: false, lights: "next", offset: 0 };
   var SAY = { part: "And the rest of the chord", step: "Right", repeat: "", wrong: "Wrong key", early: "Too early", late: "Too late", miss: "Missed" };
   var words2 = (r2) => r2.kind !== "hit" ? SAY[r2.kind] : r2.result === "perfect" ? "On time" : (r2.result === "great" ? "A little " : "") + (r2.offset < 0 ? "early" : "late");
-  var el17 = (tag, name = "", text5 = "", attributes = {}) => {
+  var el16 = (tag, name = "", text5 = "", attributes = {}) => {
     const n2 = document.createElement(tag);
     if (name) n2.className = name;
     if (text5 !== "") n2.textContent = text5;
@@ -42595,7 +42688,7 @@ ${d.actual}`)
       } catch {
       }
     };
-    let on = false, game = null, off = /* @__PURE__ */ new Set(), part = { kind: "all" }, wrong = /* @__PURE__ */ new Set(), state = "idle", last = null, take = null, bars = [], frame3 = 0, shown = "", said = "", timer2 = 0, nodes = /* @__PURE__ */ new Map(), heard = 0;
+    let on = false, game = null, off = /* @__PURE__ */ new Set(), part = { kind: "all" }, wrong = /* @__PURE__ */ new Set(), state = "idle", last = null, take = null, bars = [], frame3 = 0, shown = "", said = "", timer3 = 0, nodes = /* @__PURE__ */ new Map(), heard = 0;
     const events = () => host2.snapshot().realized.events, tracks = () => readTracks(host2.snapshot().value.tracks);
     function voices() {
       const list3 = tracks(), colours = trackVoices(list3), has = new Set(events().map((e) => trackOf(list3, e.id).id));
@@ -42627,7 +42720,7 @@ ${d.actual}`)
     } });
     const playing = () => state === "playing";
     function ready2({ keep: keep2 = false } = {}) {
-      clearTimeout(timer2);
+      clearTimeout(timer3);
       cancelAnimationFrame(frame3);
       if (["starting", "playing"].includes(transport2.snapshot().state)) transport2.stop();
       const { notes, lost } = mine(), { from, to } = range2();
@@ -42729,10 +42822,10 @@ ${d.actual}`)
         look(at3);
       }
       paint2();
-      if (S.mode === "steps") timer2 = setTimeout(() => {
+      if (S.mode === "steps") timer3 = setTimeout(() => {
         if (on && state === "done") ready2({ keep: true });
       }, 1200);
-      else if (S.repeat) timer2 = setTimeout(() => {
+      else if (S.repeat) timer3 = setTimeout(() => {
         if (on && state === "done") {
           const keep2 = last;
           void start();
@@ -42848,13 +42941,13 @@ ${d.actual}`)
     }
     const shade = roll2.addOverlay((layer, { plot, x, node: node3 }) => {
       if (!on || part.kind === "all") return;
-      const { from, to } = part, box = (a, b) => {
+      const { from, to } = part, box2 = (a, b) => {
         a = Math.max(plot.left, a);
         b = Math.min(plot.right, b);
         if (b > a) layer.append(node3("rect", { x: a, width: b - a, y: plot.top, height: plot.bottom - plot.top, class: "pr-out" }));
       };
-      box(plot.left, x(from));
-      box(x(to), plot.right);
+      box2(plot.left, x(from));
+      box2(x(to), plot.right);
     }, { place: "over" });
     roll2.on("notes", () => {
       if (!on) return;
@@ -42863,18 +42956,18 @@ ${d.actual}`)
       choices2();
     });
     const button2 = (text5, go2, attributes = {}, name = "") => {
-      const b = el17("button", name, text5, { type: "button", ...attributes });
+      const b = el16("button", name, text5, { type: "button", ...attributes });
       b.onclick = go2;
       return b;
     };
     function segments(title, list3, go2) {
-      const box = el17("div", "pr-seg", "", { role: "group", "aria-label": title }), all = list3.map(([value2, text5, help2]) => {
+      const box2 = el16("div", "pr-seg", "", { role: "group", "aria-label": title }), all = list3.map(([value2, text5, help2]) => {
         const b = button2(text5, () => go2(value2), { title: help2 });
         b.value = value2;
         return b;
       });
-      box.append(...all);
-      return Object.assign(box, { show(value2) {
+      box2.append(...all);
+      return Object.assign(box2, { show(value2) {
         for (const b of all) b.setAttribute("aria-pressed", String(b.value === value2));
       } });
     }
@@ -42884,8 +42977,8 @@ ${d.actual}`)
       ready2();
     };
     const mode = segments("How to practise", [["steps", "Step by step", "The board waits for the right keys"], ["time", "In time", "Play along with the piece"]], (v) => change({ mode: v }));
-    const hands = el17("div", "pr-tracks", "", { role: "group", "aria-label": "What you play" }), section = el17("div", "pr-seg", "", { role: "group", "aria-label": "Which part" });
-    const slower = button2("\u2212", () => pace(-5), { "aria-label": "Slower" }), faster = button2("+", () => pace(5), { "aria-label": "Faster" }), speed = el17("output", "", "", { "aria-label": "Speed" }), paces = el17("div", "pr-speed", "", { role: "group", "aria-label": "Speed" });
+    const hands = el16("div", "pr-tracks", "", { role: "group", "aria-label": "What you play" }), section = el16("div", "pr-seg", "", { role: "group", "aria-label": "Which part" });
+    const slower = button2("\u2212", () => pace(-5), { "aria-label": "Slower" }), faster = button2("+", () => pace(5), { "aria-label": "Faster" }), speed = el16("output", "", "", { "aria-label": "Speed" }), paces = el16("div", "pr-speed", "", { role: "group", "aria-label": "Speed" });
     paces.append(slower, speed, faster);
     const pace = (by) => change({ speed: Math.max(SPEEDS[0], Math.min(SPEEDS[1], Math.round((S.speed + by) / 5) * 5)) });
     const options3 = [["click", "Click", "Hear the beat while you play"], ["hear", "Hear my notes", "The piece plays your notes as well"], ["repeat", "Repeat", "Begin again after each run"]].map(([key7, text5, help2]) => {
@@ -42904,22 +42997,22 @@ ${d.actual}`)
       shown = "";
       light();
       paint2();
-    }), lit = el17("div", "pr-lights");
-    lit.append(el17("span", "", "Lights"), lights);
-    const top = el17("div", "pr-top");
+    }), lit = el16("div", "pr-lights");
+    lit.append(el16("span", "", "Lights"), lights);
+    const top = el16("div", "pr-top");
     top.append(mode, hands, section, paces, ...options3.map((o) => o.b), lit);
-    const back = button2("Back", () => go(-1), { title: "The step before" }), skip = button2("Skip", () => go(1), { title: "The step after" }), act = button2("", press, {}, "pr-main"), middle = el17("div", "pr-keys");
+    const back = button2("Back", () => go(-1), { title: "The step before" }), skip = button2("Skip", () => go(1), { title: "The step after" }), act = button2("", press, {}, "pr-main"), middle = el16("div", "pr-keys");
     middle.append(back, act, skip);
-    const where = el17("span", "pr-where"), line = el17("span", "pr-said", "", { role: "status" }), grade = el17("b", "grade"), outcome = el17("span", "pr-outcome"), more = el17("span", "pr-more"), tell = el17("div", "pr-tell");
+    const where = el16("span", "pr-where"), line = el16("span", "pr-said", "", { role: "status" }), grade = el16("b", "grade"), outcome = el16("span", "pr-outcome"), more = el16("span", "pr-more"), tell = el16("div", "pr-tell");
     tell.append(where, line, grade, outcome);
-    const done = button2("Done", () => show(false), { title: "Back to the piece" }), track = el17("div", "pr-line"), fill = el17("i");
+    const done = button2("Done", () => show2(false), { title: "Back to the piece" }), track = el16("div", "pr-line"), fill = el16("i");
     track.append(fill);
     const fold2 = button2("Options", () => {
       const open = bar.toggleAttribute("data-open");
       fold2.setAttribute("aria-expanded", String(open));
-    }, { "aria-expanded": "false" }, "pr-fold"), right = el17("div", "pr-right");
+    }, { "aria-expanded": "false" }, "pr-fold"), right = el16("div", "pr-right");
     right.append(more, fold2, done);
-    const bottom = el17("div", "pr-bottom");
+    const bottom = el16("div", "pr-bottom");
     bottom.append(tell, middle, right);
     const label2 = () => part.kind === "all" ? "" : part.name;
     function choices2() {
@@ -43034,12 +43127,12 @@ ${d.actual}`)
         drawn = s;
         grade.dataset.grade = s.grade;
         grade.textContent = s.grade;
-        outcome.replaceChildren(el17("strong", "", percent(s.accuracy)), " " + result(s));
+        outcome.replaceChildren(el16("strong", "", percent(s.accuracy)), " " + result(s));
         more.replaceChildren(...advice(s));
       }
     }
     let tool = null;
-    function show(yes) {
+    function show2(yes) {
       if (yes === on) return;
       if (yes && !events().length) {
         status2("Open or draw a piece to practise it.");
@@ -43073,7 +43166,7 @@ ${d.actual}`)
         }
         if (!hexBoard2.connected) status2("Connect your HexBoard, or play the keys of the picture.");
       } else {
-        clearTimeout(timer2);
+        clearTimeout(timer3);
         cancelAnimationFrame(frame3);
         transport2.stop();
         const at3 = game && S.mode === "steps" ? game.at : 0;
@@ -43091,12 +43184,12 @@ ${d.actual}`)
       }
       roll2.render();
     }
-    toggle.onclick = () => show(!on);
-    if (phoneToggle) phoneToggle.onclick = () => show(!on);
+    toggle.onclick = () => show2(!on);
+    if (phoneToggle) phoneToggle.onclick = () => show2(!on);
     host2.subscribe(({ kind: kind2 }) => queueMicrotask(() => {
       if (!on) return;
       if (kind2 === "load" || !events().length) {
-        show(false);
+        show2(false);
         return;
       }
       if (part.ids && ![...part.ids].every((id5) => events().some((e) => e.id === id5))) part = { kind: "all" };
@@ -43125,7 +43218,7 @@ ${d.actual}`)
           ready2({ keep: true });
         }
       },
-      close: () => show(false)
+      close: () => show2(false)
     });
   }
 
@@ -43452,8 +43545,8 @@ ${d.actual}`)
     return (tapForSound || wakeSound.needsTap()) && !soundOn();
   }
   function syncSoundButton() {
-    const b = $21("enable-sound"), hide = !soundLocked();
-    if (b.hidden !== hide) b.hidden = hide;
+    const b = $21("enable-sound"), hide2 = !soundLocked();
+    if (b.hidden !== hide2) b.hidden = hide2;
   }
   async function turnOnSound() {
     requestPlayback();
@@ -43504,12 +43597,12 @@ ${d.actual}`)
     if (transportActive()) seek(transport.currentPosition());
   }
   $21("loop").onclick = () => setLoop(!looping);
-  var timer = playbackTimer(audio);
+  var timer2 = playbackTimer(audio);
   var mediaSession = projectMediaSession({ play, pause: pausePlayback, stop: stopAndReset });
   var transport = createXenTransport({
     audio,
-    setTimer: timer.setTimer,
-    clearTimer: timer.clearTimer,
+    setTimer: timer2.setTimer,
+    clearTimer: timer2.clearTimer,
     getLoop: () => looping && !mic?.recording(),
     getMediaEnd: () => mic?.end() ?? 0,
     startMedia: (at3, from) => mic?.start(at3, from, trackMix),
@@ -43524,13 +43617,13 @@ ${d.actual}`)
   });
   var noticeTimer;
   function status(message, error = false, { edit = false } = {}) {
-    const el18 = $21("status");
-    el18.textContent = message;
-    el18.dataset.error = String(error);
+    const el17 = $21("status");
+    el17.textContent = message;
+    el17.dataset.error = String(error);
     clearTimeout(noticeTimer);
-    el18.classList.toggle("quiet", edit && !error);
-    el18.classList.add("notice");
-    if (!edit || error) noticeTimer = setTimeout(() => el18.classList.add("quiet"), error ? 6500 : 2400);
+    el17.classList.toggle("quiet", edit && !error);
+    el17.classList.add("notice");
+    if (!edit || error) noticeTimer = setTimeout(() => el17.classList.add("quiet"), error ? 6500 : 2400);
     if (error) evaluation?.error(message);
   }
   function editNotice(message) {
@@ -43642,9 +43735,9 @@ ${d.actual}`)
   roll.on("view", ({ rhythm: rhythm2, tuning, ms }) => {
     const { view, margins } = roll.geometry(), { settings } = host.snapshot(), info = [], changed = !!shownView && Object.keys(view).some((key7) => view[key7] !== shownView[key7]);
     shownView = view;
-    if (margins) for (const el18 of [$21("plot-shell"), $21("plot-shell").parentElement]) {
-      el18.style.setProperty("--plot-top", margins.top + "px");
-      el18.style.setProperty("--plot-bottom", margins.bottom + "px");
+    if (margins) for (const el17 of [$21("plot-shell"), $21("plot-shell").parentElement]) {
+      el17.style.setProperty("--plot-top", margins.top + "px");
+      el17.style.setProperty("--plot-bottom", margins.bottom + "px");
     }
     if (margins) $21("plot-shell").style.setProperty("--gutter", margins.left + "px");
     $21("rhythm-density").textContent = rhythm2.error ? "Guides hidden: " + rhythm2.error.message : hiddenText(rhythm2.hidden);
@@ -43941,7 +44034,7 @@ ${d.actual}`)
   });
   function transportChanged(info) {
     if (info.reason === "starting" && !mic?.recording()) requestPlayback();
-    timer.sync(info.state === "playing");
+    timer2.sync(info.state === "playing");
     mediaSession(info, mic?.recording());
     position = info.position;
     const active = info.state === "playing" || info.state === "starting";
@@ -44476,7 +44569,7 @@ ${d.actual}`)
       if (transportActive()) audio.cancelGroup("draw");
       else audio.stopAll();
     } else wakeIfVisible();
-    timer.visibilityChanged(transport.snapshot().state === "playing");
+    timer2.visibilityChanged(transport.snapshot().state === "playing");
   });
   function soundTrack() {
     const d = canonical2(), list3 = readTracks(d.tracks), on = tracksPanel?.active();
@@ -44644,6 +44737,7 @@ ${d.actual}`)
     trackMix,
     selectedIds: () => roll.selection,
     recording: (id5) => mic?.recordingOn(id5),
+    onOpen: () => systems.openTrack(),
     onEdit: (label2) => {
       applyHistory();
       render2();
@@ -44971,7 +45065,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("0d601697bda6ee2acdebec4c0c99d6ff77513fca", () => {
+    watchDeployment("c85240f68e23f0b4f0569cdff2b11f135dacfd6a", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
@@ -45080,7 +45174,7 @@ ${d.actual}`)
   }
   var systems = installSystems({
     host,
-    onState: createTrackUses({ host, tracks: () => tracksPanel }),
+    tracks: () => tracksPanel,
     progression: addProgression,
     commit: commitGuide,
     edit: (plan2, label2, options3) => {
