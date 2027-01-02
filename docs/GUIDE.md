@@ -52,13 +52,13 @@ The speaker in the corner mutes a track. The slider under it is its level: drag 
 
 With more than one track, each has its own colour, on its block and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 
-A track has its own tuning, root, rhythm and instrument. **Default** goes by the project's. While the project has none, it says **Any**, and the track follows whatever is shown and locked. What you show or lock while you are on a track is still so when you come back to it, until you open another project or give it another tuning. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
+A track has its own tuning, root, rhythm and instrument. **Project default** goes by the project's. What you show or lock while you are on a track is still so when you come back to it, until you open another project or give it another tuning. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
 
 ## Project
 
 The button over the tabs shows what the whole project goes by: its title, and the instrument, tuning and rhythm of every track that has none of its own. Click it to change them. Change one and all those tracks change with it. A new track starts without any of its own.
 
-With only one tuning or rhythm, that is the default by itself. With several, **Any** means that none is: tracks without their own follow whatever is shown and locked. A saved file is named after the title. A project with a title or a default tuning or rhythm doesn't open in a version of the Studio from before January 2027.
+The lists of tunings and rhythms have those of the project, and **Add tuning…** or **Add rhythm…** at the end. That goes to **Tuning & rhythm** to choose one, which becomes the default. **No tuning** and **No rhythm** go without: the lines and the lock go too. What is there stays under **Tuning & rhythm**, where any of it can be shown and locked again. Until you choose a default, the first one that is shown counts as it. A saved file is named after the title. A project with a title or a default tuning or rhythm doesn't open in a version of the Studio from before January 2027.
 
 ## Tuning
 

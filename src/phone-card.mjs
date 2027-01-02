@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,name,text,attrs={})=>{const n=document.createElement(tag);if(name)n.className=name;if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const HOLD=420,REPEAT=110;
 
-export function createPhoneCard({host,rhythm,status,tracks,editSong,guides,songs,onChange}){
+export function createPhoneCard({host,rhythm,status,tracks,editSong,guides,songs,onAdd,onChange}){
  const doc=()=>host.snapshot().value;
  let box=null,open=null,live=[],showSheet=()=>{},sounds=null,busy=false;
 
@@ -97,20 +97,18 @@ export function createPhoneCard({host,rhythm,status,tracks,editSong,guides,songs
   });
   return box;
  }
- /** Every tuning or rhythm of the project as a button, and `none` for going without one. */
- function choices(label,kind,read,write,none){
-  const group=el('div','card-chips',null,{role:'group','aria-label':label});let known;
+ /** The tunings or rhythms of the project as a list: none, each of them, and one that adds another and takes it up at once. */
+ function choices(label,kind,{read,write,none,to}){
+  const box=el('select','',null,{'aria-label':label}),thing=label.toLowerCase();let key;
+  box.onchange=()=>{
+   if(box.value==='+'){close();onAdd(kind,to);return;}
+   act(()=>write(box.value||null));key=null;onChange();
+  };
   live.push(()=>{
-   const rest=typeof none==='function'?none():none,on=read(),list=[...guides()[kind].map(e=>[e.id,shortName(e.label),e.color]),...rest?[[null,rest,null]]:[]],next=JSON.stringify([list,on]);if(next===known)return;known=next;
-   const at=group.contains(document.activeElement)?[...group.children].indexOf(document.activeElement):-1;
-   group.replaceChildren(...list.map(([id,text,color])=>{
-    const b=el('button','',null,{type:'button','aria-pressed':String(on===id)});
-    if(color){const dot=el('i');dot.style.setProperty('--swatch',color);b.append(dot);}
-    b.append(el('span','',text));b.onclick=()=>{act(()=>write(id));sync();};return b;
-   }));
-   group.children[at]?.focus({preventScroll:true});
+   const on=read()??'',list=[['',none()],...guides()[kind].map(e=>[e.id,shortName(e.label)]),['+','Add '+thing+'…']],next=JSON.stringify([on,list]);if(next===key)return;key=next;
+   box.replaceChildren(...list.map(([value,text])=>new Option(text,value)));box.value=on;
   });
-  return group;
+  return box;
  }
  function trackCard(){
   const track=()=>tracks().own(),about=track().id;
@@ -128,7 +126,8 @@ export function createPhoneCard({host,rhythm,status,tracks,editSong,guides,songs
   foot.append(more('More settings',()=>showSheet('track')),remove);
   return {title:()=>track().name,name,anchor:()=>document.querySelector('.track-channel:has(.track-title[aria-pressed=true])'),alive:()=>track().id===about,parts:[
    line('Instrument',instruments(()=>sounds.list(),c=>sounds.choose(c),()=>track().id),browse),
-   ...[['Tuning','pitch','tuning'],['Rhythm','beat','rhythm']].map(([label,kind,field])=>line(label,choices(label,kind,()=>track()[field]??null,id=>tracks().use(track().id,field,id),()=>songs(kind)?'Default':'Any'))),foot]};
+   ...[['Tuning','pitch','tuning'],['Rhythm','beat','rhythm']].map(([label,kind,field])=>line(label,choices(label,kind,{read:()=>track()[field],write:id=>tracks().use(track().id,field,id),to:about,
+    none:()=>{const e=guides()[kind].find(e=>e.id===songs(kind));return e?'Project default · '+shortName(e.label):'No '+label.toLowerCase();}}))),foot]};
  }
  // The project: its title, and what every track without its own goes by.
  function projectCard(){
@@ -139,8 +138,8 @@ export function createPhoneCard({host,rhythm,status,tracks,editSong,guides,songs
   const say=el('p','card-say','Defaults for every track that has none of its own.');
   return {title:'Project',name,anchor:()=>$('project-button'),alive:()=>true,parts:[say,
    line('Instrument',instruments(()=>sounds.project.list(),c=>sounds.project.choose(c),()=>'')),
-   line('Tuning',choices('Tuning','pitch',()=>songs('pitch'),id=>editSong('tuning',id,'Change the default tuning'),()=>guides().pitch.length===1?'':'Any')),
-   line('Rhythm',choices('Rhythm','beat',()=>songs('beat'),id=>editSong('rhythm',id,'Change the default rhythm'),()=>guides().beat.length===1?'':'Any'))]};
+   ...[['Tuning','pitch','tuning'],['Rhythm','beat','rhythm']].map(([label,kind,field])=>{const thing=label.toLowerCase();
+    return line(label,choices(label,kind,{read:()=>songs(kind),write:id=>editSong(field,id,'Change the default '+thing),to:null,none:()=>'No '+thing}));})]};
  }
  const makers={tempo:tempoCard,track:trackCard,project:projectCard};
 

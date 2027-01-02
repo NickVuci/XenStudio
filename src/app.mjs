@@ -895,8 +895,28 @@ tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,reco
   syncLaneSelections();render();status('Editing on '+track.name+'.');
  },
  onError:message=>status(message,true)});
+/** A setting of the song, as one edit. Going without a tuning or rhythm takes its lines and its lock away as well. */
+function editSong(field,value,label){
+ if(field==='tuning'&&value===null){
+  const none={pitchVisible:[],pitchTargets:[],snapSource:'off'};
+  if(sharedPitch)sharedPitch=none;else configureTonal(none);
+ }
+ if(host.editSong(song=>withSongChange(song,field,value),label)){applyHistory();render();editNotice(label+'.');}
+ if(field==='rhythm'){for(const id of value===null?['rhythm-show','rhythm-snap']:['rhythm-show'])if($(id).checked===(value===null)&&!$(id).disabled)$(id).click();}
+ if(value===null)refreshSystems?.();
+}
+// A tuning or rhythm that was asked for from a card is taken up as it is added, in the same undo step: by the song, or by a track.
+let adopting=null;
+function takeUp(before,next){
+ const {kind,to}=adopting,ids=d=>kind==='pitch'?tonalStyleKeys(d.project.context):(d.rhythm?.grids??[]).map(g=>g.id),had=new Set(ids(before)),id=ids(next).find(id=>!had.has(id));
+ if(!id)return null;
+ if(kind==='beat')adopting=null;   // a tuning can still be swapped for another while its panel is open
+ const field=kind==='pitch'?'tuning':'rhythm';
+ return createPitchDocument(to?{...next,tracks:withTrackChange(next.tracks,{kind:'set',id:to,field,value:id})}:{...next,song:withSongChange(next.song,field,id)});
+}
 // Notes drawn while a track is active join it and play its instrument, in the same undo step.
 host.onNewEvents((before,next)=>{
+ if(adopting){const taken=takeUp(before,next);if(taken)return taken;}
  const track=tracksPanel?.active();if(!track)return null;
  const old=new Set(projectEventIds(before.project)),added=projectEventIds(next.project).filter(id=>!old.has(id));
  if(!added.length)return null;
@@ -1164,7 +1184,7 @@ import {installPeriodLines} from './period-lines.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
-const systems=installSystems({host,tracks:()=>tracksPanel,editSong:(field,value,label)=>{if(host.editSong(song=>withSongChange(song,field,value),label)){applyHistory();render();editNotice(label+'.');}},progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+const systems=installSystems({host,tracks:()=>tracksPanel,editSong,followed:()=>tracksPanel?.active().tuning&&sharedPitch||host.snapshot().settings,adopt:what=>{adopting=what;},progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
 installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;

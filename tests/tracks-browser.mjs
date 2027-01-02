@@ -94,8 +94,8 @@ export async function verifyTracks(browser,url){
   const locks=()=>page.locator('#pitch-list .guide-card').evaluateAll(a=>a.map(c=>[c.dataset.id,...[...c.querySelectorAll('[data-action]')].map(b=>b.getAttribute('aria-pressed'))].join(' ')));
   await go('Bass');const [tuned,other]=await page.locator('#pitch-list .system-tag').allTextContents(),bassUses=await says();
   assert.equal(bassUses[1],other);await block.click();
-  const inUse=name=>card.getByRole('group',{name:'Tuning'}).getByRole('button',{name,exact:true});
-  assert.equal(await inUse(other).getAttribute('aria-pressed'),'true');await inUse(tuned).click();assert.equal(await inUse(tuned).getAttribute('aria-pressed'),'true');
+  const tuningList=card.getByLabel('Tuning',{exact:true}),chosenIn=()=>tuningList.evaluate(x=>x.selectedOptions[0].text);
+  assert.equal(await chosenIn(),other);await tuningList.selectOption({label:tuned});assert.equal(await chosenIn(),tuned);
   assert.equal((await says())[1],tuned);await page.keyboard.press('Escape');
   assert.equal((await save()).tracks.find(t=>t.id==='t2').tuning,'tuning');
   await q('undo').click();assert.deepEqual(await says(),bassUses);await go('Track 1');
@@ -179,19 +179,40 @@ export async function verifyTracks(browser,url){
   const project=async()=>{if(!await card.count())await q('project-button').click();await card.waitFor();},of=n=>page.locator('.track-title').nth(n).locator('[data-what]').evaluateAll(a=>a.map(x=>x.textContent+(x.hasAttribute('data-shared')?' *':'')));
   await load({...saved,tracks:[{id:'t1',name:'Lead'},{id:'t2',name:'Bass',tuning:'equal-1',events:[id]}]});
   assert.equal(await q('project-button').locator('strong').textContent(),'Untitled');assert.equal((await save()).song,undefined,'nothing is written without one');
-  const [main,second]=await page.locator('#pitch-list .system-tag').allTextContents();assert.deepEqual(await of(0),['Default sound *','Any tuning *','Any rhythm *']);
+  const [main,second]=await page.locator('#pitch-list .system-tag').allTextContents();assert.deepEqual(await of(0),['Default sound *',main+' *','No rhythm *']);
   await project();await card.getByLabel('Title of the project').fill('Nocturne');await card.getByLabel('Title of the project').press('Enter');assert.equal(await q('project-button').locator('strong').textContent(),'Nocturne');
-  await card.getByRole('group',{name:'Tuning'}).getByRole('button',{name:main,exact:true}).click();
+  await tuningList.selectOption({label:main});
   await card.getByLabel('Instrument',{exact:true}).selectOption({label:'Marimba'});await page.keyboard.press('Escape');
-  assert.deepEqual(await of(0),['Marimba *',main+' *','Any rhythm *']);assert.deepEqual(await of(1),['Marimba *',second,'Any rhythm *'],'Bass keeps its own tuning');
-  assert.deepEqual(await q('project-button').locator('span').allTextContents(),['Marimba',main,'Any rhythm'],'the button says what the defaults are');
+  assert.deepEqual(await of(0),['Marimba *',main+' *','No rhythm *']);assert.deepEqual(await of(1),['Marimba *',second,'No rhythm *'],'Bass keeps its own tuning');
+  assert.deepEqual(await q('project-button').locator('span').allTextContents(),['Marimba',main,'No rhythm'],'the button says what the defaults are');
   const locked=()=>page.locator('#pitch-list .guide-card[data-locked=true]').evaluateAll(a=>a.map(x=>x.textContent));assert.deepEqual(await locked(),[main],'the active track snaps to it');
-  await go('Bass');await q('quick-track').click();assert.deepEqual(await of(2),['Marimba *',main+' *','Any rhythm *'],'a new track takes the defaults, not those of the track before it');
+  await go('Bass');await q('quick-track').click();assert.deepEqual(await of(2),['Marimba *',main+' *','No rhythm *'],'a new track takes the defaults, not those of the track before it');
   const song=await save();assert.deepEqual(song.song,{title:'Nocturne',tuning:'tuning'});assert.deepEqual(song.tracks[2],{id:'t3',name:'Track 3'});
-  await project();await card.getByRole('group',{name:'Tuning'}).getByRole('button',{name:second,exact:true}).click();await page.keyboard.press('Escape');
+  await project();await tuningList.selectOption({label:second});await page.keyboard.press('Escape');
   assert.deepEqual([(await of(0))[1],(await of(1))[1],(await of(2))[1]],[second+' *',second,second+' *']);assert.deepEqual(await locked(),[second]);
   await q('undo').click();assert.deepEqual([(await of(0))[1],(await of(2))[1]],[main+' *',main+' *']);assert.deepEqual(await locked(),[main]);
-  await load(song);assert.equal(await q('project-button').locator('strong').textContent(),'Nocturne');assert.deepEqual(await of(2),['Marimba *',main+' *','Any rhythm *']);assert.deepEqual(await save(),song);
+  await load(song);assert.equal(await q('project-button').locator('strong').textContent(),'Nocturne');assert.deepEqual(await of(2),['Marimba *',main+' *','No rhythm *']);assert.deepEqual(await save(),song);
+  // An empty project has no tuning and no rhythm. Adding one from the project's lists goes to the tab that has them, and the project takes it up in the same step to undo.
+  await load({...song,pitchContext:null,rhythm:null,tracks:undefined,song:undefined,sound:undefined,guides:undefined,music:{...song.music,events:[],tempoMap:null}});
+  const defaults=()=>q('project-button').locator('span').allTextContents(),rhythmList=card.getByLabel('Rhythm',{exact:true}),panel=q('tuning-panel'),options=list=>list.locator('option').allTextContents();
+  assert.deepEqual(await defaults(),['Default','No tuning','No rhythm']);
+  await project();assert.deepEqual(await options(tuningList),['No tuning','Add tuning…']);assert.deepEqual(await options(rhythmList),['No rhythm','Add rhythm…']);
+  await tuningList.selectOption('+');assert.equal(await card.count(),0);assert.ok(await q('guides-menu').isVisible());
+  await panel.getByRole('button',{name:'22 equal'}).click();assert.deepEqual(await defaults(),['Default','22edo','No rhythm']);await panel.getByRole('button',{name:'19 equal'}).click();await panel.getByRole('button',{name:'Done'}).click();
+  assert.deepEqual(await defaults(),['Default','19edo','No rhythm']);assert.deepEqual(await locked(),['19edo']);
+  await project();await rhythmList.selectOption('+');await page.locator('[data-beats="5"]').click();assert.deepEqual(await defaults(),['Default','19edo','5/4']);
+  assert.deepEqual((await save()).song,{tuning:'tuning',rhythm:'main'});
+  await q('undo').click();assert.deepEqual(await defaults(),['Default','19edo','No rhythm']);await q('undo').click();assert.deepEqual(await defaults(),['Default','No tuning','No rhythm']);assert.ok(await q('undo').isDisabled());
+  await q('redo').click();await q('redo').click();assert.deepEqual(await defaults(),['Default','19edo','5/4']);
+  // Without one, its lines and its lock go, and it stays in the lists.
+  await project();await tuningList.selectOption('');assert.deepEqual(await defaults(),['Default','No tuning','5/4']);assert.deepEqual(await locked(),[]);assert.equal(await page.locator('.tonal-guide').count(),0);
+  await rhythmList.selectOption('');assert.deepEqual(await defaults(),['Default','No tuning','No rhythm']);assert.equal(await page.locator('.rhythm-guide').count(),0);
+  assert.deepEqual(await options(tuningList),['No tuning','19edo','Add tuning…']);await tuningList.selectOption({label:'19edo'});await rhythmList.selectOption({label:'5/4'});
+  assert.deepEqual(await locked(),['19edo']);assert.ok(await page.locator('.rhythm-guide').count()>0);await page.keyboard.press('Escape');
+  // From a track's card it is the track's own, and one added from the tab is nobody's default.
+  await page.locator('.track-title').first().click();await tuningList.selectOption('+');await panel.getByRole('button',{name:'12 equal'}).click();await panel.getByRole('button',{name:'Done'}).click();
+  assert.deepEqual(await of(0),['Default sound *','12edo','5/4 *']);assert.deepEqual(await defaults(),['Default','19edo','5/4']);
+  await q('add-tuning').click();await panel.getByRole('button',{name:'7 equal',exact:true}).click();await panel.getByRole('button',{name:'Done'}).click();assert.deepEqual(await defaults(),['Default','19edo','5/4']);assert.equal((await of(0))[1],'12edo');
   assert.deepEqual(errors,[]);
   console.log('Tracks passed: add, rename, per-track tuning, drawing on the active track in one undo step, fading, move, save/load, remove');
  }finally{await page.close();}

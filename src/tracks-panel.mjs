@@ -120,7 +120,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   for(const t of readTracks(doc().tracks)){
    const title=[...strip.children].find(g=>g.dataset.track===t.id)?.firstChild;if(!title)continue;
    const own={instrument:sound?.instruments[t.instrument]?.name,tuning:t.tuning&&named('pitch',t.tuning),rhythm:t.rhythm&&named('beat',t.rhythm)};
-   const shared={instrument:sound?.instruments[sound.defaultInstrument]?.name??'Default sound',tuning:named('pitch',null)??'Any tuning',rhythm:named('beat',null)??'Any rhythm'};
+   const shared={instrument:sound?.instruments[sound.defaultInstrument]?.name??'Default sound',tuning:named('pitch',null)??'No tuning',rhythm:named('beat',null)??'No rhythm'};
    for(const line of title.querySelectorAll('[data-what]')){const what=line.dataset.what;line.textContent=own[what]??shared[what];line.toggleAttribute('data-shared',!own[what]);}
    const says='Edit '+t.name;title.setAttribute('aria-label',says);title.title=[...title.children].map(x=>x.textContent).join(' · ');
   }
@@ -140,8 +140,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   else if(applied!==null&&settings(active())!==applied)queueMicrotask(()=>{if(settings(active())!==applied)apply();});
   if(applied===null)applied=settings(active());
   const c=d.project.context,ids=projectEventIds(d.project);
-  const tunings=[['','All tunings'],...tonalStyleKeys(c).map(k=>[k,(describeSystem(c.collection.references.find(r=>r.id===k))?.label??k)+(k===RAIL_TUNING?' (main)':'')])];
-  const lanes=[['','All rhythms'],...(d.rhythm?.grids??[]).map(g=>[g.id,(readLane(g.grid)?signatureLabel(readLane(g.grid)):'Lane')+' · '+g.id])];
+  const tunings=[['','Project default'],...tonalStyleKeys(c).map(k=>[k,(describeSystem(c.collection.references.find(r=>r.id===k))?.label??k)+(k===RAIL_TUNING?' (main)':'')])];
+  const lanes=[['','Project default'],...(d.rhythm?.grids??[]).map(g=>[g.id,(readLane(g.grid)?signatureLabel(readLane(g.grid)):'Lane')+' · '+g.id])];
   const instruments=[['','Project default'],...Object.values(d.sound?.instruments??{}).map(i=>[i.instanceId,i.name??i.instanceId]),...presets.map((p,i)=>['+preset:'+i,'+ '+p.name])];
   syncStrip(list);
   $('tracks-active').textContent=active().name;

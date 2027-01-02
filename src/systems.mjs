@@ -1,6 +1,6 @@
 /* eslint-env browser */
 import {simpleRhythm} from './simple-rhythm.mjs';
-import {readGuides,tonalStyleKeys,tonalStyleKey,readLane,signatureLabel,planAddLane} from 'xencore/project';
+import {laneSelections,readGuides,tonalStyleKeys,tonalStyleKey,readLane,signatureLabel,planAddLane} from 'xencore/project';
 import {guideColor} from './guides-panel.mjs';
 import {installMenu} from './menu.mjs';
 import {isPhone} from './phone.mjs';
@@ -14,21 +14,26 @@ export const shortName=label=>label.replace(/^(\d+)-EDO$/,'$1edo');
 // A scale and its tuning, as short as they can be said: Blackjack · 31edo, Orwell[22] · CWE.
 const tunedName=(label,tuned)=>{const [name,scale]=label.split(' · ');return (/^\d+$/.test(scale)?name+'['+scale+']':scale)+(tuned.divisions?' · '+tuned.divisions+'edo':tuned.id==='own'?'':tuned.group==='pure'?' · pure '+tuned.label:' · '+tuned.label);};
 
-export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned,tracks,editSong}) {
+export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned,tracks,editSong,followed,adopt}) {
  const $=id=>document.getElementById(id);
  let activeBeat=null,now={pitch:[],beat:[]};   // the tunings and rhythms of the project, as the rows show them
- /** The song's tuning ('pitch') or rhythm ('beat'): the one that was chosen, or the only one there is. */
- const songs=kind=>{const id=host.snapshot().value.song?.[kind==='pitch'?'tuning':'rhythm'],list=now[kind];return list.some(e=>e.id===id)?id:list.length===1?list[0].id:null;};
+ /** The song's tuning ('pitch') or rhythm ('beat'): the one that was chosen, or else the first that is shown on tracks without their own. */
+ const songs=kind=>{
+  const {value:d}=host.snapshot(),id=d.song?.[kind==='pitch'?'tuning':'rhythm'],list=now[kind];if(list.some(e=>e.id===id))return id;
+  const shown=kind==='pitch'?new Set(followed().pitchVisible.map(p=>tonalStyleKey(p.referenceId,d.project.context))):new Set($('rhythm-show').checked?laneSelections(d).rhythmVisible.map(p=>p.gridId):[]);
+  return list.find(e=>shown.has(e.id)&&!e.off)?.id??null;
+ };
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
  // A tuning opens the panel to choose it. On a phone a rhythm opens the board with all of them, and the rest have cards.
- const beside=createPhoneCard({host,rhythm,status,tracks,editSong,guides:()=>now,songs,onChange:()=>refresh()});
+ const beside=createPhoneCard({host,rhythm,status,tracks,editSong,guides:()=>now,songs,onAdd,onChange:()=>refresh()});
  let showSheet=()=>{};
  const board=createRhythmBoard({host,rhythm,sound,openAll:id=>openBeat(id,true),closeSheet:()=>showSheet(''),status,onChange:()=>refresh()});
  const tunings=createTuningPanel({host,progression,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),
-  closeSheet:()=>{if(isPhone())showSheet('');else if(rhythm.expanded())rhythm.toggle();},onClose:()=>queueMicrotask(()=>{if(!tunings.isOpen())onTuned();})});
+  closeSheet:()=>{if(isPhone())showSheet('');else if(rhythm.expanded())rhythm.toggle();},onClose:()=>queueMicrotask(()=>{if(!tunings.isOpen()){adopt(null);onTuned();}})});
  const card=Object.freeze({...beside,
   close(){beside.close();board.close();tunings.close();},
   toggle(kind,id){
+   adopt(null);
    if(kind!=='beat')board.close();
    if(kind==='beat'){beside.close();tunings.close();board.toggle(id);return true;}
    if(kind!=='pitch'){if(!tunings.docked())tunings.close();return beside.toggle(kind,id);}
@@ -40,6 +45,13 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   sync(){beside.sync();tunings.sync();},
   onSheet(show){showSheet=show;beside.onSheet(show);}
  });
+ /** A card asks for another tuning or rhythm: to the tab that has them, and on to adding one. It is taken up by the song, or by track `to`. */
+ function onAdd(kind,to){
+  const tab=$('guides-menu-tab');if(tab.getAttribute('aria-selected')!=='true')tab.click();
+  adopt({kind,to});$(kind==='pitch'?'add-tuning':'add-rhythm').click();
+ }
+ // Adding one from the tab itself leaves the defaults as they are.
+ for(const id of ['add-tuning','add-rhythm'])$(id).addEventListener('click',e=>{if(e.isTrusted)adopt(null);},true);
  $('add-rhythm').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();tunings.close();board.add();});
  $('add-tuning').addEventListener('click',()=>{beside.close();board.close();tunings.add();});
  function openBeat(id,advanced=false){
@@ -100,14 +112,14 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
    const now=describeSystem(ref),tuned=now?.mappingKey?identifyTuning(now.mappingKey,now.period,now.generator):null;   // which tuning of its temperament
    return {id,label:tuned?tunedName(now.label,tuned):now?.label??id,color:guideColor(style,i,'tonal'),
     locked:settings.snapSource==='tonal'&&settings.pitchTargets.some(belongs),
-    hidden:!!style?.hidden||!settings.pitchVisible.some(belongs)};
+    off:!!style?.hidden,hidden:!!style?.hidden||!settings.pitchVisible.some(belongs)};
   });
   // In a temperament every note has its place, so it isn't marked on each of them.
   document.getElementById('canvas').toggleAttribute('data-placed',(c?.collection.references??[]).some(r=>describeSystem(r)?.mappingKey));
   const beats=(d.rhythm?.grids??[]).map(({id,grid},i)=>{
    const lane=readLane(grid),style=g.rhythm[id];
    const visible=settings.rhythmVisible.some(p=>p.gridId===id);
-   return {id,locked:$('rhythm-snap').checked&&settings.rhythmTargets.some(p=>p.gridId===id),label:lane?signatureLabel(lane):id,color:guideColor(style,i,'rhythm'),hidden:!$('rhythm-show').checked||!visible||!!style?.hidden};
+   return {id,locked:$('rhythm-snap').checked&&settings.rhythmTargets.some(p=>p.gridId===id),label:lane?signatureLabel(lane):id,color:guideColor(style,i,'rhythm'),off:!!style?.hidden,hidden:!$('rhythm-show').checked||!visible||!!style?.hidden};
   });
   if(!rhythm.expanded()||!beats.some(b=>b.id===activeBeat))activeBeat=null;
   const about=tunings.subject();for(const row of $('guides-tonal').children)row.classList.toggle('current-guide',row.dataset.guideId===about);
@@ -116,7 +128,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   now={pitch:tones,beat:beats};tracks()?.describe((kind,id)=>{const e=now[kind].find(e=>e.id===(id??songs(kind)));return e?shortName(e.label):null;});
   // The project on its button: the title, and what every track without its own goes by.
   const named=kind=>{const e=now[kind].find(e=>e.id===songs(kind));return e&&shortName(e.label);},button=$('project-button');
-  const says=[d.song?.title??'Untitled',d.sound?.instruments[d.sound.defaultInstrument]?.name??'Default',named('pitch')??'Any tuning',named('beat')??'Any rhythm'];
+  const says=[d.song?.title??'Untitled',d.sound?.instruments[d.sound.defaultInstrument]?.name??'Default',named('pitch')??'No tuning',named('beat')??'No rhythm'];
   says.forEach((text,i)=>{if(button.children[i].textContent!==text)button.children[i].textContent=text;});
   button.title='Title and defaults of the project';button.setAttribute('aria-label','Project: '+says.join(', '));
   card.sync();
