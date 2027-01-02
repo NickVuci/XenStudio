@@ -29,29 +29,26 @@ export async function verifyPhone(browser,url){
    for(const big of ['play','draw-tool'])assert.ok(across.every(([id,w])=>['play','draw-tool'].includes(id)||w*1.4<Object.fromEntries(across)[big]),big+' is big '+JSON.stringify(across));
    assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
-   // A track's name chooses it, and opens its settings once it is chosen.
+   // A tap on a track goes to it and opens its card.
    const name=page.locator('.track-title');
-   const shortcut=page.locator('.track-sound').nth(1),originalSound=await shortcut.textContent();
-   await shortcut.tap();await q('quick-sound').getByRole('button',{name:'Marimba'}).tap();
-   assert.match(await shortcut.textContent(),/Marimba/);
-   assert.equal(await name.nth(0).getAttribute('aria-pressed'),'true');
-   await q('undo').tap();assert.equal(await shortcut.textContent(),originalSound);
    // Mute has room for a thumb, and does not choose the track.
    const mute=page.locator('.track-mute').nth(1),target=await mute.boundingBox();
    assert.ok(target.width>=44&&target.height>=44,'mute '+JSON.stringify(target));
    for(const on of ['true','false']){await page.touchscreen.tap(target.x+3,target.y+3);assert.equal(await mute.getAttribute('aria-pressed'),on);}
    assert.equal(await name.nth(0).getAttribute('aria-pressed'),'true');
-   await name.nth(1).tap();
-   assert.equal(await page.locator('.track-title').nth(1).getAttribute('aria-pressed'),'true');
+   // So does the level. It is shown large in the corner while a finger holds it.
+   {const r=await page.locator('.track-fader').nth(1).boundingBox();assert.ok(r.width>=44&&r.height>=40,'level '+JSON.stringify(r));
+   await page.touchscreen.tap(r.x+r.width/2,r.y+r.height/2);assert.match(await q('level-zoom').locator('b').textContent(),/^(4[5-9]|5[0-5])%$/);await page.getByLabel(/^Volume of/).nth(1).fill('100');}
    const card=q('phone-card'),press=text=>card.getByRole('button',{name:text,exact:true}).tap();
-   assert.ok(await q('track-settings').isHidden()&&!await card.count());
-   await page.locator('.track-configure').nth(1).tap();await card.waitFor();
-   assert.equal(await card.locator('h2').textContent(),await name.nth(1).locator('span').textContent());
+   await name.nth(1).tap();await card.waitFor();assert.equal(await name.nth(1).getAttribute('aria-pressed'),'true');assert.ok(await q('track-settings').isHidden());
+   assert.equal(await card.getByLabel('Name of the track').inputValue(),await name.nth(1).locator('strong').textContent());
+   for(const control of await card.locator('button:visible,select').all()){const r=await control.boundingBox();assert.ok(r.height>=44&&r.width>=36&&r.x>=0&&r.x+r.width<=width,await control.textContent()+' '+JSON.stringify(r));}
+   assert.ok(await card.evaluate(c=>c.scrollWidth<=c.clientWidth));
    const before=await q('tracks-list').locator('select[aria-label^=Instrument]').inputValue();
    // Sound opens a wall of every sound. A tap sets one, and the track plays with it.
    const wall=q('sound-wall'),kindTab=text=>wall.getByRole('tab',{name:text,exact:true}).tap(),pickSound=text=>wall.getByRole('group').getByRole('button',{name:text,exact:true}).tap();
    const plays=()=>q('tracks-list').locator('select[aria-label^=Instrument]').evaluate(s=>[s.selectedOptions[0].text,[...s.options].filter(o=>!o.value.startsWith('+')).map(o=>o.text)]);
-   const had=await plays();await card.locator('.card-open').tap();await wall.waitFor();assert.equal(await card.count(),0);
+   const had=await plays();await press('Browse and hear instruments');await wall.waitFor();assert.equal(await card.count(),0);
    const at=await wall.boundingBox(),under=await q('play').boundingBox();assert.ok(at.x===0&&at.width===width&&at.y+at.height<=under.y,'the wall leaves the tracks and playback '+JSON.stringify(at));
    await page.evaluate(()=>{window.__voices=0;const start=AudioScheduledSourceNode.prototype.start;AudioScheduledSourceNode.prototype.start=function(...a){window.__voices++;return start.apply(this,a);};const post=MessagePort.prototype.postMessage;MessagePort.prototype.postMessage=function(...a){window.__voices++;return post.apply(this,a);};});
    await kindTab('Keys, mallets');
@@ -61,13 +58,13 @@ export async function verifyPhone(browser,url){
    await pickSound('Kalimba');assert.deepEqual(await plays(),['Kalimba',[...had[1],'Kalimba']],'a sound that was only tried does not stay in the project');
    await q('undo').tap();assert.equal((await plays())[0],'Marimba');await q('undo').tap();assert.deepEqual(await plays(),had);
    // The other track's sound, from the same wall; and a sound by its name.
-   await name.nth(0).tap();await wall.getByRole('heading',{name:'Sound for '+await name.nth(0).locator('span').textContent()}).waitFor();
+   await name.nth(0).tap();await wall.getByRole('heading',{name:'Sound for '+await name.nth(0).locator('strong').textContent()}).waitFor();
    await wall.getByRole('button',{name:'Find a sound'}).tap();await wall.getByRole('searchbox').fill('harp');await pickSound('Harp');assert.equal((await plays())[0],'Harp');
    await name.nth(1).tap();await kindTab('This song');await pickSound('Harp');assert.deepEqual((await plays())[1].filter(n=>n==='Harp').length,1,'both tracks share it');
    await wall.getByRole('button',{name:'Done'}).tap();assert.equal(await wall.count(),0);
    await name.nth(1).tap();await card.waitFor();
    assert.notEqual(await q('tracks-list').locator('select[aria-label^=Instrument]').inputValue(),before);
-   await press('Rename, move or remove this track');await q('track-settings').waitFor();assert.equal(await card.count(),0);
+   await press('More settings');await q('track-settings').waitFor();assert.equal(await card.count(),0);
    // Only that track's: another name turns the open sheet to that one.
    const rows=()=>page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId));
    assert.deepEqual(await rows(),['t2']);await name.nth(0).tap();

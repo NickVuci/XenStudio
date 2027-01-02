@@ -11,9 +11,11 @@ export async function verifyTracks(browser,url){
  async function load(doc){await q('file').setInputFiles({name:'t.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});await q('status').filter({hasText:'Project loaded.'}).waitFor();}
  const menu=async open=>{
   if(await q('track-settings').isVisible()===open)return;
-  if(open)await page.locator('.track-title[aria-pressed=true]').click();
+  if(open){await page.locator('.track-title[aria-pressed=true]').click();await q('phone-card').getByRole('button',{name:'More settings'}).click();}
   else await page.getByLabel('Close track settings').click();
  };
+ // A click on a track goes to it and opens its card.
+ const go=async name=>{await page.getByLabel('Edit '+name,{exact:true}).click();if(await q('phone-card').count())await page.keyboard.press('Escape');};
  try{
   await page.goto(url);await q('status').filter({hasText:'Ready.'}).waitFor();
   assert.equal(await q('tracks-active').textContent(),'Track 1');
@@ -31,17 +33,29 @@ export async function verifyTracks(browser,url){
   assert.ok(await page.locator('.tonal-guide[data-tonal-key=equal-1]').count()>0);
   assert.equal(await page.locator('.tonal-guide[data-tonal-key=tuning]').count(),0,'only the active track\'s tuning is drawn');
   await menu(false);
-  await page.getByLabel('Switch to Track 1', {exact:true}).click();
+  await go('Track 1');
   await page.getByLabel('Mute Bass', {exact:true}).click();
   await page.getByLabel('Volume of Bass').fill('35');
-  const slider=page.getByLabel('Volume of Bass'),bar=await slider.boundingBox();
-  await slider.click({position:{x:bar.width*.75,y:bar.height/2}});
-  assert.ok(Number(await slider.inputValue())>60);
-  await slider.fill('35');
-  assert.equal(await page.locator('.track-level').nth(1).textContent(),'35%');
+  // The level goes along with the mouse, and a click sets it to that height. It is shown large in the corner meanwhile.
+  const level=()=>page.getByLabel('Volume of Bass').inputValue().then(Number),fader=page.locator('.track-fader').nth(1),bar=await fader.boundingBox(),x=bar.x+bar.width/2,y0=bar.y+bar.height*.7;
+  await page.mouse.move(x,y0);await page.mouse.down();assert.equal(await q('level-zoom').locator('b').textContent(),'35%');
+  await page.mouse.move(x,y0-bar.height*.3,{steps:4});const up=await level();assert.ok(up>65&&up<90,'up to '+up);assert.equal(await q('level-zoom').locator('b').textContent(),up+'%');
+  const zoom=await q('level-zoom').boundingBox();assert.ok(zoom.x+zoom.width>1380&&zoom.y<20,JSON.stringify(zoom));
+  await page.mouse.move(x,bar.y+bar.height+300);assert.equal(await level(),0);await page.mouse.up();await q('level-zoom').waitFor({state:'detached'});
+  await page.mouse.click(x,bar.y+bar.height/2);assert.ok(Math.abs(await level()-50)<4);
+  await page.getByLabel('Volume of Bass').fill('35');
   assert.equal(await page.getByLabel('Mute Bass', {exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await q('tracks-active').textContent(),'Track 1');
-  await page.getByLabel('Track settings for Bass').click();await q('track-settings').waitFor();await menu(false);
+  // A click on a track goes to it and opens its card: its name, instrument, tuning and rhythm, each changed right there.
+  const card=q('phone-card'),block=page.locator('.track-title').nth(1),says=()=>block.locator('[data-what]').allTextContents();
+  await block.click();await card.waitFor();assert.equal(await q('tracks-active').textContent(),'Bass');
+  const shown=await says(),title=card.getByLabel('Name of the track');assert.equal(await title.inputValue(),'Bass');
+  await title.fill('Low');await title.press('Enter');assert.equal(await block.locator('strong').textContent(),'Low');
+  await q('undo').click();assert.equal(await block.locator('strong').textContent(),'Bass');
+  if(!await card.count())await block.click();
+  await card.getByLabel('Instrument',{exact:true}).selectOption({label:'Marimba'});assert.equal((await says())[0],'Marimba');
+  await q('undo').click();assert.deepEqual(await says(),shown);
+  await page.keyboard.press('Escape');assert.equal(await card.count(),0);
   assert.equal(await page.getByLabel('Mute Bass', {exact:true}).getAttribute('aria-pressed'),'true');
   await page.getByLabel('Mute Bass', {exact:true}).click();
   assert.equal(await page.getByLabel('Volume of Bass').inputValue(),'35');
@@ -57,8 +71,7 @@ export async function verifyTracks(browser,url){
   // Back on Track 1, Bass's note is faded and its 12-EDO tuning returns when chosen.
   // Its settings are all that the panel shows. Another track's name turns the open panel to that track.
   await menu(true);assert.deepEqual(await page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId)),['t2']);
-  await page.getByLabel('Switch to Track 1',{exact:true}).click();
-  assert.ok(await q('track-settings').isVisible());
+  await go('Track 1');await menu(true);
   assert.deepEqual(await page.locator('.track-row').evaluateAll(r=>r.map(x=>x.dataset.trackId)),['t1']);
   await page.getByLabel('Tuning of Track 1').selectOption('tuning');
   assert.equal(await q('tracks-active').textContent(),'Track 1');
@@ -77,22 +90,21 @@ export async function verifyTracks(browser,url){
   await q('redo').click();await page.locator('.tonal-guide[data-tonal-key=equal-1]').first().waitFor({state:'attached'});
   assert.equal(await page.locator('.tonal-guide[data-tonal-key=tuning]').count(),0,'redo reapplies it');
   await q('undo').click();await page.locator('.tonal-guide[data-tonal-key=tuning]').first().waitFor({state:'attached'});
-  // A track's block says what it uses and changes it, as one edit, without going to that track.
-  const uses=page.locator('.track-uses'),locks=()=>page.locator('#pitch-list .guide-card').evaluateAll(a=>a.map(c=>[c.dataset.id,...[...c.querySelectorAll('[data-action]')].map(b=>b.getAttribute('aria-pressed'))].join(' ')));
-  const inUse=name=>page.locator('#uses-menu').getByRole('group',{name:'Tuning'}).getByRole('button',{name,exact:true});
-  const bassUses=await uses.nth(1).textContent(),[tuned,other]=await page.locator('#pitch-list .system-tag').allTextContents();
-  assert.ok(bassUses.startsWith(other),bassUses);
-  await uses.nth(1).click();assert.equal(await inUse(other).getAttribute('aria-pressed'),'true');
-  await inUse(tuned).click();assert.equal(await inUse(tuned).getAttribute('aria-pressed'),'true');await page.keyboard.press('Escape');
-  assert.equal(await q('tracks-active').textContent(),'Track 1');
+  // The card gives a track another tuning, as one edit, and its block says so.
+  const locks=()=>page.locator('#pitch-list .guide-card').evaluateAll(a=>a.map(c=>[c.dataset.id,...[...c.querySelectorAll('[data-action]')].map(b=>b.getAttribute('aria-pressed'))].join(' ')));
+  await go('Bass');const [tuned,other]=await page.locator('#pitch-list .system-tag').allTextContents(),bassUses=await says();
+  assert.equal(bassUses[1],other);await block.click();
+  const inUse=name=>card.getByRole('group',{name:'Tuning'}).getByRole('button',{name,exact:true});
+  assert.equal(await inUse(other).getAttribute('aria-pressed'),'true');await inUse(tuned).click();assert.equal(await inUse(tuned).getAttribute('aria-pressed'),'true');
+  assert.equal((await says())[1],tuned);await page.keyboard.press('Escape');
   assert.equal((await save()).tracks.find(t=>t.id==='t2').tuning,'tuning');
-  await q('undo').click();assert.equal(await uses.nth(1).textContent(),bassUses);
+  await q('undo').click();assert.deepEqual(await says(),bassUses);await go('Track 1');
   // What is shown and locked on a track is still so after a visit to another.
   const first=await locks();
   await page.locator('#pitch-list [data-id=equal-1] [data-action=snap]').click();await page.locator('#pitch-list [data-id=tuning] [data-action=snap]').click();
   const chosen=await locks();assert.notDeepEqual(chosen,first);
-  await page.getByLabel('Switch to Bass',{exact:true}).click();assert.notDeepEqual(await locks(),chosen);
-  await page.getByLabel('Switch to Track 1',{exact:true}).click();assert.deepEqual(await locks(),chosen);
+  await go('Bass');assert.notDeepEqual(await locks(),chosen);
+  await go('Track 1');assert.deepEqual(await locks(),chosen);
   await page.locator('#pitch-list [data-id=tuning] [data-action=snap]').click();await page.locator('#pitch-list [data-id=equal-1] [data-action=snap]').click();
   assert.deepEqual(await locks(),first);
   // Clicking or dragging Bass's faded note from Track 1 neither selects nor moves it.
@@ -120,7 +132,7 @@ export async function verifyTracks(browser,url){
   await load(saved);
   assert.equal(await page.getByLabel('Volume of Bass').inputValue(),'100');
   assert.equal(await page.locator('.track-channel').count(),2);
-  await page.getByLabel('Switch to Bass').click();await menu(true);
+  await go('Bass');await menu(true);
   await page.locator('.track-row[data-track-id=t2]').getByRole('button',{name:'Remove Bass'}).click();
   assert.equal(await page.locator('.track-channel').count(),1);assert.ok(await q('track-settings').isHidden());
   assert.equal(await page.locator('[data-voice]').count(),0,'one track alone keeps the plain colour');
@@ -143,7 +155,7 @@ export async function verifyTracks(browser,url){
   await q('canvas').focus();await page.keyboard.press('Control+a');assert.equal(await page.locator('.event.selected').count(),0,'Lead has no notes');
   await page.keyboard.press('Control+Shift+a');assert.equal(await page.locator('.event.selected').count(),1);
   await page.keyboard.press('Escape');
-  await page.getByLabel('Switch to Bass').click();
+  await go('Bass');
   await q('sound-picker').locator(':scope > summary').click();
   assert.match(await q('sound-assignment').textContent(),/^Bass: .*project default/);
   await q('sound-choice').selectOption('preset:xs.additive-harmonic');await q('sound-apply').filter({hasText:'Set for Bass'}).click();
@@ -152,11 +164,11 @@ export async function verifyTracks(browser,url){
   // Edits that were not applied don't follow to another track.
   const knob=page.locator('#instrument-play .ip-control').first().locator('input[type=number]');
   await knob.fill('0.8');await knob.press('Enter');assert.match(await q('instrument-dirty').textContent(),/Edited/);
-  await page.getByLabel('Switch to Lead').click();
+  await go('Lead');
   assert.match(await q('sound-assignment').textContent(),/^Lead: .*project default/);assert.equal(await q('instrument-dirty').textContent(),'');
   await q('instrument-tab-library').click();await q('instrument-restore-draft').waitFor();
   assert.ok(!(await q('instrument-library').innerText()).includes('null'));
-  await page.getByLabel('Switch to Bass').click();
+  await go('Bass');
   assert.equal(await q('sound-choice').evaluate(e=>e.selectedOptions[0].textContent),'Harmonic partials');
   await q('sound-picker').locator(':scope > summary').click();
   const sounding=await save(),player=sounding.tracks.find(t=>t.id==='t2');

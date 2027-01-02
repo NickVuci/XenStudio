@@ -862,7 +862,7 @@ guidesPanel=createGuidesPanel({host,
 let sharedPitch=null,viewOf=null;
 // What is shown and locked on a track, for as long as it keeps its tuning. It lasts until another project opens.
 const trackView=new Map();
-tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,recording:id=>mic?.recordingOn(id),
+tracksPanel=createTracksPanel({host,trackMix,selectedIds:()=>roll.selection,recording:id=>mic?.recordingOn(id),onOpen:()=>systems.openTrack(),
  onEdit:label=>{applyHistory();render();editNotice(label+'.');},
  onActive:track=>{
   // A track's tuning is what is drawn and snapped to while it is active.
@@ -1151,7 +1151,6 @@ function commitGuide(proposal,id,editing){
 }
 
 import {installSystems} from './systems.mjs';
-import {createTrackUses} from './track-uses.mjs';
 import {installPhone,narrow} from './phone.mjs';
 import {installNoteKeys} from './note-keys.mjs';
 import {installNoteZoom} from './note-zoom.mjs';
@@ -1165,7 +1164,7 @@ import {installPeriodLines} from './period-lines.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
-const systems=installSystems({host,onState:createTrackUses({host,tracks:()=>tracksPanel}),progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+const systems=installSystems({host,tracks:()=>tracksPanel,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
 installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;

@@ -9,15 +9,17 @@ import {createRhythmBoard} from './rhythm-board.mjs';
 import {createTuningPanel} from './tuning-panel.mjs';
 import {identifyTuning} from 'xencore/project';
 import {describeSystem} from './guide-editor.mjs';
+/** 31-EDO as 31edo. */
+export const shortName=label=>label.replace(/^(\d+)-EDO$/,'$1edo');
 // A scale and its tuning, as short as they can be said: Blackjack · 31edo, Orwell[22] · CWE.
 const tunedName=(label,tuned)=>{const [name,scale]=label.split(' · ');return (/^\d+$/.test(scale)?name+'['+scale+']':scale)+(tuned.divisions?' · '+tuned.divisions+'edo':tuned.id==='own'?'':tuned.group==='pure'?' · pure '+tuned.label:' · '+tuned.label);};
 
-export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned,onState=()=>{}}) {
+export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned,tracks}) {
  const $=id=>document.getElementById(id);
- let activeBeat=null;
+ let activeBeat=null,now={pitch:[],beat:[]};   // the tunings and rhythms of the project, as the rows show them
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
  // A tuning opens the panel to choose it. On a phone a rhythm opens the board with all of them, and the rest have cards.
- const beside=createPhoneCard({host,rhythm,status,onChange:()=>refresh()});
+ const beside=createPhoneCard({host,rhythm,status,tracks,guides:()=>now,onChange:()=>refresh()});
  let showSheet=()=>{};
  const board=createRhythmBoard({host,rhythm,sound,openAll:id=>openBeat(id,true),closeSheet:()=>showSheet(''),status,onChange:()=>refresh()});
  const tunings=createTuningPanel({host,progression,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),
@@ -27,7 +29,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   toggle(kind,id){
    if(kind!=='beat')board.close();
    if(kind==='beat'){beside.close();tunings.close();board.toggle(id);return true;}
-   if(kind!=='pitch'){tunings.close();return beside.toggle(kind,id);}
+   if(kind!=='pitch'){if(!tunings.docked())tunings.close();return beside.toggle(kind,id);}
    beside.close();tunings.toggle(id);return true;
   },
   shows:kind=>kind==='beat'?board.shows():kind==='pitch'?tunings.shows():beside.shows(kind),
@@ -95,7 +97,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   for(const [index,{id,label,color,hidden,locked}] of entries.entries()){
    const b=document.createElement('button');
    b.type='button';b.dataset.id=id;b.className='system-tag';
-   b.textContent=label.replace(/^(\d+)-EDO$/,'$1edo')+(entries.some((v,i)=>i<index&&v.label===label)?' · '+id:'');b.title=label+' · '+id+(hidden?' · hidden':'');
+   b.textContent=shortName(label)+(entries.some((v,i)=>i<index&&v.label===label)?' · '+id:'');b.title=label+' · '+id+(hidden?' · hidden':'');
    b.style.setProperty('--swatch',color);
    b.setAttribute('aria-expanded',String(id===active));
    b.setAttribute('aria-label',b.title);
@@ -131,7 +133,8 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   const about=tunings.subject();for(const row of $('guides-tonal').children)row.classList.toggle('current-guide',row.dataset.guideId===about);
   list('pitch',tones,card.shows('pitch'),id=>card.toggle('pitch',id));
   list('beat',beats,rhythm.expanded()?activeBeat:card.shows('beat'),(id,open)=>{if(isPhone()&&!rhythm.expanded())card.toggle('beat',id);else if(open)rhythm.toggle();else openBeat(id);});
-  card.sync();onState({pitch:tones,beat:beats});
+  now={pitch:tones,beat:beats};tracks()?.describe((kind,id)=>{const e=now[kind].find(e=>e.id===id);return e?shortName(e.label):null;});
+  card.sync();
  }
  const watch=new MutationObserver(refresh);
  watch.observe($('rhythm-panel'),{attributes:true,attributeFilter:['data-expanded']});
@@ -182,5 +185,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   else tap=now;
  },true);
  refresh();
- return {refresh,card};
+ // A track's card. An open panel about the track turns to the new one instead.
+ const openTrack=()=>{if($('sound-wall')||$('sound-picker').open||$('track-settings').matches(':popover-open'))return;card.toggle('track');};
+ return {refresh,card,openTrack};
 }

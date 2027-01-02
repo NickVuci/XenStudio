@@ -18,9 +18,9 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 - The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
 - Tap a tuning, or **Add → Tuning**, and its [panel](#tuning) lies over the notes. Tap anywhere else to close it.
-- Tap the tempo or the track you are on, and a card opens beside it with what is changed most. Each choice works at once. Hold − or + to run on. Tap anywhere else to close the card.
-- **Sound** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
-- The last lines of a card open everything there is: **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each. Its **Tuning** tab opens the tuning's panel.
+- Tap the tempo or a track, and a card opens beside it with what is changed most. Each choice works at once. Hold − or + to run on. Tap anywhere else to close the card.
+- The **♫** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
+- The last line of a card opens everything there is: **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each. Its **Tuning** tab opens the tuning's panel.
 - Tap a rhythm, or **Add → Rhythm**, to work with all of them together. **Rows** lays them out over the same stretch of time, and **Wheel** gives each a ring that is its bar; it remembers which you like. **+ Add** fits any number evenly into the first rhythm's bar, such as 3 against 4. **Hear** plays them round and round, each at its own pitch, while you change them.
 - In either one, tap a step to accent it, silence it or play it again. **Hits** spreads that many evenly over the steps: 3 over 8 is 3+3+2. **Same bar** keeps a rhythm to the first one's bar, whatever its length, and **Own bar** lets it drift, like 5/4 beside 4/4. The arrows, or a finger around its ring, start it earlier or later. **More settings** has the subdivision and the way to the whole Rhythm panel.
 - **Note** does it all by hand. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Rest your finger on a note for a moment and it goes right along with the finger, or a new one does beside the notes. The upper right corner then shows what is under your finger larger: the steps with their names and cents, and the bar with its beats. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.
@@ -44,11 +44,13 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 ## Tracks
 
-Tap a track name to work on it. The settings icon beside any name selects that track and opens its settings. Tapping the active name also opens settings. Choose **Add → Track** for a new one with the same settings. The panel shows one track at a time; tap another to turn to that one. Drag the slider below a track name to change its level. The speaker to its left mutes or unmutes that track. Both work without switching tracks. Level and mute last until you open another project, and they apply to WAV files too.
+A track's block shows its name, instrument, tuning and rhythm. Grey means that it has none of its own and follows the project. Tap the block to work on that track and open its card, and change any of them right there: type over the name, and choose the **Instrument**, **Tuning** and **Rhythm**. An instrument plays the track's own first notes as you choose it; the **♫** beside it opens the whole browser. **More settings** has the root, the order of the tracks and what to copy between them. Choose **Add → Track** for a new one with the same settings.
+
+The speaker in the corner mutes a track. The slider under it is its level: drag it up or down, or tap a height. While you hold it, the upper right corner of the screen shows the level large. Neither goes to another track. Level and mute last until you open another project, and they apply to WAV files too.
 
 With more than one track, each has its own colour, on its block and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 
-A track has its own tuning, root, rhythm and instrument. Its block says which tuning and rhythm it uses, such as **31edo · 4/4**: tap that to choose others, without leaving the track you are on. **Any** follows whatever is shown and locked. What you show or lock while you are on a track is still so when you come back to it, until you open another project or give it another tuning. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
+A track has its own tuning, root, rhythm and instrument. **Any** follows whatever is shown and locked. What you show or lock while you are on a track is still so when you come back to it, until you open another project or give it another tuning. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
 
 ## Tuning
 
@@ -119,7 +121,7 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 
 ## Sound
 
-Tap **♫** on a track (below its volume slider, or beside its name in landscape on short screens) to set its instrument without changing the active track. Pick a sound directly or use **All instruments** for the full list of presets and sounds in this project. **Project default** makes that track follow the project again. **Sound → Default** changes the project default for tracks and notes that inherit it. **Master** changes the volume of the whole mix.
+Tap a track to choose its instrument. **Project default** there makes that track follow the project again. **Sound → Default** changes the project default for tracks and notes that inherit it. **Master** changes the volume of the whole mix.
 
 **Sound → Instrument** opens a panel beside the roll. The volume of everything, and **Hear notes while drawing**, are next to it. **Browse** searches the bank of 114 instruments: arrow keys move, Enter chooses, Space plays the highlighted one. **Play** has four main controls, the level and an A/B comparison. **Edit** has the sources, filter, effects and modulation. **Library** keeps your own patches in this browser and moves them in and out as files. **Mix** has buses, effects and expression for a selected note.
 

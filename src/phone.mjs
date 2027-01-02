@@ -57,13 +57,8 @@ export function installPhone({roll,host,rhythm,card}){
  for(const b of $('sheet-tabs').querySelectorAll('[data-sheet-tab]'))b.onclick=()=>{if(b.dataset.sheetTab!=='tuning')show(b.dataset.sheetTab);else{show('');card.toggleTuning();}};   // a tuning has its own panel
  $('sheet-close').onclick=()=>{show('');$('canvas').focus({preventScroll:true});};
  $('phone-tempo').onclick=()=>{if(rhythm.expanded()||!card.toggle('tempo'))show(rhythm.expanded()?'':'rhythm');};
- card.onSheet(show);
- // A track that is chosen already opens its card. The settings icon also opens it directly.
- $('track-strip').addEventListener('click',e=>{
-  if(!isPhone()||e.defaultPrevented||shown==='track'||!e.target.closest('.track-title,.track-configure'))return;
-  e.preventDefault();card.toggle('track');
- });
-
+ // On the wider page a track's settings are a panel of their own, and there are no sheets.
+ card.onSheet(name=>{if(isPhone())show(name);else if(name==='track')tracks.showPopover();});
  // Two fingers pan and zoom, so the overview bars and the exact ends of the view are off until asked for.
  const bars=$('phone-bars');
  try{bars.checked=localStorage.getItem(BARS_KEY)==='true';}catch{}

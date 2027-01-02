@@ -87,28 +87,24 @@ export function installSoundWall({host,tracks,sound,card,phoneOnly,onError}){
   for(const b of wall.querySelectorAll('.sounds button'))b.setAttribute('aria-pressed',String(b.isOn()));
  }
 
- // One chooser shared by the project and all tracks. A mix change never activates another track.
+ // The chooser for the project's default.
  const quick=el('section',null,null,{id:'quick-sound',popover:'auto',role:'dialog','aria-labelledby':'quick-sound-name'});
  document.body.append(quick);
  function showQuick(button){
   close();card.close();
-  const id=button.dataset.track,track=()=>readTracks(doc().tracks).find(t=>t.id===id);
-  const title=id?track()?.name:'Project default';
-  if(!title)return;
-  const name=el('strong',null,id?'Sound · '+title:title,{id:'quick-sound-name'});
+  const title='Project default',name=el('strong',null,title,{id:'quick-sound-name'});
   const done=el('button',null,'×',{type:'button','aria-label':'Close sounds'});
   const head=el('header'),tiles=el('div','quick-tiles'),list=catalogue();
   const select=el('select',null,null,{'aria-label':'All instruments for '+title});
-  const current=id?track().instrument:doc().sound?.defaultInstrument;
-  const choices=[{name:id?'Project default':'Built-in oscillator',id:null},
+  const current=doc().sound?.defaultInstrument;
+  const choices=[{name:'Built-in oscillator',id:null},
    ...Object.values(project()).map(i=>({name:i.name??i.instanceId,id:i.instanceId,family:'This song'})),
    ...list.map(e=>({name:e.preset.name,preset:e.preset,family:e.family}))];
   function pick(choice){
-   const t=track();if(id&&!t){quick.hidePopover();return;}
    const existing=choice.preset&&Object.values(project()).find(i=>untouched(i,choice.preset));
    const value=existing?{id:existing.instanceId}:choice;
    quick.hidePopover();
-   try{if(id)tracks.giveInstrument(t,value);else sound.setProjectSound(value);}
+   try{sound.setProjectSound(value);}
    catch(error){onError(error.message);}
   }
   head.append(name,done);done.onclick=()=>quick.hidePopover();
@@ -129,10 +125,16 @@ export function installSoundWall({host,tracks,sound,card,phoneOnly,onError}){
   quick.style.top=Math.max(4,Math.min(r.bottom+3,innerHeight-quick.offsetHeight-4))+'px';
   tiles.firstElementChild.focus({preventScroll:true});
  }
- $('track-strip').addEventListener('click',e=>{const b=e.target.closest('.track-sound');if(b)showQuick(b);});
  $('project-sound').onclick=e=>showQuick(e.currentTarget);
  window.addEventListener('resize',()=>{if(quick.matches(':popover-open'))quick.hidePopover();});
- card.onSounds(open);
+ // What a track's card lists: the sounds of the song, then the whole bank. The wall is the phone's; the wider page has the panel.
+ const list=()=>{
+  const here=now(),mine=tracks.active().instrument;
+  return [{name:'Project default'+(project()[doc().sound?.defaultInstrument]?' · '+project()[doc().sound.defaultInstrument].name:''),value:{id:null},on:!here},
+   ...Object.values(project()).map(i=>({name:i.name??i.instanceId,value:{id:i.instanceId},group:SONG,on:i.instanceId===mine})),
+   ...catalogue().map(e=>({name:e.preset.name,preset:e.preset,group:e.family,on:false}))];
+ };
+ card.onSounds({open:()=>{if(phoneOnly.matches)open();else $('sound-picker').open=true;},begin:()=>{tried=null;},list,choose:c=>c.preset?choose(c.preset):give(c.value)});
  // The tracks stay above the wall and say whose sound it is.
  $('track-strip').addEventListener('click',e=>{
   const title=wall&&e.target.closest('.track-title');if(!title)return;
@@ -146,7 +148,7 @@ export function installSoundWall({host,tracks,sound,card,phoneOnly,onError}){
   const next=JSON.stringify([readTracks(doc().tracks).map(t=>t.id),Object.keys(project())]);
   if(next!==known&&kind===SONG&&query===null){known=next;fill();}else paint();
  }));
- document.addEventListener('click',e=>{if(wall&&e.target.closest('#menu-tabs,#focus-canvas,#quick-track,.track-configure'))close();},true);
+ document.addEventListener('click',e=>{if(wall&&e.target.closest('#menu-tabs,#focus-canvas,#quick-track'))close();},true);
  document.addEventListener('keydown',e=>{if(wall&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}},true);
  phoneOnly.addEventListener('change',close);addEventListener('resize',()=>{if(wall)place();});
 }
