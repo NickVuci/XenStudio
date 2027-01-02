@@ -58,9 +58,9 @@ export function installPhone({roll,host,rhythm,card}){
  $('sheet-close').onclick=()=>{show('');$('canvas').focus({preventScroll:true});};
  $('phone-tempo').onclick=()=>{if(rhythm.expanded()||!card.toggle('tempo'))show(rhythm.expanded()?'':'rhythm');};
  card.onSheet(show);
- // A track that is chosen already opens its card. Bubbling, so that a drag for the level is not a tap.
+ // A track that is chosen already opens its card. The settings icon also opens it directly.
  $('track-strip').addEventListener('click',e=>{
-  if(!isPhone()||e.defaultPrevented||shown==='track'||!e.target.closest('.track-title'))return;
+  if(!isPhone()||e.defaultPrevented||shown==='track'||!e.target.closest('.track-title,.track-configure'))return;
   e.preventDefault();card.toggle('track');
  });
 

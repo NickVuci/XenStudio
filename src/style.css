@@ -765,26 +765,20 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 
 /* Independent track controls stay reachable while the command bar scrolls. */
 #track-strip{display:flex;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-x:contain}
-/* A track is a fader: its colour stands as high as its level. */
-.track-channel{--c:var(--voice,var(--accent));position:relative;flex:0 1 auto;width:180px;min-width:128px;height:44px;overflow:hidden;background:var(--well);border-radius:6px;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.track-channel::before{content:"";position:absolute;inset:auto 0 0;height:var(--level);background:color-mix(in srgb,var(--c) 34%,transparent);border-top:1px solid color-mix(in srgb,var(--c) 60%,transparent);box-sizing:border-box}
-.track-channel:has(.track-title[aria-pressed=true])::before{background:color-mix(in srgb,var(--c) 55%,transparent)}
-.track-channel:has(.track-title[aria-pressed=true])::after{content:"";position:absolute;inset:0;border:2px solid var(--c);border-radius:inherit;pointer-events:none}
-.track-channel:has(.track-mute[aria-pressed=true])::before{border-color:var(--muted);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--muted) 34%,transparent) 0 3px,transparent 3px 8px)}
-.track-channel button,.track-channel button[aria-pressed=true]{position:absolute;margin:0;border:0;background:none;box-shadow:none;color:var(--text)}
-.track-channel .track-title{inset:0;width:100%;min-height:0;display:flex;flex-direction:column;justify-content:space-between;padding:6px 50px 6px 9px;text-align:left;font:500 13px/1.2 "Montserrat",Arial,sans-serif;cursor:pointer}
-.track-channel .track-title[aria-pressed=true]{font-weight:700}
-.track-channel .track-title small{font:500 11px/1.2 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
-.track-channel:has(.track-mute[aria-pressed=true]) .track-title span{opacity:.6}
-.track-channel[data-dragging],.track-channel[data-dragging] button{cursor:ns-resize}
-/* 44 by 44 px to press, drawn a little smaller. */
-.track-channel .track-mute,.track-channel .track-mute[aria-pressed=true]{right:0;bottom:0;width:44px;height:44px;min-height:0;padding:0;border:4px solid transparent;border-radius:9px;background:color-mix(in srgb,var(--panel) 62%,transparent) padding-box}
-.track-channel .track-mute:hover{background-color:var(--panel)}
-.track-channel .track-mute[aria-pressed=true]{color:var(--panel);background-color:var(--burgundy)}
-.track-mute svg{display:block;width:22px;height:22px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* Track selection and settings above, independent mix controls below. */
+.track-channel{--c:var(--voice,var(--accent));--hit:36px;display:grid;grid-template-columns:var(--hit) minmax(0,1fr) 43px;grid-template-rows:32px var(--hit);align-items:center;flex:0 1 225px;min-width:156px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 35%,var(--border));background:color-mix(in srgb,var(--c) 7%,var(--panel));user-select:none;-webkit-user-select:none}
+.track-channel:has(.track-title[aria-pressed=true]){box-shadow:inset 0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel))}
+.track-channel button,.track-channel button[aria-pressed=true]{height:100%;min-width:0;min-height:0;padding:0;border:0;background:none;color:var(--text);box-shadow:none;outline-offset:-3px}
+.track-channel .track-title{grid-column:1/3;text-align:left;padding:0 9px;font-size:13px}
+.track-channel .track-title span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-channel .track-title[aria-pressed=true]{font-weight:700;padding:0 9px}
+.track-channel button:hover{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.track-channel .track-mute[aria-pressed=true]{color:var(--panel);background:var(--burgundy)}
+.track-channel svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.track-level{text-align:center;font:500 11px/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .track-mute[aria-pressed=true] .track-on,.track-mute[aria-pressed=false] .track-off{display:none}
-.track-channel input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none;accent-color:var(--c)}
-.track-channel:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.track-channel input[type=range]{min-width:0;width:100%;height:100%;margin:0;padding:0;accent-color:var(--c);touch-action:none;cursor:pointer;outline-offset:-2px}
+@media(min-width:601px) and (max-height:480px){.track-channel{--hit:30px;grid-template-rows:26px var(--hit)}}
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
 #clipboard-tools{flex:none;margin-inline-start:auto;gap:3px}

@@ -40,7 +40,7 @@ export async function verifyPhone(browser,url){
    assert.equal(await page.locator('.track-title').nth(1).getAttribute('aria-pressed'),'true');
    const card=q('phone-card'),press=text=>card.getByRole('button',{name:text,exact:true}).tap();
    assert.ok(await q('track-settings').isHidden()&&!await card.count());
-   await name.nth(1).tap();await card.waitFor();
+   await page.locator('.track-configure').nth(1).tap();await card.waitFor();
    assert.equal(await card.locator('h2').textContent(),await name.nth(1).locator('span').textContent());
    const before=await q('tracks-list').locator('select[aria-label^=Instrument]').inputValue();
    // Sound opens a wall of every sound. A tap sets one, and the track plays with it.

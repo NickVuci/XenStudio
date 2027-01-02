@@ -247,7 +247,7 @@ export function createRhythmBoard({host,rhythm,sound,openAll,closeSheet,status,o
  function close(){if(!panel)return;hear(false);panel.remove();panel=null;shown=null;onChange();}
  host.subscribe(()=>queueMicrotask(paint));
  document.addEventListener('click',e=>{
-  if(panel&&e.target.closest('#menu-tabs,#focus-canvas,.track-title'))close();
+  if(panel&&e.target.closest('#menu-tabs,#focus-canvas,.track-title,.track-configure'))close();
   else if(hearing&&e.target.closest('#play,#stop'))hear(false);
  },true);
  document.addEventListener('keydown',e=>{if(panel&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}},true);

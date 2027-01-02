@@ -34,15 +34,14 @@ export async function verifyTracks(browser,url){
   await page.getByLabel('Switch to Track 1', {exact:true}).click();
   await page.getByLabel('Mute Bass', {exact:true}).click();
   await page.getByLabel('Volume of Bass').fill('35');
-  // Dragging up or down on a track changes its level, from the mute button too, and presses nothing.
-  for(const [part,by,level] of [['.track-title',20,'15'],['.track-mute',-20,'35']]){
-   const b=await page.locator('.track-channel').nth(1).locator(part).boundingBox(),x=b.x+(part==='.track-mute'?b.width/2:20),y=b.y+b.height/2;
-   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+by,{steps:4});await page.mouse.up();
-   assert.equal(await page.getByLabel('Volume of Bass').inputValue(),level);
-  }
+  const slider=page.getByLabel('Volume of Bass'),bar=await slider.boundingBox();
+  await slider.click({position:{x:bar.width*.75,y:bar.height/2}});
+  assert.ok(Number(await slider.inputValue())>60);
+  await slider.fill('35');
+  assert.equal(await page.locator('.track-level').nth(1).textContent(),'35%');
   assert.equal(await page.getByLabel('Mute Bass', {exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await q('tracks-active').textContent(),'Track 1');
-  await page.getByLabel('Switch to Bass').click();
+  await page.getByLabel('Track settings for Bass').click();await q('track-settings').waitFor();await menu(false);
   assert.equal(await page.getByLabel('Mute Bass', {exact:true}).getAttribute('aria-pressed'),'true');
   await page.getByLabel('Mute Bass', {exact:true}).click();
   assert.equal(await page.getByLabel('Volume of Bass').inputValue(),'35');

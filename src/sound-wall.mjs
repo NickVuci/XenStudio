@@ -101,7 +101,7 @@ export function installSoundWall({host,tracks,sound,card,phoneOnly,onError}){
   const next=JSON.stringify([readTracks(doc().tracks).map(t=>t.id),Object.keys(project())]);
   if(next!==known&&kind===SONG&&query===null){known=next;fill();}else paint();
  }));
- document.addEventListener('click',e=>{if(wall&&e.target.closest('#menu-tabs,#focus-canvas,#quick-track'))close();},true);
+ document.addEventListener('click',e=>{if(wall&&e.target.closest('#menu-tabs,#focus-canvas,#quick-track,.track-configure'))close();},true);
  document.addEventListener('keydown',e=>{if(wall&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}},true);
  phoneOnly.addEventListener('change',close);addEventListener('resize',()=>{if(wall)place();});
 }

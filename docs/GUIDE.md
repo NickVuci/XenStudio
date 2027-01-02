@@ -44,7 +44,7 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 ## Tracks
 
-Tap a track to work on it, tap it again for its settings, and choose **Add → Track** for a new one with the same settings. The panel shows one track at a time; tap another to turn to that one. Drag up or down on a track for its level: its colour stands as high as the level is. The speaker mutes it. Level and mute last until you open another project, and they apply to WAV files too.
+Tap a track name to work on it. The settings icon beside any name selects that track and opens its settings. Tapping the active name also opens settings. Choose **Add → Track** for a new one with the same settings. The panel shows one track at a time; tap another to turn to that one. Drag the slider below a track name to change its level. The speaker to its left mutes or unmutes that track. Both work without switching tracks. Level and mute last until you open another project, and they apply to WAV files too.
 
 With more than one track, each has its own colour, on its block and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 
