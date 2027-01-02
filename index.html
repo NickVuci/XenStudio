@@ -22,7 +22,8 @@
         <svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>
       </a>
       <span class="app-name">XenStudio</span>
-      <div id="play-bar" role="group" aria-label="Playback and tools">
+      <div id="play-bar" role="group" aria-label="Project, playback and tools">
+              <button id="project-button" type="button" aria-haspopup="dialog"><strong></strong><span></span><span></span><span></span></button>
               <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
               <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
               <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
@@ -37,7 +38,6 @@
       </div>
       <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="tracks-menu-tab" type="button" role="tab" aria-controls="tracks-menu" aria-selected="false">Tracks</button><button id="guides-menu-tab" type="button" role="tab" aria-controls="guides-menu" aria-selected="false">Tuning <span>&amp; rhythm</span></button><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
       <span id="document-state" class="subtle">No changes</span>
-      <button id="project-button" type="button" aria-haspopup="dialog"><span></span></button>
       <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
     </div>
     <div class="mixer-row">

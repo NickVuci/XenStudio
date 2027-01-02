@@ -289,8 +289,8 @@ export async function verifyPhone(browser,url){
    await tab.tap();assert.ok(await q('track-strip').isHidden());const all=await canvas();assert.ok(all.y<whole.y-60&&Math.abs(all.y+all.height-whole.y-whole.height)<1.5,JSON.stringify(all));await tab.tap();assert.deepEqual(await canvas(),whole);}
    // The project: its title and defaults, at the top right.
    await inside('project',q('project-button'));await q('project-button').tap();await card.waitFor();await cardFits('project');
-   await card.getByLabel('Title of the project').fill('Nocturne');await card.getByLabel('Title of the project').press('Enter');assert.equal(await q('project-button').textContent(),'Nocturne');
-   await card.locator('.card-close').tap();await q('undo').tap();assert.equal(await q('project-button').textContent(),'Untitled');
+   await card.getByLabel('Title of the project').fill('Nocturne');await card.getByLabel('Title of the project').press('Enter');assert.equal(await q('project-button').locator('strong').textContent(),'Nocturne');
+   await card.locator('.card-close').tap();await q('undo').tap();assert.equal(await q('project-button').locator('strong').textContent(),'Untitled');
    await fits('the menu');
    assert.equal(await page.locator('.app-name').textContent(),'XenStudio');assert.ok(await page.locator('.app-name').isVisible());
    await pressKey('done');

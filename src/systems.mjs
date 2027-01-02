@@ -114,8 +114,11 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   list('pitch',tones,card.shows('pitch'),id=>card.toggle('pitch',id));
   list('beat',beats,rhythm.expanded()?activeBeat:card.shows('beat'),(id,open)=>{if(isPhone()&&!rhythm.expanded())card.toggle('beat',id);else if(open)rhythm.toggle();else openBeat(id);});
   now={pitch:tones,beat:beats};tracks()?.describe((kind,id)=>{const e=now[kind].find(e=>e.id===(id??songs(kind)));return e?shortName(e.label):null;});
-  const {song}=d,title=song?.title??'Untitled',button=$('project-button');
-  button.firstElementChild.textContent=title;button.title='Title and defaults of the project';button.setAttribute('aria-label','Project: '+title);
+  // The project on its button: the title, and what every track without its own goes by.
+  const named=kind=>{const e=now[kind].find(e=>e.id===songs(kind));return e&&shortName(e.label);},button=$('project-button');
+  const says=[d.song?.title??'Untitled',d.sound?.instruments[d.sound.defaultInstrument]?.name??'Default',named('pitch')??'Any tuning',named('beat')??'Any rhythm'];
+  says.forEach((text,i)=>{if(button.children[i].textContent!==text)button.children[i].textContent=text;});
+  button.title='Title and defaults of the project';button.setAttribute('aria-label','Project: '+says.join(', '));
   card.sync();
  }
  const watch=new MutationObserver(refresh);

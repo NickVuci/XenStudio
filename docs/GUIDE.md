@@ -12,7 +12,7 @@ If your browser or phone interrupts audio, return to XenStudio. Tap **Turn on so
 
 The top bar has seven tabs, and one space under them that the open one fills: the **Tracks**, the tunings and rhythms (**Tuning & rhythm**), or the commands of **Sound**, **File**, **Edit**, **View** or **More**. Press the open tab again to close the space and give it to the notes. Commands with settings open them underneath. *Save* and *File* have a dot when there are changes that aren't in a file yet.
 
-Over the tabs are the metronome and the microphone, with **Practice** and **HexBoard** on a wider page and the tempo on a phone. At the right is the title of the project. Click it for the [project's defaults](#project).
+Over the tabs is the project: its title, and the instrument, tuning and rhythm that tracks go by. Click it to change [any of them](#project). Beside it are the metronome and the microphone, with **Practice** and **HexBoard** on a wider page and the tempo on a phone.
 
 ## On a phone
 
@@ -56,7 +56,7 @@ A track has its own tuning, root, rhythm and instrument. **Default** goes by the
 
 ## Project
 
-The title at the right of the top bar opens what the whole project goes by: its title, and the instrument, tuning and rhythm of every track that has none of its own. Change one and all those tracks change with it. A new track starts without any of its own.
+The button over the tabs shows what the whole project goes by: its title, and the instrument, tuning and rhythm of every track that has none of its own. Click it to change them. Change one and all those tracks change with it. A new track starts without any of its own.
 
 With only one tuning or rhythm, that is the default by itself. With several, **Any** means that none is: tracks without their own follow whatever is shown and locked. A saved file is named after the title. A project with a title or a default tuning or rhythm doesn't open in a version of the Studio from before January 2027.
 
