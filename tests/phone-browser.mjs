@@ -227,8 +227,9 @@ export async function verifyPhone(browser,url){
     await finger('touchStart',x,y);await zoom.waitFor();
     const box=await zoom.boundingBox();assert.ok(box.x+box.width>width-14&&box.x+box.width<=width&&box.y>=0&&box.y<=10&&box.x>width/2,'the upper right '+JSON.stringify(box));
     const from=await label();assert.deepEqual(await zoom.locator('.bar-name').allTextContents(),['1','2']);assert.equal(await zoom.locator('.name').count(),5);
-    let worst=0;for(let i=1;i<=20;i++){await finger('touchMove',x,y-i*4);await page.waitForTimeout(25);worst=Math.max(worst,Math.abs(await second()-(y-i*4)));}
-    assert.ok(worst<5,'under the finger all the way: '+worst);const to=await label();assert.notEqual(to,from);assert.match(to,/^\d+[\\/]\d+$/,'a step: '+to);assert.match(await zoom.locator('.cents').textContent(),/^\d+¢$/);
+    // An 80 px drag can span exactly one octave on a short screen, repeating the step label.
+    let worst=0,halfway;for(let i=1;i<=20;i++){await finger('touchMove',x,y-i*4);await page.waitForTimeout(25);if(i===10)halfway=await label();worst=Math.max(worst,Math.abs(await second()-(y-i*4)));}
+    assert.ok(worst<5,'under the finger all the way: '+worst);const to=await label();assert.ok(halfway!==from||to!==from,'the step changes during the drag');assert.match(to,/^\d+[\\/]\d+$/,'a step: '+to);assert.match(await zoom.locator('.cents').textContent(),/^\d+¢$/);
     assert.deepEqual(await zoom.boundingBox(),box,'it keeps still');
     const across=await page.evaluate(()=>{const all=[...document.querySelectorAll('.cycle-guide')].map(l=>l.getBoundingClientRect().x);return all[1]-all[0];});
     await finger('touchMove',x+across/2,y-80);await page.waitForTimeout(80);assert.deepEqual(await zoom.locator('.bar-name').allTextContents(),['2','3'],'the next bar');
