@@ -233,7 +233,7 @@ export function installPractice({roll,host,hexBoard,audio,run,cursor,seek,voice,
   bar.replaceChildren(...on?[track,top,bottom]:[]);
   if(on){
    // On a phone it is chosen in a menu, which makes room for the board.
-   const menu=document.getElementById('more-menu-tab');if(isPhone()&&menu?.getAttribute('aria-selected')==='true')menu.click();bar.removeAttribute('data-open');fold.setAttribute('aria-expanded','false');quiet();aside(true);roll.cancel();tool=roll.tool;if(tool!=='hand')roll.setTool('select');if(!hexBoard.on)hexBoard.toggle();gather();off=new Set();part={kind:'all'};
+   const menu=document.getElementById('more-menu-tab');if(menu?.getAttribute('aria-selected')==='true')menu.click();bar.removeAttribute('data-open');fold.setAttribute('aria-expanded','false');quiet();aside(true);roll.cancel();tool=roll.tool;if(tool!=='hand')roll.setTool('select');if(!hexBoard.on)hexBoard.toggle();gather();off=new Set();part={kind:'all'};
    // Notes that are selected already are the part to practise.
    if(roll.selection.size>1)choose();else{roll.select([]);ready();choices();}
    if(!hexBoard.connected)status('Connect your HexBoard, or play the keys of the picture.');

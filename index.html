@@ -22,9 +22,22 @@
         <svg class="mark" viewBox="-9.89 0 209.79 80" aria-hidden="true"><defs><clipPath id="mkc"><rect x="-29.89" y="0" width="249.79" height="80"/></clipPath><linearGradient id="mkg" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="118" y2="0"><stop offset="0" style="stop-color:var(--brand-blue)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs><polyline clip-path="url(#mkc)" points="-17.74,102.14 0,72.14 38,7.86 76,72.14 114,7.86 152,72.14 190,7.86 207.74,-22.14" fill="none" stroke="url(#mkg)" stroke-width="10" stroke-linejoin="miter" stroke-miterlimit="10"/></svg>
       </a>
       <span class="app-name">XenStudio</span>
-      <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
-      <!-- What is open is always one tab's commands, side by side. menu.mjs shows them; each .menu-set opens its settings below. -->
+      <div id="menu-tabs" role="tablist" aria-label="Menu"><button id="tracks-menu-tab" type="button" role="tab" aria-controls="tracks-menu" aria-selected="false">Tracks</button><button id="guides-menu-tab" type="button" role="tab" aria-controls="guides-menu" aria-selected="false">Tuning <span>&amp; rhythm</span></button><button id="sound-menu-tab" type="button" role="tab" aria-controls="sound-menu" aria-selected="false">Sound</button><button id="file-menu-tab" type="button" role="tab" aria-controls="file-menu" aria-selected="false">File</button><button id="selection-menu-tab" type="button" role="tab" aria-controls="selection-menu" aria-selected="false">Edit</button><button id="view-menu-tab" type="button" role="tab" aria-controls="view-menu" aria-selected="false">View</button><button id="more-menu-tab" type="button" role="tab" aria-controls="more-menu" aria-selected="false">More<span id="recovery-indicator"></span></button></div>
+      <span id="document-state" class="subtle">No changes</span>
+      <button id="project-button" type="button" aria-haspopup="dialog"><span></span></button>
+      <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
+    </div>
+    <div class="mixer-row">
+      <!-- One space for every tab: the tracks, the tunings and rhythms, or a row of commands. menu.mjs shows them; each .menu-set opens its settings below. -->
       <div id="commands" role="region" aria-label="Workstation menu">
+        <div id="tracks-menu" class="menu-pane" role="tabpanel" aria-label="Tracks" hidden>
+          <div id="track-strip" role="group" aria-label="Track mixer"></div>
+          <button type="button" id="quick-track" class="add" title="Add a track with the project defaults" aria-label="Add track"><b aria-hidden="true">+</b><span>Track</span></button>
+        </div>
+        <div id="guides-menu" class="menu-pane" role="tabpanel" aria-label="Tuning and rhythm" hidden>
+          <div id="pitch-stack" role="group" aria-labelledby="pitch-stack-name"><span id="pitch-stack-name">Tunings</span><div id="pitch-list"></div><button type="button" id="add-tuning" class="add" aria-haspopup="dialog" aria-label="Add tuning" aria-describedby="tuning-rail-summary"><b aria-hidden="true">+</b><span>Add</span></button><small id="pitch-density" hidden>Zoom in for guides</small><span id="tuning-rail-summary" hidden></span></div>
+          <div id="rhythm-stack" role="group" aria-labelledby="rhythm-stack-name"><span id="rhythm-stack-name">Rhythms</span><div id="beat-list"></div><button type="button" id="add-rhythm" class="add" popovertarget="new-beat" aria-label="Add rhythm" aria-describedby="rhythm-rail-summary"><b aria-hidden="true">+</b><span>Add</span></button><span id="rhythm-rail-summary" hidden></span></div>
+        </div>
         <div id="sound-menu" class="menu-pane" role="tabpanel" aria-label="Sound" hidden>
           <details id="sound-picker" class="sound-picker">
         <summary class="mc"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg><span>Instrument</span></summary>
@@ -63,7 +76,6 @@
           </div>
         </div>
       </details>
-          <button type="button" class="mc" id="project-sound" aria-label="Project default instrument" aria-haspopup="dialog"><span aria-hidden="true">♫</span><span class="wide">Project default</span><span class="short">Default</span></button>
           <label class="volume-label">Master <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
           <label class="mc check"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="wide">Hear notes while drawing</span><span class="short">Hear notes</span><input id="audition" type="checkbox" checked aria-label="Hear notes while drawing"></label>
         </div>
@@ -164,11 +176,6 @@
         <span id="edit-action" class="subtle sr-only" aria-live="polite">No editing actions</span>
         <p id="hint" hidden></p>
       </div>
-      <span id="document-state" class="subtle">No changes</span>
-      <button id="focus-canvas" type="button" aria-label="Focus piano roll" aria-pressed="false" title="Focus piano roll · Esc or double-tap the top ruler to exit">Focus piano roll</button>
-    </div>
-    <div class="mixer-row">
-      <div id="track-strip" role="group" aria-label="Track mixer"></div>
       <div id="clipboard-tools" role="group" aria-label="Quick editing" hidden>
         <span id="quick-count" aria-live="polite"></span>
         <button id="quick-select" type="button">Select all</button>
@@ -267,15 +274,6 @@
           <div class="pitch-axis-controls" aria-label="Pitch viewport"><button type="button" aria-label="Zoom pitch in" id="axis-plus">+</button>
             <div id="pitch-navigator" role="group" aria-label="Pitch viewport navigator" data-axis="pitch"></div>
           <button type="button" aria-label="Zoom pitch out" id="axis-minus">−</button></div>
-          <div class="systems-group" id="pitch-stack">
-              <button type="button" id="studio-add" popovertarget="add-options" aria-label="Add"><span aria-hidden="true">＋</span> Add <span aria-hidden="true">▾</span></button>
-              <div id="pitch-list"></div>
-              <small id="pitch-density" hidden>Zoom in for guides</small>
-              <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
-              <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
-              <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
-              <span id="tuning-rail-summary" hidden></span>
-            </div>
           <!-- What a tuning has besides its notes. The tuning panel (tuning-panel.mjs) shows this under More. -->
           <div id="tuning-store" hidden>
             <div id="tuning-more">
@@ -384,10 +382,11 @@ fifth 3/2</textarea></label>
           <section id="hex-board" aria-label="HexBoard" hidden></section>
           <section id="chord-book" aria-label="Chords" hidden></section>
           <span id="time-range" class="sr-only"></span>
-          <div id="systems" aria-label="Rhythm guides" role="region">
-
+          <div id="systems" aria-label="Playback and tools" role="region">
             <div class="systems-group">
-              <div id="beat-list"></div>
+              <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
+              <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
+              <button id="hex-toggle" type="button" aria-pressed="false" aria-label="HexBoard" aria-controls="hex-board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 20.200 7.250v9.500L12 21.500 3.800 16.750v-9.500Z"/></svg><span>HexBoard</span></button>
               <!-- What playback does with the rhythm. In focus view these are in the bar below (app.mjs). -->
               <div id="play-options" role="group" aria-label="Playback options">
                 <button id="metronome" type="button" class="transport-button" aria-label="Metronome" aria-pressed="false" title="Metronome"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5ZM12 16l6-11M6.500 15h11"/></svg></button>
@@ -397,7 +396,6 @@ fifth 3/2</textarea></label>
           </button>
               </div>
               <button id="phone-tempo" type="button" class="phone-only" aria-label="Tempo and rhythm" hidden></button>
-              <span id="rhythm-rail-summary" hidden></span>
             </div>
           </div>
           <section id="rhythm-panel" class="rhythm-rail" aria-label="Rhythm" data-expanded="false">
@@ -542,11 +540,6 @@ fifth 3/2</textarea></label>
         </div>
       </section>
     </div>
-    <div popover id="add-options" role="group" aria-label="Add to project">
-      <button type="button" id="quick-track" title="Add track with current defaults">Track</button>
-      <button type="button" id="add-tuning" aria-haspopup="dialog" aria-describedby="tuning-rail-summary">Tuning</button>
-      <button type="button" id="add-rhythm" popovertarget="new-beat" aria-describedby="rhythm-rail-summary">Rhythm</button>
-    </div>
     <div popover id="new-beat" class="new-system">
       <strong>Add rhythm</strong>
       <div><button data-beats="3">3/4</button><button data-beats="4">4/4</button><button data-beats="5">5/4</button><button data-beats="7">7/4</button></div>
@@ -615,7 +608,7 @@ fifth 3/2</textarea></label>
       <div class="mic-row"><select id="mic-choose" aria-label="Recorded take"></select><button id="mic-mute" type="button">Mute</button></div>
     </div>
     <label class="mic-row">Pitch lock <select id="mic-target"><option value="">Off · original</option></select></label>
-    <small id="mic-hint" hidden>Add a tuning with Add → Tuning to enable pitch lock.</small>
+    <small id="mic-hint" hidden>Add a tuning under Tuning &amp; rhythm to enable pitch lock.</small>
     <label class="mic-row" id="mic-blend" hidden>Correction <input id="mic-strength" type="range" min="0" max="100" value="100" step="1"><output id="mic-percent">100%</output></label>
     <div id="mic-files" class="mic-row" hidden>
       <button id="mic-raw" type="button">Original WAV</button><button id="mic-wet" type="button">Tuned WAV</button><button id="mic-remove" type="button">Delete</button>

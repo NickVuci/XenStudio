@@ -87,54 +87,18 @@ export function installSoundWall({host,tracks,sound,card,phoneOnly,onError}){
   for(const b of wall.querySelectorAll('.sounds button'))b.setAttribute('aria-pressed',String(b.isOn()));
  }
 
- // The chooser for the project's default.
- const quick=el('section',null,null,{id:'quick-sound',popover:'auto',role:'dialog','aria-labelledby':'quick-sound-name'});
- document.body.append(quick);
- function showQuick(button){
-  close();card.close();
-  const title='Project default',name=el('strong',null,title,{id:'quick-sound-name'});
-  const done=el('button',null,'×',{type:'button','aria-label':'Close sounds'});
-  const head=el('header'),tiles=el('div','quick-tiles'),list=catalogue();
-  const select=el('select',null,null,{'aria-label':'All instruments for '+title});
-  const current=doc().sound?.defaultInstrument;
-  const choices=[{name:'Built-in oscillator',id:null},
-   ...Object.values(project()).map(i=>({name:i.name??i.instanceId,id:i.instanceId,family:'This song'})),
-   ...list.map(e=>({name:e.preset.name,preset:e.preset,family:e.family}))];
-  function pick(choice){
-   const existing=choice.preset&&Object.values(project()).find(i=>untouched(i,choice.preset));
-   const value=existing?{id:existing.instanceId}:choice;
-   quick.hidePopover();
-   try{sound.setProjectSound(value);}
-   catch(error){onError(error.message);}
-  }
-  head.append(name,done);done.onclick=()=>quick.hidePopover();
-  for(const choice of [choices[0],...['Marimba','Celesta','Clarinet'].map(n=>choices.find(c=>c.preset&&c.name===n)).filter(Boolean)]){
-   const b=el('button',null,choice.name,{type:'button'});b.onclick=()=>pick(choice);tiles.append(b);
-  }
-  select.append(new Option('All instruments…',''));const groups=new Map();
-  choices.forEach((c,i)=>{
-   if(!c.family){select.append(new Option(c.name,String(i)));return;}
-   if(!groups.has(c.family)){const g=el('optgroup',null,null,{label:c.family});groups.set(c.family,g);select.append(g);}
-   groups.get(c.family).append(new Option(c.name,String(i)));
-  });
-  select.onchange=()=>{if(select.value!=='')pick(choices[Number(select.value)]);};
-  quick.replaceChildren(head,el('small',null,'Current: '+(project()[current]?.name??choices[0].name)),tiles,select);
-  quick.showPopover({source:button});
-  const r=button.getBoundingClientRect();
-  quick.style.left=Math.max(4,Math.min(r.left,innerWidth-quick.offsetWidth-4))+'px';
-  quick.style.top=Math.max(4,Math.min(r.bottom+3,innerHeight-quick.offsetHeight-4))+'px';
-  tiles.firstElementChild.focus({preventScroll:true});
- }
- $('project-sound').onclick=e=>showQuick(e.currentTarget);
- window.addEventListener('resize',()=>{if(quick.matches(':popover-open'))quick.hidePopover();});
  // What a track's card lists: the sounds of the song, then the whole bank. The wall is the phone's; the wider page has the panel.
- const list=()=>{
-  const here=now(),mine=tracks.active().instrument;
-  return [{name:'Project default'+(project()[doc().sound?.defaultInstrument]?' · '+project()[doc().sound.defaultInstrument].name:''),value:{id:null},on:!here},
-   ...Object.values(project()).map(i=>({name:i.name??i.instanceId,value:{id:i.instanceId},group:SONG,on:i.instanceId===mine})),
-   ...catalogue().map(e=>({name:e.preset.name,preset:e.preset,group:e.family,on:false}))];
- };
- card.onSounds({open:()=>{if(phoneOnly.matches)open();else $('sound-picker').open=true;},begin:()=>{tried=null;},list,choose:c=>c.preset?choose(c.preset):give(c.value)});
+ const inSong=on=>Object.values(project()).map(i=>({name:i.name??i.instanceId,value:{id:i.instanceId},group:SONG,on:i.instanceId===on}));
+ const bank=()=>catalogue().map(e=>({name:e.preset.name,preset:e.preset,group:e.family,on:false}));
+ const standard=()=>doc().sound?.defaultInstrument??null;
+ const list=()=>[{name:'Project default'+(project()[standard()]?' · '+project()[standard()].name:''),value:{id:null},on:!now()},...inSong(tracks.active().instrument),...bank()];
+ // The project's own, for its card. It plays as it is chosen too.
+ const forProject={list:()=>[{name:'Default sound',value:{id:null},on:!project()[standard()]},...inSong(standard()),...bank()],
+  choose(c){
+   const there=c.preset&&Object.values(project()).find(i=>untouched(i,c.preset));
+   sound.setProjectSound(there?{id:there.instanceId}:c.preset?{preset:c.preset}:c.value);play(project()[standard()]??null);
+  }};
+ card.onSounds({open:()=>{if(phoneOnly.matches)open();else $('sound-picker').open=true;},begin:()=>{tried=null;},list,choose:c=>c.preset?choose(c.preset):give(c.value),project:forProject});
  // The tracks stay above the wall and say whose sound it is.
  $('track-strip').addEventListener('click',e=>{
   const title=wall&&e.target.closest('.track-title');if(!title)return;

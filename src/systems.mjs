@@ -14,12 +14,14 @@ export const shortName=label=>label.replace(/^(\d+)-EDO$/,'$1edo');
 // A scale and its tuning, as short as they can be said: Blackjack · 31edo, Orwell[22] · CWE.
 const tunedName=(label,tuned)=>{const [name,scale]=label.split(' · ');return (/^\d+$/.test(scale)?name+'['+scale+']':scale)+(tuned.divisions?' · '+tuned.divisions+'edo':tuned.id==='own'?'':tuned.group==='pure'?' · pure '+tuned.label:' · '+tuned.label);};
 
-export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned,tracks}) {
+export function installSystems({host,progression,choice,commit,edit,undo,settings,replay,pitch,rhythm,lanes,sound,focus,status,onTuned,tracks,editSong}) {
  const $=id=>document.getElementById(id);
  let activeBeat=null,now={pitch:[],beat:[]};   // the tunings and rhythms of the project, as the rows show them
+ /** The song's tuning ('pitch') or rhythm ('beat'): the one that was chosen, or the only one there is. */
+ const songs=kind=>{const id=host.snapshot().value.song?.[kind==='pitch'?'tuning':'rhythm'],list=now[kind];return list.some(e=>e.id===id)?id:list.length===1?list[0].id:null;};
  const quick=simpleRhythm(host,rhythm,id=>openBeat(id,true));
  // A tuning opens the panel to choose it. On a phone a rhythm opens the board with all of them, and the rest have cards.
- const beside=createPhoneCard({host,rhythm,status,tracks,guides:()=>now,onChange:()=>refresh()});
+ const beside=createPhoneCard({host,rhythm,status,tracks,editSong,guides:()=>now,songs,onChange:()=>refresh()});
  let showSheet=()=>{};
  const board=createRhythmBoard({host,rhythm,sound,openAll:id=>openBeat(id,true),closeSheet:()=>showSheet(''),status,onChange:()=>refresh()});
  const tunings=createTuningPanel({host,progression,tuning:pitch,sound,commit,edit,undo,settings,replay,status,onChange:()=>refresh(),
@@ -37,28 +39,6 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   tuningOpen:tunings.isOpen,tuningDocked:tunings.docked,
   sync(){beside.sync();tunings.sync();},
   onSheet(show){showSheet=show;beside.onSheet(show);}
- });
- const add=$('studio-add'),options=$('add-options');
- function placeAdd(){
-  if(!options.matches(':popover-open'))return;
-  const r=add.getBoundingClientRect();
-  options.style.left=Math.max(4,Math.min(r.left,innerWidth-options.offsetWidth-4))+'px';
-  options.style.top=Math.max(4,Math.min(r.bottom+3,innerHeight-options.offsetHeight-4))+'px';
- }
- options.addEventListener('toggle',placeAdd);
- // Close before the selected action opens its own panel or popover.
- options.addEventListener('click',e=>{if(e.target.closest('button'))options.hidePopover();},true);
- options.addEventListener('keydown',e=>{
-  if(!['ArrowDown','ArrowUp','Home','End'].includes(e.key))return;
-  e.preventDefault();e.stopPropagation();
-  const items=[...options.children],i=items.indexOf(e.target),n=items.length;
-  items[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowDown'?1:-1)+n)%n].focus();
- });
- add.addEventListener('keydown',e=>{
-  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
-  e.preventDefault();e.stopPropagation();
-  if(!options.matches(':popover-open'))options.showPopover({source:add});
-  (e.key==='ArrowDown'?options.firstElementChild:options.lastElementChild).focus();
  });
  $('add-rhythm').addEventListener('click',e=>{if(!isPhone())return;e.preventDefault();beside.close();tunings.close();board.add();});
  $('add-tuning').addEventListener('click',()=>{beside.close();board.close();tunings.add();});
@@ -133,7 +113,9 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   const about=tunings.subject();for(const row of $('guides-tonal').children)row.classList.toggle('current-guide',row.dataset.guideId===about);
   list('pitch',tones,card.shows('pitch'),id=>card.toggle('pitch',id));
   list('beat',beats,rhythm.expanded()?activeBeat:card.shows('beat'),(id,open)=>{if(isPhone()&&!rhythm.expanded())card.toggle('beat',id);else if(open)rhythm.toggle();else openBeat(id);});
-  now={pitch:tones,beat:beats};tracks()?.describe((kind,id)=>{const e=now[kind].find(e=>e.id===id);return e?shortName(e.label):null;});
+  now={pitch:tones,beat:beats};tracks()?.describe((kind,id)=>{const e=now[kind].find(e=>e.id===(id??songs(kind)));return e?shortName(e.label):null;});
+  const {song}=d,title=song?.title??'Untitled',button=$('project-button');
+  button.firstElementChild.textContent=title;button.title='Title and defaults of the project';button.setAttribute('aria-label','Project: '+title);
   card.sync();
  }
  const watch=new MutationObserver(refresh);
@@ -159,11 +141,16 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   addMetre(e.target.querySelector('input').valueAsNumber,Number(e.target.querySelector('select').value));
  };
  $('more-beat').onclick=()=>{$('new-beat').hidePopover();openBeat(null);};
+ // The chooser of a new rhythm opens under its button.
+ $('new-beat').addEventListener('toggle',e=>{
+  if(e.newState!=='open')return;const r=$('add-rhythm').getBoundingClientRect(),box=$('new-beat');
+  box.style.inset='auto';box.style.left=Math.max(8,Math.min(r.left,innerWidth-box.offsetWidth-8))+'px';box.style.top=r.bottom+4+'px';
+ });
  const menu=installMenu({isPhone});
  // Use the actual toolbar and footer heights across font sizes and wraps.
  const layout=document.querySelector('.canvas-layout'),footer=document.querySelector('.roll-controls');
  function fit(){
-  menu.resize();placeAdd();
+  menu.resize();
   if(document.querySelector('main').classList.contains('canvas-focus'))return;
   const height=window.innerHeight-layout.getBoundingClientRect().top-window.scrollY-footer.offsetHeight-12;
   layout.style.setProperty('--roll-height',height+'px');
@@ -185,6 +172,7 @@ export function installSystems({host,progression,choice,commit,edit,undo,setting
   else tap=now;
  },true);
  refresh();
+ $('project-button').onclick=()=>card.toggle('project');
  // A track's card. An open panel about the track turns to the new one instead.
  const openTrack=()=>{if($('sound-wall')||$('sound-picker').open||$('track-settings').matches(':popover-open'))return;card.toggle('track');};
  return {refresh,card,openTrack};

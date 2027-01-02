@@ -235,7 +235,7 @@ export function createRhythmBoard({host,rhythm,sound,openAll,closeSheet,status,o
   if(!all.length)asking=true;
   const on=current(all);chosen=on?.id??null;
   panel.replaceChildren(header(),...(on?[view==='wheel'?around(all):rows(all)]:[]),asking?numbers(all):settings(on));
-  const {top,bottom}=space();panel.style.bottom=innerHeight-bottom+'px';panel.style.maxHeight=bottom-top+'px';panel.scrollTop=scroll;
+  const {top,bottom}=space();panel.style.top=top+'px';panel.style.maxHeight=bottom-top+'px';panel.scrollTop=scroll;
   if(key)[...panel.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')??b.textContent)===key)?.focus({preventScroll:true});
   if(hearing)light();
   if(shown!==chosen){shown=chosen;onChange();}   // the rhythm row marks the one that is chosen

@@ -2,7 +2,7 @@
 
 Open it at <https://nickvuci.github.io/XenStudio/>. Nothing has to be installed. To have it as one file that also opens without a connection, run `npm run build` in a copy of this repository and open `dist/xenstudio/index.html`.
 
-The piano roll starts empty: pitch goes up, time goes right, and a note can have any pitch and any start. Use **+ Add** above the notes to add a **Track**, **Tuning** or **Rhythm**. Tunings appear above the notes and rhythms below. Each has an eye that shows its lines and a padlock that makes notes snap to them. The two are independent: a hidden tuning still snaps while it is locked.
+The piano roll starts empty: pitch goes up, time goes right, and a note can have any pitch and any start. Add a tuning and a rhythm under **Tuning & rhythm**. Each has an eye that shows its lines and a padlock that makes notes snap to them. The two are independent: a hidden tuning still snaps while it is locked.
 
 Press **Play** and leave the tab open. Playback and loops can continue when you switch tabs, change apps or lock your phone. Where supported, use **Pause** and **Play** on the lock screen. Switching away still stops microphone recording and releases the microphone.
 
@@ -10,18 +10,20 @@ If your browser or phone interrupts audio, return to XenStudio. Tap **Turn on so
 
 ## The menu
 
-The top bar has five tabs: **Sound**, **File**, **Edit**, **View** and **More**. The commands of the open tab are side by side next to them. The ones with settings open them underneath. *Save* has a dot when there are changes that aren't in a file yet, and so does *File* on a wider page.
+The top bar has seven tabs, and one space under them that the open one fills: the **Tracks**, the tunings and rhythms (**Tuning & rhythm**), or the commands of **Sound**, **File**, **Edit**, **View** or **More**. Press the open tab again to close the space and give it to the notes. Commands with settings open them underneath. *Save* and *File* have a dot when there are changes that aren't in a file yet.
+
+At the right of the bar is the title of the project. Click it for the [project's defaults](#project).
 
 ## On a phone
 
 Everything below works the same on a narrow screen. Only the places differ.
 
-- The commands of a menu tab lie over the row of tracks. Tap the tab again to see the tracks. Beside the name it says whether there are changes that aren't in a file yet.
-- Tap a tuning, or **Add → Tuning**, and its [panel](#tuning) lies over the notes. Tap anywhere else to close it.
+- The tabs, the space under them and the title work as on a wider page.
+- Tap a tuning, or **Add** beside the tunings, and its [panel](#tuning) lies over the notes. Tap anywhere else to close it.
 - Tap the tempo or a track, and a card opens beside it with what is changed most. Each choice works at once. Hold − or + to run on. Tap anywhere else to close the card.
 - The **♫** on a track's card opens every sound there is, a kind at a time. Tap one to set it and hear the track's own first notes with it. Tap another track above to choose its sound. The magnifier finds a sound by its name. **This song** has the ones already in the project, with your changes to them.
 - The last line of a card opens everything there is: **Rhythm**, **Track** and **Sound**, one sheet under the notes with a tab for each. Its **Tuning** tab opens the tuning's panel.
-- Tap a rhythm, or **Add → Rhythm**, to work with all of them together. **Rows** lays them out over the same stretch of time, and **Wheel** gives each a ring that is its bar; it remembers which you like. **+ Add** fits any number evenly into the first rhythm's bar, such as 3 against 4. **Hear** plays them round and round, each at its own pitch, while you change them.
+- Tap a rhythm, or **Add** beside the rhythms, to work with all of them together. **Rows** lays them out over the same stretch of time, and **Wheel** gives each a ring that is its bar; it remembers which you like. **+ Add** fits any number evenly into the first rhythm's bar, such as 3 against 4. **Hear** plays them round and round, each at its own pitch, while you change them.
 - In either one, tap a step to accent it, silence it or play it again. **Hits** spreads that many evenly over the steps: 3 over 8 is 3+3+2. **Same bar** keeps a rhythm to the first one's bar, whatever its length, and **Own bar** lets it drift, like 5/4 beside 4/4. The arrows, or a finger around its ring, start it earlier or later. **More settings** has the subdivision and the way to the whole Rhythm panel.
 - **Note** does it all by hand. Tap beside the notes to add one, or drag there to draw it longer. Drag a note to move it: the first few steps or grid lines take a longer drag, and a label says how far it has gone. Rest your finger on a note for a moment and it goes right along with the finger, or a new one does beside the notes. The upper right corner then shows what is under your finger larger: the steps with their names and cents, and the bar with its beats. Tap a note to select it, and drag a round grip for its length. Tap beside the notes to let go.
 - With notes selected, the keys above the bottom bar make them **Shorter** or **Longer**, **Copy** them to right after themselves, or **Delete** them. **Select more** lets you tap others too. **Move** opens keys for a step or an octave up or down and a grid line earlier or later. Hold a key to repeat.
@@ -44,17 +46,23 @@ Everything below works the same on a narrow screen. Only the places differ.
 
 ## Tracks
 
-A track's block shows its name, instrument, tuning and rhythm. Grey means that it has none of its own and follows the project. Tap the block to work on that track and open its card, and change any of them right there: type over the name, and choose the **Instrument**, **Tuning** and **Rhythm**. An instrument plays the track's own first notes as you choose it; the **♫** beside it opens the whole browser. **More settings** has the root, the order of the tracks and what to copy between them. Choose **Add → Track** for a new one with the same settings.
+A track's block shows its name, instrument, tuning and rhythm. Grey means that it has none of its own and goes by the project's. Tap the block to work on that track and open its card, and change any of them right there: type over the name, and choose the **Instrument**, **Tuning** and **Rhythm**. An instrument plays the track's own first notes as you choose it; the **♫** beside it opens the whole browser. **More settings** has the root, the order of the tracks and what to copy between them. **+ Track** adds one, which goes by the project's defaults.
 
 The speaker in the corner mutes a track. The slider under it is its level: drag it up or down, or tap a height. While you hold it, the upper right corner of the screen shows the level large. Neither goes to another track. Level and mute last until you open another project, and they apply to WAV files too.
 
 With more than one track, each has its own colour, on its block and on its notes: blue, green, orange, purple, magenta and gold, in the order of the tracks, then blue again.
 
-A track has its own tuning, root, rhythm and instrument. **Any** follows whatever is shown and locked. What you show or lock while you are on a track is still so when you come back to it, until you open another project or give it another tuning. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
+A track has its own tuning, root, rhythm and instrument. **Default** goes by the project's. While the project has none, it says **Any**, and the track follows whatever is shown and locked. What you show or lock while you are on a track is still so when you come back to it, until you open another project or give it another tuning. While you work on it, those are the lines you see and snap to. Notes on other tracks are faded and can't be picked. Changing the instrument also changes the notes already on the track. Changing the tuning, root or rhythm doesn't.
+
+## Project
+
+The title at the right of the top bar opens what the whole project goes by: its title, and the instrument, tuning and rhythm of every track that has none of its own. Change one and all those tracks change with it. A new track starts without any of its own.
+
+With only one tuning or rhythm, that is the default by itself. With several, **Any** means that none is: tracks without their own follow whatever is shown and locked. A saved file is named after the title. A project with a title or a default tuning or rhythm doesn't open in a version of the Studio from before January 2027.
 
 ## Tuning
 
-The tunings are in a row above the notes. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. One that notes snap to is tinted, and the name of a hidden one is grey. **Add → Tuning** adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
+The tunings are in the first row of **Tuning & rhythm**. Each has a name, which opens its panel, an eye that shows or hides its lines, and a lock that snaps notes to them. One that notes snap to is tinted, and the name of a hidden one is grey. **Add** beside the tunings adds one. **T** opens the panel too. In a wide window it stands beside the notes, and stays open while you draw and edit them. In a narrower one it lies over them.
 
 The kinds are on the left, and the notes of one are drawn beside them:
 
@@ -109,7 +117,7 @@ A degree can have a name, from a link or from the member list in **Tonal referen
 
 ## Rhythm
 
-Choose **Add → Rhythm** to set up a rhythm. Open the Rhythm panel with a rhythm's name, or press **R**. ♩ is always one beat.
+The rhythms are in the second row of **Tuning & rhythm**, and **Add** there sets up another. Open the Rhythm panel with a rhythm's name, or press **R**. ♩ is always one beat.
 
 - **The top row** has the tempo, the metre and subdivision of the lane called `main`, and switches for all lanes: **Guides**, **Snap time** and **Metronome**. **Grid lines** adds plain lines for seconds and Hz.
 - **Lanes.** Each rhythm is a lane with a time signature (or a number of pulses in a span), a subdivision, and **Show**, **Snap** and **Click**. In its strip, tap a beat to accent or silence it, and drag to shift the lane. **+ Pulses** adds a cross-rhythm such as 3:2. The arrow opens the same choices for bars, beats and subdivisions separately, and the swatch the lane's name and style. Below the lanes it says how often they all line up.
@@ -121,7 +129,7 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 
 ## Sound
 
-Tap a track to choose its instrument. **Project default** there makes that track follow the project again. **Sound → Default** changes the project default for tracks and notes that inherit it. **Master** changes the volume of the whole mix.
+Tap a track to choose its instrument. **Project default** there makes that track follow the project again. The default itself is among the [project's](#project). **Master** changes the volume of the whole mix.
 
 **Sound → Instrument** opens a panel beside the roll. The volume of everything, and **Hear notes while drawing**, are next to it. **Browse** searches the bank of 114 instruments: arrow keys move, Enter chooses, Space plays the highlighted one. **Play** has four main controls, the level and an A/B comparison. **Edit** has the sources, filter, effects and modulation. **Library** keeps your own patches in this browser and moves them in and out as files. **Mix** has buses, effects and expression for a selected note.
 
@@ -183,8 +191,8 @@ Nothing in the piece changes, and **Done** goes back to it.
 
 ## Recording
 
-1. Add a tuning with **Add → Tuning**, or record free pitch without one.
-2. Choose a track and put the playhead where the take begins. Open the microphone, next to the loop button in the rhythm lane. **Turn mic on** shows your pitch without recording. **Record** starts a take.
+1. Add a tuning with **Add** beside the tunings, or record free pitch without one.
+2. Choose a track and put the playhead where the take begins. Open the microphone, next to the loop button in the row under the notes. **Turn mic on** shows your pitch without recording. **Record** starts a take.
 3. Sing or play one line, with headphones on. The dot is your pitch, the ring is the target, and the reading says how many cents you are above or below. Quiet or unpitched moments leave gaps.
 4. Stop, then play it back. **Pitch lock** pulls the take towards one tuning, or towards whatever is locked on the roll (**Locked pitch lanes**). It works on the recording afterwards, so nothing you sing live reaches the speakers. The faint line is what you sang and the strong one is the corrected pitch. **Correction** sets how much, and **Off** brings the original back.
 5. **Original WAV** and **Tuned WAV** save the take. **Load audio** brings one back at the playhead, or at its own start time if XenStudio named the file.
@@ -199,7 +207,7 @@ It listens for one pitch at a time, from about 55 to 1500 Hz. Chords, noisy atta
 - **Recovery** keeps a working copy in this browser as you go. After a restart, **More → Recovery** offers the last copy or the one before. It isn't a backup: a browser can clear it. Save a file.
 - **File → Download WAV** renders the mix in stereo, up to five minutes and 4,096 notes.
 - **File → Download MIDI** writes a file for a DAW, and says what MIDI couldn't carry. **MIDI options** chooses MPE, one track per voice, or plain notes with tuning files. Set the synth's pitch-bend range to the one you exported with. [How each works](https://github.com/NickVuci/XenCore/blob/master/docs/MIDI_EXPORT.md).
-- The metronome, loop and microphone buttons are in the rhythm lane, above **Play**. In focus view they are in the bar at the bottom.
+- The metronome, loop and microphone buttons are in the row under the notes, above **Play**. In focus view they are in the bar at the bottom.
 - **L** or the loop button repeats the project from the start. A WAV has it once.
 
 ## Generalized Tonnetz

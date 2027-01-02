@@ -578,7 +578,7 @@ try{
       const bottom=document.querySelector('.roll-controls');
       return {grouped:['undo','redo','play','pause','stop'].every(id=>bottom.contains(document.getElementById(id)))&&['save','load','new-project','midi-export'].every(id=>files.querySelector('#'+id))&&
         ['restore-recovery','discard-recovery'].every(id=>recovery.querySelector('#'+id))&&
-        ['edit-action','document-state','recovery-status'].every(id=>document.querySelector('.command-line #'+id)),
+        ['edit-action','document-state','recovery-status'].every(id=>document.querySelector(':is(.command-line,.mixer-row) #'+id)),
         timeAbove:time.bottom<=canvas.top+.5,pitchLeft:pitch.right<=canvas.left+.5,
         overflow:document.documentElement.scrollWidth>innerWidth,canvasHeight:canvas.height,canvasTop:canvas.top};
     });

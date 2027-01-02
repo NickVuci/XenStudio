@@ -4,7 +4,7 @@
 // is a view choice (not saved); every other change is one undoable edit.
 import {
   readTracks,withTrackChange,TRACK_LIMITS,eventsOf,projectEventIds,tonalStyleKeys,readLane,signatureLabel,addInstrument,assignInstrument,
-  RAIL_TUNING,RAIL_SCALE
+  RAIL_TUNING,RAIL_SCALE,trackSettings
 } from 'xencore/project';
 import {instantiate,BUILTIN_PRESETS} from '@nickvuci/xensound/instruments';
 import {HYBRID_BANK} from '@nickvuci/xensound/synthesis';
@@ -47,8 +47,10 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
  const message=(text,error=false)=>{$('tracks-message').textContent=text;$('tracks-message').dataset.error=String(error);if(error&&text)onError(text);};
  function active(){const list=readTracks(doc().tracks);return list.find(t=>t.id===activeId)??list[0];}
  // What the active track last applied to drawing and snapping; undo and redo can change it underneath.
- const settings=t=>JSON.stringify([t.tuning,t.rhythm,t.rootHz]);
- function apply(){const t=active();applied=settings(t);onActive(t);}
+ // What a track goes by: its own tuning and rhythm, or the song's.
+ const going=t=>({...t,...trackSettings(doc(),t)});
+ const settings=t=>{const g=going(t);return JSON.stringify([g.tuning,g.rhythm,g.rootHz]);};
+ function apply(){const t=going(active());applied=settings(t);onActive(t);}
  function change(c,label,sound=null){
   message('');
   try{
@@ -117,8 +119,8 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   const sound=doc().sound;
   for(const t of readTracks(doc().tracks)){
    const title=[...strip.children].find(g=>g.dataset.track===t.id)?.firstChild;if(!title)continue;
-   const own={instrument:sound?.instruments[t.instrument]?.name,tuning:named('pitch',t.tuning),rhythm:named('beat',t.rhythm)};
-   const shared={instrument:sound?.instruments[sound.defaultInstrument]?.name??'Default sound',tuning:'Any tuning',rhythm:'Any rhythm'};
+   const own={instrument:sound?.instruments[t.instrument]?.name,tuning:t.tuning&&named('pitch',t.tuning),rhythm:t.rhythm&&named('beat',t.rhythm)};
+   const shared={instrument:sound?.instruments[sound.defaultInstrument]?.name??'Default sound',tuning:named('pitch',null)??'Any tuning',rhythm:named('beat',null)??'Any rhythm'};
    for(const line of title.querySelectorAll('[data-what]')){const what=line.dataset.what;line.textContent=own[what]??shared[what];line.toggleAttribute('data-shared',!own[what]);}
    const says='Edit '+t.name;title.setAttribute('aria-label',says);title.title=[...title.children].map(x=>x.textContent).join(' · ');
   }
@@ -132,7 +134,7 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
  }
  function render(force=false){
   moveButton();
-  const d=doc(),list=readTracks(d.tracks),next=[d.tracks,d.project,d.project.context,d.rhythm,d.sound,activeId];
+  const d=doc(),list=readTracks(d.tracks),next=[d.tracks,d.song,d.project,d.project.context,d.rhythm,d.sound,activeId];
   if(!force&&key&&next.every((v,i)=>v===key[i]))return;key=next;
   if(!list.some(t=>t.id===activeId)){activeId=list[0].id;queueMicrotask(()=>apply());}
   else if(applied!==null&&settings(active())!==applied)queueMicrotask(()=>{if(settings(active())!==applied)apply();});
@@ -195,15 +197,16 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
   if(added)activate(added.id);
   return added;
  }
- $('quick-track').onclick=()=>add(active().id);
+ // A new track has nothing of its own, so it goes by the project's defaults.
+ $('quick-track').onclick=()=>add();
  $('tracks-copy').onclick=()=>change({kind:'copy',id:active().id},'Copy track defaults to all tracks');
  $('tracks-move').addEventListener('click',()=>{
   const ids=[...selectedIds()];if(!ids.length)return;
   change({kind:'move',id:active().id,events:ids},'Move '+ids.length+(ids.length===1?' note':' notes')+' to '+active().name);
  });
  render(true);
- return Object.freeze({sync:()=>render(),render:()=>render(true),active,add,
-  /** `name(kind,id)` is what a tuning ('pitch') or a rhythm ('beat') of the project is called. */
+ return Object.freeze({sync:()=>render(),render:()=>render(true),active:()=>going(active()),own:active,add,
+  /** `name(kind,id)` is what a tuning ('pitch') or a rhythm ('beat') of the project is called, or with null what the song's own is. */
   describe:name=>{named=name;describe();},
   rename:(t,name)=>change({kind:'rename',id:t.id,name},'Rename track '+t.name),remove:drop,
   use:(id,field,value)=>{const t=readTracks(doc().tracks).find(t=>t.id===id);change({kind:'set',id,field,value},'Set '+field+' on '+t.name);},

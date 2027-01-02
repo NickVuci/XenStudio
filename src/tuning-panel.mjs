@@ -127,7 +127,7 @@ export function createTuningPanel({host,progression,tuning,sound,commit,edit,und
   busy=false;paint();onChange();
  }
  /** A tuning that was just added and then worked with is there to stay: from here the panel changes it and adds no other. */
- function settle(){if(adding&&reference(added)){target=added;adding=false;added=null;panel.setAttribute('aria-label','Tuning');$('studio-add').removeAttribute('data-card');}}
+ function settle(){if(adding&&reference(added)){target=added;adding=false;added=null;panel.setAttribute('aria-label','Tuning');$('add-tuning').removeAttribute('data-card');}}
  function own(){
   const id=subject(),ref=reference(id),now=describeSystem(ref);if(!ref)return [];
   if(!now)return [el('p','note','This tuning has a list of its own. Tonal references, below, has its notes and its root.')];
@@ -366,7 +366,7 @@ export function createTuningPanel({host,progression,tuning,sound,commit,edit,und
  function place(){
   const home=docked()?document.querySelector('.canvas-layout'):document.querySelector('main');if(panel.parentElement!==home)home.append(panel);
   panel.toggleAttribute('data-docked',docked());panel.style.top=panel.style.height='';if(docked())return;
-  const top=$('pitch-list').getBoundingClientRect().bottom+2,room=document.querySelector('.roll-controls').getBoundingClientRect().top-top-6;
+  const top=document.querySelector('.mixer-row').getBoundingClientRect().bottom,room=document.querySelector('.roll-controls').getBoundingClientRect().top-top-6;
   panel.style.top=top+'px';panel.style.height=(room>540?468:room)+'px';
  }
  /** Whether the pictures can show this tuning. What they can't has only More, until another is chosen. */
@@ -375,17 +375,17 @@ export function createTuningPanel({host,progression,tuning,sound,commit,edit,und
   if(!focus||!docked())closeSheet();   // T leaves the rhythm panel open where there is room for both
   target=id;adding=!id;added=null;tried=null;more=false;choosing=false;comma=null;follow=true;if(id){read(reference(id));more=!adjustable(id);}
   panel=el('section',null,null,{id:'tuning-panel',role:'dialog','aria-label':id?'Tuning':'Add tuning'});
-  $('studio-add').toggleAttribute('data-card',adding);place();paint();onChange();if(focus)panel.querySelector('[aria-selected=true],.rail [aria-pressed=true]')?.focus({preventScroll:true});
+  $('add-tuning').toggleAttribute('data-card',adding);place();paint();onChange();if(focus)panel.querySelector('[aria-selected=true],.rail [aria-pressed=true]')?.focus({preventScroll:true});
  }
  function close(){
-  if(!panel)return;const focused=panel.contains(document.activeElement);store();tuning.cancel();heard++;sound.audio.cancelGroup(GROUP);panel.remove();panel=null;tried=null;added=null;target=null;adding=false;for(const n of [$('studio-add'),...$('pitch-list').children])n.removeAttribute('data-card');onChange();onClose();
+  if(!panel)return;const focused=panel.contains(document.activeElement);store();tuning.cancel();heard++;sound.audio.cancelGroup(GROUP);panel.remove();panel=null;tried=null;added=null;target=null;adding=false;for(const n of [$('add-tuning'),...$('pitch-list').children])n.removeAttribute('data-card');onChange();onClose();
   if(focused)$('canvas').focus({preventScroll:true});
  }
  // A tap elsewhere closes it, and on the notes that is all it does.
  const spent=new Set(),swallow=e=>{e.stopImmediatePropagation();e.preventDefault();};
  document.addEventListener('pointerdown',e=>{
   if(spent.size){spent.add(e.pointerId);swallow(e);return;}
-  if(!panel||docked()||panel.contains(e.target)||e.target.closest('.roll-controls,#play-options,#pitch-list,#studio-add,#add-options'))return;
+  if(!panel||docked()||panel.contains(e.target)||e.target.closest('.roll-controls,#play-options,#pitch-stack'))return;
   if(e.target.closest('#canvas')){spent.add(e.pointerId);swallow(e);}
   close();
  },true);

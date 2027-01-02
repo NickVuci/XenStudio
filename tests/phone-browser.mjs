@@ -71,8 +71,8 @@ export async function verifyPhone(browser,url){
    assert.ok(await q('track-settings').isVisible());assert.deepEqual(await rows(),['t1']);
    const choice=q('tuning-panel'),pick=text=>choice.getByRole('button',{name:text,exact:true}).tap(),look=text=>choice.getByRole('tab',{name:text,exact:true}).tap();
    // The tunings are in a row above the notes. A second one fits beside the first, and no step's name runs off the edge.
-   const inRow=async()=>{for(const b of await page.locator('#pitch-stack :is(.system-tag,[data-action],#studio-add)').all()){const r=await b.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=width+.5&&r.y+r.height<=whole.y+1&&r.height>=44,'tuning row '+JSON.stringify(r));}};
-   await inRow();await q('studio-add').tap();await q('add-tuning').tap();await pick('12 equal');await pick('Done');await page.locator('.degree-label').filter({hasText:'+1'}).first().waitFor({state:'attached'});
+   const inRow=async()=>{for(const b of await page.locator('#pitch-stack :is(.system-tag,[data-action],#add-tuning)').all()){const r=await b.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=width+.5&&r.y+r.height<=whole.y+1&&r.height>=44,'tuning row '+JSON.stringify(r));}};
+   await inRow();await q('add-tuning').tap();await pick('12 equal');await pick('Done');await page.locator('.degree-label').filter({hasText:'+1'}).first().waitFor({state:'attached'});
    if(width>=390)await inRow();
    assert.deepEqual(await page.locator('.degree-label').evaluateAll(l=>l.filter(x=>x.getBoundingClientRect().left<x.ownerSVGElement.getBoundingClientRect().left).map(x=>x.textContent)),[]);
    await q('undo').tap();
@@ -126,11 +126,11 @@ export async function verifyPhone(browser,url){
    assert.equal(await page.locator('.event').count(),drawn);await tag('pitch').tap();assert.equal(await choice.count(),0);
    // Added ones: the next choice takes the last one's place, its lines come back with undo, and it can be changed itself.
    const all=()=>page.locator('#pitch-list .system-tag').allTextContents(),shown=()=>page.locator('#pitch-list [data-action=show][aria-pressed=true]').count();
-   await q('studio-add').tap();await q('add-tuning').tap();assert.deepEqual(await all(),['31edo']);await pick('22 equal');await pick('15 equal');assert.deepEqual(await all(),['31edo','15edo']);
+   await q('add-tuning').tap();assert.deepEqual(await all(),['31edo']);await pick('22 equal');await pick('15 equal');assert.deepEqual(await all(),['31edo','15edo']);
    await page.locator('#pitch-list .system-tag').nth(1).tap();await look('Tempered');await pick('Orwell');assert.deepEqual(await all(),['31edo','Orwell[22] · CWE']);assert.equal(await events(),start);
    await q('undo').tap();assert.deepEqual(await all(),['31edo','15edo']);assert.equal(await shown(),2,'an added tuning keeps its lines');
    await q('undo').tap();assert.deepEqual(await all(),['31edo']);assert.equal(await choice.count(),0,'it closes when its tuning is gone');
-   await q('studio-add').tap();await q('add-tuning').tap();await pick('Root, scale and more');assert.ok(await page.locator('#tonal-panel > summary').isVisible());await page.keyboard.press('Escape');assert.equal(await choice.count(),0);
+   await q('add-tuning').tap();await pick('Root, scale and more');assert.ok(await page.locator('#tonal-panel > summary').isVisible());await page.keyboard.press('Escape');assert.equal(await choice.count(),0);
    await q('stop').tap();
    }
    // More: the root, exact values, and what tied notes do.
@@ -149,7 +149,7 @@ export async function verifyPhone(browser,url){
    const board=q('rhythm-board'),key=text=>board.getByRole('button',{name:text,exact:true}).tap();
    const boardFits=async what=>{
     const b=await board.boundingBox(),row=await q('systems').boundingBox(),mixer=await page.locator('.mixer-row').boundingBox();
-    assert.ok(b.x>=0&&b.x+b.width<=width&&b.y>=mixer.y+mixer.height-1&&Math.abs(b.y+b.height-row.y)<1.5,what+' '+JSON.stringify(b));
+    assert.ok(b.x>=0&&b.x+b.width<=width&&Math.abs(b.y-mixer.y-mixer.height)<1.5&&b.y+b.height<=row.y+1.5,what+' '+JSON.stringify(b));
     assert.ok(await board.evaluate(e=>e.scrollWidth<=e.clientWidth),what+' has no sideways scroll');
     for(const control of await board.locator('button:not(.cell)').all()){const r=await control.boundingBox();assert.ok(r.height>=44&&r.width>=40&&r.x>=0&&r.x+r.width<=width,what+' '+await control.textContent()+' '+JSON.stringify(r));}
    };
@@ -161,7 +161,7 @@ export async function verifyPhone(browser,url){
    await tag('beat').tap();assert.equal(await board.count(),0,'the same rhythm again closes it');
    // A polyrhythm is two taps, is drawn at once, and is one edit.
    const lines=()=>page.locator('.rhythm-guide').count(),linesBefore=await lines(),last=await undoLabel();
-   await q('studio-add').tap();await q('add-rhythm').tap();assert.ok(await q('new-beat').isHidden());await boardFits('the numbers');
+   await q('add-rhythm').tap();assert.ok(await q('new-beat').isHidden());await boardFits('the numbers');
    await key('Add 3');assert.deepEqual(await chips(),['4/4','3 in 4']);assert.ok(await lines()>linesBefore);await boardFits('two rhythms');
    await q('undo').tap();assert.deepEqual(await chips(),['4/4']);assert.equal(await undoLabel(),last,'one edit');await q('redo').tap();
    // Its bar is the first one's bar, also when that changes, until it has a bar of its own.
@@ -192,7 +192,7 @@ export async function verifyPhone(browser,url){
    await cardFits('tempo');await press('Tempo up by 10');await press('Tempo down');assert.match(await q('phone-tempo').textContent(),/109$/);
    await page.keyboard.press('Escape');assert.equal(await card.count(),0);
    // Undoing an added tuning closes its panel.
-   await q('studio-add').tap();await q('add-tuning').tap();await pick('12 equal');
+   await q('add-tuning').tap();await pick('12 equal');
    await page.locator('#pitch-list .system-tag').nth(1).tap();await pick('13 equal');
    assert.equal(await page.locator('#pitch-list .system-tag').nth(1).textContent(),'13edo');
    await q('undo').tap();await q('undo').tap();await choice.waitFor({state:'detached'});
@@ -265,10 +265,10 @@ export async function verifyPhone(browser,url){
    await q('erase').tap();await tool('note');assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    while(!await q('undo').isDisabled())await q('undo').tap();
    await q('fit').evaluate(b=>b.click()).catch(()=>{});
-   const plus=await q('studio-add').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'Add stays above the roll');
+   const plus=await q('add-tuning').boundingBox();assert.ok(plus.y+plus.height<=whole.y,'Add stays above the roll');
    assert.deepEqual(await canvas(),whole);
    await page.touchscreen.tap(...await middle(0));
-   // Five tabs. The commands of the open one lie over the tracks, all in reach, and the notes stay where they are.
+   // Seven tabs. The open one fills the space under them, all in reach, and the notes stay where they are.
    const inside=async(what,el)=>{const b=await el.boundingBox();assert.ok(b&&b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5&&b.height>=44,what+' '+JSON.stringify(b));};
    const commandsIn={'sound-menu':3,'file-menu':6,'selection-menu':6,'view-menu':8,'more-menu':5};
    for(const [id,least] of Object.entries(commandsIn)){
@@ -282,8 +282,14 @@ export async function verifyPhone(browser,url){
      assert.ok(b.x>=0&&b.x+b.width<=width+.5&&b.y+b.height<=height+.5,id+' settings '+JSON.stringify(b));
      await set.locator('summary').tap();
     }
-    await tab.tap();assert.ok(await q('track-strip').isVisible()&&await q(id).isHidden());
    }
+   // Pressing the open tab closes the space, which goes to the notes.
+   {const tab=q('tracks-menu-tab');await tab.tap();assert.ok(await q('track-strip').isVisible());assert.deepEqual(await canvas(),whole);
+   await tab.tap();assert.ok(await q('track-strip').isHidden());const all=await canvas();assert.ok(all.y<whole.y-60&&Math.abs(all.y+all.height-whole.y-whole.height)<1.5,JSON.stringify(all));await tab.tap();assert.deepEqual(await canvas(),whole);}
+   // The project: its title and defaults, at the top right.
+   await inside('project',q('project-button'));await q('project-button').tap();await card.waitFor();await cardFits('project');
+   await card.getByLabel('Title of the project').fill('Nocturne');await card.getByLabel('Title of the project').press('Enter');assert.equal(await q('project-button').textContent(),'Nocturne');
+   await card.locator('.card-close').tap();await q('undo').tap();assert.equal(await q('project-button').textContent(),'Untitled');
    await fits('the menu');
    assert.equal(await page.locator('.app-name').textContent(),'XenStudio');assert.ok(await page.locator('.app-name').isVisible());
    await pressKey('done');
@@ -299,7 +305,7 @@ export async function verifyPhone(browser,url){
    await page.reload();await q('time-navigator').waitFor();
    // A wider window is the desktop again, with nothing left behind.
    await page.setViewportSize({width:1000,height:700});
-   assert.ok(await q('save').isVisible()&&await q('sheet-tabs').isHidden());
+   assert.ok(await q('menu-tabs').isVisible()&&await q('sheet-tabs').isHidden());
    assert.ok(await q('draw-tool').isVisible()&&await q('erase').isVisible()&&await keys.isHidden());
    assert.equal(await q('track-settings').getAttribute('popover'),'auto');
    // There a tuning has the same panel, beside the notes or over them.

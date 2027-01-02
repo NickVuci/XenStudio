@@ -15,7 +15,7 @@ import {snapCollectionTime} from 'xencore/rhythm';
 import {createXenTransport,MAX_STANDALONE_METRONOME_SECONDS} from 'xencore/transport';
 import {
   formatTempoEditor,parseTempoEditor,createPitchDocument,encodePitchDocument,projectEventIds,createPitchWorkstationSession,
-  nativeEventId,readTracks,eventsOf,withTrackChange,trackRootHz,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,tonalStyleKey,tonalStyleKeys,
+  nativeEventId,readTracks,eventsOf,withSongChange,withTrackChange,trackRootHz,withNewEvents,assignInstrument,laneSelections,applyLaneChoice,tonalStyleKey,tonalStyleKeys,
   createTransactionalRecovery,queuePitchRecovery,laneChoiceChange,withGuideChange
 } from 'xencore/project';
 import {createXenAudioEngine,MIN_FREQUENCY,MAX_FREQUENCY} from '@nickvuci/xensound/engine';
@@ -731,7 +731,7 @@ function exportWorkingCopy(){
  roll.cancel();let token;
  try{
   token=host.beginSave();
-  downloadText(token.text,'xen-workstation.json');
+  const {title}=host.snapshot().value.song??{};downloadText(token.text,(title?.replace(/[\\/:*?"<>|]+/g,' ').trim()||'xen-workstation')+'.json');
   if(!host.completeSave(token,{success:true}))throw Error('Export requested, but working document changed; baseline unchanged.');
   updateDocumentUI();queueRecovery();void flushRecovery();status(mic?.hasTakes()?'Project saved without audio takes. Save WAV from the microphone menu.':'Project export requested.');
  }catch(error){if(token)host.completeSave(token,{success:false});status('Export failed: '+error.message,true);}
@@ -1164,7 +1164,7 @@ import {installPeriodLines} from './period-lines.mjs';
 import {createSecondsEvent,createBeatEvent} from 'xencore/music';
 import {inverseProjectedBeat,projectBeat} from 'xencore/rhythm';
 import {rationaliseBeat} from 'xencore/project';
-const systems=installSystems({host,tracks:()=>tracksPanel,progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
+const systems=installSystems({host,tracks:()=>tracksPanel,editSong:(field,value,label)=>{if(host.editSong(song=>withSongChange(song,field,value),label)){applyHistory();render();editNotice(label+'.');}},progression:addProgression,commit:commitGuide,edit:(plan,label,options)=>{if(assignPrepared(plan,label,options)){render();editNotice(label+'.');}},undo:()=>changeHistory('undo'),settings:configureTonal,
  replay:()=>{stopPlayback(true);void play();},choice:guideChoice,pitch:tuningSettings,rhythm:rhythmRail,lanes:rhythmReferences,sound:{audio,unlock:turnOnSound,playing:transportActive,stopPlayback},focus:toggleCanvasFocus,status,onTuned:()=>chordBook?.chosen()});
 installAxisLabels(roll);installPeriodLines(roll,host);
 refreshSystems=systems.refresh;

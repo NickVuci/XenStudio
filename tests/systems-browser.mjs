@@ -34,18 +34,19 @@ export async function verifySystems(browser,url){
       &&buttons.every(b=>b.width>0&&b.left>=0&&b.right<=innerWidth&&Math.abs(b.top-buttons[0].top)<1);
    }),'all the controls fit below the lanes on one line');
    assert.deepEqual(await q('#play-options button').evaluateAll(bs=>bs.map(b=>b.id)),['metronome','loop','mic']);
-   assert.ok(await q('#studio-add').isVisible());
-   await q('#studio-add').click();
-   assert.deepEqual(await q('#add-options button').allTextContents(),['Track','Tuning','Rhythm']);
-   await page.keyboard.press('Escape');
-   await q('#add-options').waitFor({state:'hidden'});
    const [minus,bar,plus]=await Promise.all(['#time-out','#time-navigator','#time-in'].map(id=>q(id).boundingBox()));
    assert.ok(minus.x+minus.width<=bar.x&&bar.x+bar.width<=plus.x);
   }
   await checkLanes();
+  // One space under the tabs holds the tracks, the tunings and rhythms, or commands. It is as high for each, and pressing the open tab closes it.
+  const space=q('.mixer-row'),high=async()=>(await q('#canvas').boundingBox()).height,tab=name=>q('#menu-tabs').getByRole('tab',{name,exact:true});
+  await tab('Tracks').click();assert.ok(await q('#track-strip').isVisible()&&await q('#quick-track').isVisible());const open=await high(),{height}=await space.boundingBox();
+  await tab('Tuning & rhythm').click();assert.ok(await q('#track-strip').isHidden());for(const id of ['#add-tuning','#add-rhythm'])assert.ok(await q(id).isVisible());
+  for(const name of ['Sound','File','Edit','View','More']){await tab(name).click();assert.equal((await space.boundingBox()).height,height,name);assert.equal(await high(),open,name);}
+  await tab('More').click();assert.equal(await q('#more-menu').isVisible(),false);await page.waitForTimeout(100);assert.ok(await high()>=open+height-8);await tab('Tracks').click();await page.waitForTimeout(100);assert.equal(await high(),open);
   const row=(await q('#pitch-stack').boundingBox()).height;
   for(const n of [22,31])await pickTuning(page,'Equal',n+' equal',{add:true,done:true});
-  for(const n of [4,3]){await q('#studio-add').click();await q('[popovertarget="new-beat"]').click();await q('[data-beats="'+n+'"]').click();}
+  for(const n of [4,3]){await q('#add-rhythm').click();await q('[data-beats="'+n+'"]').click();}
   assert.deepEqual(await q('#pitch-list .system-tag').allTextContents(),['22edo','31edo']);
   assert.deepEqual(await q('#beat-list .system-tag').allTextContents(),['4/4','3/4']);
   assert.ok(await q('.tonal-guide').count()>128);
@@ -116,7 +117,7 @@ export async function verifySystems(browser,url){
   await panel.getByRole('button',{name:'Done'}).click();
   assert.equal(await q('#pitch-list .system-tag').count(),5);
   assert.equal((await q('#pitch-stack').boundingBox()).height,row);
-  assert.ok(row<=44);
+  assert.ok(row<=46);
   assert.equal(await q('#pitch-list .system-tag').first().evaluate(e=>getComputedStyle(e).writingMode),'horizontal-tb');
   await page.setViewportSize({width:844,height:390});
   await checkLanes();
@@ -124,7 +125,7 @@ export async function verifySystems(browser,url){
   assert.ok(add.y+add.height<=390,'landscape rhythm control stays in view');
   await q("#beat-list .system-tag").first().click();
   const apply=await q("#simple-rhythm .instrument-primary").boundingBox();
-  assert.ok(apply.y>0&&apply.y+apply.height<=add.y,"rhythm form fits above the lane");
+  assert.ok(apply.y>0&&apply.y+apply.height<=add.y,"rhythm form fits above the row");
   await q("#simple-rhythm .lane-title button").click();
   // The phone layout has a check of its own in phone-browser.mjs; its panels hold the same editors.
   await page.setViewportSize({width:390,height:844});

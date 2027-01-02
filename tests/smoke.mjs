@@ -77,6 +77,7 @@ try {
   await page.locator('#playback-status').filter({hasText: 'Playing.'}).waitFor();
   await page.waitForFunction(() => Number.parseFloat(document.querySelector('#position').textContent) > .05);
   await page.locator('#stop').click();
+  await page.locator('#file-menu-tab').click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#save').click()]);
   const file = await download.path(), saved = JSON.parse(await readFile(file, 'utf8'));
   assert.equal(saved.format, 'xen-workstation-project-v1');

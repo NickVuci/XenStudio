@@ -1,5 +1,5 @@
 /* eslint-env browser */
-// The card beside what was tapped: a track, at any width, or the tempo on a phone. It has what is changed most.
+// The card beside what was tapped: a track or the project, at any width, or the tempo on a phone. It has what is changed most.
 // Nothing to type and nothing to apply. It makes the same edits as the panels, which its last line opens for the rest.
 import {planTempo,isConstantMap,formatExact} from 'xencore/project';
 
@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const el=(tag,name,text,attrs={})=>{const n=document.createElement(tag);if(name)n.className=name;if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
 const HOLD=420,REPEAT=110;
 
-export function createPhoneCard({host,rhythm,status,tracks,guides,onChange}){
+export function createPhoneCard({host,rhythm,status,tracks,editSong,guides,songs,onChange}){
  const doc=()=>host.snapshot().value;
  let box=null,open=null,live=[],showSheet=()=>{},sounds=null,busy=false;
 
@@ -82,51 +82,67 @@ export function createPhoneCard({host,rhythm,status,tracks,guides,onChange}){
    flick('Metronome',()=>$('rhythm-click').checked,()=>$('rhythm-click').click()),
    more('All tempo settings',()=>{rhythm.open('tempo');})]};
  }
+ const line=(label,...controls)=>{const r=el('div','card-line');r.append(el('span','',label),...controls);return r;};
+ /** A list of instruments. Choosing one plays the track's own first notes with it. */
+ function instruments(list,choose,about){
+  const box=el('select','',null,{'aria-label':'Instrument'});let key;
+  box.onchange=()=>{const pick=list()[Number(box.value)];act(()=>choose(pick));key=null;onChange();};
+  live.push(()=>{
+   const all=list(),next=JSON.stringify([about(),all.map(c=>[c.name,c.group,c.on])]);if(next===key)return;key=next;
+   const groups=new Map();box.replaceChildren();
+   all.forEach((c,i)=>{
+    const o=new Option(c.name,String(i),false,c.on);if(!c.group){box.append(o);return;}
+    if(!groups.has(c.group)){const g=el('optgroup','',null,{label:c.group});groups.set(c.group,g);box.append(g);}groups.get(c.group).append(o);
+   });
+  });
+  return box;
+ }
+ /** Every tuning or rhythm of the project as a button, and `none` for going without one. */
+ function choices(label,kind,read,write,none){
+  const group=el('div','card-chips',null,{role:'group','aria-label':label});let known;
+  live.push(()=>{
+   const rest=typeof none==='function'?none():none,on=read(),list=[...guides()[kind].map(e=>[e.id,shortName(e.label),e.color]),...rest?[[null,rest,null]]:[]],next=JSON.stringify([list,on]);if(next===known)return;known=next;
+   const at=group.contains(document.activeElement)?[...group.children].indexOf(document.activeElement):-1;
+   group.replaceChildren(...list.map(([id,text,color])=>{
+    const b=el('button','',null,{type:'button','aria-pressed':String(on===id)});
+    if(color){const dot=el('i');dot.style.setProperty('--swatch',color);b.append(dot);}
+    b.append(el('span','',text));b.onclick=()=>{act(()=>write(id));sync();};return b;
+   }));
+   group.children[at]?.focus({preventScroll:true});
+  });
+  return group;
+ }
  function trackCard(){
-  const track=()=>tracks().active(),about=track().id;
+  const track=()=>tracks().own(),about=track().id;
   sounds.begin();
   // The title is the name, and is changed right there.
   const name=el('input','card-name',null,{type:'text','aria-label':'Name of the track',spellcheck:'false',autocomplete:'off',maxlength:'40'});
   name.onchange=()=>{if(name.value.trim()!==track().name)act(()=>tracks().rename(track(),name.value));name.value=track().name;};
   name.onkeydown=e=>{if(e.key==='Enter')name.blur();};
   live.push(()=>{if(document.activeElement!==name)name.value=track().name;});
-  const line=(label,...controls)=>{const r=el('div','card-line');r.append(el('span','',label),...controls);return r;};
-  // Choosing an instrument plays the track's own first notes with it.
-  const instrument=el('select','',null,{'aria-label':'Instrument'});let key;
-  instrument.onchange=()=>{const pick=sounds.list()[Number(instrument.value)];act(()=>sounds.choose(pick));key=null;onChange();};
-  live.push(()=>{
-   const list=sounds.list(),next=JSON.stringify([track().id,list.map(c=>[c.name,c.group,c.on])]);if(next===key)return;key=next;
-   const groups=new Map();instrument.replaceChildren();
-   list.forEach((c,i)=>{
-    const o=new Option(c.name,String(i),false,c.on);if(!c.group){instrument.append(o);return;}
-    if(!groups.has(c.group)){const g=el('optgroup','',null,{label:c.group});groups.set(c.group,g);instrument.append(g);}groups.get(c.group).append(o);
-   });
-  });
   const browse=el('button','card-browse',null,{type:'button','aria-label':'Browse and hear instruments',title:'Browse and hear instruments'});
   browse.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>';
   browse.onclick=()=>{close();sounds.open();};
-  // Every tuning and rhythm of the project. Without one of its own, a track follows whatever is shown and locked.
-  function choices(label,kind,field){
-   const group=el('div','card-chips',null,{role:'group','aria-label':label});let known;
-   live.push(()=>{
-    const list=[...guides()[kind].map(e=>[e.id,shortName(e.label),e.color]),[null,'Any',null]],next=JSON.stringify([list,track()[field]??null]);if(next===known)return;known=next;
-    const at=group.contains(document.activeElement)?[...group.children].indexOf(document.activeElement):-1;
-    group.replaceChildren(...list.map(([id,text,color])=>{
-     const b=el('button','',null,{type:'button','aria-pressed':String((track()[field]??null)===id)});
-     if(color){const dot=el('i');dot.style.setProperty('--swatch',color);b.append(dot);}
-     b.append(el('span','',text));b.onclick=()=>{act(()=>tracks().use(track().id,field,id));sync();};return b;
-    }));
-    group.children[at]?.focus({preventScroll:true});
-   });
-   return group;
-  }
   const foot=el('div','card-foot'),remove=el('button','card-remove','Remove track',{type:'button'});
   remove.onclick=()=>{const t=track();close();tracks().remove(t);};live.push(()=>{remove.hidden=doc().tracks===undefined||document.querySelectorAll('.track-channel').length<2;});
   foot.append(more('More settings',()=>showSheet('track')),remove);
   return {title:()=>track().name,name,anchor:()=>document.querySelector('.track-channel:has(.track-title[aria-pressed=true])'),alive:()=>track().id===about,parts:[
-   line('Instrument',instrument,browse),line('Tuning',choices('Tuning','pitch','tuning')),line('Rhythm',choices('Rhythm','beat','rhythm')),foot]};
+   line('Instrument',instruments(()=>sounds.list(),c=>sounds.choose(c),()=>track().id),browse),
+   ...[['Tuning','pitch','tuning'],['Rhythm','beat','rhythm']].map(([label,kind,field])=>line(label,choices(label,kind,()=>track()[field]??null,id=>tracks().use(track().id,field,id),()=>songs(kind)?'Default':'Any'))),foot]};
  }
- const makers={tempo:tempoCard,track:trackCard};
+ // The project: its title, and what every track without its own goes by.
+ function projectCard(){
+  const song=()=>doc().song??{},name=el('input','card-name',null,{type:'text','aria-label':'Title of the project',placeholder:'Untitled',spellcheck:'false',autocomplete:'off',maxlength:'120'});
+  name.onchange=()=>{if(name.value.trim()!==(song().title??''))act(()=>editSong('title',name.value,'Change the title'));name.value=song().title??'';};
+  name.onkeydown=e=>{if(e.key==='Enter')name.blur();};
+  live.push(()=>{if(document.activeElement!==name)name.value=song().title??'';});
+  const say=el('p','card-say','Defaults for every track that has none of its own.');
+  return {title:'Project',name,anchor:()=>$('project-button'),alive:()=>true,parts:[say,
+   line('Instrument',instruments(()=>sounds.project.list(),c=>sounds.project.choose(c),()=>'')),
+   line('Tuning',choices('Tuning','pitch',()=>songs('pitch'),id=>editSong('tuning',id,'Change the default tuning'),()=>guides().pitch.length===1?'':'Any')),
+   line('Rhythm',choices('Rhythm','beat',()=>songs('beat'),id=>editSong('rhythm',id,'Change the default rhythm'),()=>guides().beat.length===1?'':'Any'))]};
+ }
+ const makers={tempo:tempoCard,track:trackCard,project:projectCard};
 
  // ---- The card itself ----------------------------------------------------
  function close(focus=false){

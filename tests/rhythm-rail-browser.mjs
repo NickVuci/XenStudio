@@ -62,7 +62,7 @@ export async function verifyRhythmRail(browser,url){
   // R-011/R-012: toggling and resizing are view-only; switching between rails keep a usable canvas.
   const project=await save(),state=await observe();
   for(let i=0;i<5;i++){await q('rhythm-rail-close').click();await openRhythmRail(page);}
-  await q('studio-add').click();await q('add-tuning').click();assert.equal(await q('rhythm-rail-body').isHidden(),true);
+  await q('add-tuning').click();assert.equal(await q('rhythm-rail-body').isHidden(),true);
   await openRhythmRail(page);assert.equal(await q('tuning-panel').count(),0);
   await assertSection('references');
   for(const name of ['tempo','editing','metronome','references']){
@@ -71,11 +71,11 @@ export async function verifyRhythmRail(browser,url){
   assert.equal(await q('rhythm-panel').getAttribute('data-expanded'),'true');
   g=await geometry();assert.ok(g.canvas.height>=Math.max(240,.4*g.vh)-1,'canvas keeps '+g.canvas.height);assert.ok(!g.overflow);
   const handle=q('rhythm-rail-resize');await handle.focus();
-  const h0=Number(await handle.getAttribute('aria-valuenow'));await page.keyboard.press('ArrowUp');assert.equal(Number(await handle.getAttribute('aria-valuenow')),h0+16);
+  const h0=Number(await handle.getAttribute('aria-valuenow'));await page.keyboard.press('ArrowDown');assert.equal(Number(await handle.getAttribute('aria-valuenow')),h0+16);
   await page.keyboard.press('End');assert.equal(Number(await handle.getAttribute('aria-valuenow')),Number(await handle.getAttribute('aria-valuemax')));
   g=await geometry();assert.ok(g.canvas.height>=Math.max(240,.4*g.vh)-1,'canvas keeps minimum at maximum rail height');
   await page.keyboard.press('Home');assert.equal(Number(await handle.getAttribute('aria-valuenow')),140);
-  const box=await handle.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+3);await page.mouse.down();await page.mouse.move(box.x+box.width/2,box.y-60,{steps:4});await page.mouse.up();
+  const box=await handle.boundingBox();await page.mouse.move(box.x+box.width/2,box.y+3);await page.mouse.down();await page.mouse.move(box.x+box.width/2,box.y+60,{steps:4});await page.mouse.up();
   assert.ok(Number(await handle.getAttribute('aria-valuenow'))>=190,'pointer resize');
   assert.deepEqual(await observe(),state);assert.equal(await save(),project);
   // R-013: section keyboard navigation, Escape collapses and restores focus, R toggles from the canvas only.
@@ -83,7 +83,7 @@ export async function verifyRhythmRail(browser,url){
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.rhythmSection),'tempo');assert.equal(await page.locator('[data-rhythm-section=tempo]').getAttribute('aria-current'),'true');
   await assertSection('tempo');
   await page.keyboard.press('Escape');assert.equal(await q('rhythm-panel').getAttribute('data-expanded'),'false');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'studio-add');
+  assert.match(await page.evaluate(()=>document.activeElement.id),/^(add-rhythm|guides-menu-tab)$/);
   await q('canvas').focus();await page.keyboard.press('r');assert.equal(await q('rhythm-panel').getAttribute('data-expanded'),'true');
   await page.locator('[data-rhythm-section=references]').click();
   await openLaneExact(page);await q('rhythm-grid-id').focus();await page.keyboard.type('r');assert.equal(await q('rhythm-panel').getAttribute('data-expanded'),'true','R in a field is text');
@@ -128,7 +128,7 @@ export async function verifyRhythmRail(browser,url){
    if(await q('rhythm-panel').getAttribute('data-expanded')!=='true')await openRhythmRail(page);
    await page.locator('[data-rhythm-section=metronome]').click();await assertSection('metronome');
    g=await geometry();assert.ok(!g.overflow,'no overflow at '+w+'x'+h);assert.ok(g.rail.height<=h*.7+2||w>600,'sheet limited at '+w+'x'+h);
-   assert.equal(await q('studio-add').isVisible(),true);
+   assert.equal(await q('guides-menu-tab').isVisible(),true);
   }
   assert.deepEqual(errors,[]);
   console.log('Rhythm rail passed: docked collapsed default, ID audit, atomic first metre, presets, exact tempo, invalid draft, view-only toggle/resize, keyboard, gesture abort, variable-map confirmation, custom main protection, free time, focus mode, viewport matrix');

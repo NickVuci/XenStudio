@@ -24,7 +24,7 @@ export async function verifyTracks(browser,url){
   await q('canvas').focus();await page.keyboard.press('t');
   await pickTuning(page,'Equal','12 equal');await pickTuning(page,'Equal','22 equal',{add:true,done:true});
   // Track 2 uses 22-EDO.
-  await q('studio-add').click();await q('quick-track').click();await menu(true);
+  await q('quick-track').click();await menu(true);
   assert.equal(await q('tracks-active').textContent(),'Track 2');
   const row=page.locator('.track-row[data-track-id=t2]');
   await row.getByLabel('Tuning of Track 2').selectOption('equal-1');
@@ -142,7 +142,7 @@ export async function verifyTracks(browser,url){
   await q('duplicate-notes').click();
   assert.equal((await save()).music.events.length,2);
   await q('undo').click();
-  await q('studio-add').click();await q('quick-track').click();
+  await q('quick-track').click();
   await q('paste-notes').click();
   const pasted=await save();
   assert.equal(pasted.music.events.length,2);
@@ -175,6 +175,22 @@ export async function verifyTracks(browser,url){
   assert.equal(sounding.sound.events[id].instrument,player.instrument);assert.ok(!sounding.sound.defaultInstrument,'the project default stays');
   await q('undo').click();
   const silent=await save();assert.ok(!silent.sound&&!silent.tracks.find(t=>t.id==='t2').instrument,'one undo takes back the instrument and its notes');
+  // The project's own title, instrument, tuning and rhythm. Every track without its own goes by them, a new one too, and undo takes each back.
+  const project=async()=>{if(!await card.count())await q('project-button').click();await card.waitFor();},of=n=>page.locator('.track-title').nth(n).locator('[data-what]').evaluateAll(a=>a.map(x=>x.textContent+(x.hasAttribute('data-shared')?' *':'')));
+  await load({...saved,tracks:[{id:'t1',name:'Lead'},{id:'t2',name:'Bass',tuning:'equal-1',events:[id]}]});
+  assert.equal(await q('project-button').textContent(),'Untitled');assert.equal((await save()).song,undefined,'nothing is written without one');
+  const [main,second]=await page.locator('#pitch-list .system-tag').allTextContents();assert.deepEqual(await of(0),['Default sound *','Any tuning *','Any rhythm *']);
+  await project();await card.getByLabel('Title of the project').fill('Nocturne');await card.getByLabel('Title of the project').press('Enter');assert.equal(await q('project-button').textContent(),'Nocturne');
+  await card.getByRole('group',{name:'Tuning'}).getByRole('button',{name:main,exact:true}).click();
+  await card.getByLabel('Instrument',{exact:true}).selectOption({label:'Marimba'});await page.keyboard.press('Escape');
+  assert.deepEqual(await of(0),['Marimba *',main+' *','Any rhythm *']);assert.deepEqual(await of(1),['Marimba *',second,'Any rhythm *'],'Bass keeps its own tuning');
+  const locked=()=>page.locator('#pitch-list .guide-card[data-locked=true]').evaluateAll(a=>a.map(x=>x.textContent));assert.deepEqual(await locked(),[main],'the active track snaps to it');
+  await go('Bass');await q('quick-track').click();assert.deepEqual(await of(2),['Marimba *',main+' *','Any rhythm *'],'a new track takes the defaults, not those of the track before it');
+  const song=await save();assert.deepEqual(song.song,{title:'Nocturne',tuning:'tuning'});assert.deepEqual(song.tracks[2],{id:'t3',name:'Track 3'});
+  await project();await card.getByRole('group',{name:'Tuning'}).getByRole('button',{name:second,exact:true}).click();await page.keyboard.press('Escape');
+  assert.deepEqual([(await of(0))[1],(await of(1))[1],(await of(2))[1]],[second+' *',second,second+' *']);assert.deepEqual(await locked(),[second]);
+  await q('undo').click();assert.deepEqual([(await of(0))[1],(await of(2))[1]],[main+' *',main+' *']);assert.deepEqual(await locked(),[main]);
+  await load(song);assert.equal(await q('project-button').textContent(),'Nocturne');assert.deepEqual(await of(2),['Marimba *',main+' *','Any rhythm *']);assert.deepEqual(await save(),song);
   assert.deepEqual(errors,[]);
   console.log('Tracks passed: add, rename, per-track tuning, drawing on the active track in one undo step, fading, move, save/load, remove');
  }finally{await page.close();}
