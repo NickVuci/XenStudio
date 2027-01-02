@@ -1,6 +1,6 @@
 /* eslint-env browser */
-// Every sound for a track on a phone, a kind at a time. Tapping one sets it and plays the track's own first notes with it.
-// The Instrument panel has the same sounds with everything else about them; the wider page has only that.
+// The phone sound browser groups sounds by kind and previews the track’s first notes.
+// Both layouts keep the full Instrument panel for editing sounds.
 import {instantiate} from '@nickvuci/xensound/instruments';
 import {readTracks} from 'xencore/project';
 
@@ -87,6 +87,51 @@ export function installSoundWall({host,tracks,sound,card,phoneOnly,onError}){
   for(const b of wall.querySelectorAll('.sounds button'))b.setAttribute('aria-pressed',String(b.isOn()));
  }
 
+ // One chooser shared by the project and all tracks. A mix change never activates another track.
+ const quick=el('section',null,null,{id:'quick-sound',popover:'auto',role:'dialog','aria-labelledby':'quick-sound-name'});
+ document.body.append(quick);
+ function showQuick(button){
+  close();card.close();
+  const id=button.dataset.track,track=()=>readTracks(doc().tracks).find(t=>t.id===id);
+  const title=id?track()?.name:'Project default';
+  if(!title)return;
+  const name=el('strong',null,id?'Sound · '+title:title,{id:'quick-sound-name'});
+  const done=el('button',null,'×',{type:'button','aria-label':'Close sounds'});
+  const head=el('header'),tiles=el('div','quick-tiles'),list=catalogue();
+  const select=el('select',null,null,{'aria-label':'All instruments for '+title});
+  const current=id?track().instrument:doc().sound?.defaultInstrument;
+  const choices=[{name:id?'Project default':'Built-in oscillator',id:null},
+   ...Object.values(project()).map(i=>({name:i.name??i.instanceId,id:i.instanceId,family:'This song'})),
+   ...list.map(e=>({name:e.preset.name,preset:e.preset,family:e.family}))];
+  function pick(choice){
+   const t=track();if(id&&!t){quick.hidePopover();return;}
+   const existing=choice.preset&&Object.values(project()).find(i=>untouched(i,choice.preset));
+   const value=existing?{id:existing.instanceId}:choice;
+   quick.hidePopover();
+   try{if(id)tracks.giveInstrument(t,value);else sound.setProjectSound(value);}
+   catch(error){onError(error.message);}
+  }
+  head.append(name,done);done.onclick=()=>quick.hidePopover();
+  for(const choice of [choices[0],...['Marimba','Celesta','Clarinet'].map(n=>choices.find(c=>c.preset&&c.name===n)).filter(Boolean)]){
+   const b=el('button',null,choice.name,{type:'button'});b.onclick=()=>pick(choice);tiles.append(b);
+  }
+  select.append(new Option('All instruments…',''));const groups=new Map();
+  choices.forEach((c,i)=>{
+   if(!c.family){select.append(new Option(c.name,String(i)));return;}
+   if(!groups.has(c.family)){const g=el('optgroup',null,null,{label:c.family});groups.set(c.family,g);select.append(g);}
+   groups.get(c.family).append(new Option(c.name,String(i)));
+  });
+  select.onchange=()=>{if(select.value!=='')pick(choices[Number(select.value)]);};
+  quick.replaceChildren(head,el('small',null,'Current: '+(project()[current]?.name??choices[0].name)),tiles,select);
+  quick.showPopover({source:button});
+  const r=button.getBoundingClientRect();
+  quick.style.left=Math.max(4,Math.min(r.left,innerWidth-quick.offsetWidth-4))+'px';
+  quick.style.top=Math.max(4,Math.min(r.bottom+3,innerHeight-quick.offsetHeight-4))+'px';
+  tiles.firstElementChild.focus({preventScroll:true});
+ }
+ $('track-strip').addEventListener('click',e=>{const b=e.target.closest('.track-sound');if(b)showQuick(b);});
+ $('project-sound').onclick=e=>showQuick(e.currentTarget);
+ window.addEventListener('resize',()=>{if(quick.matches(':popover-open'))quick.hidePopover();});
  card.onSounds(open);
  // The tracks stay above the wall and say whose sound it is.
  $('track-strip').addEventListener('click',e=>{

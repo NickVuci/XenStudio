@@ -6,7 +6,7 @@
 :root{--font:"Montserrat","Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
 main *,[popover],[popover] *,dialog,dialog *{border-radius:2px!important}
 main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]),#draw-choices .phone-only:not([hidden]){display:flex}
-main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:87px;--command-height:calc(var(--mixer-height) - 1px);
+main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:119px;--command-height:calc(var(--mixer-height) - 1px);
  --quiet:color-mix(in srgb,var(--accent) 14%,var(--panel))}
 main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px,100dvh - 328px - var(--mixer-height))}
 main:not(.canvas-focus)[data-sheet=sound]{--sheet:min(58dvh,520px,100dvh - 328px - var(--mixer-height))}
@@ -18,14 +18,18 @@ main .command-line .nv-home .mark{width:40px}
 main .command-line #focus-canvas{width:44px;min-height:44px;padding:0;border:0;background:none;align-items:center;justify-content:center}
 main:not(.canvas-focus) .mixer-row:has(#clipboard-tools){flex:none;flex-wrap:nowrap;height:var(--mixer-height);padding:0 2px 0 4px;gap:2px;background:var(--panel);border-bottom:1px solid var(--border)}
 main:not(.canvas-focus) .mixer-row #track-strip{flex:1;max-width:none;gap:4px;scrollbar-width:none}
-main .track-channel{--hit:44px;flex:1 0 150px;min-width:0;max-width:225px;grid-template-rows:38px var(--hit)}
+main .track-channel{--hit:44px;flex:1 0 150px;min-width:0;max-width:225px;grid-template-rows:36px var(--hit)}
 main .track-channel .track-title{font-size:12px}
 
 @media(max-height:700px){
- main:not(.canvas-focus){--mixer-height:76px}
+ main:not(.canvas-focus){--mixer-height:113px}
  main .track-channel{grid-template-rows:30px var(--hit)}
 }
 
+main #sound-menu .volume-label{flex-direction:column;justify-content:center;gap:1px;flex:1 0 82px;padding:0 3px}
+main #sound-menu .volume-label input{width:100%;max-width:130px;flex:none}
+main #sound-menu .volume-label output{text-align:center}
+main #sound-menu .mc{padding-inline:2px}
 /* The piano roll */
 main:not(.canvas-focus) .workspace{flex:1;min-height:0;display:block}
 main:not(.canvas-focus) .editor{height:100%;border:0}

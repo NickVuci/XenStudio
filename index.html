@@ -63,7 +63,8 @@
           </div>
         </div>
       </details>
-          <label class="volume-label">Volume <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
+          <button type="button" class="mc" id="project-sound" aria-label="Project default instrument" aria-haspopup="dialog"><span aria-hidden="true">♫</span><span class="wide">Project default</span><span class="short">Default</span></button>
+          <label class="volume-label">Master <input id="master-volume" aria-label="Master volume" type="range" min="0" max="1" step=".01" value="1"><output id="volume-value">100%</output></label>
           <label class="mc check"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg><span class="wide">Hear notes while drawing</span><span class="short">Hear notes</span><input id="audition" type="checkbox" checked aria-label="Hear notes while drawing"></label>
         </div>
         <div id="file-menu" class="menu-pane" role="tabpanel" aria-label="File" hidden>

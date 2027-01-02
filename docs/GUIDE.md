@@ -119,6 +119,8 @@ Changing a lane never moves a note. Tuning and rhythm snap separately. With **Sn
 
 ## Sound
 
+Tap **♫** on a track (below its volume slider, or beside its name in landscape on short screens) to set its instrument without changing the active track. Pick a sound directly or use **All instruments** for the full list of presets and sounds in this project. **Project default** makes that track follow the project again. **Sound → Default** changes the project default for tracks and notes that inherit it. **Master** changes the volume of the whole mix.
+
 **Sound → Instrument** opens a panel beside the roll. The volume of everything, and **Hear notes while drawing**, are next to it. **Browse** searches the bank of 114 instruments: arrow keys move, Enter chooses, Space plays the highlighted one. **Play** has four main controls, the level and an A/B comparison. **Edit** has the sources, filter, effects and modulation. **Library** keeps your own patches in this browser and moves them in and out as files. **Mix** has buses, effects and expression for a selected note.
 
 **Assign to selection** gives the selected notes the instrument. With nothing selected, the panel is about the track you are on: it opens on that track's instrument, and **Set for** the track changes it, for the notes already there too. **Set project default** gives it to every note without one of its own. A project with one plain track has only that default. If you edit an instrument that several notes share, choose between **Update shared instrument** and **Apply to selection as new instance**. In **Browse**, *light*, *moderate* and *heavy* say how much work an instrument is for your device.

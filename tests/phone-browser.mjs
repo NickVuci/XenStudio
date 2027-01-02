@@ -16,7 +16,7 @@ export async function verifyPhone(browser,url){
    const fits=async what=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,document.documentElement.scrollHeight<=innerHeight]),[true,true],what+' fits '+width);
    await fits('the page');
    const whole=await canvas();
-   assert.ok(whole.width>=width-1&&whole.height>height*(height>700?.6:.52),'the roll has the room: '+JSON.stringify(whole));
+   assert.ok(whole.width>=width-1&&whole.height>height*(height>700?.55:.46),'the roll has the room: '+JSON.stringify(whole));
    // Playback, Draw, Erase and history stay in one bar, inside the screen, tall enough to hit.
    for(const id of ['play','stop','loop','mic','draw-tool','erase','undo','redo']){
     const b=await q(id).boundingBox();
@@ -31,6 +31,11 @@ export async function verifyPhone(browser,url){
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');
    // A track's name chooses it, and opens its settings once it is chosen.
    const name=page.locator('.track-title');
+   const shortcut=page.locator('.track-sound').nth(1),originalSound=await shortcut.textContent();
+   await shortcut.tap();await q('quick-sound').getByRole('button',{name:'Marimba'}).tap();
+   assert.match(await shortcut.textContent(),/Marimba/);
+   assert.equal(await name.nth(0).getAttribute('aria-pressed'),'true');
+   await q('undo').tap();assert.equal(await shortcut.textContent(),originalSound);
    // Mute has room for a thumb, and does not choose the track.
    const mute=page.locator('.track-mute').nth(1),target=await mute.boundingBox();
    assert.ok(target.width>=44&&target.height>=44,'mute '+JSON.stringify(target));

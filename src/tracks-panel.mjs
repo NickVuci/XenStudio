@@ -109,11 +109,19 @@ export function createTracksPanel({host,trackMix,selectedIds,onEdit,onActive,rec
     mute.onclick=()=>{trackMix.set(t.id,{muted:!trackMix.read(t.id).muted});refresh();};
     volume.oninput=()=>{trackMix.set(t.id,{volume:volume.valueAsNumber});refresh();};
     refresh();
-    group.append(title,configure,mute,volume,value);
+    const shortcut=el('button',null,{type:'button',class:'track-sound','aria-haspopup':'dialog','data-track':t.id});
+    group.append(title,configure,mute,volume,value,shortcut);
     return group;
    }));
    shown=null;
   }
+  const sound=doc().sound;
+  list.forEach((t,i)=>{
+   const b=strip.children[i].querySelector('.track-sound'),name=sound?.instruments[t.instrument]?.name??'Default';
+   const label='Instrument for '+t.name+': '+name;
+   if(b.title===label)return;
+   b.title=label;b.setAttribute('aria-label',label);b.textContent='♫ '+name+' ▾';
+  });
   if(shown===activeId)return;
   shown=activeId;
   list.forEach((t,i)=>{
