@@ -726,12 +726,13 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #studio-add:hover,#add-options button:is(:hover,:focus-visible),#studio-add[data-card],body:has(#add-options:popover-open) #studio-add{background:var(--accent);color:var(--on-blue)}
 #pitch-stack #pitch-list{display:flex;flex:0 1 auto;align-items:center;height:100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
 #pitch-stack .guide-card{border:0;border-radius:0;padding:0;background:none}
-#pitch-stack .guide-card+.guide-card{margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
+#pitch-stack .guide-card+.guide-card{margin-left:4px}
 #pitch-stack .guide-card button{min-height:32px;outline-offset:-2px}
 #pitch-stack .guide-card .system-tag{gap:8px;padding:0 6px 0 8px;font-size:13px;font-weight:600;white-space:nowrap}
 #pitch-stack .guide-card .system-tag[aria-expanded=true]{background:color-mix(in srgb,var(--swatch) 14%,var(--panel))}
 #pitch-stack .guide-card [data-action]{width:34px;padding:0}
-#pitch-stack .system-tag::before{flex:none;width:10px;height:10px;border-radius:2px}
+#pitch-stack .system-tag::before{content:none}
+#pitch-stack .guide-card[data-locked=true]{background:color-mix(in srgb,var(--swatch) 15%,var(--panel))}
 #pitch-density{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
 @media(max-height:600px){#pitch-stack{height:34px}}
 #pitch-stack button[popovertarget],#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
@@ -741,7 +742,6 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 .guide-card{display:flex;align-items:center;flex:none;gap:1px;border:1px solid var(--border);border-radius:8px;padding:2px;background:var(--panel)}
 .guide-card:has(.system-tag[aria-expanded=true]){border-color:var(--swatch);background:color-mix(in srgb,var(--swatch) 7%,var(--panel))}
 #systems .guide-card button,#pitch-stack .guide-card button{display:flex;align-items:center;justify-content:center;min-height:28px;padding:3px 5px;font-size:12px;border:0;background:none;box-shadow:none;gap:5px;border-radius:5px}
-#pitch-stack .system-tag[data-muted=true]::before{background:transparent;outline:1px solid var(--swatch)}
 #pitch-stack .system-tag[data-muted=true]{color:var(--muted)}
 .guide-card [data-action]{color:var(--muted)}
 #systems .guide-card button[aria-pressed=true],#pitch-stack .guide-card button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--accent)}
@@ -896,7 +896,14 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 .track-channel svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .track-level{text-align:center;font:500 11px/1 "IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
 .track-mute[aria-pressed=true] .track-on,.track-mute[aria-pressed=false] .track-off{display:none}
-.track-channel .track-sound{grid-column:1/-1;grid-row:3;min-width:0;height:31px;margin:1px 5px 5px;padding:0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px system-ui;color:var(--c);background:var(--panel);border:1px solid var(--border);border-radius:5px}
+.track-channel :is(.track-sound,.track-uses){grid-column:1/-1;grid-row:3;min-width:0;width:calc(50% - 7px);height:31px;margin:1px 5px 5px;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12px var(--font);color:var(--c);background:var(--panel);border:1px solid var(--border);border-radius:5px}
+.track-channel .track-uses{justify-self:end;color:var(--text)}
+#uses-menu{position:fixed;inset:auto;margin:0;width:min(300px,calc(100vw - 8px));max-height:70dvh;overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-top:3px solid var(--voice,var(--accent));border-radius:10px;box-shadow:0 10px 34px #101d3c30}
+#uses-menu .uses-columns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#uses-menu h3{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--muted)}
+#uses-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-bottom:3px;padding:0 9px;border:1px solid transparent;background:none;box-shadow:none;color:var(--text);font-size:14px;text-align:left}
+#uses-menu button[aria-pressed=true]{border-color:var(--voice,var(--accent));background:color-mix(in srgb,var(--voice,var(--accent)) 16%,var(--panel));font-weight:700}
+#uses-menu i{flex:none;width:10px;height:10px;border-radius:2px;background:var(--swatch)}
 #quick-sound{position:fixed;inset:auto;margin:0;width:min(350px,calc(100vw - 8px));max-height:calc(100dvh - 8px);overflow:auto;padding:10px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;box-shadow:0 10px 34px #101d3c30}
 #quick-sound header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #quick-sound strong,#quick-sound small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -907,10 +914,11 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 #quick-sound .quick-tiles button{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
 .track-channel input[type=range]{min-width:0;width:100%;height:100%;margin:0;padding:0;accent-color:var(--c);touch-action:none;cursor:pointer;outline-offset:-2px}
 @media(min-width:601px) and (max-height:480px){
- .track-channel{--hit:30px;min-width:196px;grid-template-columns:var(--hit) minmax(0,1fr) 82px 36px;grid-template-rows:28px var(--hit)}
- .track-channel .track-sound{grid-area:1/3/2/4;height:24px;margin:3px 0 1px;padding:0 2px}
- .track-channel .track-configure{grid-area:1/4/2/5}
- .track-channel input[type=range]{grid-column:2/4}
+ .track-channel{--hit:30px;min-width:300px;grid-template-columns:var(--hit) minmax(0,1fr) 88px 82px 36px;grid-template-rows:28px var(--hit)}
+ .track-channel :is(.track-sound,.track-uses){grid-area:1/4/2/5;width:auto;height:24px;margin:3px 0 1px;padding:0 2px}
+ .track-channel .track-uses{grid-area:1/3/2/4;justify-self:stretch;margin-right:4px}
+ .track-channel .track-configure{grid-area:1/5/2/6}
+ .track-channel input[type=range]{grid-column:2/5}
 }
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
@@ -1290,7 +1298,7 @@ main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hid
 main:not(.canvas-focus):has(.evaluation-panel:not([hidden]),.sound-loss:not([hidden])) .roll-controls{position:sticky}
 }
 @media(max-width:379px){main #note-keys{gap:3px;padding-inline:3px}main #note-keys>div:not([hidden]){gap:3px}main #note-keys button{font-size:10px}}
-@media(max-width:350px){main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
+@media(max-width:350px){main .track-channel :is(.track-sound,.track-uses){padding:0 1px;font-size:10.5px;letter-spacing:-.02em}main #clipboard-tools button{padding:0 5px}main #clipboard-tools #quick-count{padding-inline:6px 2px}main #clipboard-tools #deselect{width:32px}main .roll-controls #draw-tool>i,main #systems .system-tag::after{display:none}main #systems .guide-card [data-action]{min-width:27px;padding:0}main #systems #play-options button{width:33px}main #systems #phone-tempo{padding:0 4px 0 0}}
 /* A short phone keeps its room for the notes. */
 @media(max-width:600px) and (max-height:700px){
 main:not(.canvas-focus) .command-line{grid-template-rows:34px 44px;height:78px}
@@ -14828,7 +14836,7 @@ fifth 3/2</textarea></label>
       else steps.push({ at: n2.start, notes: [n2], result: null, slips: 0 });
     }
     const holds = /* @__PURE__ */ new Map(), ids = (list3) => freeze29(list3.map((n2) => n2.id)), said = (kind2, list3, more = {}) => freeze29({ kind: kind2, notes: ids(list3), ...more });
-    let due = 0, wrong = 0, short = 0, passed = 0, streak = 0, longest = 0, finished = !notes.length, before = /* @__PURE__ */ new Set();
+    let due = 0, wrong = 0, short2 = 0, passed = 0, streak = 0, longest = 0, finished = !notes.length, before = /* @__PURE__ */ new Set();
     const missing = () => {
       const down = new Set([...holds.values()].filter((h2) => h2.step === due).map((h2) => h2.key));
       return steps[due] ? steps[due].notes.filter((n2) => !down.has(n2.key)) : [];
@@ -14908,7 +14916,7 @@ fifth 3/2</textarea></label>
       holds.delete(hold);
       if (mode === "steps") return settle2();
       const early = held2.notes.filter((n2) => at3 - offset < n2.start + n2.duration * KEPT);
-      short += early.length;
+      short2 += early.length;
       return early.length ? said("short", early) : null;
     }
     function advance(at3) {
@@ -14965,7 +14973,7 @@ fifth 3/2</textarea></label>
         grade: practiceGrade(accuracy),
         counts: freeze29(counts),
         wrong,
-        short,
+        short: short2,
         longest,
         timing: freeze29({ count: offsets.length, mean, spread: offsets.length > 1 ? Math.sqrt(offsets.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (offsets.length - 1)) : 0 }),
         voices: by("voice"),
@@ -25026,7 +25034,8 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
           };
           refresh();
           const shortcut = el("button", null, { type: "button", class: "track-sound", "aria-haspopup": "dialog", "data-track": t.id });
-          group.append(title, configure, mute, volume, value2, shortcut);
+          const uses = el("button", null, { type: "button", class: "track-uses", "aria-haspopup": "dialog", "data-track": t.id });
+          group.append(title, configure, mute, volume, value2, shortcut, uses);
           return group;
         }));
         shown = null;
@@ -25172,6 +25181,10 @@ registerProcessor('${LIMITER_PROCESSOR}', XenOutputLimiter);
       render: () => render3(true),
       active,
       add: add4,
+      use: (id5, field3, value2) => {
+        const t = readTracks(doc().tracks).find((t2) => t2.id === id5);
+        change({ kind: "set", id: id5, field: field3, value: value2 }, "Set " + field3 + " on " + t.name);
+      },
       giveInstrument,
       notes: (t) => eventsOf(doc().tracks, t.id, projectEventIds(doc().project)),
       reset: () => {
@@ -28547,20 +28560,20 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   function build4(track, axis) {
     track.classList.add("xenroll-navigator", axis === "time" ? "horizontal" : "vertical");
     const span = (parent, className) => {
-      const el17 = document.createElement("span");
-      el17.className = className;
-      parent.append(el17);
-      return el17;
+      const el18 = document.createElement("span");
+      el18.className = className;
+      parent.append(el18);
+      return el18;
     };
     const window2 = document.createElement("div");
     window2.className = "navigator-window";
     track.replaceChildren(window2);
     PARTS2[axis].forEach(([part, label2], i) => {
-      const el17 = span(window2, i ? "navigator-grip " + (i === 1 ? "start" : "end") : "navigator-body");
-      el17.dataset.navPart = part;
-      el17.tabIndex = 0;
-      el17.setAttribute("role", "slider");
-      el17.setAttribute("aria-label", label2);
+      const el18 = span(window2, i ? "navigator-grip " + (i === 1 ? "start" : "end") : "navigator-body");
+      el18.dataset.navPart = part;
+      el18.tabIndex = 0;
+      el18.setAttribute("role", "slider");
+      el18.setAttribute("aria-label", label2);
     });
     const marker = span(track, "navigator-marker");
     marker.setAttribute("aria-hidden", "true");
@@ -30503,7 +30516,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     svg6.setAttribute("role", "img");
     const text5 = chains2.map((c) => c.map((s) => s.map((n2) => "operator " + n2).join(" and ")).join(" modulates ")).join("; ");
     svg6.setAttribute("aria-label", "Phase-modulation algorithm " + algorithm2 + ": " + text5 + "; the last operator of each chain is heard.");
-    const el17 = (tag, attrs, content) => {
+    const el18 = (tag, attrs, content) => {
       const n2 = globalThis.document.createElementNS(NS, tag);
       for (const [k, v] of Object.entries(attrs)) n2.setAttribute(k, v);
       if (content) n2.textContent = content;
@@ -30519,17 +30532,17 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       }));
       chain.forEach((stage2, row) => {
         if (row) for (const a of chain[row - 1]) for (const b of stage2)
-          el17("line", { x1: pos[a].x + 28, y1: pos[a].y + 32, x2: pos[b].x + 28, y2: pos[b].y, class: "ip-pm-edge" });
+          el18("line", { x1: pos[a].x + 28, y1: pos[a].y + 32, x2: pos[b].x + 28, y2: pos[b].y, class: "ip-pm-edge" });
       });
-      for (const op of chain.at(-1)) el17("line", { x1: pos[op].x + 28, y1: pos[op].y + 32, x2: pos[op].x + 28, y2: Hh - 6, class: "ip-pm-edge" });
+      for (const op of chain.at(-1)) el18("line", { x1: pos[op].x + 28, y1: pos[op].y + 32, x2: pos[op].x + 28, y2: Hh - 6, class: "ip-pm-edge" });
       x0 += width;
     }
     for (const [op, p] of Object.entries(pos)) {
-      el17("rect", { x: p.x, y: p.y, width: 56, height: 32, rx: 5, class: "ip-pm-op" });
-      el17("text", { x: p.x + 28, y: p.y + 20, "text-anchor": "middle", class: "ip-pm-label" }, "Op " + op);
-      if (values[prefix + ".pm.op" + op + ".feedback"] > 0) el17("path", { d: "M" + (p.x + 56) + " " + (p.y + 10) + " q 12 6 0 12", class: "ip-pm-edge ip-pm-fb" });
+      el18("rect", { x: p.x, y: p.y, width: 56, height: 32, rx: 5, class: "ip-pm-op" });
+      el18("text", { x: p.x + 28, y: p.y + 20, "text-anchor": "middle", class: "ip-pm-label" }, "Op " + op);
+      if (values[prefix + ".pm.op" + op + ".feedback"] > 0) el18("path", { d: "M" + (p.x + 56) + " " + (p.y + 10) + " q 12 6 0 12", class: "ip-pm-edge ip-pm-fb" });
     }
-    el17("text", { x: W / 2, y: Hh - 1, "text-anchor": "middle", class: "ip-pm-label" }, "output");
+    el18("text", { x: W / 2, y: Hh - 1, "text-anchor": "middle", class: "ip-pm-label" }, "output");
     return svg6;
   }
   function parsePartialRatio(text5) {
@@ -35116,18 +35129,18 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
     pan: "Drag to pan the canvas; use two fingers to pinch zoom on touch devices \xB7 H"
   };
   function installControlHelp(overlay, { delay: delay2 = 400 } = {}) {
-    const set2 = (el17, description) => {
-      if (!el17) return;
-      el17.dataset.help = description;
-      el17.removeAttribute("title");
+    const set2 = (el18, description) => {
+      if (!el18) return;
+      el18.dataset.help = description;
+      el18.removeAttribute("title");
     };
     for (const [id5, description] of Object.entries(help)) {
-      const el17 = document.getElementById(id5);
-      if (!el17) continue;
-      set2(el17, el17.dataset.help ?? description);
-      if (el17.matches("input,select")) set2(el17.closest("label"), description);
+      const el18 = document.getElementById(id5);
+      if (!el18) continue;
+      set2(el18, el18.dataset.help ?? description);
+      if (el18.matches("input,select")) set2(el18.closest("label"), description);
     }
-    for (const el17 of document.querySelectorAll("[data-tool]")) set2(el17, tools[el17.dataset.tool]);
+    for (const el18 of document.querySelectorAll("[data-tool]")) set2(el18, tools[el18.dataset.tool]);
     for (const [selector, description] of [
       ["#recovery-menu summary", "Inspect local recovery status, or restore/discard a previous working copy."],
       ["#audio-sync summary", "Inspect reported audio buffering and calibrate additional device delay."],
@@ -35155,38 +35168,38 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
       shown = false;
       overlay.hidden = true;
     }
-    function place4(el17) {
-      const rect = el17.getBoundingClientRect();
+    function place4(el18) {
+      const rect = el18.getBoundingClientRect();
       const p = tooltipPosition(rect, { width: overlay.offsetWidth, height: overlay.offsetHeight }, { width: innerWidth, height: innerHeight }, { gap: 7 });
       overlay.style.left = p.x + "px";
       overlay.style.top = p.y + "px";
     }
-    function show(el17) {
-      if (active !== el17 || !el17.isConnected || !el17.getClientRects().length) return;
-      overlay.textContent = el17.dataset.help;
+    function show(el18) {
+      if (active !== el18 || !el18.isConnected || !el18.getClientRects().length) return;
+      overlay.textContent = el18.dataset.help;
       overlay.hidden = false;
       shown = true;
-      const ids = new Set((el17.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean));
+      const ids = new Set((el18.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean));
       ids.add(overlay.id);
-      el17.setAttribute("aria-describedby", [...ids].join(" "));
-      place4(el17);
+      el18.setAttribute("aria-describedby", [...ids].join(" "));
+      place4(el18);
     }
-    function target(el17) {
-      return el17?.closest?.("[data-help]") ?? null;
+    function target(el18) {
+      return el18?.closest?.("[data-help]") ?? null;
     }
-    function activate(el17, immediate = false) {
-      if (el17 === active) {
+    function activate(el18, immediate = false) {
+      if (el18 === active) {
         if (shown) {
-          overlay.textContent = el17.dataset.help;
-          place4(el17);
+          overlay.textContent = el18.dataset.help;
+          place4(el18);
         }
         return;
       }
       hide();
-      if (!el17) return;
-      active = el17;
-      if (immediate) show(el17);
-      else timer2 = setTimeout(() => show(el17), delay2);
+      if (!el18) return;
+      active = el18;
+      if (immediate) show(el18);
+      else timer2 = setTimeout(() => show(el18), delay2);
     }
     document.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch" || e.buttons) {
@@ -35934,7 +35947,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "202cd6b185230795a639a7835faa9c6e51686aeb" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "0d601697bda6ee2acdebec4c0c99d6ff77513fca" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -37010,10 +37023,10 @@ ${d.actual}`)
       form.hidden = false;
       panel.classList.add("simple-lane");
       function make2(tag, text5, parent = form) {
-        const el17 = document.createElement(tag);
-        el17.textContent = text5;
-        parent.append(el17);
-        return el17;
+        const el18 = document.createElement(tag);
+        el18.textContent = text5;
+        parent.append(el18);
+        return el18;
       }
       const header = make2("div", "");
       header.className = "lane-title";
@@ -38891,7 +38904,8 @@ ${d.actual}`)
     const [name, scale2] = label2.split(" \xB7 ");
     return (/^\d+$/.test(scale2) ? name + "[" + scale2 + "]" : scale2) + (tuned.divisions ? " \xB7 " + tuned.divisions + "edo" : tuned.id === "own" ? "" : tuned.group === "pure" ? " \xB7 pure " + tuned.label : " \xB7 " + tuned.label);
   };
-  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned }) {
+  function installSystems({ host: host2, progression, choice, commit, edit, undo, settings, replay, pitch, rhythm: rhythm2, lanes: lanes2, sound, focus, status: status2, onTuned, onState = () => {
+  } }) {
     const $22 = (id5) => document.getElementById(id5);
     let activeBeat = null;
     const quick = simpleRhythm(host2, rhythm2, (id5) => openBeat(id5, true));
@@ -39054,6 +39068,7 @@ ${d.actual}`)
         chip.className = "guide-card";
         chip.dataset.id = id5;
         chip.style.setProperty("--swatch", color);
+        chip.dataset.locked = String(locked);
         chip.append(b, control(kind2, id5, label2, "show", !hidden), control(kind2, id5, label2, "snap", locked));
         box.append(chip);
         if (prior === id5) (action ? chip.querySelector("[data-action=" + action + "]") : b).focus({ preventScroll: true });
@@ -39091,6 +39106,7 @@ ${d.actual}`)
         else openBeat(id5);
       });
       card.sync();
+      onState({ pitch: tones2, beat: beats });
     }
     const watch = new MutationObserver(refresh);
     watch.observe($22("rhythm-panel"), { attributes: true, attributeFilter: ["data-expanded"] });
@@ -39160,6 +39176,87 @@ ${d.actual}`)
     }, true);
     refresh();
     return { refresh, card };
+  }
+
+  // src/track-uses.mjs
+  var el12 = (tag, name, text5, attrs = {}) => {
+    const n2 = document.createElement(tag);
+    if (name) n2.className = name;
+    if (text5 != null) n2.textContent = text5;
+    for (const [k, v] of Object.entries(attrs)) n2.setAttribute(k, v);
+    return n2;
+  };
+  var short = (label2) => label2.replace(/^(\d+)-EDO$/, "$1edo");
+  function createTrackUses({ host: host2, tracks }) {
+    const menu2 = el12("div", "", null, { popover: "auto", id: "uses-menu", role: "dialog" });
+    document.body.append(menu2);
+    menu2.addEventListener("toggle", (e) => {
+      if (e.newState === "closed") {
+        about2 = null;
+        menu2.replaceChildren();
+        delete menu2.dataset.voice;
+      }
+    });
+    let all = { pitch: [], beat: [] }, about2 = null;
+    const list3 = () => readTracks(host2.snapshot().value.tracks);
+    const button2 = (id5) => document.querySelector(`#track-strip .track-uses[data-track="${CSS.escape(id5)}"]`);
+    const nameOf3 = (kind2, id5) => {
+      const e = all[kind2].find((e2) => e2.id === id5);
+      return e ? short(e.label) : null;
+    };
+    function group(track, kind2, field3, title) {
+      const box = el12("div", "", null, { role: "group", "aria-label": title });
+      box.append(el12("h3", "", title));
+      for (const e of [...all[kind2], null]) {
+        const id5 = e?.id ?? null, b = el12("button", "", null, { type: "button", "data-use": field3 + ":" + (id5 ?? ""), "aria-pressed": String((track[field3] ?? null) === id5) });
+        if (e) {
+          const s = el12("i");
+          s.style.setProperty("--swatch", e.color);
+          b.append(s);
+        }
+        b.append(el12("span", "", e ? short(e.label) : "Any"));
+        b.onclick = () => tracks().use(track.id, field3, id5);
+        box.append(b);
+      }
+      return box;
+    }
+    function fill() {
+      const t = list3().find((t2) => t2.id === about2);
+      if (!t) {
+        menu2.hidePopover();
+        return;
+      }
+      const at3 = menu2.contains(document.activeElement) ? document.activeElement.dataset.use : null, voice = button2(t.id)?.closest(".track-channel").dataset.voice;
+      if (voice) menu2.dataset.voice = voice;
+      else delete menu2.dataset.voice;
+      const columns = el12("div", "uses-columns");
+      columns.append(group(t, "pitch", "tuning", "Tuning"), group(t, "beat", "rhythm", "Rhythm"));
+      menu2.setAttribute("aria-label", t.name + " uses");
+      menu2.replaceChildren(el12("strong", "", t.name + " uses"), columns);
+      if (at3 !== null) menu2.querySelector(`[data-use="${CSS.escape(at3)}"]`)?.focus({ preventScroll: true });
+    }
+    function open(id5) {
+      about2 = id5;
+      fill();
+      menu2.showPopover({ source: button2(id5) });
+      const r2 = button2(id5).getBoundingClientRect();
+      menu2.style.left = Math.max(4, Math.min(r2.left, innerWidth - menu2.offsetWidth - 4)) + "px";
+      menu2.style.top = Math.max(4, Math.min(r2.bottom + 3, innerHeight - menu2.offsetHeight - 4)) + "px";
+    }
+    return (next) => {
+      all = next;
+      if (!tracks()) return;
+      for (const t of list3()) {
+        const b = button2(t.id);
+        if (!b) continue;
+        const tuning = nameOf3("pitch", t.tuning), rhythm2 = nameOf3("beat", t.rhythm);
+        b.textContent = [tuning ?? "Any tuning", rhythm2].filter(Boolean).join(" \xB7 ") + " \u25BE";
+        b.title = `${t.name} uses ${tuning ?? "any tuning"} and ${rhythm2 ?? "any rhythm"}`;
+        b.setAttribute("aria-label", b.title);
+        b.onclick = () => open(t.id);
+      }
+      if (menu2.matches(":popover-open")) fill();
+    };
   }
 
   // src/note-keys.mjs
@@ -39432,7 +39529,7 @@ ${d.actual}`)
   }
 
   // src/chord-tool.mjs
-  var el12 = (tag, cls, text5, attributes = {}) => {
+  var el13 = (tag, cls, text5, attributes = {}) => {
     const n2 = document.createElement(tag);
     if (cls) n2.className = cls;
     if (text5 != null) n2.textContent = text5;
@@ -39587,9 +39684,9 @@ ${d.actual}`)
       void tapped();
     }
     function menu2() {
-      const rail = el12("div", "rail", null, { role: "tablist", "aria-label": "Kinds of chord" }), shown = CHORD_KINDS.find((k) => k.id === kind2);
+      const rail = el13("div", "rail", null, { role: "tablist", "aria-label": "Kinds of chord" }), shown = CHORD_KINDS.find((k) => k.id === kind2);
       for (const k of [...CHORD_KINDS, { id: BUILD2, label: "Build" }]) {
-        const b = el12("button", "", k.label, { type: "button", role: "tab", "aria-selected": String(k.id === kind2) });
+        const b = el13("button", "", k.label, { type: "button", role: "tab", "aria-selected": String(k.id === kind2) });
         b.onclick = () => {
           kind2 = k.id;
           paint2();
@@ -39597,10 +39694,10 @@ ${d.actual}`)
         rail.append(b);
       }
       if (!shown) return [rail, build6()];
-      const tiles = el12("div", "tiles");
+      const tiles = el13("div", "tiles");
       for (const chord3 of shown.chords) {
-        const b = el12("button", "tile", null, { type: "button", "aria-pressed": String(chord3.name === name), "aria-label": chord3.name + " " + chord3.label });
-        b.append(el12("b", chord3.name.length > 11 ? "long" : "", chord3.name), el12("small", "", chord3.label));
+        const b = el13("button", "tile", null, { type: "button", "aria-pressed": String(chord3.name === name), "aria-label": chord3.name + " " + chord3.label });
+        b.append(el13("b", chord3.name.length > 11 ? "long" : "", chord3.name), el13("small", "", chord3.label));
         b.onclick = () => {
           name = chord3.name;
           shape2 = chordCents(name);
@@ -39618,7 +39715,7 @@ ${d.actual}`)
       paint2();
     }
     function build6() {
-      const box = el12("div", "build"), { settings, value: value2 } = state(), refs = value2.project.context?.collection.references ?? [], ref = snapping(settings) ? refs.find((r2) => settings.pitchTargets.some((t) => t.referenceId === r2.id)) : null;
+      const box = el13("div", "build"), { settings, value: value2 } = state(), refs = value2.project.context?.collection.references ?? [], ref = snapping(settings) ? refs.find((r2) => settings.pitchTargets.some((t) => t.referenceId === r2.id)) : null;
       const period2 = ref?.period ? centsOf(ref.period) : 1200, from = tonic(), steps = stepsOver(from, period2, snap), intervals2 = chordIntervals(from, shape2, snap);
       const at3 = (c) => {
         const a = 2 * Math.PI * c / period2 - Math.PI / 2;
@@ -39666,10 +39763,10 @@ ${d.actual}`)
         held2 = null;
         paint2();
       };
-      const circle = el12("div", "circle"), grid = el12("div", "intervals", null, { role: "group", "aria-label": "Intervals over the root" });
+      const circle = el13("div", "circle"), grid = el13("div", "intervals", null, { role: "group", "aria-label": "Intervals over the root" });
       circle.append(picture);
       for (const i of intervals2) {
-        const b = el12("button", "", i.ratio, { type: "button", "aria-pressed": String(i.on) });
+        const b = el13("button", "", i.ratio, { type: "button", "aria-pressed": String(i.on) });
         b.onclick = () => toggle(i.cents);
         grid.append(b);
       }
@@ -39678,16 +39775,16 @@ ${d.actual}`)
     }
     const snapping = (settings) => settings.snapSource === "tonal";
     function line() {
-      const on = opened(), b = el12("button", "line", null, { type: "button", "aria-expanded": String(!folded) });
+      const on = opened(), b = el13("button", "line", null, { type: "button", "aria-expanded": String(!folded) });
       b.dataset.on = String(on);
-      b.append(el12("span", "", !on ? "Tap the notes to add" : current.length > 1 ? "Change this chord" : "Make this note"), el12("b", "", name ?? "your chord"));
+      b.append(el13("span", "", !on ? "Tap the notes to add" : current.length > 1 ? "Change this chord" : "Make this note"), el13("b", "", name ?? "your chord"));
       const arrow = svg3("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" });
       arrow.append(svg3("path", { d: folded ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6" }));
       b.append(arrow);
       b.onclick = () => fold2(!folded);
       return b;
     }
-    const change = el12("button", "", "Change", { type: "button", id: "chord-change" });
+    const change = el13("button", "", "Change", { type: "button", id: "chord-change" });
     change.onclick = () => {
       current = placed.filter((id5) => events().some((e) => e.id === id5));
       placed = [];
@@ -39777,7 +39874,7 @@ ${d.actual}`)
         current = [];
         placed = [];
         lifted = 0;
-        panel = el12("section", "", null, { id: "chords", role: "group", "aria-label": "Chords" });
+        panel = el13("section", "", null, { id: "chords", role: "group", "aria-label": "Chords" });
         main.append(panel);
         main.dataset.chords = "true";
         roll2.select([]);
@@ -39801,7 +39898,7 @@ ${d.actual}`)
 
   // src/sound-wall.mjs
   var $20 = (id5) => document.getElementById(id5);
-  var el13 = (tag, name, text5, attrs = {}) => {
+  var el14 = (tag, name, text5, attrs = {}) => {
     const n2 = document.createElement(tag);
     if (name) n2.className = name;
     if (text5 != null) n2.textContent = text5;
@@ -39867,9 +39964,9 @@ ${d.actual}`)
       close2();
       card.close();
       kind2 = kindOf2(now());
-      wall2 = el13("section", null, null, { id: "sound-wall", role: "dialog" });
-      const head = el13("header"), title = el13("h2"), done = el13("button", "done", "Done", { type: "button" }), find = el13("button", "find", null, { type: "button", "aria-label": "Find a sound", "aria-expanded": "false" });
-      const words3 = el13("input", null, null, { type: "search", "aria-label": "Name of the sound", placeholder: "Name of the sound", autocomplete: "off" });
+      wall2 = el14("section", null, null, { id: "sound-wall", role: "dialog" });
+      const head = el14("header"), title = el14("h2"), done = el14("button", "done", "Done", { type: "button" }), find = el14("button", "find", null, { type: "button", "aria-label": "Find a sound", "aria-expanded": "false" });
+      const words3 = el14("input", null, null, { type: "search", "aria-label": "Name of the sound", placeholder: "Name of the sound", autocomplete: "off" });
       words3.hidden = true;
       find.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>';
       find.onclick = () => {
@@ -39890,7 +39987,7 @@ ${d.actual}`)
       };
       done.onclick = close2;
       head.append(title, words3, find, done);
-      wall2.append(head, el13("div", "kinds", null, { role: "tablist", "aria-label": "Kinds of sound" }), el13("div", "sounds", null, { role: "group", "aria-label": "Sounds" }));
+      wall2.append(head, el14("div", "kinds", null, { role: "tablist", "aria-label": "Kinds of sound" }), el14("div", "sounds", null, { role: "group", "aria-label": "Sounds" }));
       document.querySelector("main").append(wall2);
       place4();
       fill();
@@ -39902,7 +39999,7 @@ ${d.actual}`)
     function fill() {
       const list3 = catalogue2(), kinds = [[SONG], ...KINDS2.filter(([id5]) => list3.some((e) => e.family === id5))];
       wall2.querySelector(".kinds").replaceChildren(...kinds.map(([id5, name = id5]) => {
-        const b = el13("button", "", name, { type: "button", role: "tab", "data-kind": id5 });
+        const b = el14("button", "", name, { type: "button", role: "tab", "data-kind": id5 });
         b.onclick = () => {
           kind2 = id5;
           if (query !== null) wall2.querySelector(".find").click();
@@ -39918,13 +40015,13 @@ ${d.actual}`)
           ...Object.values(project4()).map((i) => tile(i.name ?? i.instanceId, () => give({ id: i.instanceId }), () => tracks.active().instrument === i.instanceId))
         );
       }
-      if (!tiles.length) tiles.push(el13("p", "", wanted ? "No sound has \u201C" + query.trim() + "\u201D in its name." : "Type part of a name, like \u201Cbell\u201D."));
+      if (!tiles.length) tiles.push(el14("p", "", wanted ? "No sound has \u201C" + query.trim() + "\u201D in its name." : "Type part of a name, like \u201Cbell\u201D."));
       wall2.querySelector(".sounds").replaceChildren(...tiles);
       wall2.querySelector(".sounds").scrollTop = 0;
       paint2();
     }
     function tile(name, go, on) {
-      const b = el13("button", "", name, { type: "button" });
+      const b = el14("button", "", name, { type: "button" });
       b.onclick = go;
       b.isOn = on;
       return b;
@@ -39937,7 +40034,7 @@ ${d.actual}`)
       for (const b of wall2.querySelectorAll(".kinds button")) b.setAttribute("aria-selected", String(query === null && b.dataset.kind === kind2));
       for (const b of wall2.querySelectorAll(".sounds button")) b.setAttribute("aria-pressed", String(b.isOn()));
     }
-    const quick = el13("section", null, null, { id: "quick-sound", popover: "auto", role: "dialog", "aria-labelledby": "quick-sound-name" });
+    const quick = el14("section", null, null, { id: "quick-sound", popover: "auto", role: "dialog", "aria-labelledby": "quick-sound-name" });
     document.body.append(quick);
     function showQuick(button2) {
       close2();
@@ -39945,10 +40042,10 @@ ${d.actual}`)
       const id5 = button2.dataset.track, track = () => readTracks(doc().tracks).find((t) => t.id === id5);
       const title = id5 ? track()?.name : "Project default";
       if (!title) return;
-      const name = el13("strong", null, id5 ? "Sound \xB7 " + title : title, { id: "quick-sound-name" });
-      const done = el13("button", null, "\xD7", { type: "button", "aria-label": "Close sounds" });
-      const head = el13("header"), tiles = el13("div", "quick-tiles"), list3 = catalogue2();
-      const select3 = el13("select", null, null, { "aria-label": "All instruments for " + title });
+      const name = el14("strong", null, id5 ? "Sound \xB7 " + title : title, { id: "quick-sound-name" });
+      const done = el14("button", null, "\xD7", { type: "button", "aria-label": "Close sounds" });
+      const head = el14("header"), tiles = el14("div", "quick-tiles"), list3 = catalogue2();
+      const select3 = el14("select", null, null, { "aria-label": "All instruments for " + title });
       const current = id5 ? track().instrument : doc().sound?.defaultInstrument;
       const choices2 = [
         { name: id5 ? "Project default" : "Built-in oscillator", id: null },
@@ -39974,7 +40071,7 @@ ${d.actual}`)
       head.append(name, done);
       done.onclick = () => quick.hidePopover();
       for (const choice of [choices2[0], ...["Marimba", "Celesta", "Clarinet"].map((n2) => choices2.find((c) => c.preset && c.name === n2)).filter(Boolean)]) {
-        const b = el13("button", null, choice.name, { type: "button" });
+        const b = el14("button", null, choice.name, { type: "button" });
         b.onclick = () => pick(choice);
         tiles.append(b);
       }
@@ -39986,7 +40083,7 @@ ${d.actual}`)
           return;
         }
         if (!groups3.has(c.family)) {
-          const g = el13("optgroup", null, null, { label: c.family });
+          const g = el14("optgroup", null, null, { label: c.family });
           groups3.set(c.family, g);
           select3.append(g);
         }
@@ -39995,7 +40092,7 @@ ${d.actual}`)
       select3.onchange = () => {
         if (select3.value !== "") pick(choices2[Number(select3.value)]);
       };
-      quick.replaceChildren(head, el13("small", null, "Current: " + (project4()[current]?.name ?? choices2[0].name)), tiles, select3);
+      quick.replaceChildren(head, el14("small", null, "Current: " + (project4()[current]?.name ?? choices2[0].name)), tiles, select3);
       quick.showPopover({ source: button2 });
       const r2 = button2.getBoundingClientRect();
       quick.style.left = Math.max(4, Math.min(r2.left, innerWidth - quick.offsetWidth - 4)) + "px";
@@ -40229,7 +40326,7 @@ ${d.actual}`)
     n2.append(...inside);
     return n2;
   };
-  var el14 = (tag, attributes = {}, ...inside) => make(null, tag, attributes, ...inside);
+  var el15 = (tag, attributes = {}, ...inside) => make(null, tag, attributes, ...inside);
   var svg4 = (tag, attributes = {}, ...inside) => make(SVG4, tag, attributes, ...inside);
   var ARROW = [[0.5, 6 * TALL2 + 0.84], [0.5 - 0.24, 6 * TALL2 + 0.48], [0.5 + 0.24, 6 * TALL2 + 0.48]];
   var EDGE = { left: -5.4, right: 5.4, top: 6 * TALL2 + 0.95, bottom: -7 * TALL2 - 0.95 };
@@ -40408,7 +40505,7 @@ ${d.actual}`)
   var rotations = (n2) => series(n2, (i) => [i, i * 360 / n2 + "\xB0"]);
   function installHexEditor({ download, voice, wake, apply: apply3 }) {
     const dialog = document.getElementById("hex-editor"), get = (id5) => document.getElementById("hx-" + id5);
-    const controls2 = Object.fromEntries([...dialog.querySelectorAll("[name]")].map((el17) => [el17.name, el17]));
+    const controls2 = Object.fromEntries([...dialog.querySelectorAll("[name]")].map((el18) => [el18.name, el18]));
     const use = get("apply"), save = get("export"), notice = get("warning"), preview2 = get("picture");
     let source, options3, cfg, board, playing = null;
     const family = () => cfg.style === "current" ? source.quick.label : names[cfg.style];
@@ -40475,10 +40572,10 @@ ${d.actual}`)
       get("placement").hidden = !wrapped();
       for (const field3 of ["column", "row", "registerAlignment", "copyPeriodStep"]) show(field3, wrapped());
       show("outside", !wrapped());
-      for (const [name, el17] of Object.entries(controls2)) {
+      for (const [name, el18] of Object.entries(controls2)) {
         if (!(name in cfg) || name === "copyPeriodStep") continue;
-        if (el17.type === "checkbox") el17.checked = cfg[name];
-        else el17.value = name === "periodWrapping" ? cfg.periodWrapping ? "on" : "off" : cfg[name];
+        if (el18.type === "checkbox") el18.checked = cfg[name];
+        else el18.value = name === "periodWrapping" ? cfg.periodWrapping ? "on" : "off" : cfg[name];
       }
       get("current").textContent = family();
       scaleFields();
@@ -40534,8 +40631,8 @@ ${d.actual}`)
       cfg.registerAlignment = "scale";
       cfg.copyPeriodStep = 1;
     }
-    function change(el17) {
-      const { name } = el17;
+    function change(el18) {
+      const { name } = el18;
       const wasGenerated = generated2();
       if (name === "filter") {
         scaleFields();
@@ -40546,12 +40643,12 @@ ${d.actual}`)
         draw2();
         return;
       }
-      if (name === "deviceRotation" && (cfg.deviceRotation - Number(el17.value)) % 2)
+      if (name === "deviceRotation" && (cfg.deviceRotation - Number(el18.value)) % 2)
         [cfg.flipHorizontal, cfg.flipVertical] = [cfg.flipVertical, cfg.flipHorizontal];
-      if (el17.type === "checkbox") cfg[name] = el17.checked;
-      else if (name === "periodWrapping") cfg[name] = el17.value === "on";
-      else if (name === "style" || name === "registerAlignment") cfg[name] = el17.value;
-      else cfg[name] = el17.type === "number" ? el17.valueAsNumber : Number(el17.value);
+      if (el18.type === "checkbox") cfg[name] = el18.checked;
+      else if (name === "periodWrapping") cfg[name] = el18.value === "on";
+      else if (name === "style" || name === "registerAlignment") cfg[name] = el18.value;
+      else cfg[name] = el18.type === "number" ? el18.valueAsNumber : Number(el18.value);
       if (name === "style") {
         cfg.rotation = ["compressed", "bosanquet"].includes(cfg.style) ? 2 : 0;
         if (!generated2()) {
@@ -40575,10 +40672,10 @@ ${d.actual}`)
         if (!cfg.periodPlacement) cfg.copyPeriodStep = 1;
       }
       if (name === "registerAlignment" && !inOrder2() && Math.abs(board?.wrapping?.step) <= 8) cfg.copyPeriodStep = board.wrapping.step;
-      if (el17.type === "number") draw2();
+      if (el18.type === "number") draw2();
       else sync();
     }
-    for (const el17 of Object.values(controls2)) el17.addEventListener(el17.type === "number" ? "input" : "change", () => change(el17));
+    for (const el18 of Object.values(controls2)) el18.addEventListener(el18.type === "number" ? "input" : "change", () => change(el18));
     get("auto").onclick = () => {
       resetPlacement();
       sync();
@@ -40614,12 +40711,12 @@ ${d.actual}`)
       }
     };
     preview2.onpointerdown = (e) => {
-      const el17 = e.target.closest(".hex-key");
-      if (e.button || !el17 || !board) return;
+      const el18 = e.target.closest(".hex-key");
+      if (e.button || !el18 || !board) return;
       e.preventDefault();
       stop();
       preview2.setPointerCapture(e.pointerId);
-      const key7 = board.keys.find((k) => k.index === Number(el17.dataset.key)), hz4 = pitchToHz(key7.pitch);
+      const key7 = board.keys.find((k) => k.index === Number(el18.dataset.key)), hz4 = pitchToHz(key7.pitch);
       get("note").textContent = "Key " + key7.index + " \xB7 " + signed2(key7.periodIndex) + "P \xB7 " + hz4.toFixed(2) + " Hz";
       playing = voice(hz4);
       if (!playing) void wake().then(() => {
@@ -40687,15 +40784,15 @@ ${d.actual}`)
       }
     };
     const button2 = (text5, label2, press2, extra = {}) => {
-      const b = el14("button", { type: "button", ...label2 ? { "aria-label": label2, "data-help": label2 } : {}, ...extra }, ...[text5].flat());
+      const b = el15("button", { type: "button", ...label2 ? { "aria-label": label2, "data-help": label2 } : {}, ...extra }, ...[text5].flat());
       b.onclick = press2;
       return b;
     };
-    const layouts = el14("div", { class: "hex-layouts", role: "group", "aria-label": "Layout" }), pick = el14("select", { class: "hex-pick", "aria-label": "Layout" });
+    const layouts = el15("div", { class: "hex-layouts", role: "group", "aria-label": "Layout" }), pick = el15("select", { class: "hex-pick", "aria-label": "Layout" });
     function stepper(name, label2) {
-      const arrow = svg4("svg", { viewBox: "0 0 24 24", class: "ic", "aria-hidden": "true" }, svg4("path", { d: "M4 12h15M13 6l6 6-6 6" })), out = el14("output");
+      const arrow = svg4("svg", { viewBox: "0 0 24 24", class: "ic", "aria-hidden": "true" }, svg4("path", { d: "M4 12h15M13 6l6 6-6 6" })), out = el15("output");
       const by = (n2) => () => change({ ...now.layout, [name]: now.layout[name] + n2 });
-      const group = el14("div", { class: "hex-step", role: "group", "aria-label": label2 }, arrow, button2("\u2212", "One step less", by(-1)), out, button2("+", "One step more", by(1)));
+      const group = el15("div", { class: "hex-step", role: "group", "aria-label": label2 }, arrow, button2("\u2212", "One step less", by(-1)), out, button2("+", "One step more", by(1)));
       return { group, show(angle) {
         arrow.style.transform = "rotate(" + (angle * 180 / Math.PI - (name === "right" ? 0 : 60)) + "deg)";
         const n2 = now.layout[name];
@@ -40703,12 +40800,12 @@ ${d.actual}`)
       } };
     }
     const steps = [stepper("right", "Steps to the next key in the row"), stepper("upRight", "Steps to the next key in the row beside it")];
-    const along2 = el14("div", { class: "hex-along" });
+    const along2 = el15("div", { class: "hex-along" });
     function showAlong(angle) {
       if (now.advanced) {
         for (const s of steps) s.group.hidden = true;
         along2.hidden = false;
-        along2.replaceChildren(el14("small", {}, "Edited layout \xB7 This session"));
+        along2.replaceChildren(el15("small", {}, "Edited layout \xB7 This session"));
         return;
       }
       const { right, upRight, chain } = now.layout;
@@ -40718,10 +40815,10 @@ ${d.actual}`)
       along2.replaceChildren(...[[right, 0], [upRight, 60], [upRight - right, 120]].map(([n2, at3]) => n2 < 0 ? [-n2, at3 + 180] : [n2, at3]).sort((a, b) => a[0] - b[0]).map(([n2, at3]) => {
         const arrow = svg4("svg", { viewBox: "0 0 24 24", class: "ic", "aria-hidden": "true" }, svg4("path", { d: "M4 12h15M13 6l6 6-6 6" }));
         arrow.style.transform = "rotate(" + (angle * 180 / Math.PI - at3) + "deg)";
-        return el14("span", {}, arrow, "+" + n2);
-      }), el14("small", {}, "along the chain"));
+        return el15("span", {}, arrow, "+" + n2);
+      }), el15("small", {}, "along the chain"));
     }
-    const word = (text5) => el14("span", {}, text5);
+    const word = (text5) => el15("span", {}, text5);
     const flipHorizontal = button2(
       [icon("M12 3v18M9 6 3 12l6 6ZM15 6l6 6-6 6Z"), word("Flip H")],
       "Flip horizontally",
@@ -40746,11 +40843,11 @@ ${d.actual}`)
     const dock = button2([icon("M3 5h18v14H3Z"), word("")], "Move the board", () => stand(beside ? "below" : "beside"));
     const plug = button2([icon("M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0ZM12 17v4"), word("Connect")], "Connect a HexBoard that is plugged in with a USB cable", () => void connect());
     plug.hidden = !navigator.requestMIDIAccess && matchMedia("(pointer:coarse)").matches;
-    const bright = el14("input", { type: "range", min: "5", max: "100", "aria-label": "Brightness of the HexBoard\u2019s lights" }), lamp = el14("label", { class: "hex-lamp" }, "Lights", bright);
+    const bright = el15("input", { type: "range", min: "5", max: "100", "aria-label": "Brightness of the HexBoard\u2019s lights" }), lamp = el15("label", { class: "hex-lamp" }, "Lights", bright);
     lamp.hidden = true;
     const back = button2([icon("M15 6l-6 6 6 6"), word("Previous")], "Go back to the notes before, and show their keys", () => walk(-1)), ahead = button2([word("Next"), icon("M9 6l6 6-6 6")], "Go to the next notes, and show their keys", () => walk(1));
-    const count8 = el14("span", { class: "hex-count" }), missing = el14("span", { class: "hex-missing" }), said = el14("p", { class: "hex-said" }), sum = el14("p", { class: "hex-sum", role: "status" }, missing, count8);
-    const view = el14("div", { class: "hex-view" }), grip = el14("div", { class: "hex-grip", role: "separator", "aria-orientation": "horizontal", "aria-label": "Resize the board", tabindex: "0" });
+    const count8 = el15("span", { class: "hex-count" }), missing = el15("span", { class: "hex-missing" }), said = el15("p", { class: "hex-said" }), sum = el15("p", { class: "hex-sum", role: "status" }, missing, count8);
+    const view = el15("div", { class: "hex-view" }), grip = el15("div", { class: "hex-grip", role: "separator", "aria-orientation": "horizontal", "aria-label": "Resize the board", tabindex: "0" });
     const editor = installHexEditor({ download, voice, wake, apply: useLayout });
     function editLayout() {
       const { tuning, quick, quickBoard, hz: hz4, root, shift, advanced, quickOutside } = now;
@@ -40777,10 +40874,10 @@ ${d.actual}`)
     );
     panel.append(
       grip,
-      el14("div", { class: "hex-choose" }, layouts, pick, edit),
+      el15("div", { class: "hex-choose" }, layouts, pick, edit),
       view,
-      el14("div", { class: "hex-controls" }, el14("div", { class: "hex-steps" }, ...steps.map((s) => s.group), along2, lamp), el14("div", { class: "hex-buttons" }, flipHorizontal, flipVertical, fit, levels, dock, plug)),
-      el14("div", { class: "hex-read" }, el14("div", { class: "hex-walk", role: "group", "aria-label": "Notes" }, back, ahead), el14("div", { class: "hex-tell" }, sum, said))
+      el15("div", { class: "hex-controls" }, el15("div", { class: "hex-steps" }, ...steps.map((s) => s.group), along2, lamp), el15("div", { class: "hex-buttons" }, flipHorizontal, flipVertical, fit, levels, dock, plug)),
+      el15("div", { class: "hex-read" }, el15("div", { class: "hex-walk", role: "group", "aria-label": "Notes" }, back, ahead), el15("div", { class: "hex-tell" }, sum, said))
     );
     pick.onchange = () => {
       const l = now.layouts.find((x) => x.id === pick.value);
@@ -41028,7 +41125,7 @@ ${d.actual}`)
       tell();
       shown = "";
       if (!now?.board) {
-        view.append(el14("p", { class: "hex-problem" }, now?.problem ?? ""));
+        view.append(el15("p", { class: "hex-problem" }, now?.problem ?? ""));
         return;
       }
       const angle = angleNow(), labels = labelsFor(now.board);
@@ -41230,8 +41327,8 @@ ${d.actual}`)
       const same8 = JSON.stringify(list3.map(({ l, text: text5 }) => [l.id, l.label, l.right, l.upRight, text5]));
       if (layouts.dataset.shown !== same8) {
         layouts.dataset.shown = same8;
-        layouts.replaceChildren(...list3.map(({ l, text: text5 }) => button2([el14("span", {}, l.label), el14("small", {}, text5)], "", () => change(l), { "data-layout": l.id })));
-        pick.replaceChildren(...now.layouts.map((l) => el14("option", { value: l.id }, l.label)));
+        layouts.replaceChildren(...list3.map(({ l, text: text5 }) => button2([el15("span", {}, l.label), el15("small", {}, text5)], "", () => change(l), { "data-layout": l.id })));
+        pick.replaceChildren(...now.layouts.map((l) => el15("option", { value: l.id }, l.label)));
       }
       for (const b of layouts.children) b.setAttribute("aria-pressed", String(b.dataset.layout === now.layout.id));
       pick.value = now.layout.id;
@@ -41731,7 +41828,7 @@ ${d.actual}`)
   var NOTES = ["", "note", "pair", "triad", "tetrad", "pentad", "hexad", "heptad", "octad", "nonad"];
   var WORDS = { A: "easy", B: "fair", C: "a stretch", D: "awkward" };
   var HANDS = { L: "Left", R: "Right", B: "Both" };
-  var el15 = (tag, cls, text5, attributes = {}) => {
+  var el16 = (tag, cls, text5, attributes = {}) => {
     const n2 = document.createElement(tag);
     if (cls) n2.className = cls;
     if (text5 != null) n2.textContent = text5;
@@ -41862,7 +41959,7 @@ ${d.actual}`)
       });
       return { fingers, hands };
     }
-    const badge = (grade, title2) => el15("b", "grade", grade ?? "\u2013", { "data-grade": grade ?? "", title: title2 + (grade ? ": " + grade + ", " + WORDS[grade] : ": more keys than it has fingers") });
+    const badge = (grade, title2) => el16("b", "grade", grade ?? "\u2013", { "data-grade": grade ?? "", title: title2 + (grade ? ": " + grade + ", " + WORDS[grade] : ": more keys than it has fingers") });
     const list3 = () => {
       const c = chord3();
       return at3.root === null ? [] : easiest(shapesOf(c, at3.root), handFor(c));
@@ -41899,18 +41996,18 @@ ${d.actual}`)
       at3.place = s ? Math.max(0, placesOf(s).findIndex((p) => p.join() === s.keys.join())) : 0;
     }
     const button2 = (text5, label2, go, attributes = {}) => {
-      const b = el15("button", "", text5, { type: "button", ...label2 ? { title: label2 } : {}, ...label2 && (text5.length < 2 || label2.startsWith(text5)) ? { "aria-label": label2 } : {}, ...attributes });
+      const b = el16("button", "", text5, { type: "button", ...label2 ? { title: label2 } : {}, ...label2 && (text5.length < 2 || label2.startsWith(text5)) ? { "aria-label": label2 } : {}, ...attributes });
       b.onclick = go;
       return b;
     };
     function segments(label2, options3, value2, go, cls = "") {
-      const g = el15("div", "seg " + cls, null, { role: "group", "aria-label": label2 });
+      const g = el16("div", "seg " + cls, null, { role: "group", "aria-label": label2 });
       for (const [v, text5, title2] of options3) g.append(button2(text5, title2, () => go(v), { "aria-pressed": String(v === value2) }));
       return g;
     }
     function stepper(label2, text5, less, more2, [canLess, canMore]) {
-      const g = el15("div", "book-step", null, { role: "group", "aria-label": label2 });
-      g.append(el15("span", "", label2), button2("\u2212", label2 + ": the one before", less, canLess ? {} : { disabled: "" }), el15("output", "", text5), button2("+", label2 + ": the next one", more2, canMore ? {} : { disabled: "" }));
+      const g = el16("div", "book-step", null, { role: "group", "aria-label": label2 });
+      g.append(el16("span", "", label2), button2("\u2212", label2 + ": the one before", less, canLess ? {} : { disabled: "" }), el16("output", "", text5), button2("+", label2 + ": the next one", more2, canMore ? {} : { disabled: "" }));
       return g;
     }
     function reading(c) {
@@ -41919,23 +42016,23 @@ ${d.actual}`)
       const all = [...c.commas];
       return "Needs " + (all.length > 1 ? all.slice(0, -1).join(", ") + " and " : "") + all.at(-1) + " tempered out";
     }
-    const stage2 = el15("div", "book-chord"), stageBody = el15("div", "book-body");
+    const stage2 = el16("div", "book-chord"), stageBody = el16("div", "book-body");
     let cards = CARDS;
     function paintChord() {
       if (!shown || !book) return;
       stage2.hidden = idle;
       if (idle) return;
       const c = chord3(), hand = handFor(c), roots = chordRoots(book, c), all = list3(), now = current(), scroll = stageBody.querySelector(".book-shapes")?.scrollLeft ?? 0;
-      const head2 = el15("div", "book-word");
-      const word = el15("b", c.name.length > 24 ? "long" : c.name.length > 15 ? "some" : "");
+      const head2 = el16("div", "book-word");
+      const word = el16("b", c.name.length > 24 ? "long" : c.name.length > 15 ? "some" : "");
       c.name.split(":").forEach((t, i2) => {
         if (i2) word.append(":");
-        word.append(c.inCore[i2] ? el15("u", "", t) : t);
+        word.append(c.inCore[i2] ? el16("u", "", t) : t);
       });
-      head2.append(word, el15("span", "", cap(c.kind) + " " + NOTES[c.size] + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")), el15("small", "", reading(c)));
+      head2.append(word, el16("span", "", cap(c.kind) + " " + NOTES[c.size] + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")), el16("small", "", reading(c)));
       stageBody.replaceChildren(head2);
       if (!roots.length) {
-        stageBody.append(el15("p", "book-none", "It needs " + (c.span + 1) + " notes of " + (book.periods > 1 ? "each" : "the") + " chain, and " + book.scale + " has " + book.size + (book.periods > 1 ? " in each of its " + book.periods : "") + "."));
+        stageBody.append(el16("p", "book-none", "It needs " + (c.span + 1) + " notes of " + (book.periods > 1 ? "each" : "the") + " chain, and " + book.scale + " has " + book.size + (book.periods > 1 ? " in each of its " + book.periods : "") + "."));
         return;
       }
       const i = roots.indexOf(at3.root), go = (n2) => {
@@ -41946,7 +42043,7 @@ ${d.actual}`)
         light();
         void hear();
       };
-      const line = el15("div", "book-line"), places = now ? placesOf(now) : [];
+      const line = el16("div", "book-line"), places = now ? placesOf(now) : [];
       line.append(
         stepper("Root", noteName(at3.root), () => go(-1), () => go(1), [i > 0, i < roots.length - 1]),
         stepper("Place", places.length ? at3.place + 1 + " of " + places.length : "\u2013", () => {
@@ -41963,10 +42060,10 @@ ${d.actual}`)
       );
       stageBody.append(line);
       if (!all.length && !now) {
-        stageBody.append(el15("p", "book-none", "The board, as it lies now, has no key for one of these notes. Move it, or try another layout or root."));
+        stageBody.append(el16("p", "book-none", "The board, as it lies now, has no key for one of these notes. Move it, or try another layout or root."));
         return;
       }
-      const row = el15("div", "book-shapes", null, { role: "group", "aria-label": "Shapes on the board" });
+      const row = el16("div", "book-shapes", null, { role: "group", "aria-label": "Shapes on the board" });
       for (const s of [...at3.own ? [at3.own] : [], ...all.slice(0, cards)]) {
         const g = s.grades, f2 = fingersOf(s, hand), names2 = S2.numbers === "fingers" ? f2?.fingers ?? [] : c.ratios, on = s === now, b = button2("", null, () => {
           at3 = { ...at3, shape: s.id, own: s === at3.own ? s : null, place: 0 };
@@ -41976,10 +42073,10 @@ ${d.actual}`)
           void hear();
         }, { class: "book-card", "aria-pressed": String(on) });
         b.setAttribute("aria-label", (s === at3.own ? "Your keys" : s.low ? c.ratios[s.low] + " lowest" : "Root lowest") + ", " + HANDS[hand].toLowerCase() + (g[hand] ? " " + g[hand].grade : " not possible"));
-        const marks = el15("span", "book-grades");
+        const marks = el16("span", "book-grades");
         if (c.size < 6) marks.append("L", badge(g.L?.grade, "Left hand"), "R", badge(g.R?.grade, "Right hand"));
         marks.append("L+R", badge(g.B?.grade, "Both hands"));
-        b.append(picture(s === now ? keysNow() : s.keys, { names: names2, hands: f2?.hands }), el15("small", "", s === at3.own ? "Your keys" : s.low ? c.ratios[s.low] + " lowest" : "Root lowest"), marks);
+        b.append(picture(s === now ? keysNow() : s.keys, { names: names2, hands: f2?.hands }), el16("small", "", s === at3.own ? "Your keys" : s.low ? c.ratios[s.low] + " lowest" : "Root lowest"), marks);
         row.append(b);
       }
       if (all.length > cards) row.append(button2("+" + (all.length - cards), "More shapes", () => {
@@ -41987,7 +42084,7 @@ ${d.actual}`)
         paintChord();
       }, { class: "book-more" }));
       stageBody.append(row);
-      const f = now && fingersOf(now, hand), said = el15("p", "book-said");
+      const f = now && fingersOf(now, hand), said = el16("p", "book-said");
       if (f) {
         const g = now.grades[hand], turn2 = (r2) => {
           const t = Math.round(r2.turn);
@@ -41995,9 +42092,9 @@ ${d.actual}`)
         }, line2 = (side, keys, r2) => HANDS[side] + " " + keys.map((k, i2) => r2.fingers[i2] + " on " + c.ratios[k]).join(", ") + turn2(r2);
         said.append(badge(g.grade, HANDS[hand]), " " + (hand === "B" ? line2("L", g.left.keys, g.left.rating) + ". " + line2("R", g.right.keys, g.right.rating) : line2(hand, c.ratios.map((_, i2) => i2), g)) + ".");
       } else said.textContent = "One hand can\u2019t reach these keys. Try both.";
-      const foot = el15("div", "book-line");
+      const foot = el16("div", "book-line");
       foot.append(
-        c.size > 5 ? el15("span", "book-two", "Two hands") : segments("Hand", [["L", "Left"], ["R", "Right"], ["B", "Both"]], hand, (v) => {
+        c.size > 5 ? el16("span", "book-two", "Two hands") : segments("Hand", [["L", "Left"], ["R", "Right"], ["B", "Both"]], hand, (v) => {
           S2.hand = v;
           save();
           at3.shape = null;
@@ -42014,7 +42111,7 @@ ${d.actual}`)
           paintChord();
         })
       );
-      const act = el15("div", "book-act");
+      const act = el16("div", "book-act");
       act.append(
         button2("Hear", "Play the chord", () => void hear()),
         button2("Add at playhead", "Put the chord in the piece at the playhead", () => {
@@ -42169,16 +42266,16 @@ ${d.actual}`)
         paintList();
       }
     });
-    const filters = el15("div", "book-filters"), strip = el15("div", "book-strip", null, { role: "group", "aria-label": "Intervals that the chord must have" }), tell = el15("p", "book-count", null, { role: "status" }), groups3 = el15("div", "book-groups"), scroller = el15("div", "book-list");
-    const more = el15("details", "book-more-filters"), rest = el15("div", "book-filters");
-    more.append(el15("summary", "", "More filters"), rest, strip);
+    const filters = el16("div", "book-filters"), strip = el16("div", "book-strip", null, { role: "group", "aria-label": "Intervals that the chord must have" }), tell = el16("p", "book-count", null, { role: "status" }), groups3 = el16("div", "book-groups"), scroller = el16("div", "book-list");
+    const more = el16("details", "book-more-filters"), rest = el16("div", "book-filters");
+    more.append(el16("summary", "", "More filters"), rest, strip);
     more.open = S2.more;
     more.addEventListener("toggle", () => {
       S2.more = more.open;
       save();
     });
-    const columns = el15("div", "book-row book-columns");
-    columns.append(...[["Chord", "The chord, and what kind it is"], ["Shape", "Its easiest shape on the board"], ["L", "Grade for the left hand"], ["R", "Grade for the right hand"], ["L+R", "Grade for both hands"], ["Roots", "How many roots it has in the scale"]].map(([text5, title2]) => el15("span", "", text5, { title: title2 })));
+    const columns = el16("div", "book-row book-columns");
+    columns.append(...[["Chord", "The chord, and what kind it is"], ["Shape", "Its easiest shape on the board"], ["L", "Grade for the left hand"], ["R", "Grade for the right hand"], ["L+R", "Grade for both hands"], ["Roots", "How many roots it has in the scale"]].map(([text5, title2]) => el16("span", "", text5, { title: title2 })));
     scroller.append(filters, more, tell, columns, groups3);
     let reveal = false;
     const inSet = (c, set2 = S2.set) => set2 === "all" || c.just === (set2 === "just"), fits = (c) => c.span < book.size;
@@ -42219,9 +42316,9 @@ ${d.actual}`)
       both.replaceChildren(badge(g.B, "Both hands"));
     }
     function rowOf(c) {
-      const b = el15("button", "book-row", null, { type: "button", "data-id": c.id, "aria-pressed": String(c.id === S2.chord) }), name = el15("span", "book-name"), n2 = Math.max(0, book.size - c.span) * book.periods;
-      name.append(el15("b", "", c.name), el15("small", "", cap(c.kind) + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")));
-      b.append(name, el15("span", "cell mini"), el15("span", "cell"), el15("span", "cell"), el15("span", "cell"), el15("i", "", n2 || "\u2013", { title: n2 ? count6(n2, "root") + " in " + book.scale : "Not in " + book.scale }));
+      const b = el16("button", "book-row", null, { type: "button", "data-id": c.id, "aria-pressed": String(c.id === S2.chord) }), name = el16("span", "book-name"), n2 = Math.max(0, book.size - c.span) * book.periods;
+      name.append(el16("b", "", c.name), el16("small", "", cap(c.kind) + (c.title && !c.titleFrom ? " \xB7 " + c.title.toLowerCase() : "")));
+      b.append(name, el16("span", "cell mini"), el16("span", "cell"), el16("span", "cell"), el16("span", "cell"), el16("i", "", n2 || "\u2013", { title: n2 ? count6(n2, "root") + " in " + book.scale : "Not in " + book.scale }));
       b.dataset.out = String(!n2);
       if (n2) {
         if (grades.has(c.id)) fill(b);
@@ -42265,8 +42362,8 @@ ${d.actual}`)
       }, left = S2.ease ? within.filter((c) => fits(c) && !grades.has(c.id)).length : 0, found2 = S2.ease ? within.filter(easy) : within;
       const by = S2.by[S2.set], sizes = [3, 4, 5, 6, 7, 8, 9].filter((n2) => base0.some((c) => inSet(c) && c.size === n2));
       const labelled = (text5, node3) => {
-        const l = el15("div", "book-set");
-        l.append(el15("span", "", text5), node3);
+        const l = el16("div", "book-set");
+        l.append(el16("span", "", text5), node3);
         return l;
       };
       filters.replaceChildren(
@@ -42290,7 +42387,7 @@ ${d.actual}`)
           start();
         }))
       );
-      strip.replaceChildren(el15("span", "", "Must have"), ...book.intervals.map((v) => {
+      strip.replaceChildren(el16("span", "", "Must have"), ...book.intervals.map((v) => {
         const n2 = found2.filter((c) => c.has[v.index]).length, on = need.includes(v.index);
         return button2(v.ratio, v.ratio + (v.also ? " or " + v.also : "") + ", in " + count6(n2, "chord"), () => {
           need = on ? need.filter((x) => x !== v.index) : [...need, v.index];
@@ -42300,9 +42397,9 @@ ${d.actual}`)
       const words3 = [count6(found2.length, "chord")];
       if (picked.length) words3.push("with " + [...new Set(picked.map(placeOf2))].map((p) => placeRatio(book, p) ?? "step " + stepOf(p)).join(" ") + " from the board");
       if (S2.ease) words3.push("for " + (!S2.hand ? "one hand" : S2.hand === "B" ? "both hands" : "the " + HANDS[S2.hand].toLowerCase() + " hand") + (S2.hand !== "B" && found2.some((c) => c.size > 5) ? ", two from six notes up" : "") + (left ? ", " + left + " still to grade" : ""));
-      tell.replaceChildren(el15("span", "", words3.join(" ")));
+      tell.replaceChildren(el16("span", "", words3.join(" ")));
       if (picked.length) tell.append(button2("Clear keys", "Let go of the keys from the board", clearPicks));
-      else if (!need.length && !S2.size && !S2.ease) tell.append(el15("small", "", "Press keys on the board to find theirs"));
+      else if (!need.length && !S2.size && !S2.ease) tell.append(el16("small", "", "Press keys on the board to find theirs"));
       else tell.append(button2("Clear", "Show all of them again", () => {
         need = [];
         set2({ size: 0, ease: "" });
@@ -42325,12 +42422,12 @@ ${d.actual}`)
       reveal = false;
       stage2.remove();
       groups3.replaceChildren(...made3.flatMap((g, i) => {
-        const { label: label2, note: note2 } = named2(g), d = el15("details", "", null, { "data-group": g.id }), s = el15("summary"), out = [];
+        const { label: label2, note: note2 } = named2(g), d = el16("details", "", null, { "data-group": g.id }), s = el16("summary"), out = [];
         if (g.family && g.family !== family) {
           family = g.family;
-          out.push(el15("h3", "", family + " family"));
+          out.push(el16("h3", "", family + " family"));
         }
-        s.append(el15("b", g.core ? "ratio" : "", label2), el15("span", "", note2), el15("i", "", g.chords.length));
+        s.append(el16("b", g.core ? "ratio" : "", label2), el16("span", "", note2), el16("i", "", g.chords.length));
         d.append(s);
         const rows2 = () => {
           if (d.children.length < 2) d.append(...g.chords.map(rowOf));
@@ -42348,7 +42445,7 @@ ${d.actual}`)
         }
         return [...out, d];
       }));
-      if (!found2.length) groups3.append(el15("p", "book-none", left ? "Grading the chords\u2026" : picked.length ? "No chord of the catalog has all of these notes in " + book.scale + "." : "No chord has all of these. Take one away."));
+      if (!found2.length) groups3.append(el16("p", "book-none", left ? "Grading the chords\u2026" : picked.length ? "No chord of the catalog has all of these notes in " + book.scale + "." : "No chord has all of these. Take one away."));
       mark();
       if (seen) look();
       if (S2.ease && left) start();
@@ -42361,7 +42458,7 @@ ${d.actual}`)
         look();
       }
     });
-    const title = el15("strong"), head = el15("div", "book-head");
+    const title = el16("strong"), head = el16("div", "book-head");
     head.append(title, button2("\xD7", "Close the chords", () => show(false)));
     stage2.append(stageBody);
     panel.append(head, scroller);
@@ -42471,7 +42568,7 @@ ${d.actual}`)
   var S = { mode: "steps", speed: 70, click: true, hear: false, repeat: false, lights: "next", offset: 0 };
   var SAY = { part: "And the rest of the chord", step: "Right", repeat: "", wrong: "Wrong key", early: "Too early", late: "Too late", miss: "Missed" };
   var words2 = (r2) => r2.kind !== "hit" ? SAY[r2.kind] : r2.result === "perfect" ? "On time" : (r2.result === "great" ? "A little " : "") + (r2.offset < 0 ? "early" : "late");
-  var el16 = (tag, name = "", text5 = "", attributes = {}) => {
+  var el17 = (tag, name = "", text5 = "", attributes = {}) => {
     const n2 = document.createElement(tag);
     if (name) n2.className = name;
     if (text5 !== "") n2.textContent = text5;
@@ -42766,12 +42863,12 @@ ${d.actual}`)
       choices2();
     });
     const button2 = (text5, go2, attributes = {}, name = "") => {
-      const b = el16("button", name, text5, { type: "button", ...attributes });
+      const b = el17("button", name, text5, { type: "button", ...attributes });
       b.onclick = go2;
       return b;
     };
     function segments(title, list3, go2) {
-      const box = el16("div", "pr-seg", "", { role: "group", "aria-label": title }), all = list3.map(([value2, text5, help2]) => {
+      const box = el17("div", "pr-seg", "", { role: "group", "aria-label": title }), all = list3.map(([value2, text5, help2]) => {
         const b = button2(text5, () => go2(value2), { title: help2 });
         b.value = value2;
         return b;
@@ -42787,8 +42884,8 @@ ${d.actual}`)
       ready2();
     };
     const mode = segments("How to practise", [["steps", "Step by step", "The board waits for the right keys"], ["time", "In time", "Play along with the piece"]], (v) => change({ mode: v }));
-    const hands = el16("div", "pr-tracks", "", { role: "group", "aria-label": "What you play" }), section = el16("div", "pr-seg", "", { role: "group", "aria-label": "Which part" });
-    const slower = button2("\u2212", () => pace(-5), { "aria-label": "Slower" }), faster = button2("+", () => pace(5), { "aria-label": "Faster" }), speed = el16("output", "", "", { "aria-label": "Speed" }), paces = el16("div", "pr-speed", "", { role: "group", "aria-label": "Speed" });
+    const hands = el17("div", "pr-tracks", "", { role: "group", "aria-label": "What you play" }), section = el17("div", "pr-seg", "", { role: "group", "aria-label": "Which part" });
+    const slower = button2("\u2212", () => pace(-5), { "aria-label": "Slower" }), faster = button2("+", () => pace(5), { "aria-label": "Faster" }), speed = el17("output", "", "", { "aria-label": "Speed" }), paces = el17("div", "pr-speed", "", { role: "group", "aria-label": "Speed" });
     paces.append(slower, speed, faster);
     const pace = (by) => change({ speed: Math.max(SPEEDS[0], Math.min(SPEEDS[1], Math.round((S.speed + by) / 5) * 5)) });
     const options3 = [["click", "Click", "Hear the beat while you play"], ["hear", "Hear my notes", "The piece plays your notes as well"], ["repeat", "Repeat", "Begin again after each run"]].map(([key7, text5, help2]) => {
@@ -42807,22 +42904,22 @@ ${d.actual}`)
       shown = "";
       light();
       paint2();
-    }), lit = el16("div", "pr-lights");
-    lit.append(el16("span", "", "Lights"), lights);
-    const top = el16("div", "pr-top");
+    }), lit = el17("div", "pr-lights");
+    lit.append(el17("span", "", "Lights"), lights);
+    const top = el17("div", "pr-top");
     top.append(mode, hands, section, paces, ...options3.map((o) => o.b), lit);
-    const back = button2("Back", () => go(-1), { title: "The step before" }), skip = button2("Skip", () => go(1), { title: "The step after" }), act = button2("", press, {}, "pr-main"), middle = el16("div", "pr-keys");
+    const back = button2("Back", () => go(-1), { title: "The step before" }), skip = button2("Skip", () => go(1), { title: "The step after" }), act = button2("", press, {}, "pr-main"), middle = el17("div", "pr-keys");
     middle.append(back, act, skip);
-    const where = el16("span", "pr-where"), line = el16("span", "pr-said", "", { role: "status" }), grade = el16("b", "grade"), outcome = el16("span", "pr-outcome"), more = el16("span", "pr-more"), tell = el16("div", "pr-tell");
+    const where = el17("span", "pr-where"), line = el17("span", "pr-said", "", { role: "status" }), grade = el17("b", "grade"), outcome = el17("span", "pr-outcome"), more = el17("span", "pr-more"), tell = el17("div", "pr-tell");
     tell.append(where, line, grade, outcome);
-    const done = button2("Done", () => show(false), { title: "Back to the piece" }), track = el16("div", "pr-line"), fill = el16("i");
+    const done = button2("Done", () => show(false), { title: "Back to the piece" }), track = el17("div", "pr-line"), fill = el17("i");
     track.append(fill);
     const fold2 = button2("Options", () => {
       const open = bar.toggleAttribute("data-open");
       fold2.setAttribute("aria-expanded", String(open));
-    }, { "aria-expanded": "false" }, "pr-fold"), right = el16("div", "pr-right");
+    }, { "aria-expanded": "false" }, "pr-fold"), right = el17("div", "pr-right");
     right.append(more, fold2, done);
-    const bottom = el16("div", "pr-bottom");
+    const bottom = el17("div", "pr-bottom");
     bottom.append(tell, middle, right);
     const label2 = () => part.kind === "all" ? "" : part.name;
     function choices2() {
@@ -42937,7 +43034,7 @@ ${d.actual}`)
         drawn = s;
         grade.dataset.grade = s.grade;
         grade.textContent = s.grade;
-        outcome.replaceChildren(el16("strong", "", percent(s.accuracy)), " " + result(s));
+        outcome.replaceChildren(el17("strong", "", percent(s.accuracy)), " " + result(s));
         more.replaceChildren(...advice(s));
       }
     }
@@ -43302,7 +43399,8 @@ ${d.actual}`)
     looping = false;
     $21("loop").setAttribute("aria-pressed", "false");
     $21("track-settings").hidePopover();
-    sharedPitch = null;
+    sharedPitch = viewOf = null;
+    trackView.clear();
     mic?.reset();
     tonalEditor?.cancel();
     tuningSettings?.cancel();
@@ -43426,13 +43524,13 @@ ${d.actual}`)
   });
   var noticeTimer;
   function status(message, error = false, { edit = false } = {}) {
-    const el17 = $21("status");
-    el17.textContent = message;
-    el17.dataset.error = String(error);
+    const el18 = $21("status");
+    el18.textContent = message;
+    el18.dataset.error = String(error);
     clearTimeout(noticeTimer);
-    el17.classList.toggle("quiet", edit && !error);
-    el17.classList.add("notice");
-    if (!edit || error) noticeTimer = setTimeout(() => el17.classList.add("quiet"), error ? 6500 : 2400);
+    el18.classList.toggle("quiet", edit && !error);
+    el18.classList.add("notice");
+    if (!edit || error) noticeTimer = setTimeout(() => el18.classList.add("quiet"), error ? 6500 : 2400);
     if (error) evaluation?.error(message);
   }
   function editNotice(message) {
@@ -43544,9 +43642,9 @@ ${d.actual}`)
   roll.on("view", ({ rhythm: rhythm2, tuning, ms }) => {
     const { view, margins } = roll.geometry(), { settings } = host.snapshot(), info = [], changed = !!shownView && Object.keys(view).some((key7) => view[key7] !== shownView[key7]);
     shownView = view;
-    if (margins) for (const el17 of [$21("plot-shell"), $21("plot-shell").parentElement]) {
-      el17.style.setProperty("--plot-top", margins.top + "px");
-      el17.style.setProperty("--plot-bottom", margins.bottom + "px");
+    if (margins) for (const el18 of [$21("plot-shell"), $21("plot-shell").parentElement]) {
+      el18.style.setProperty("--plot-top", margins.top + "px");
+      el18.style.setProperty("--plot-bottom", margins.bottom + "px");
     }
     if (margins) $21("plot-shell").style.setProperty("--gutter", margins.left + "px");
     $21("rhythm-density").textContent = rhythm2.error ? "Guides hidden: " + rhythm2.error.message : hiddenText(rhythm2.hidden);
@@ -44539,6 +44637,8 @@ ${d.actual}`)
     onError: (message) => status(message, true)
   });
   var sharedPitch = null;
+  var viewOf = null;
+  var trackView = /* @__PURE__ */ new Map();
   tracksPanel = createTracksPanel({
     host,
     trackMix,
@@ -44553,9 +44653,18 @@ ${d.actual}`)
       const pairs = track.tuning ? tuningPairs(host.snapshot().value.project.context, track.tuning) : null;
       const { settings: s, value: d } = host.snapshot();
       let patch2 = { trackRootHz: track.rootHz ?? null };
+      const arrived = viewOf && viewOf.id !== track.id;
+      if (arrived && viewOf.tuning) trackView.set(viewOf.id, { tuning: viewOf.tuning, context: d.project.context, pitchVisible: s.pitchVisible, pitchTargets: s.pitchTargets, snapSource: s.snapSource });
+      const kept = arrived ? trackView.get(track.id) : null;
+      viewOf = { id: track.id, tuning: track.tuning };
       if (pairs) {
         sharedPitch ??= { pitchVisible: s.pitchVisible, pitchTargets: s.pitchTargets, snapSource: s.snapSource };
         Object.assign(patch2, { pitchVisible: pairs, pitchTargets: pairs, snapSource: "tonal" });
+        if (kept?.tuning === track.tuning) {
+          const context3 = d.project.context, now = (list3) => kept.context === context3 ? list3 : context3.collection.references.filter((r2) => list3.some((p) => p.referenceId === r2.id)).flatMap((r2) => r2.members.map((m) => ({ referenceId: r2.id, memberId: m.id })));
+          const targets = now(kept.pitchTargets);
+          Object.assign(patch2, { pitchVisible: now(kept.pitchVisible), pitchTargets: targets, snapSource: targets.length ? kept.snapSource : "off" });
+        }
       } else if (sharedPitch) {
         const refs = d.project.context?.collection.references ?? [];
         const valid = (p) => refs.some((r2) => r2.id === p.referenceId && r2.members.some((m) => m.id === p.memberId));
@@ -44862,7 +44971,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("202cd6b185230795a639a7835faa9c6e51686aeb", () => {
+    watchDeployment("0d601697bda6ee2acdebec4c0c99d6ff77513fca", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
@@ -44971,6 +45080,7 @@ ${d.actual}`)
   }
   var systems = installSystems({
     host,
+    onState: createTrackUses({ host, tracks: () => tracksPanel }),
     progression: addProgression,
     commit: commitGuide,
     edit: (plan2, label2, options3) => {
