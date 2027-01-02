@@ -1228,6 +1228,7 @@ main:not(.canvas-focus) #status{inset:calc(var(--above-roll,108px) + 30px) auto 
 main[data-hands=true] #canvas{outline:none}
 main #note-keys:not([hidden]){position:fixed;z-index:23;left:0;right:0;bottom:var(--bottom-bar);display:grid;gap:4px;padding:4px 4px 3px;background:var(--panel);border-top:1px solid var(--border)}
 main #note-keys>div:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+main #note-keys>div:last-child:not([hidden]){grid-auto-columns:minmax(min-content,1fr)}
 main #note-keys button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;height:50px;margin:0;padding:0;border:0;background:color-mix(in srgb,var(--accent) 11%,var(--panel));color:var(--text);font:600 10.5px/1.05 var(--font);text-align:center;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 main #note-keys button:active{background:color-mix(in srgb,var(--accent) 24%,var(--panel))}
 main #note-keys button:is([aria-pressed=true],[aria-expanded=true]){background:var(--accent);color:var(--on-blue)}
@@ -2681,7 +2682,8 @@ fifth 3/2</textarea></label>
       <button type="button" data-key="shorter" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h7M20 12h-4M19 9l-3 3 3 3M4 8v8"/></svg><span>Shorter</span></button>
       <button type="button" data-key="longer" data-repeat><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M17 9l3 3-3 3M4 8v8"/></svg><span>Longer</span></button>
       <button type="button" data-key="several" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9v7H4zM11 17h9v-7M17 3v6M14 6h6"/></svg><span>Select more</span></button>
-      <button type="button" data-key="copy" title="Copy after the chosen notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h11v11H8zM5 16V5h11"/></svg><span>Copy</span></button>
+      <button type="button" data-key="copy" title="Copy the chosen notes, to paste at the playhead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8h11v11H8zM5 16V5h11"/></svg><span>Copy</span></button>
+      <button type="button" data-key="duplicate" title="Repeat the chosen notes right after themselves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h7v10H3zM14 7h7v10h-7zM17.5 10v4M15.5 12h4"/></svg><span>Duplicate</span></button>
       <button type="button" data-key="delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V5h6v2M7 7l1 12h8l1-12"/></svg><span>Delete</span></button>
       <button type="button" data-key="move" aria-expanded="false" aria-controls="move-keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span>Move</span></button>
       <button type="button" data-key="done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12l4 4 8-9"/></svg><span>Done</span></button>
@@ -36079,7 +36081,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "b7bc0b8f62bb77205e43526ec72365d2dc1b1ffc" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "f8490cc7a2b31bd6a34deaa470f417d4acdd8754" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -39423,7 +39425,7 @@ ${d.actual}`)
   // src/note-keys.mjs
   var HOLD3 = 420;
   var REPEAT2 = 130;
-  function installNoteKeys({ roll: roll2, lesson: lesson2, phoneOnly }) {
+  function installNoteKeys({ roll: roll2, lesson: lesson2, phoneOnly, starts, snapTime, onPlacing }) {
     const $22 = (id5) => document.getElementById(id5), main = document.querySelector("main"), keys = $22("note-keys"), pad = $22("move-keys");
     const bare = () => isPhone() && !lesson2;
     const act = {
@@ -39434,7 +39436,12 @@ ${d.actual}`)
         if (roll2.tool === "select") roll2.setTool("hand");
         else roll2.several = !roll2.several;
       },
-      copy: () => roll2.duplicate(),
+      duplicate: () => roll2.duplicate(),
+      copy: () => {
+        const ids = [...roll2.selection];
+        roll2.copy();
+        place4(ids);
+      },
       delete: () => roll2.delete(),
       move: () => {
         pad.hidden = !pad.hidden;
@@ -39447,6 +39454,52 @@ ${d.actual}`)
       earlier: () => roll2.nudge({ lines: -1 }),
       later: () => roll2.nudge({ lines: 1 })
     };
+    let copied = null, from = null, ours = false;
+    function place4(ids) {
+      copied = { ...starts(ids), ids };
+      ours = true;
+      roll2.select([]);
+      roll2.setTool("pan");
+      ours = false;
+      main.dataset.placing = "true";
+      onPlacing();
+    }
+    function leave() {
+      if (!copied) return;
+      copied = null;
+      from = null;
+      main.dataset.placing = "false";
+      if (roll2.tool === "pan") roll2.setTool("hand");
+      onPlacing();
+    }
+    function putAt(time2) {
+      leave();
+      roll2.setPlayhead(time2);
+      roll2.paste();
+    }
+    function pasteHere(time2, track) {
+      if (copied && copied.track === track && Math.abs(time2 - copied.start) < 0.02) time2 = copied.end;
+      putAt(time2);
+    }
+    const canvas2 = $22("canvas");
+    canvas2.addEventListener("pointerdown", (e) => {
+      from = copied && e.isPrimary && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+    }, true);
+    canvas2.addEventListener("pointermove", (e) => {
+      if (from && e.pointerId === from.id && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 10) from = null;
+    }, true);
+    canvas2.addEventListener("pointercancel", () => {
+      from = null;
+    }, true);
+    canvas2.addEventListener("pointerup", (e) => {
+      const tap = from;
+      from = null;
+      if (!copied || tap?.id !== e.pointerId) return;
+      const at3 = roll2.locate(e);
+      if (at3.inside) setTimeout(() => {
+        if (copied) putAt(snapTime(Math.max(0, at3.time)));
+      });
+    });
     for (const b of keys.querySelectorAll("[data-key]")) {
       const run = () => {
         act[b.dataset.key]();
@@ -39474,7 +39527,7 @@ ${d.actual}`)
       });
     }
     $22("canvas").addEventListener("touchend", (e) => {
-      if (bare() && ["hand", "select"].includes(roll2.tool) && e.cancelable) e.preventDefault();
+      if (bare() && ["hand", "select"].includes(roll2.tool) && e.cancelable || copied && e.cancelable) e.preventDefault();
     }, { passive: false });
     function reveal() {
       if (keys.hidden) return;
@@ -39499,6 +39552,12 @@ ${d.actual}`)
     });
     function settle2({ tool } = { tool: roll2.tool }) {
       main.dataset.hands = String(bare());
+      if (copied && !ours && (tool !== "pan" || !bare())) {
+        copied = null;
+        from = null;
+        main.dataset.placing = "false";
+        onPlacing();
+      }
       if (bare() && tool === "note") {
         roll2.setTool("hand");
         return;
@@ -39512,6 +39571,9 @@ ${d.actual}`)
     roll2.on("tool", settle2);
     phoneOnly.addEventListener("change", () => settle2());
     settle2();
+    return { pasteHere, leave, get placing() {
+      return !!copied;
+    } };
   }
 
   // src/note-zoom.mjs
@@ -44155,23 +44217,28 @@ ${d.actual}`)
     if (roll.tool !== "hand") roll.setTool("select");
     roll.select(everyTrack ? ids : eventsOf(d.tracks, tracksPanel.active().id, ids));
   }
+  var noteKeys = null;
   function syncClipboard() {
     const n2 = roll.selection.size, canSelect = roll.tool === "select" && project3.events.length > 0;
     const bar = $21("clipboard-tools");
     if (roll.busy) return;
-    const keys = n2 > 0 && document.querySelector("main").dataset.hands === "true";
-    bar.hidden = keys || !n2 && !roll.canPaste && !canSelect;
-    bar.dataset.selected = String(n2 > 0);
-    const count8 = n2 ? n2 + " selected" : canSelect ? touchSelection.matches ? "Tap notes or drag a box" : "Click notes or drag a box" : "";
+    const { hands, placing } = document.querySelector("main").dataset, phone = hands === "true", put = placing === "true", keys = n2 > 0 && phone, canPaste = phone ? put : roll.canPaste;
+    bar.hidden = keys || !n2 && !canPaste && !canSelect;
+    bar.dataset.selected = String(n2 > 0 || put);
+    const count8 = put ? "Tap where it goes" : n2 ? n2 + " selected" : canSelect ? touchSelection.matches ? "Tap notes or drag a box" : "Click notes or drag a box" : "";
     if ($21("quick-count").textContent !== count8) $21("quick-count").textContent = count8;
     $21("quick-count").hidden = !count8;
     $21("quick-select").hidden = !!n2 || !canSelect;
     for (const id5 of ["copy-notes", "duplicate-notes", "quick-delete", "deselect"]) {
       $21(id5).hidden = $21(id5).disabled = !n2;
     }
-    $21("paste-notes").hidden = $21("paste-notes").disabled = !roll.canPaste;
+    if (put) $21("deselect").hidden = $21("deselect").disabled = false;
+    const cancel = put ? "Cancel paste" : "Deselect";
+    $21("deselect").title = put ? cancel : "Deselect \xB7 Escape";
+    $21("deselect").setAttribute("aria-label", cancel);
+    $21("paste-notes").hidden = $21("paste-notes").disabled = !canPaste;
   }
-  for (const [id5, act] of [["copy-notes", roll.copy], ["paste-notes", roll.paste], ["duplicate-notes", roll.duplicate], ["quick-select", () => selectNotes()], ["quick-delete", roll.delete], ["deselect", () => roll.select([])]]) onToolTap($21(id5), act);
+  for (const [id5, act] of [["copy-notes", roll.copy], ["paste-notes", () => noteKeys?.placing ? noteKeys.pasteHere(position, tracksPanel?.active().id) : roll.paste()], ["duplicate-notes", roll.duplicate], ["quick-select", () => selectNotes()], ["quick-delete", roll.delete], ["deselect", () => noteKeys?.placing ? noteKeys.leave() : roll.select([])]]) onToolTap($21(id5), act);
   $21("delete").addEventListener("click", roll.delete);
   $21("select-all").addEventListener("click", () => selectNotes());
   $21("select-all-tracks").addEventListener("click", () => selectNotes({ everyTrack: true }));
@@ -44750,7 +44817,9 @@ ${d.actual}`)
     trackMix,
     selectedIds: () => roll.selection,
     recording: (id5) => mic?.recordingOn(id5),
-    onOpen: () => systems.openTrack(),
+    onOpen: () => {
+      if (!noteKeys?.placing) systems.openTrack();
+    },
     onEdit: (label2) => {
       applyHistory();
       render2();
@@ -45106,7 +45175,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("b7bc0b8f62bb77205e43526ec72365d2dc1b1ffc", () => {
+    watchDeployment("f8490cc7a2b31bd6a34deaa470f417d4acdd8754", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
@@ -45249,7 +45318,30 @@ ${d.actual}`)
   refreshSystems = systems.refresh;
   installPhone({ roll, host, rhythm: rhythmRail, card: systems.card });
   installSoundWall({ host, tracks: tracksPanel, sound: soundControls, card: systems.card, phoneOnly: narrow, onError: (message) => status(message, true) });
-  installNoteKeys({ roll, lesson: !!lessonId, phoneOnly: narrow });
+  noteKeys = installNoteKeys({
+    roll,
+    lesson: !!lessonId,
+    phoneOnly: narrow,
+    onPlacing() {
+      syncClipboard();
+      if (noteKeys?.placing) status("Copied. Tap where it goes.");
+    },
+    starts(ids) {
+      const all = host.snapshot().realized.events.filter((e) => ids.includes(e.id));
+      return { track: tracksPanel?.active().id, start: Math.min(...all.map((e) => e.start)), end: Math.max(...all.map((e) => e.start + e.duration)) };
+    },
+    // The grid line at or before the tap, as for a new note.
+    snapTime(t) {
+      const { value: { rhythm: rhythm2, project: p }, settings } = host.snapshot();
+      if (!rhythmView().snap || !rhythm2 || !settings.rhythmTargets.length) return t;
+      const line = (direction) => snapCollectionTime(rhythm2, p.tempoMap, t, { selection: settings.rhythmTargets, minSeconds: 0, ...direction });
+      try {
+        return (line({ direction: "previous" }) ?? line())?.seconds ?? t;
+      } catch {
+        return t;
+      }
+    }
+  });
   installNoteZoom({ roll, host });
   if (lessonId) document.querySelector("#draw-choices [data-tool=chord]").hidden = true;
   chordTool = installChordTool({
