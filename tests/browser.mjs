@@ -675,7 +675,7 @@ try{
         recovery:!document.querySelector('#recovery-menu').open};
     });
     assert.ok(!geometry.overflow&&!geometry.panel&&geometry.reference&&geometry.recovery);
-    // The reported desktop layout should use two rows, not a persistent sidebar.
+    // The top is the name with playback, and the tabs under it. Nothing is a persistent sidebar.
     const viewport=page.viewportSize();
     await page.setViewportSize({width:1700,height:900});
     const compact=await page.evaluate(()=>{
@@ -687,7 +687,7 @@ try{
         overflow:document.documentElement.scrollWidth>innerWidth,
         propertiesInToolbar:!!b.querySelector('#note-values')};
     });
-    assert.ok(compact.primaryHeight<=48&&compact.editingHeight<=48,JSON.stringify(compact));
+    assert.ok(compact.primaryHeight<=80&&compact.editingHeight<=48,JSON.stringify(compact));
     assert.ok(compact.fullWidth&&!compact.overflow&&compact.propertiesInToolbar,JSON.stringify(compact));
     await page.setViewportSize(viewport);
     close(geometry.gutter,56,1);

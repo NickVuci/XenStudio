@@ -15,6 +15,13 @@ export function createMicrophone({audio,host,panelTracks,track,transport,positio
   roll,download,status}) {
   const $=id=>document.getElementById(id);
   const panel=$('mic-panel');
+  // It opens beside its button, which is at the top, or in the bar at the bottom in focus view.
+  panel.addEventListener('toggle',e=>{
+    if(e.newState!=='open')return;
+    const r=$('mic').getBoundingClientRect(),up=r.top>innerHeight/2;
+    panel.style.margin='0';panel.style.inset='auto';panel.style.left=Math.max(8,Math.min(r.left,innerWidth-panel.offsetWidth-8))+'px';
+    panel.style[up?'bottom':'top']=(up?innerHeight-r.top:r.bottom)+6+'px';
+  });
   // Takes are drawn under the notes, and the pitch being sung on top of everything.
   const curves=roll.addOverlay(drawCurves,{place:'under'}), marker=roll.addOverlay(drawMarker,{place:'top',clip:false});
   curves.element.id='take-curves'; marker.element.id='mic-marker';

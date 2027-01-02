@@ -25,7 +25,8 @@ export async function verifyPhone(browser,url){
    assert.ok(await q('pause').isHidden());
    // The bar that was chosen for a phone, from the left. Play and Draw are the big ones, and Draw is under the right thumb.
    const across=await page.locator('.roll-controls button:visible').evaluateAll(all=>all.map(b=>[b.id,b.getBoundingClientRect()]).sort((a,b)=>a[1].x-b[1].x).map(([id,r])=>[id,r.width]));
-   assert.deepEqual(across.map(([id])=>id),['undo','redo','stop','play','erase','draw-tool']);
+   assert.deepEqual(across.map(([id])=>id),['undo','redo','loop','stop','play','erase','draw-tool']);
+   {const [name,row,tabs]=[await page.locator('.nv-home').boundingBox(),await q('play-bar').boundingBox(),await q('menu-tabs').boundingBox()];assert.ok(name.y+name.height<=row.y+1&&row.y+row.height<=tabs.y+1,'the name, then playback, then the tabs');}
    for(const big of ['play','draw-tool'])assert.ok(across.every(([id,w])=>['play','draw-tool'].includes(id)||w*1.4<Object.fromEntries(across)[big]),big+' is big '+JSON.stringify(across));
    assert.equal(await q('draw-tool').getAttribute('aria-label'),'Draw · Note');
    assert.equal(await page.locator('.bar-number').first().textContent(),'1','the ruler counts bars');

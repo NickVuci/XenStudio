@@ -5,7 +5,7 @@
 #practice-toggle:not([hidden])~:is(#book-toggle,#hex-toggle){margin-left:4px}
 main[data-practice] .roll-controls{padding:0;display:block}
 main[data-practice] .roll-controls>:not(#practice){display:none!important}
-main[data-practice] #systems{display:none}
+main[data-practice] :is(#play-options,#phone-tempo){display:none!important}
 #practice{display:grid;gap:6px;padding:0 10px 8px}
 #practice button{min-height:32px;padding:3px 12px;font-size:13px;font-weight:500;white-space:nowrap}
 #practice button:disabled{opacity:.45;cursor:default}

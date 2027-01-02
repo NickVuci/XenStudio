@@ -27,13 +27,14 @@ export async function verifySystems(browser,url){
    const footer=q('.roll-controls');
    assert.equal(await q('[data-tool=pan]').count(),0);
    assert.deepEqual(await footer.locator('button').evaluateAll(bs=>bs.map(b=>b.id||b.dataset.tool)),
-    ['undo','redo','stop','play','pause','draw-tool','erase']);
+    ['undo','redo','loop','stop','play','pause','draw-tool','erase']);
    assert.ok(await footer.evaluate(f=>{
     const r=f.getBoundingClientRect(),buttons=[...f.querySelectorAll('button:not(:disabled:is(#play,#pause))')].map(b=>b.getBoundingClientRect());
     return r.bottom<=innerHeight&&r.top>=document.getElementById('systems').getBoundingClientRect().bottom-1
       &&buttons.every(b=>b.width>0&&b.left>=0&&b.right<=innerWidth&&Math.abs(b.top-buttons[0].top)<1);
    }),'all the controls fit below the lanes on one line');
-   assert.deepEqual(await q('#play-options button').evaluateAll(bs=>bs.map(b=>b.id)),['metronome','loop','mic']);
+   assert.deepEqual(await q('#play-options button').evaluateAll(bs=>bs.map(b=>b.id)),['metronome','mic']);
+   const [bar1,tabs]=[await q('#play-bar').boundingBox(),await q('#menu-tabs').boundingBox()];assert.ok(bar1.y+bar1.height<=tabs.y+1,'playback is over the tabs');
    const [minus,bar,plus]=await Promise.all(['#time-out','#time-navigator','#time-in'].map(id=>q(id).boundingBox()));
    assert.ok(minus.x+minus.width<=bar.x&&bar.x+bar.width<=plus.x);
   }
