@@ -718,6 +718,12 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #axis-plus,#axis-minus{min-width:0;padding:0;min-height:24px;font-size:14px}
 /* The tunings: a row above the notes, so their names read across. */
 #pitch-stack{grid-area:1/1/2/-1;display:flex;align-items:center;gap:4px;height:38px;min-width:0;padding:0 4px;border-bottom:1px solid var(--border);background:var(--panel)}
+#studio-add,#add-options button{font-size:13px;font-weight:600;color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--panel));border-radius:6px}
+#studio-add{height:32px;min-height:0;padding:0 9px;flex:none;white-space:nowrap}
+#add-options{position:fixed;inset:auto;margin:0;width:162px;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 26px #18234530}
+#add-options:popover-open{display:grid;gap:3px}
+#add-options button{min-height:45px;text-align:left;padding:0 12px}
+#studio-add:hover,#add-options button:is(:hover,:focus-visible),#studio-add[data-card],body:has(#add-options:popover-open) #studio-add{background:var(--accent);color:var(--on-blue)}
 #pitch-stack #pitch-list{display:flex;flex:0 1 auto;align-items:center;height:100%;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
 #pitch-stack .guide-card{border:0;border-radius:0;padding:0;background:none}
 #pitch-stack .guide-card+.guide-card{margin-left:6px;padding-left:6px;border-left:1px solid var(--border)}
@@ -728,8 +734,6 @@ main.canvas-focus>#exit-focus:hover{opacity:1}
 #pitch-stack .system-tag::before{flex:none;width:10px;height:10px;border-radius:2px}
 #pitch-density{margin-left:auto;color:var(--muted);font-size:11px;white-space:nowrap}
 @media(max-height:600px){#pitch-stack{height:34px}}
-#pitch-stack #add-tuning,#systems #add-rhythm{display:grid;place-items:center;flex:none;align-self:center;width:32px;height:32px;min-height:0;min-width:0;padding:0;border-radius:7px}
-#pitch-stack #add-tuning:hover,#systems #add-rhythm:hover{border-color:var(--accent)}
 #pitch-stack button[popovertarget],#systems button[popovertarget]{color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
 #systems{display:flex;padding:0;min-width:0}
 #systems .systems-group{width:100%;gap:6px;padding:5px}
@@ -903,11 +907,10 @@ main.canvas-focus #plot-shell .viewport-apply{display:none}
 .mixer-row,#clipboard-tools{display:flex;align-items:center;gap:4px;min-width:0}
 #clipboard-tools[hidden],#clipboard-tools [hidden]{display:none}
 #clipboard-tools{flex:none;margin-inline-start:auto;gap:3px}
-#clipboard-tools button,#quick-track{padding:0 8px;min-height:36px;font-size:12px;font-weight:600}
+#clipboard-tools button{padding:0 8px;min-height:36px;font-size:12px;font-weight:600}
 #quick-count{padding:0 6px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent)}
 #quick-delete{color:var(--alert)}
 #deselect svg{display:none}
-#quick-track{font-size:19px;color:var(--accent);flex:none}
 main.canvas-focus .roll-controls{position:relative}
 .canvas-focus #clipboard-tools{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 8px);justify-content:center;background:var(--panel);border:1px solid var(--border);border-radius:9px;box-shadow:0 2px 8px #15244220;padding:3px}
 @media(max-width:760px){
@@ -1103,7 +1106,6 @@ main:not(.canvas-focus) .mixer-row #track-strip{flex:1;max-width:none;gap:4px;sc
 main .track-channel{flex:1 0 82px;min-width:0;max-width:200px;height:60px}
 main .track-channel::before{border-top:2px solid var(--c)}
 main .track-channel .track-title{padding:4px 4px 6px 7px;font-size:12px}
-main #quick-track{width:36px;flex:none;padding:0;min-height:44px;border:0;background:none;color:var(--muted)}
 
 /* The piano roll */
 main:not(.canvas-focus) .workspace{flex:1;min-height:0;display:block}
@@ -1116,13 +1118,12 @@ main:not(.canvas-focus):not([data-bars=true]) :is(.time-axis-controls,.pitch-axi
 main:not(.canvas-focus)[data-bars=true] .canvas-layout{grid-template-columns:28px minmax(0,1fr)}
 main:not(.canvas-focus)[data-bars=true] .canvas-layout .pitch-axis-controls{grid-area:3/1}
 main:not(.canvas-focus)[data-bars=true] .canvas-layout :is(.plot-shell,.time-axis-controls){grid-column:2}
+main #studio-add{height:44px;padding:0 7px;margin-right:3px}
 main #pitch-stack{height:44px;padding:0 2px;gap:0}
 main #systems .guide-card{border:0;padding:0;background:none}
 main #pitch-stack .guide-card button{min-height:44px;font-family:"Secor Signs",var(--mono)}
 main #pitch-stack .guide-card .system-tag{font-size:14px}
 main #pitch-stack .guide-card [data-action]{width:40px}
-main #systems #add-rhythm{width:32px;height:44px;border:0;background:none;color:var(--muted)}
-main #pitch-stack #add-tuning{width:40px;height:44px;border:0;background:none;color:var(--muted)}
 main #systems .guide-card button{min-height:44px;min-width:32px;padding:0 4px;font-weight:500}
 main #systems .guide-card .system-tag{font-family:"Secor Signs",var(--mono);padding:0 8px;background:none;border:0}
 main :is(#pitch-stack,#systems) .guide-card button[aria-pressed=true]{background:none}
@@ -1543,7 +1544,6 @@ main #tuning-panel :is(.root,.node.on.root){fill:var(--gold)}
 @media(max-width:350px){main #tuning-panel{grid-template-columns:80px minmax(0,1fr)}main #tuning-panel .rail button{padding-left:9px;font-size:12.5px}main #tuning-panel .side{gap:6px;padding:7px}main #tuning-panel .grid button{font-size:12.5px}main #tuning-panel .period{grid-template-columns:44px repeat(3,minmax(0,1fr)) 1.2fr}main #tuning-panel .period span{font-size:12px}}
 @media(min-width:601px){
 main #tuning-panel{left:6px;right:auto;width:min(440px,calc(100vw - 12px));border-width:1px;border-radius:6px}
-#pitch-stack #add-tuning[data-card]{background:var(--accent);color:var(--on-blue)}
 }
 main #tuning-panel[data-docked]{position:relative;grid-area:2/2/4/3;z-index:auto;left:auto;width:clamp(360px,31vw,420px);height:0;min-height:100%;border-width:0 1px 0 0;border-radius:0;box-shadow:none}
 main #tuning-panel[data-docked] .dial{flex-grow:0;flex-basis:min(300px,42vh)}
@@ -2242,7 +2242,6 @@ main[data-practice] #systems{display:none}
     </div>
     <div class="mixer-row">
       <div id="track-strip" role="group" aria-label="Track mixer"></div>
-      <button id="quick-track" type="button" aria-label="Add track" title="Add track with current defaults">+</button>
       <div id="clipboard-tools" role="group" aria-label="Quick editing" hidden>
         <span id="quick-count" aria-live="polite"></span>
         <button id="quick-select" type="button">Select all</button>
@@ -2342,8 +2341,8 @@ main[data-practice] #systems{display:none}
             <div id="pitch-navigator" role="group" aria-label="Pitch viewport navigator" data-axis="pitch"></div>
           <button type="button" aria-label="Zoom pitch out" id="axis-minus">−</button></div>
           <div class="systems-group" id="pitch-stack">
+              <button type="button" id="studio-add" popovertarget="add-options" aria-label="Add"><span aria-hidden="true">＋</span> Add <span aria-hidden="true">▾</span></button>
               <div id="pitch-list"></div>
-              <button id="add-tuning" type="button" aria-haspopup="dialog" aria-label="Add tuning" title="Add tuning" aria-describedby="tuning-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <small id="pitch-density" hidden>Zoom in for guides</small>
               <button id="practice-toggle" type="button" aria-pressed="false" aria-label="Practice" aria-controls="practice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 8.500 8.500M12 8a4 4 0 1 0 4 4M12 12l8.500-8.500M16.500 3.500V7.500h4"/></svg><span>Practice</span></button>
               <button id="book-toggle" type="button" aria-pressed="false" aria-label="Chords" aria-controls="chord-book" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.500 11.500 5.500v4L8 11.500 4.500 9.500v-4ZM16 3.500 19.500 5.500v4L16 11.500 12.500 9.500v-4ZM12 12.500 15.500 14.500v4L12 20.500 8.500 18.500v-4Z"/></svg><span>Chords</span></button>
@@ -2461,7 +2460,6 @@ fifth 3/2</textarea></label>
           <div id="systems" aria-label="Rhythm guides" role="region">
 
             <div class="systems-group">
-              <button id="add-rhythm" type="button" popovertarget="new-beat" aria-label="Add rhythm" title="Add rhythm" aria-describedby="rhythm-rail-summary"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M8 2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
               <div id="beat-list"></div>
               <!-- What playback does with the rhythm. In focus view these are in the bar below (app.mjs). -->
               <div id="play-options" role="group" aria-label="Playback options">
@@ -2617,6 +2615,11 @@ fifth 3/2</textarea></label>
         </div>
       </section>
     </div>
+    <div popover id="add-options" role="group" aria-label="Add to project">
+      <button type="button" id="quick-track" title="Add track with current defaults">Track</button>
+      <button type="button" id="add-tuning" aria-haspopup="dialog" aria-describedby="tuning-rail-summary">Tuning</button>
+      <button type="button" id="add-rhythm" popovertarget="new-beat" aria-describedby="rhythm-rail-summary">Rhythm</button>
+    </div>
     <div popover id="new-beat" class="new-system">
       <strong>Add rhythm</strong>
       <div><button data-beats="3">3/4</button><button data-beats="4">4/4</button><button data-beats="5">5/4</button><button data-beats="7">7/4</button></div>
@@ -2685,7 +2688,7 @@ fifth 3/2</textarea></label>
       <div class="mic-row"><select id="mic-choose" aria-label="Recorded take"></select><button id="mic-mute" type="button">Mute</button></div>
     </div>
     <label class="mic-row">Pitch lock <select id="mic-target"><option value="">Off · original</option></select></label>
-    <small id="mic-hint" hidden>Add a tuning with + above the notes to enable pitch lock.</small>
+    <small id="mic-hint" hidden>Add a tuning with Add → Tuning to enable pitch lock.</small>
     <label class="mic-row" id="mic-blend" hidden>Correction <input id="mic-strength" type="range" min="0" max="100" value="100" step="1"><output id="mic-percent">100%</output></label>
     <div id="mic-files" class="mic-row" hidden>
       <button id="mic-raw" type="button">Original WAV</button><button id="mic-wet" type="button">Tuned WAV</button><button id="mic-remove" type="button">Delete</button>
@@ -32976,7 +32979,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }, onToggle = () => {
   }, onSection = () => {
   } }) {
-    const rail = $7("rhythm-panel"), body = $7("rhythm-rail-body"), addButton = $7("add-rhythm"), handle = $7("rhythm-rail-resize"), layout = rail.closest(".canvas-layout");
+    const rail = $7("rhythm-panel"), body = $7("rhythm-rail-body"), addButton = $7("studio-add"), handle = $7("rhythm-rail-resize"), layout = rail.closest(".canvas-layout");
     const bpm = $7("rhythm-bpm"), metre2 = $7("rhythm-metre"), sub3 = $7("rhythm-subdivision");
     let view = { ...DEFAULT_VIEW }, section = "references", height = RAIL_HEIGHT.initial, pending = null, lastDoc = null;
     metre2.replaceChildren(...METRES.map((m) => el5("option", m.label, { value: m.id })), el5("option", "Custom", { value: "custom", disabled: "" }));
@@ -35927,7 +35930,7 @@ registerProcessor('studio-clock',class extends AudioWorkletProcessor {
   }
 
   // src/evaluation/diagnostics.mjs
-  var BUILD = true ? "c24b86573f2a3680eb3da889332b85076bf1baee" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
+  var BUILD = true ? "6f1e02c483a888642b80e16139a34b739ecb1553" : globalThis.document?.querySelector("meta[name=xencore-build]")?.content ?? "source-unidentified";
   var KEEP = 25;
   var stateSignals = /* @__PURE__ */ new Set([
     "edit",
@@ -38185,7 +38188,7 @@ ${d.actual}`)
         adding = false;
         added = null;
         panel.setAttribute("aria-label", "Tuning");
-        $19("add-tuning").removeAttribute("data-card");
+        $19("studio-add").removeAttribute("data-card");
       }
     }
     function own5() {
@@ -38780,7 +38783,7 @@ ${d.actual}`)
         more = !adjustable(id5);
       }
       panel = el11("section", null, null, { id: "tuning-panel", role: "dialog", "aria-label": id5 ? "Tuning" : "Add tuning" });
-      $19("add-tuning").toggleAttribute("data-card", adding);
+      $19("studio-add").toggleAttribute("data-card", adding);
       place4();
       paint2();
       onChange();
@@ -38799,7 +38802,7 @@ ${d.actual}`)
       added = null;
       target = null;
       adding = false;
-      for (const n2 of [$19("add-tuning"), ...$19("pitch-list").children]) n2.removeAttribute("data-card");
+      for (const n2 of [$19("studio-add"), ...$19("pitch-list").children]) n2.removeAttribute("data-card");
       onChange();
       onClose();
       if (focused) $19("canvas").focus({ preventScroll: true });
@@ -38814,7 +38817,7 @@ ${d.actual}`)
         swallow(e);
         return;
       }
-      if (!panel || docked() || panel.contains(e.target) || e.target.closest(".roll-controls,#play-options,#pitch-list,#add-tuning")) return;
+      if (!panel || docked() || panel.contains(e.target) || e.target.closest(".roll-controls,#play-options,#pitch-list,#studio-add,#add-options")) return;
       if (e.target.closest("#canvas")) {
         spent.add(e.pointerId);
         swallow(e);
@@ -38951,6 +38954,31 @@ ${d.actual}`)
         showSheet = show;
         beside.onSheet(show);
       }
+    });
+    const add4 = $22("studio-add"), options3 = $22("add-options");
+    function placeAdd() {
+      if (!options3.matches(":popover-open")) return;
+      const r2 = add4.getBoundingClientRect();
+      options3.style.left = Math.max(4, Math.min(r2.left, innerWidth - options3.offsetWidth - 4)) + "px";
+      options3.style.top = Math.max(4, Math.min(r2.bottom + 3, innerHeight - options3.offsetHeight - 4)) + "px";
+    }
+    options3.addEventListener("toggle", placeAdd);
+    options3.addEventListener("click", (e) => {
+      if (e.target.closest("button")) options3.hidePopover();
+    }, true);
+    options3.addEventListener("keydown", (e) => {
+      if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const items = [...options3.children], i = items.indexOf(e.target), n2 = items.length;
+      items[e.key === "Home" ? 0 : e.key === "End" ? n2 - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + n2) % n2].focus();
+    });
+    add4.addEventListener("keydown", (e) => {
+      if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!options3.matches(":popover-open")) options3.showPopover({ source: add4 });
+      (e.key === "ArrowDown" ? options3.firstElementChild : options3.lastElementChild).focus();
     });
     $22("add-rhythm").addEventListener("click", (e) => {
       if (!isPhone()) return;
@@ -39095,6 +39123,7 @@ ${d.actual}`)
     const layout = document.querySelector(".canvas-layout"), footer = document.querySelector(".roll-controls");
     function fit() {
       menu2.resize();
+      placeAdd();
       if (document.querySelector("main").classList.contains("canvas-focus")) return;
       const height = window.innerHeight - layout.getBoundingClientRect().top - window.scrollY - footer.offsetHeight - 12;
       layout.style.setProperty("--roll-height", height + "px");
@@ -44756,7 +44785,7 @@ ${d.actual}`)
     }
   });
   if (!testing && !lessonId && true) {
-    watchDeployment("c24b86573f2a3680eb3da889332b85076bf1baee", () => {
+    watchDeployment("6f1e02c483a888642b80e16139a34b739ecb1553", () => {
       const h2 = host.snapshot();
       if (mic?.busy() || systems.card.tuningOpen() || $21("export-audio").disabled || h2.dirty || h2.canUndo || h2.canRedo || h2.generation || loadingRevision || project3.events.length || roll.busy || seekDraft || viewportDirty.size || transformPreview.shown() || tonalPreview.shown() || identityPreview.shown() || recoveryBusy || recoveryQueued || recoveryTimer || !recovery || transport.snapshot().state !== "idle") return null;
       const r2 = recovery.snapshot();
