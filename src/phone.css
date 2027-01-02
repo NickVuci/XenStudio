@@ -8,8 +8,8 @@ main *,[popover],[popover] *,dialog,dialog *{border-radius:2px!important}
 main .phone-only:not([hidden]),[popover] .phone-only:not([hidden]),#draw-choices .phone-only:not([hidden]){display:flex}
 main:not(.canvas-focus){display:flex;flex-direction:column;height:100dvh;padding:0;gap:0;--sheet:0px;--mixer-height:87px;--command-height:calc(var(--mixer-height) - 1px);
  --quiet:color-mix(in srgb,var(--accent) 14%,var(--panel))}
-main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px,100dvh - 396px)}
-main:not(.canvas-focus)[data-sheet=sound]{--sheet:min(58dvh,520px,100dvh - 396px)}
+main:not(.canvas-focus)[data-sheet]:not([data-sheet=""]){--sheet:min(46dvh,400px,100dvh - 328px - var(--mixer-height))}
+main:not(.canvas-focus)[data-sheet=sound]{--sheet:min(58dvh,520px,100dvh - 328px - var(--mixer-height))}
 
 /* Commands and tracks */
 main:not(.canvas-focus) .command-line{flex:none;height:48px;padding:0 2px 0 8px;gap:4px;border:0}
@@ -110,7 +110,7 @@ main #note-keys button:is([aria-pressed=true],[aria-expanded=true]){background:v
 main #note-keys [data-key=delete]{color:var(--alert)}
 main #note-keys svg{flex:none;width:20px;height:20px}
 
-/* The sheets leave some of the notes in view on any phone (the 396 px above): one height, one row of tabs, over the rhythm row */
+/* The sheets leave some of the notes in view on any phone (reserve the mixer height as well): one height, one row of tabs, over the rhythm row */
 main #sheet-tabs{position:fixed;z-index:52;left:0;right:0;bottom:calc(var(--below-sheet) + var(--sheet) - 50px);height:50px;align-items:center;gap:2px;padding:0 4px 0 8px;background:var(--panel);border-top:1px solid var(--border)}
 main[data-sheet=""] #sheet-tabs,main:not([data-sheet]) #sheet-tabs,main.canvas-focus #sheet-tabs{display:none!important}
 main #sheet-tabs button{flex:1;min-height:44px;padding:0 4px;border:0;background:none;color:var(--muted);font-size:13px;font-weight:500}
